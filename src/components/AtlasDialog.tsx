@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FrontierMap } from "./FrontierMap";
 import { systemsIn } from "../content";
 import type { Mission } from "../content/parse";
 import { REGIONS, regionMeta, TRACKS, trackOfRegion, type TrackId } from "../content/regions";
@@ -133,6 +134,14 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     return matches;
   }, [trimmed, missions, save, unlockAll]);
 
+  const [viewMode, setViewMode] = useState<"map" | "list">("map");
+
+  const defeatedRegions = useMemo(() => {
+    const defeated = new Set(save.rpg?.bossesDefeated ?? []);
+    if (defeated.size === 0) return [];
+    return missions.filter((m) => m.assessment && defeated.has(m.id)).map((m) => m.region);
+  }, [missions, save.rpg?.bossesDefeated]);
+
   const activeEntry =
     visibleRegionStats.find((r) => r.region.id === selectedRegion) ?? visibleRegionStats[0] ?? regionStats[0];
   const activeSystems = systemsIn(activeEntry.region.id);
@@ -195,27 +204,47 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
       </div>
 
       {!trimmed && (
-        <div className="atlas-tracks" role="tablist" aria-label="Learning paths">
-          {TRACKS.map((track) => {
-            const stats = regionStats.filter((r) => r.region.track === track.id);
-            const doneCount = stats.filter((r) => r.state === "online").length;
-            const active = track.id === selectedTrack;
-            return (
-              <button
-                key={track.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`atlas-track-tab${active ? " active" : ""}`}
-                onClick={() => selectTrack(track.id)}
-              >
-                <span className="atlas-track-name">{track.name}</span>
-                <span className="atlas-track-count">
-                  {doneCount}/{stats.length} {stats.length === 1 ? "act" : "acts"}
-                </span>
-              </button>
-            );
-          })}
+        <div className="atlas-nav-bar">
+          <div className="atlas-tracks" role="tablist" aria-label="Learning paths">
+            {TRACKS.map((track) => {
+              const stats = regionStats.filter((r) => r.region.track === track.id);
+              const doneCount = stats.filter((r) => r.state === "online").length;
+              const active = track.id === selectedTrack;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`atlas-track-tab${active ? " active" : ""}`}
+                  onClick={() => selectTrack(track.id)}
+                >
+                  <span className="atlas-track-name">{track.name}</span>
+                  <span className="atlas-track-count">
+                    {doneCount}/{stats.length} {stats.length === 1 ? "act" : "acts"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="atlas-view-toggle" role="group" aria-label="Atlas view mode">
+            <button
+              type="button"
+              className={`filter-pill${viewMode === "map" ? " active" : ""}`}
+              aria-pressed={viewMode === "map"}
+              onClick={() => setViewMode("map")}
+            >
+              Map
+            </button>
+            <button
+              type="button"
+              className={`filter-pill${viewMode === "list" ? " active" : ""}`}
+              aria-pressed={viewMode === "list"}
+              onClick={() => setViewMode("list")}
+            >
+              List
+            </button>
+          </div>
         </div>
       )}
 
@@ -259,34 +288,45 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
           )}
         </div>
       ) : (
-        <div className="atlas-grid">
-          <nav className="atlas-regions" aria-label="Regions">
-            {visibleRegionStats.map(({ region, state, systemsOnline, systemsTotal }) => {
-              const selected = region.id === activeEntry.region.id;
-              const isCurrent = region.id === currentRegion;
-              return (
-                <button
-                  key={region.id}
-                  className={`atlas-region-btn ${state}${selected ? " selected" : ""}`}
-                  aria-pressed={selected}
-                  onClick={() => setSelectedRegion(region.id)}
-                >
-                  <span className={`dot ${state}`} aria-hidden="true" />
-                  <span className="atlas-region-text">
-                    <span className="atlas-region-top">
-                      <span className="act-plate">{region.act}</span>
-                      <span className="atlas-region-name">{region.name}</span>
-                      {isCurrent && <span className="tag current-tag">Here</span>}
+        <div className={`atlas-grid${viewMode === "map" ? " map-mode" : ""}`}>
+          {viewMode === "map" ? (
+            <FrontierMap
+              track={selectedTrack}
+              regions={visibleRegionStats}
+              selectedRegion={activeEntry.region.id}
+              currentRegion={currentRegion}
+              bossesDefeated={defeatedRegions}
+              onSelectRegion={setSelectedRegion}
+            />
+          ) : (
+            <nav className="atlas-regions" aria-label="Regions">
+              {visibleRegionStats.map(({ region, state, systemsOnline, systemsTotal }) => {
+                const selected = region.id === activeEntry.region.id;
+                const isCurrent = region.id === currentRegion;
+                return (
+                  <button
+                    key={region.id}
+                    className={`atlas-region-btn ${state}${selected ? " selected" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() => setSelectedRegion(region.id)}
+                  >
+                    <span className={`dot ${state}`} aria-hidden="true" />
+                    <span className="atlas-region-text">
+                      <span className="atlas-region-top">
+                        <span className="act-plate">{region.act}</span>
+                        <span className="atlas-region-name">{region.name}</span>
+                        {isCurrent && <span className="tag current-tag">Here</span>}
+                      </span>
+                      <span className="atlas-region-sub">{region.summary}</span>
                     </span>
-                    <span className="atlas-region-sub">{region.summary}</span>
-                  </span>
-                  <span className="atlas-region-count">
-                    {systemsOnline}/{systemsTotal}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+                    <span className="atlas-region-count">
+                      {systemsOnline}/{systemsTotal}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
           <section className="atlas-detail" aria-labelledby="atlas-region-heading">
             <header className="atlas-detail-head">

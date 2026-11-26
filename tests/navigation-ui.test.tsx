@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { AtlasDialog } from "../src/components/AtlasDialog";
+import { CrisisBossCard } from "../src/components/CrisisBossCard";
 import { DepotDialog } from "../src/components/DepotDialog";
 import { DossierDialog } from "../src/components/DossierDialog";
+import { bossForRegion } from "../src/content/bosses";
 import { emptyRpgState, localDateKey } from "../src/game/rpg";
 import { ControlRoomTour, TOUR_STEPS, tourStepsFor } from "../src/components/ControlRoomTour";
 import { Game } from "../src/components/Game";
@@ -374,3 +376,101 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
     expect(html).toContain("Shift Check-In");
     expect(html).toContain(">Claim<");
   });
+
+test("AtlasDialog defaults to FrontierMap across Python (24), JS (3), SQL (3), and TS (1)", () => {
+  const cases = [
+    { region: "act1", expectedNodes: 24 },
+    { region: "act25", expectedNodes: 3 },
+    { region: "act28", expectedNodes: 3 },
+    { region: "act31", expectedNodes: 1 },
+  ];
+
+  for (const { region, expectedNodes } of cases) {
+    const html = renderToStaticMarkup(
+      <AtlasDialog
+        open
+        missions={missions}
+        save={emptySave()}
+        currentMissionId={missions[0].id}
+        currentRegion={region}
+        unlockAll
+        onClose={() => {}}
+        onOpen={() => {}}
+      />,
+    );
+    expect(html).toContain("frontier-map");
+    expect(html).toContain("/art/map-terrain.webp");
+    expect(html).toContain(">Map<");
+    expect(html).toContain(">List<");
+    expect((html.match(/class="frontier-node (?:locked|ready|open|online)/g) ?? []).length).toBe(expectedNodes);
+  }
+});
+
+test("CrisisBossCard shows threat integrity across unrun, partial checks, contained, and quiet HUD", () => {
+  const boss = bossForRegion("act1")!;
+  const beforeHtml = renderToStaticMarkup(
+    <CrisisBossCard
+      regionId="act1"
+      missionId="act1-boss"
+      run={null}
+      restored={false}
+      quiet={false}
+    />,
+  );
+  expect(beforeHtml).toContain(boss.threatName);
+  expect(beforeHtml).toContain("100%");
+  expect(beforeHtml).toContain("/art/bosses/python-crisis.webp");
+
+  const partialHtml = renderToStaticMarkup(
+    <CrisisBossCard
+      regionId="act1"
+      missionId="act1-boss"
+      run={{
+        missionId: "act1-boss",
+        mode: "run",
+        key: 1,
+        outcome: {
+          kind: "finished",
+          result: {
+            stdout: "",
+            stdoutTruncated: false,
+            error: null,
+            events: [],
+            checks: [
+              { label: "a", passed: true, detail: "", hidden: false },
+              { label: "b", passed: true, detail: "", hidden: false },
+              { label: "c", passed: true, detail: "", hidden: false },
+              { label: "d", passed: false, detail: "", hidden: false },
+            ],
+          },
+        },
+      }}
+      restored={false}
+      quiet={false}
+    />,
+  );
+  expect(partialHtml).toContain("25%");
+
+  const containedHtml = renderToStaticMarkup(
+    <CrisisBossCard
+      regionId="act1"
+      missionId="act1-boss"
+      run={null}
+      restored
+      quiet={false}
+    />,
+  );
+  expect(containedHtml).toContain("0%");
+  expect(containedHtml).toContain("CONTAINED");
+
+  const quietHtml = renderToStaticMarkup(
+    <CrisisBossCard
+      regionId="act1"
+      missionId="act1-boss"
+      run={null}
+      restored={false}
+      quiet
+    />,
+  );
+  expect(quietHtml).toBe("");
+});
