@@ -71,7 +71,18 @@ export function Brief({
   onOpenAtlas,
   onReplay,
 }: Props) {
-  if (mission.reviewSkill) return <MaintenanceBrief mission={mission} save={save} dispatch={dispatch} onOpen={onOpen} missions={missions} />;
+  if (mission.reviewSkill) {
+    return (
+      <MaintenanceBrief
+        mission={mission}
+        save={save}
+        dispatch={dispatch}
+        onOpen={onOpen}
+        missions={missions}
+        quietHud={quietHud}
+      />
+    );
+  }
   const support = choice.level;
   const restored = isRestored(save, mission.id);
   const progress = systemProgress(missions, system, save, unlockAll);
@@ -83,7 +94,7 @@ export function Brief({
   const viewedSolution = Boolean(save.solutionsViewed?.[mission.id]);
   const showSolutionOffer = canViewSolution(mission, save);
   const offerEasier = easierStart(mission, save, choice);
-    const lessonOpen = lessonStartsOpen(mission, save, support);
+  const lessonOpen = lessonStartsOpen(mission, save, support);
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
   const scanActive = save.rpg?.scanActiveFor === mission.id;
 
@@ -314,9 +325,12 @@ function MaintenanceBrief({
   dispatch,
   onOpen,
   missions,
-}: Pick<Props, "mission" | "save" | "dispatch" | "onOpen" | "missions">) {
+  quietHud = false,
+}: Pick<Props, "mission" | "save" | "dispatch" | "onOpen" | "missions" | "quietHud">) {
   const state = save.reviews[mission.reviewSkill!];
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
+  const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
+  const scanActive = save.rpg?.scanActiveFor === mission.id;
   const track = trackOfRegion(regionOf(mission));
   const campaign = trackEntry(missions, track, save) ?? missions[0];
 
@@ -367,6 +381,27 @@ function MaintenanceBrief({
           >
             Show hint {revealed + 1} of {mission.hints.length}
           </button>
+        )}
+        {!quietHud && state?.active && scanActive && (
+          <p className="scan-active-note">
+            Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
+          </p>
+        )}
+        {!quietHud && state?.active && !scanActive && scansLeft > 0 && (
+          <div className="diagnostic-scan-row">
+            <button
+              type="button"
+              className="quiet scan-trigger"
+              onClick={() => {
+                dispatch({ type: "rpg-activate-scan", missionId: mission.id });
+                if (revealed < mission.hints.length) {
+                  dispatch({ type: "reveal-hint", missionId: mission.id });
+                }
+              }}
+            >
+              Run diagnostic scan ({scansLeft} left)
+            </button>
+          </div>
         )}
         <p className="note">
           Hints make this call practice, and so do three or more submissions. Either way, the call comes back sooner. Nothing you've

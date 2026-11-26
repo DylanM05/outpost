@@ -22,13 +22,13 @@ import {
   hasUnreadRpgRewards,
   hydrateRpg,
   levelFromXp,
+  openSupplyCrate,
   type CrateOpenResult,
   type DepotItemId,
   type OrderId,
   type RpgRewardSummary,
   type RpgState,
   type RpgSubmitContext,
-  type SupplyCrate,
 } from "../game/rpg";
 import { playRpgCue } from "../game/rpgAudio";
 import { loadRpgPrefs, storeRpgPrefs, type RpgPrefs } from "../game/rpgPrefs";
@@ -99,7 +99,6 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
   const [toasts, setToasts] = useState<RpgToastItem[]>([]);
   const prevSaveRef = useRef<SaveData>(save);
   const pendingSubmissionRef = useRef<string | null>(null);
-  const lastCrackedCrateRef = useRef<SupplyCrate | null>(null);
   const toastCounterRef = useRef(0);
 
   const updateRpgPrefs = (patch: Partial<RpgPrefs>) => {
@@ -178,25 +177,6 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
     const prev = prevSaveRef.current;
     prevSaveRef.current = save;
 
-    if (lastCrackedCrateRef.current && prev.rpg && save.rpg && save.rpg.cratesOpened > prev.rpg.cratesOpened) {
-      const crate = lastCrackedCrateRef.current;
-      lastCrackedCrateRef.current = null;
-      const items: string[] = [];
-      if (save.rpg.overclockCharges > prev.rpg.overclockCharges) {
-        items.push(`Overclock Cell (+${save.rpg.overclockCharges - prev.rpg.overclockCharges} charges)`);
-      }
-      if (save.rpg.shields > prev.rpg.shields) items.push("Surge Shield (+1)");
-      if (save.rpg.inventory.cryoCells > prev.rpg.inventory.cryoCells) items.push("Cryo Cell");
-      if (save.rpg.inventory.diagnosticScans > prev.rpg.inventory.diagnosticScans) items.push("Diagnostic Scan");
-      setLastLoot({
-        crate,
-        salvage: Math.max(0, save.rpg.salvage - prev.rpg.salvage),
-        items,
-        overflowSalvage: 0,
-      });
-      playRpgCue("crateOpen", rpgPrefs.soundEnabled);
-    }
-
     if (!pendingSubmissionRef.current) return;
     const submittedMissionId = pendingSubmissionRef.current;
     pendingSubmissionRef.current = null;
@@ -211,7 +191,7 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
         id: `rpg-toast-${++toastCounterRef.current}`,
         event,
       }));
-      setToasts((cur) => [...cur, ...nextToasts].slice(-3));
+      setToasts((cur) => [...cur, ...nextToasts].slice(-2));
       for (const toast of nextToasts) {
         window.setTimeout(() => {
           setToasts((cur) => cur.filter((item) => item.id !== toast.id));
@@ -319,6 +299,7 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
   };
 
   const debugPassMission = () => {
+    if (mission.reviewSkill && (!review || !review.active || review.missionId !== mission.id)) return;
     pendingSubmissionRef.current = mission.id;
     if (mission.reviewSkill && review) {
       dispatch({
@@ -761,13 +742,15 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
         lastLoot={lastLoot}
         onClose={() => setDepotOpen(false)}
         onOpenCrate={(crateId) => {
-          const targetCrate = rpg.crates.find((c) => c.id === crateId) ?? null;
-          if (!targetCrate) return;
-          lastCrackedCrateRef.current = targetCrate;
-          dispatch({ type: "rpg-open-crate", crateId });
+          const roll: [number, number] = [Math.random(), Math.random()];
+          const opened = openSupplyCrate(rpg, crateId, undefined, roll);
+          if (!opened) return;
+          setLastLoot(opened.loot);
+          playRpgCue("crateOpen", rpgPrefs.soundEnabled);
+          dispatch({ type: "rpg-open-crate", crateId, roll });
         }}
         onBuyItem={(item: DepotItemId) => dispatch({ type: "rpg-buy-item", item })}
-        onClaimOrder={(orderId: OrderId) => dispatch({ type: "rpg-claim-order", orderId })}
+        onClaimOrder={(orderId: OrderId) => dispatch({ type: "rpg-claim-order", orderId, dueMaintenanceCount })}
       />
 
       <ControlRoomTour

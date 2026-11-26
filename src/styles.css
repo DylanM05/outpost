@@ -4106,15 +4106,15 @@ button.confidence-pill.active {
   letter-spacing: 0.05em;
   padding: 2px 6px;
   border-radius: 3px;
-  background: rgba(217, 72, 38, 0.18);
-  color: #ff8e6e;
-  border: 1px solid rgba(217, 72, 38, 0.5);
+  background: #522015;
+  color: #ffe0d6;
+  border: 1px solid #9e472f;
 }
 
 .crisis-boss-card.contained .crisis-boss-tag {
-  background: rgba(65, 168, 128, 0.18);
-  color: var(--ok);
-  border-color: var(--ok);
+  background: #183d32;
+  color: #c7f7e6;
+  border-color: #3a8b74;
 }
 
 .crisis-boss-pct {
@@ -4222,6 +4222,10 @@ button.confidence-pill.active {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.atlas-grid.map-mode {
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
 }
 
 @media (max-width: 960px) {

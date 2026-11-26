@@ -120,6 +120,45 @@ test("reducer executes RPG actions, updates rpg on submitted/review-submitted, a
   expect(save.rpg?.xp).toBe(185);
 });
 
+test("review-submitted that earns Retained unlocks retention-steward immediately", () => {
+  const EIGHT_DAYS_LATER = "2026-11-26T10:00:00.000Z";
+  let save: SaveData = {
+    ...emptySave(),
+    rpg: {
+      ...emptyRpgState(false, DAY1),
+      retroHydrated: true,
+    },
+    reviews: {
+      output: {
+        round: 1,
+        step: 1,
+        dueAt: EIGHT_DAYS_LATER,
+        active: false,
+        missionId: "maint-output-1",
+        independentAt: "2026-11-10T10:00:00.000Z",
+      },
+    },
+  };
+  save = reducer(save, {
+    type: "review-start",
+    skill: "output",
+    missionId: "maint-output-1",
+    state: save.reviews.output!,
+    now: EIGHT_DAYS_LATER,
+  });
+  save = reducer(save, {
+    type: "review-submitted",
+    skill: "output",
+    missionId: "maint-output-1",
+    round: 1,
+    passed: true,
+    now: EIGHT_DAYS_LATER,
+    rpgContext: CTX,
+  });
+  expect(save.reviews.output?.retainedAt).toBe(EIGHT_DAYS_LATER);
+  expect(save.rpg?.badges["retention-steward"]).toBe(EIGHT_DAYS_LATER);
+});
+
 test("rpgPrefs and rpgAudio are safe in Node SSR without window or AudioContext", () => {
   expect(loadRpgPrefs()).toEqual({ quietHud: false, soundEnabled: true });
   expect(() => storeRpgPrefs({ quietHud: true, soundEnabled: false })).not.toThrow();

@@ -190,6 +190,9 @@ export function xpNeededForLevel(level: number): number {
 }
 
 export function levelFromXp(xp: number): { level: number; xpIntoLevel: number; xpToNextLevel: number } {
+  if (!Number.isFinite(xp)) {
+    return { level: 1, xpIntoLevel: 0, xpToNextLevel: xpNeededForLevel(1) };
+  }
   let remaining = Math.max(0, Math.floor(xp));
   let level = 1;
   while (true) {
@@ -249,7 +252,12 @@ function makeCrateId(rpg: RpgState, tag: string): string {
 
 function ensureDaily(rpg: RpgState, dateKey: string, dueMaintenanceCount: number): DailyOrderProgress {
   if (rpg.daily && rpg.daily.date === dateKey) {
-    if (dueMaintenanceCount > 0 && !rpg.daily.enduranceUsesMaintenance) {
+    if (
+      dueMaintenanceCount > 0 &&
+      !rpg.daily.enduranceUsesMaintenance &&
+      !rpg.daily.claimed.endurance &&
+      rpg.daily.missionsCompleted < 3
+    ) {
       return { ...rpg.daily, enduranceUsesMaintenance: true };
     }
     return rpg.daily;
@@ -653,8 +661,14 @@ export function openSupplyCrate(
   } else {
     next.overclockCharges += OVERCLOCK_CHARGES_PER_CELL;
     items.push(`Overclock Cell (+${OVERCLOCK_CHARGES_PER_CELL} charges)`);
-    if (!grantCryo()) overflowSalvage += 20;
-    if (!grantScan()) overflowSalvage += 20;
+    if (!grantCryo()) {
+      overflowSalvage += 20;
+      items.push("Cryo overflow (+20 ◆)");
+    }
+    if (!grantScan()) {
+      overflowSalvage += 20;
+      items.push("Scan overflow (+20 ◆)");
+    }
     grantShield(30);
   }
 
@@ -784,7 +798,18 @@ export function hydrateRpg(
 ): RpgState {
   if (save.rpg?.retroHydrated) return cloneRpg(save.rpg);
 
-  const rpg = save.rpg ? cloneRpg(save.rpg) : emptyRpgState(false, nowIso);
+  const rpg = emptyRpgState(false, nowIso);
+  if (save.rpg) {
+    rpg.callsign = save.rpg.callsign;
+    rpg.avatarId = save.rpg.avatarId;
+    rpg.activeTitle = save.rpg.activeTitle;
+    rpg.overclockCharges = save.rpg.overclockCharges;
+    rpg.inventory = { ...save.rpg.inventory };
+    rpg.scanActiveFor = save.rpg.scanActiveFor;
+    rpg.cratesOpened = save.rpg.cratesOpened;
+    rpg.daily = save.rpg.daily ? { ...save.rpg.daily, claimed: { ...save.rpg.daily.claimed } } : null;
+    rpg.scannedClears = [...save.rpg.scannedClears];
+  }
   const byId = new Map<string, Mission>([...catalog, ...reviews].map((m) => [m.id, m]));
   const totalCompletions = Object.keys(save.completions).length;
 
@@ -942,6 +967,9 @@ export function hydrateRpg(
     },
     latestCompletionAt,
   );
+  if (rpg.cratesOpened >= 5 && !rpg.badges["crate-cracker"]) {
+    rpg.badges["crate-cracker"] = save.rpg?.badges?.["crate-cracker"] ?? latestCompletionAt;
+  }
   rpg.retroHydrated = true;
   return rpg;
 }
@@ -1103,9 +1131,11 @@ export function validateRpgState(value: unknown): RpgState | null {
     if (
       !c ||
       typeof c !== "object" ||
+      Array.isArray(c) ||
       typeof c.id !== "string" ||
       !VALID_CRATE_TIERS.has(c.tier) ||
       typeof c.source !== "string" ||
+      typeof c.earnedAt !== "string" ||
       !Number.isFinite(Date.parse(c.earnedAt))
     ) {
       return null;
@@ -1133,6 +1163,7 @@ export function validateRpgState(value: unknown): RpgState | null {
       typeof d.enduranceUsesMaintenance !== "boolean" ||
       !d.claimed ||
       typeof d.claimed !== "object" ||
+      Array.isArray(d.claimed) ||
       typeof d.claimed.checkin !== "boolean" ||
       typeof d.claimed.clean !== "boolean" ||
       typeof d.claimed.endurance !== "boolean"

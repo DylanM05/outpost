@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { missions, reviewMissions } from "../src/content";
+import { emptySave } from "../src/game/save";
 import {
   activateDiagnosticScan,
   applyCampaignSubmitRpg,
@@ -519,4 +520,44 @@ test("diffRpgReward, evaluateCommendations, bossIntegrityPct, and validateRpgSta
   expect(badges["polyglot"]).toBe(DAY1);
   expect(badges["retention-steward"]).toBe(DAY1);
   expect(badges["crate-cracker"]).toBe(DAY1);
+});
+
+test("Field Endurance stays claimable if maintenance becomes due later in the day", () => {
+  const rpg = {
+    ...emptyRpgState(false, DAY1),
+    daily: {
+      date: localDateKey(DAY1),
+      missionsCompleted: 3,
+      cleanMissions: 0,
+      maintenanceCompleted: 0,
+      enduranceUsesMaintenance: false,
+      claimed: { checkin: false, clean: false, endurance: false },
+    },
+  };
+  const statuses = dailyOrderStatuses(rpg, 2, DAY1);
+  const endurance = statuses.find((o) => o.id === "endurance")!;
+  expect(endurance.complete).toBe(true);
+  expect(endurance.progress).toBe(3);
+  expect(endurance.target).toBe(3);
+});
+
+test("hydrateRpg resets derived totals if save.rpg exists with retroHydrated false", () => {
+  const save: SaveData = {
+    ...emptySave(),
+    completions: {
+      [missions[0].id]: [{ at: DAY1, hintsUsed: 0, submits: 1, support: "challenge", viaAssessment: false }],
+    },
+    rpg: {
+      ...emptyRpgState(false, DAY1),
+      callsign: "RE-HYDRATE",
+      xp: 999,
+      salvage: 500,
+    },
+  };
+  const cleanHydrated = hydrateRpg({ ...save, rpg: undefined }, missions, reviewMissions, DAY1);
+  const partialHydrated = hydrateRpg(save, missions, reviewMissions, DAY1);
+  expect(partialHydrated.xp).toBe(cleanHydrated.xp);
+  expect(partialHydrated.salvage).toBe(cleanHydrated.salvage);
+  expect(partialHydrated.callsign).toBe("RE-HYDRATE");
+  expect(partialHydrated.retroHydrated).toBe(true);
 });

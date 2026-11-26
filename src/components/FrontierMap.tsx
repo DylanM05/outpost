@@ -124,6 +124,7 @@ export function FrontierMap({
                   {systemsOnline}/{systemsTotal}
                 </span>
                 {bossCleared && <span className="frontier-boss-pip" title="Crisis Boss contained" aria-hidden="true" />}
+                {bossCleared && <span className="sr-only">, crisis contained</span>}
                 <span className="sr-only">{region.summary}</span>
               </button>
             </div>

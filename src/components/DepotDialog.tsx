@@ -49,7 +49,7 @@ const BUYABLES: readonly BuyableDef[] = [
     name: "Overclock Cell",
     src: "/art/items/overclock-cell.webp",
     cost: DEPOT_COSTS.overclock,
-    summary: "Grants +5 Overclock charges (+50% Salvage payout on your next 5 passes).",
+    summary: "Grants +5 Overclock charges (2× XP on your next 5 XP-earning passes).",
     stockText: (rpg) => `${rpg.overclockCharges} charges ready`,
     disabled: (rpg) => rpg.salvage < DEPOT_COSTS.overclock,
   },

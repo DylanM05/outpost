@@ -1,4 +1,5 @@
 import { isAvatarId, type AvatarId } from "../content/avatars";
+import { titleForCommendation } from "../content/commendations";
 import { isConfidence } from "./confidence";
 import { finishReview, type ReviewState } from "./maintenance";
 import {
@@ -139,23 +140,28 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const confidenceLog = action.confidence
         ? [...save.confidenceLog, { missionId: action.missionId, confidence: action.confidence, passed: action.passed, at }]
         : save.confidenceLog;
+      const hintsUsed = save.hintsRevealed[action.missionId] ?? 0;
+      const clean = hintsUsed === 0 && submits <= 2;
+      const nextReviewState = action.passed ? finishReview(state, clean, at) : state;
+      const hasRetained =
+        Boolean(action.rpgContext?.hasRetainedSkill) ||
+        (action.passed &&
+          Object.values({ ...save.reviews, [action.skill]: nextReviewState }).some((r) => Boolean(r?.retainedAt)));
       const nextRpg = applyReviewSubmitRpg(save, {
         skill: action.skill,
         missionId: action.missionId,
         round: action.round,
         passed: action.passed,
         now: at,
-        context: action.rpgContext,
+        context: action.rpgContext ? { ...action.rpgContext, hasRetainedSkill: hasRetained } : undefined,
       });
       const next = { ...save, submits: { ...save.submits, [action.missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!action.passed) return next;
-      const hintsUsed = save.hintsRevealed[action.missionId] ?? 0;
-      const clean = hintsUsed === 0 && submits <= 2;
       const completion: Completion = { at, hintsUsed, submits, support: "challenge", viaAssessment: false, maintenance: true };
       return {
         ...next,
         completions: { ...save.completions, [action.missionId]: [...(save.completions[action.missionId] ?? []), completion] },
-        reviews: { ...save.reviews, [action.skill]: finishReview(state, clean, at) },
+        reviews: { ...save.reviews, [action.skill]: nextReviewState },
       };
     }
     case "start":
@@ -248,7 +254,10 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const base = save.rpg ?? emptyRpgState(false);
       const callsign = action.callsign.trim().slice(0, 24) || "ENG-07";
       const avatarId = isAvatarId(action.avatarId) ? action.avatarId : base.avatarId;
-      const activeTitle = action.activeTitle && base.badges[action.activeTitle] ? action.activeTitle : null;
+      const activeTitle =
+        action.activeTitle && base.badges[action.activeTitle] && titleForCommendation(action.activeTitle) !== null
+          ? action.activeTitle
+          : null;
       return { ...save, rpg: { ...base, callsign, avatarId, activeTitle } };
     }
     case "rpg-open-crate": {

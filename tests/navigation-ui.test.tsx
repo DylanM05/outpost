@@ -500,7 +500,6 @@ test("Game with initialQuietHud hides RPG triggers and CrisisBossCard while keep
   const save = {
     ...emptySave(),
     currentMission: bossMission.id,
-    unlocked: [bossMission.id],
     profile: { background: [], experience: "tutorials" as const, support: "challenge" as const },
   };
   const html = renderToStaticMarkup(
@@ -563,5 +562,41 @@ test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button whe
     />,
   );
   expect(html).toContain("crisis-boss-card");
+  expect(html).toContain("Run diagnostic scan");
+});
+
+test("Brief renders Diagnostic Scan button on active maintenance calls when stocked", () => {
+  const maintMission = reviewMissions[0];
+  const activeSave = {
+    ...emptySave(),
+    reviews: {
+      [maintMission.reviewSkill!]: {
+        round: 0,
+        step: 0,
+        dueAt: "2026-11-26T00:00:00.000Z",
+        active: true,
+        missionId: maintMission.id,
+      },
+    },
+    rpg: {
+      ...emptyRpgState(false),
+      inventory: { cryoCells: 0, diagnosticScans: 1 },
+    },
+  };
+  const html = renderToStaticMarkup(
+    <Brief
+      mission={maintMission}
+      missions={missions}
+      system={systemOf(missions[0])}
+      save={activeSave}
+      support={{ level: "challenge", source: "maintenance", step: null }}
+      assessment={undefined}
+      dispatch={() => {}}
+      onOpen={() => {}}
+      onOpenAtlas={() => {}}
+      onReplay={() => {}}
+      quietHud={false}
+    />,
+  );
   expect(html).toContain("Run diagnostic scan");
 });
