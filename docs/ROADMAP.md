@@ -77,6 +77,8 @@ Each act is a region of the world, with a guided build in the middle and an inde
 | JS III | The runtime deck *(JS path)* | `ArrayBuffer`/`DataView` binary framing, `EventEmitter`, async channels & stream pipelines, `describe`/`it` test runner, spies & mocks, circular-safe CommonJS loader, dependency bundler, `Proxy` schema guards, priority task scheduler | Test harness & module loader | Build an end-to-end `OutpostRuntime` engine *(built: 12 missions)* |
 | SQL I | The query vault *(SQL path)* | Native SQLite `SELECT`/`WHERE`/`ORDER BY`, `CASE`/`COALESCE`, `NULL`-aware `GROUP BY`/`HAVING`, `INNER`/`LEFT`/self/anti-joins, correlated `EXISTS` subqueries, `UNION`/`INTERSECT`/`EXCEPT`, conditional rollups | Join bridge & subquery loom | Build a multi-table supply & fleet readiness audit *(built: 12 missions)* |
 | SQL II | The ledger schema *(SQL path)* | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals & `LAG`, multi-stage & `WITH RECURSIVE` CTEs, DDL constraints & `ON DELETE CASCADE`, views & triggers, `ON CONFLICT` upserts, `EXPLAIN QUERY PLAN` covering indexes, `json_extract`/`json_each` | Window tower & schema forge | Build an end-to-end relational ledger engine with triggers, covering indexes & views *(built: 12 missions)* |
+| SQL III | The transaction hall *(SQL path)* | `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`COMMIT`, `RETURNING`, `FTS5` search & trigger sync, moving averages, Gaps & Islands, temporal overlaps, `STRICT` & `GENERATED` columns, table-rebuild migrations, `FILTER` pivots & SQL cohort retention | Time ledger & migration bay | Build a `STRICT` SQLite warehouse with `FTS5`, savepoints & KPI pivots *(built: 12 missions)* |
+| TS I | The type foundry *(TS path)* | Strict TypeScript annotations, `readonly` tuples/interfaces, literal & discriminated unions with `never`, `unknown` type guards & `asserts`, generic `extends keyof T`, `Result<T, E>`, `as const`/`keyof typeof`, `Pick`/`Omit`/`Partial`/`Record`, `TypedBus<Events>` | Generic bay & utility deck | Build a strictly typed `CommandEngine` with type guards & pub/sub *(built: 12 missions)* |
 
 The algorithms regions are planned in detail in [ALGORITHMS.md](ALGORITHMS.md). Algorithms I comes second because it builds directly on Act I and runs in the browser on the existing engine. Boot.dev moves learners to a local setup straight after Python, so swapping Acts II and III is the alternative if getting off the browser early matters more.
 
@@ -86,17 +88,33 @@ Learners still need to work on their own computers eventually. A later chapter c
 
 ## Learning loop now implemented
 
-The **Python & Systems** path spans Acts I–XXIV (511 campaign missions), the parallel **JavaScript** path spans JS I–JS III (36 campaign missions), and the parallel **SQL & Databases** path spans SQL I–SQL II (24 campaign missions), for **571 campaign missions total across twenty-nine acts**, plus **264 maintenance calls**: three variants each across all 88 browser-code skills (73 Python + 9 JavaScript + 6 SQL). All three paths start unlocked from day one; calls are scheduled after gaps, rotate tasks, and add retention evidence without blocking campaign progress.
+The **Python & Systems** path spans Acts I–XXIV (511 campaign missions), the parallel **JavaScript** path spans JS I–JS III (36 campaign missions), the parallel **TypeScript** path starts with TS I (12 campaign missions), and the parallel **SQL & Databases** path spans SQL I–SQL III (36 campaign missions), for **595 campaign missions total across thirty-one acts**, plus **282 maintenance calls**: three variants each across all 94 browser-code skills (73 Python + 9 JavaScript + 9 SQL + 3 TypeScript). All four paths start unlocked from day one; calls are scheduled after gaps, rotate tasks, and add retention evidence without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 
 ## Next steps
 
 1. **Playtest the learning loop** with three to five beginners, including an unfamiliar problem about a week later. Use the result to revise the content, the schedule, and the support thresholds.
-2. **Extend maintenance to terminal skills (optional).** All 88 major browser-code skills across all three tracks (73 Python + 9 JavaScript + 6 SQL) now have 3-variant maintenance pools (264 calls total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
+2. **Extend maintenance to terminal skills (optional).** All 94 major browser-code skills across all four tracks (73 Python + 9 JavaScript + 9 SQL + 3 TypeScript) now have 3-variant maintenance pools (282 calls total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
 4. **Add deliberate modification missions** between reading code and creating programs. Two maintenance variants already ask players to change existing code.
 5. **Playtest confidence calibration** — optional pre-submit confidence ratings and the private Calibration summary in Skills are now implemented; use playtests to verify learners find them helpful rather than distracting.
 6. **Extend maintenance coverage** to the remaining skills, with varied tasks that assess transfer instead of answer recall.
 7. **Add placement through demonstrated work.**
 8. **Make `pytest` faster for players.** Starting pytest on the emulated machine takes about 4 seconds on an idle computer, about twice that the first time in each mission (probably because the emulator's compiled code starts empty after every restore; warming pytest into the saved state didn't help), and 15 seconds or more when the computer is busy. Nearly all of it is importing pytest. Checks already avoid it by forking the check agent, which has pytest loaded. The player's own `pytest` command could do the same: a small `pytest` in `/usr/local/bin` that hands its arguments, folder, environment, and terminal to the agent over a Unix socket, so a forked, already-loaded pytest runs in the player's terminal as the player. Ctrl+C then has to reach the forked process too.
 9. **Before a public release:** accessibility review (including xterm.js's screen reader mode for the terminal), content versioning, a contributor guide, and optional accounts/server-side progress for shared hosting. The relay machine redistributes Alpine Linux packages, most of them GPL-licensed, so a public release needs a written source offer or links to the exact package sources, alongside v86's BSD and SeaBIOS's LGPL notices.
+
+## Curriculum & pedagogy polish backlog
+
+Following PR A (quick bugfixes, multi-track UX fluency, SQL HTML table output & error line mapping, and stuck-learner reference comparison), two follow-up PRs capture the remaining medium- and long-term improvements:
+
+### PR B — Curriculum depth & transfer upgrades
+
+1. **Deliberate modification & debugging bridges:** Add targeted code-modification missions between `predict` tracing and open-ended `code` tasks where beginners commonly stall.
+2. **Maintenance transfer quality audit (Python, JS, SQL, TS):** Expand bug-hunt, refactor, and edge-case maintenance variants across the 94 browser-code skills so delayed calls assess transfer rather than recall of the original starter shape.
+3. **Track-aware background checks & SQL/TS diagnostics:** Enrich SQLite query-plan visualization, TypeScript compiler diagnostic mapping to friendly explanations, and deeper verification tests across track boundaries.
+
+### PR C — TypeScript II, C++ / Systems track & platform polish
+
+1. **TypeScript II (`act32+`):** Expand TypeScript beyond `TS I` into advanced generics, mapped/conditional utility types, async typed APIs, and strict state machines.
+2. **C++ (or Rust) systems track:** Evaluate and integrate an in-browser WebAssembly compiler/runner (with structured diagnostics, memory/UB feedback, and mission test harness) alongside the existing Python, JS, TS, and SQL tracks.
+3. **Diagnostic placement & faster relay `pytest`:** Replace self-reported placement with optional diagnostic tasks, implement the socket-forked `pytest` worker in the relay image, and complete pre-release accessibility & GPL source packaging.

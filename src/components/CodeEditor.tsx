@@ -92,9 +92,11 @@ const SQL_KEYWORDS = new Set([
   "CREATE", "TABLE", "VIEW", "INDEX", "TRIGGER", "UNIQUE", "PRIMARY", "KEY", "FOREIGN",
   "REFERENCES", "DELETE", "CASCADE", "RESTRICT", "SET", "CHECK", "DEFAULT", "AUTOINCREMENT",
   "INSERT", "INTO", "VALUES", "UPDATE", "CONFLICT", "DO", "NOTHING", "EXCLUDED", "RETURNING",
-  "DROP", "ALTER", "ADD", "COLUMN", "BEGIN", "COMMIT", "ROLLBACK", "TRANSACTION", "AFTER",
-  "BEFORE", "FOR", "EACH", "NEW", "OLD", "EXPLAIN", "QUERY", "PLAN", "PRAGMA", "IF", "TEMP",
-  "TEMPORARY", "INTEGER", "TEXT", "REAL", "BLOB", "NUMERIC", "BOOLEAN", "TRUE", "FALSE",
+  "DROP", "ALTER", "ADD", "COLUMN", "BEGIN", "COMMIT", "ROLLBACK", "TRANSACTION", "SAVEPOINT",
+  "RELEASE", "TO", "RENAME", "VIRTUAL", "STRICT", "GENERATED", "ALWAYS", "STORED", "FILTER",
+  "MATCH", "UNINDEXED", "AFTER", "BEFORE", "FOR", "EACH", "NEW", "OLD", "EXPLAIN", "QUERY",
+  "PLAN", "PRAGMA", "IF", "TEMP", "TEMPORARY", "INTEGER", "INT", "TEXT", "REAL", "BLOB",
+  "NUMERIC", "BOOLEAN", "TRUE", "FALSE",
 ]);
 
 const SQL_FUNCTIONS = new Set([
@@ -151,8 +153,15 @@ const sqlLanguage = StreamLanguage.define<{ inBlockComment: boolean }>({
 
 function createState(doc: string, props: RefObject<Props>): EditorState {
   const lang = props.current.language ?? "python";
-  const twoSpace = lang === "javascript" || lang === "sql";
-  const langExt = lang === "javascript" ? javascript() : lang === "sql" ? sqlLanguage : python();
+  const twoSpace = lang === "javascript" || lang === "typescript" || lang === "sql";
+  const langExt =
+    lang === "javascript"
+      ? javascript()
+      : lang === "typescript"
+        ? javascript({ typescript: true })
+        : lang === "sql"
+          ? sqlLanguage
+          : python();
   const extensions: Extension[] = [
     lineNumbers(),
     highlightActiveLineGutter(),
