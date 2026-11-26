@@ -30,6 +30,8 @@ export const REGIONS: readonly Region[] = [
   { id: "act20", act: "Act XX", name: "The observatory", summary: "2D geometry, spatial indexes, physics, and A*" },
   { id: "act21", act: "Act XXI", name: "The media depot", summary: "Object storage, HTTP streaming, and CDNs" },
   { id: "act22", act: "Act XXII", name: "The cloud foundry", summary: "Cloud IAM, VPCs, IaC plans, and autoscaling" },
+  { id: "act23", act: "Act XXIII", name: "The analytics hall", summary: "Tabular DataFrames, A/B stats, and forecasting" },
+  { id: "act24", act: "Act XXIV", name: "The protocol spire", summary: "WebSockets, Protobuf/gRPC, and GraphQL" },
 ];
 
 export function regionMeta(id: string): Region {
