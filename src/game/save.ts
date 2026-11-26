@@ -1,5 +1,20 @@
+import { isAvatarId, type AvatarId } from "../content/avatars";
 import { isConfidence } from "./confidence";
 import { finishReview, type ReviewState } from "./maintenance";
+import {
+  activateDiagnosticScan,
+  applyCampaignSubmitRpg,
+  applyReviewSubmitRpg,
+  buyDepotItem,
+  claimDailyOrder,
+  emptyRpgState,
+  openSupplyCrate,
+  validateRpgState,
+  type DepotItemId,
+  type OrderId,
+  type RpgState,
+  type RpgSubmitContext,
+} from "./rpg";
 import type { TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
 import type { SupportLevel } from "../content/parse";
@@ -53,11 +68,13 @@ export interface SaveData {
   solutionsViewed?: Record<string, boolean>;
   // Optional pre-submit confidence judgments recorded for self-calibration.
   confidenceLog: ConfidenceRecord[];
+  // Optional Boot.dev-style RPG progression state (version stays 1 for backward compatibility).
+  rpg?: RpgState;
 }
 
 export type Action =
   | { type: "review-start"; skill: SkillId; missionId: string; state: ReviewState; now?: string }
-  | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string }
+  | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
@@ -66,11 +83,17 @@ export type Action =
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
-  | { type: "submitted"; missionId: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string }
+  | { type: "submitted"; missionId: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "replay"; missionId: string }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
-  | { type: "erase" };
+  | { type: "erase" }
+  | { type: "rpg-hydrate"; rpg: RpgState }
+  | { type: "rpg-set-identity"; callsign: string; avatarId: AvatarId; activeTitle: string | null }
+  | { type: "rpg-open-crate"; crateId: string; roll?: [number, number] }
+  | { type: "rpg-buy-item"; item: DepotItemId }
+  | { type: "rpg-activate-scan"; missionId: string }
+  | { type: "rpg-claim-order"; orderId: OrderId; now?: string; dueMaintenanceCount?: number };
 
 export function emptySave(): SaveData {
   return {
@@ -116,7 +139,15 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const confidenceLog = action.confidence
         ? [...save.confidenceLog, { missionId: action.missionId, confidence: action.confidence, passed: action.passed, at }]
         : save.confidenceLog;
-      const next = { ...save, submits: { ...save.submits, [action.missionId]: submits }, confidenceLog };
+      const nextRpg = applyReviewSubmitRpg(save, {
+        skill: action.skill,
+        missionId: action.missionId,
+        round: action.round,
+        passed: action.passed,
+        now: at,
+        context: action.rpgContext,
+      });
+      const next = { ...save, submits: { ...save.submits, [action.missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!action.passed) return next;
       const hintsUsed = save.hintsRevealed[action.missionId] ?? 0;
       const clean = hintsUsed === 0 && submits <= 2;
@@ -164,7 +195,16 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const confidenceLog = confidence
         ? [...save.confidenceLog, { missionId, confidence, passed, at }]
         : save.confidenceLog;
-      const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog };
+      const nextRpg = applyCampaignSubmitRpg(save, {
+        missionId,
+        passed,
+        support,
+        alsoRestores,
+        solutionViewed,
+        now: at,
+        context: action.rpgContext,
+      });
+      const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!passed) return next;
 
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
@@ -192,6 +232,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
         submits: without(save.submits, action.missionId),
         missionSupport: without(save.missionSupport, action.missionId),
         solutionsViewed: without(save.solutionsViewed ?? {}, action.missionId),
+        ...(save.rpg && save.rpg.scanActiveFor === action.missionId
+          ? { rpg: { ...save.rpg, scanActiveFor: null } }
+          : {}),
       };
     case "change-profile":
       return { ...save, profile: null };
@@ -199,6 +242,40 @@ export function reducer(save: SaveData, action: Action): SaveData {
       return action.save;
     case "erase":
       return emptySave();
+    case "rpg-hydrate":
+      return { ...save, rpg: action.rpg };
+    case "rpg-set-identity": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const callsign = action.callsign.trim().slice(0, 24) || "ENG-07";
+      const avatarId = isAvatarId(action.avatarId) ? action.avatarId : base.avatarId;
+      const activeTitle = action.activeTitle && base.badges[action.activeTitle] ? action.activeTitle : null;
+      return { ...save, rpg: { ...base, callsign, avatarId, activeTitle } };
+    }
+    case "rpg-open-crate": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const res = openSupplyCrate(base, action.crateId, undefined, action.roll);
+      return res ? { ...save, rpg: res.nextRpg } : save;
+    }
+    case "rpg-buy-item": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = buyDepotItem(base, action.item);
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
+    case "rpg-activate-scan": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = activateDiagnosticScan(base, action.missionId);
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
+    case "rpg-claim-order": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = claimDailyOrder(
+        base,
+        action.orderId,
+        action.now ?? new Date().toISOString(),
+        action.dueMaintenanceCount ?? 0,
+      );
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
   }
 }
 
@@ -255,6 +332,11 @@ export function parseSave(raw: string): SaveData | null {
           return null;
         }
       }
+    }
+    if (data.rpg !== undefined) {
+      const validRpg = validateRpgState(data.rpg);
+      if (!validRpg) return null;
+      return { ...emptySave(), ...data, rpg: validRpg } as SaveData;
     }
     return { ...emptySave(), ...data } as SaveData;
   } catch {
