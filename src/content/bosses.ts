@@ -1,0 +1,193 @@
+import { REGIONS, type TrackId } from "./regions";
+
+export interface BossDef {
+  regionId: string;
+  title: string;
+  threatName: string;
+  subtitle: string;
+  track: TrackId;
+  emblemSrc: string;
+}
+
+const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: string }> = {
+  act1: {
+    title: "Blackout on Kestrel Ridge",
+    threatName: "Cold-Start Cascade",
+    subtitle: "The main bus refuses to hold load until every subsystem responds in sequence.",
+  },
+  act2: {
+    title: "Survey Grid Stall",
+    threatName: "Runaway Scan Storm",
+    subtitle: "Brute-force terrain sweeps are exhausting compute budgets across the ridge.",
+  },
+  act3: {
+    title: "Silent Relay Trunk",
+    threatName: "Severed Shell Link",
+    subtitle: "Orphaned daemons and misrouted pipes block the Valley telemetry feed.",
+  },
+  act4: {
+    title: "Fractured Archive",
+    threatName: "Dangling Commit Fault",
+    subtitle: "Divergent branches and lost history threaten the outpost release ledger.",
+  },
+  act5: {
+    title: "Grounded Drone Fleet",
+    threatName: "Desynced Flight Controller",
+    subtitle: "Broken class contracts leave the workshop fleet locked on the hangar pads.",
+  },
+  act6: {
+    title: "Ridge Fuel Crisis",
+    threatName: "Suboptimal Route Lock",
+    subtitle: "Slow graph planners leave alpine supply drones stranded short of target.",
+  },
+  act7: {
+    title: "Valley Exchange Rift",
+    threatName: "Unverified Settlement API",
+    subtitle: "Spoofed tokens and stale caches threaten cross-station trade integrity.",
+  },
+  act8: {
+    title: "Grid Outage Incident",
+    threatName: "Cascading Gateway Failure",
+    subtitle: "Live production containers are dropping 5xx traffic under burst load.",
+  },
+  act9: {
+    title: "Autonomous Alert Storm",
+    threatName: "Backpressure Deadlock",
+    subtitle: "Unbounded event queues are starving downstream outpost subscribers.",
+  },
+  act10: {
+    title: "Compromised Radio Link",
+    threatName: "Unauthenticated Cipher Stream",
+    subtitle: "Malleable frames expose ridge commands without integrity verification.",
+  },
+  act11: {
+    title: "Saturated Wire Switch",
+    threatName: "Head-of-Line Socket Jam",
+    subtitle: "Malformed HTTP/1.1 framing stalls concurrent crawler pipelines.",
+  },
+  act12: {
+    title: "Split-Brain Cluster",
+    threatName: "Stale Leader Lease",
+    subtitle: "Partitioned worker nodes fight over stale scheduling state during rollout.",
+  },
+  act13: {
+    title: "Runtime Heap Leak",
+    threatName: "Fragmented VM Arena",
+    subtitle: "Uncollected closures and unpatched jumps stall the station script VM.",
+  },
+  act14: {
+    title: "Corrupted Storage Vault",
+    threatName: "Torn WAL Tail",
+    subtitle: "Crash-recovery must replay valid transactions and compact stale tombstones.",
+  },
+  act15: {
+    title: "Signal Tower Hallucination",
+    threatName: "Ungrounded Prompt Drift",
+    subtitle: "Injected instructions and runaway tool loops compromise station triage.",
+  },
+  act16: {
+    title: "Congested Packet Floor",
+    threatName: "Edge Buffer Collapse",
+    subtitle: "Out-of-order segments and failing upstreams overwhelm edge routing.",
+  },
+  act17: {
+    title: "Backlogged Telemetry Lab",
+    threatName: "Late-Event Drift",
+    subtitle: "Out-of-order sensor streams break window bounds and schema validation.",
+  },
+  act18: {
+    title: "Kernel Starvation Trap",
+    threatName: "Priority Inversion Lock",
+    subtitle: "Unchecked page faults and lock contention freeze the outpost kernel.",
+  },
+  act19: {
+    title: "Unbalanced Ledger House",
+    threatName: "Double-Spend Race",
+    subtitle: "Retry storms and float drift threaten clearing-house settlement invariants.",
+  },
+  act20: {
+    title: "Blind Observatory Nav",
+    threatName: "Collision Tunneling Fault",
+    subtitle: "Spatial drift sends simulated rovers straight through ridge barriers.",
+  },
+  act21: {
+    title: "Origin Thundering Herd",
+    threatName: "Cold Edge Stampede",
+    subtitle: "Simultaneous range misses flood the media origin without singleflight shielding.",
+  },
+  act22: {
+    title: "Cloud Foundry Drift",
+    threatName: "IAM Privilege Leak",
+    subtitle: "Unplanned resource drift and unlocked state threaten multi-wave provisioning.",
+  },
+  act23: {
+    title: "Skewed Analytics Hall",
+    threatName: "Confounded Cohort Signal",
+    subtitle: "Simpsons-paradox distortions mask real station experiment outcomes.",
+  },
+  act24: {
+    title: "Shattered Protocol Spire",
+    threatName: "Cross-Codec Desync",
+    subtitle: "Mixed WebSocket, gRPC, and GraphQL clients drop frames under load.",
+  },
+  act25: {
+    title: "Stalled Script Annex",
+    threatName: "Microtask Queue Jam",
+    subtitle: "Uncapped promise bursts and prototype leaks block the JS worker deck.",
+  },
+  act26: {
+    title: "Untamed Module Bay",
+    threatName: "Stale Reactive Graph",
+    subtitle: "Mismatched routes and unvalidated payloads break full-stack dispatch.",
+  },
+  act27: {
+    title: "Overrun Runtime Deck",
+    threatName: "Cyclic Dependency Trap",
+    subtitle: "Corrupted binary frames and loader cycles halt the custom JS runtime.",
+  },
+  act28: {
+    title: "Locked Query Vault",
+    threatName: "Orphaned Manifest Joins",
+    subtitle: "Unfiltered NULL aggregates hide failing supplies across outpost tables.",
+  },
+  act29: {
+    title: "Fractured Ledger Schema",
+    threatName: "Full-Table Scan Spike",
+    subtitle: "Missing covering indexes and audit triggers slow relational ledgers to a crawl.",
+  },
+  act30: {
+    title: "Contested Transaction Hall",
+    threatName: "Dirty Warehouse Migration",
+    subtitle: "Non-strict columns and broken savepoints risk live FTS5 warehouse corruption.",
+  },
+  act31: {
+    title: "Unchecked Type Foundry",
+    threatName: "Exhaustiveness Breach",
+    subtitle: "Unhandled union variants slip past strict compile guards at command dispatch.",
+  },
+};
+
+export const BOSSES: Record<string, BossDef> = Object.fromEntries(
+  REGIONS.map((region) => {
+    const entry = RAW_BOSSES[region.id] ?? {
+      title: `${region.name} Crisis`,
+      threatName: `${region.act} Fault`,
+      subtitle: region.summary,
+    };
+    return [
+      region.id,
+      {
+        regionId: region.id,
+        title: entry.title,
+        threatName: entry.threatName,
+        subtitle: entry.subtitle,
+        track: region.track,
+        emblemSrc: `/art/bosses/${region.track}-crisis.webp`,
+      },
+    ];
+  }),
+);
+
+export function bossForRegion(regionId: string): BossDef {
+  return BOSSES[regionId] ?? BOSSES.act1;
+}
