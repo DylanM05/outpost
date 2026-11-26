@@ -3456,3 +3456,800 @@ button.confidence-pill.active {
     margin-left: 0;
   }
 }
+
+
+/* --- Kestrel Ridge RPG Progression, Depot, Frontier Map & Quiet HUD --- */
+
+.topbar-actions .dossier-trigger,
+.topbar-actions .depot-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.topbar-avatar {
+  border-radius: 4px;
+  background: #17201d;
+  border: 1px solid var(--rule);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.topbar-lvl {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--signal-dim);
+  color: var(--signal-ink);
+  border: 1px solid var(--signal);
+}
+
+.topbar-callsign {
+  font-weight: 600;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.depot-trigger {
+  position: relative;
+}
+
+.rpg-stat {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rpg-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 2px var(--panel-raised);
+  flex-shrink: 0;
+}
+
+.rpg-dialog {
+  width: min(900px, calc(100vw - 28px));
+  max-height: min(88vh, 840px);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
+}
+
+.rpg-dialog::backdrop {
+  background: rgba(12, 18, 16, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.dossier-body,
+.depot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 22px 24px;
+  overflow-y: auto;
+  max-height: calc(min(88vh, 840px) - 64px);
+}
+
+.dossier-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 16px;
+  background: var(--panel-raised);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  align-items: center;
+}
+
+.dossier-portrait-frame,
+.avatar-thumb-wrap,
+.crate-art-frame,
+.depot-item-art,
+.crisis-boss-emblem-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #17201d;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dossier-portrait,
+.avatar-thumb,
+.crate-art-frame img,
+.depot-item-art img,
+.crisis-boss-emblem {
+  display: block;
+  object-fit: cover;
+}
+
+.dossier-rank-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rpg-level-plate {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--signal);
+  color: #161b18;
+}
+
+.dossier-callsign {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+
+.dossier-equipped-title {
+  font-family: var(--cond);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--panel-sunken);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+}
+
+.dossier-subrank {
+  margin: 6px 0 8px;
+  font-size: 13px;
+}
+
+.rpg-meter,
+.crisis-integrity-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel-sunken);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.rpg-meter-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ok), var(--signal));
+}
+
+.dossier-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.dossier-section,
+.depot-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dossier-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dossier-section-head h3,
+.dossier-section h3,
+.depot-section h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.dossier-callsign-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dossier-callsign-form input {
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--panel-sunken);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.avatar-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: var(--ink);
+}
+
+.avatar-option.selected {
+  border-color: var(--signal);
+  background: var(--signal-dim);
+}
+
+.avatar-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.dossier-mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mastery-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--panel-raised);
+}
+
+.mastery-stat strong {
+  font-family: var(--mono);
+  font-size: 18px;
+}
+
+.mastery-stat span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--panel-sunken);
+}
+
+.heatmap-cell {
+  aspect-ratio: 1;
+  min-height: 12px;
+  border-radius: 3px;
+  background: rgba(128, 150, 142, 0.14);
+}
+
+.heatmap-cell.level-1 {
+  background: #255a4e;
+}
+
+.heatmap-cell.level-2 {
+  background: #358370;
+}
+
+.heatmap-cell.level-3 {
+  background: #6dbfa5;
+}
+
+.heatmap-cell.level-4 {
+  background: #eba640;
+}
+
+.commendations-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.commendation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--panel-raised);
+}
+
+.commendation-card.locked {
+  opacity: 0.68;
+}
+
+.commendation-card.unlocked {
+  border-color: var(--ok);
+}
+
+.commendation-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.commendation-status,
+.title-chip,
+.stock-note,
+.order-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--panel-sunken);
+  color: var(--ink-soft);
+}
+
+.commendation-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.depot-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.salvage-pill {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--signal-dim);
+  color: var(--signal-ink);
+  border: 1px solid var(--signal);
+}
+
+.depot-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.loot-reveal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--signal);
+  background: var(--signal-dim);
+}
+
+.loot-crate-img {
+  border-radius: 6px;
+  background: #17201d;
+  flex-shrink: 0;
+}
+
+.loot-reveal-body p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.crate-list,
+.depot-grid,
+.orders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.depot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.crate-row,
+.depot-item-card,
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--panel-raised);
+}
+
+.crate-info,
+.depot-item-body,
+.order-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.crate-info p,
+.depot-item-body p,
+.order-meta p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+
+.depot-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.depot-item-card.dormant {
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.order-row.ready {
+  border-color: var(--signal);
+}
+
+.order-badge.claimed {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+/* Atlas Map Toggle & Visual Frontier Map */
+
+.atlas-nav-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.atlas-nav-bar .atlas-tracks {
+  padding: 0;
+  border-bottom: none;
+}
+
+.atlas-view-toggle {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.frontier-map {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 320px;
+  background: #17201d;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.frontier-map-terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.frontier-map-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.frontier-edge {
+  stroke: rgba(145, 168, 160, 0.35);
+  stroke-width: 0.65;
+  stroke-dasharray: 1.5 1.5;
+}
+
+.frontier-edge.active {
+  stroke: rgba(235, 166, 64, 0.72);
+  stroke-width: 0.85;
+  stroke-dasharray: none;
+}
+
+.frontier-nodes {
+  position: absolute;
+  inset: 0;
+}
+
+.frontier-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+.frontier-node {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 72px;
+  max-width: 112px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(154, 178, 170, 0.35);
+  background: rgba(20, 30, 27, 0.9);
+  color: #edf3f0;
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+.frontier-node.selected {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal);
+  z-index: 2;
+}
+
+.frontier-node.online {
+  border-color: var(--ok);
+}
+
+.frontier-node.locked {
+  opacity: 0.62;
+}
+
+.frontier-node-act {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: #b7cbc4;
+}
+
+.frontier-node-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 96px;
+}
+
+.frontier-node-count {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #93aba3;
+}
+
+.frontier-boss-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* Crisis Boss Card, Diagnostic Scan & Inline Rewards */
+
+.crisis-boss-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #8a432a;
+  background: var(--panel-raised);
+}
+
+.crisis-boss-card.contained {
+  border-color: var(--ok);
+}
+
+.crisis-boss-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.crisis-boss-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.crisis-boss-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(217, 72, 38, 0.18);
+  color: #ff8e6e;
+  border: 1px solid rgba(217, 72, 38, 0.5);
+}
+
+.crisis-boss-card.contained .crisis-boss-tag {
+  background: rgba(65, 168, 128, 0.18);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.crisis-boss-pct {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.crisis-boss-title {
+  margin: 3px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crisis-boss-subtitle {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.crisis-integrity-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d94826, #eba640);
+  transition: width 200ms ease;
+}
+
+.crisis-boss-card.contained .crisis-integrity-fill {
+  background: var(--ok);
+}
+
+.rpg-reward-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.rpg-xp-chip,
+.rpg-salvage-chip,
+.rpg-level-chip,
+.rpg-boss-chip {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--signal);
+  background: var(--signal-dim);
+  color: var(--signal-ink);
+}
+
+.rpg-boss-chip {
+  border-color: var(--ok);
+}
+
+.diagnostic-scan-row {
+  margin-top: 8px;
+}
+
+.scan-active-note {
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--ok);
+}
+
+.rpg-toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.rpg-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--signal);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+}
+
+.rpg-toast-copy strong {
+  display: block;
+  font-size: 13px;
+}
+
+.rpg-toast-copy p {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.rpg-toast-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .atlas-grid.map-mode {
+    grid-template-columns: 1fr;
+  }
+
+  .frontier-map {
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 820px) {
+  .dossier-card {
+    grid-template-columns: 1fr;
+  }
+
+  .dossier-mastery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .frontier-node-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crisis-integrity-fill {
+    transition: none;
+  }
+}

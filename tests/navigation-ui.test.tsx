@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { AtlasDialog } from "../src/components/AtlasDialog";
+import { Brief } from "../src/components/Brief";
 import { CrisisBossCard } from "../src/components/CrisisBossCard";
 import { DepotDialog } from "../src/components/DepotDialog";
 import { DossierDialog } from "../src/components/DossierDialog";
+import { RestoredBanner } from "../src/components/Results";
 import { bossForRegion } from "../src/content/bosses";
+import { systemOf } from "../src/content";
 import { emptyRpgState, localDateKey } from "../src/game/rpg";
 import { ControlRoomTour, TOUR_STEPS, tourStepsFor } from "../src/components/ControlRoomTour";
 import { Game } from "../src/components/Game";
@@ -473,4 +476,92 @@ test("CrisisBossCard shows threat integrity across unrun, partial checks, contai
     />,
   );
   expect(quietHtml).toBe("");
+});
+
+test("Game renders RPG topbar triggers and ProgressMenu RPG toggles by default", () => {
+  const save = {
+    ...emptySave(),
+    profile: { background: [], experience: "tutorials" as const, support: "standard" as const },
+  };
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} />);
+  expect(html).toContain("dossier-trigger");
+  expect(html).toContain("LVL 1");
+  expect(html).toContain("depot-trigger");
+  expect(html).toContain("◆");
+  expect(html).toContain("🛡");
+  expect(html).toContain("⚡");
+  expect(html).toContain("🔥");
+  expect(html).toContain("RPG HUD: Full");
+  expect(html).toContain("Sound effects: On");
+});
+
+test("Game with initialQuietHud hides RPG triggers and CrisisBossCard while keeping core controls", () => {
+  const bossMission = missions.find((m) => m.assessment)!;
+  const save = {
+    ...emptySave(),
+    currentMission: bossMission.id,
+    unlocked: [bossMission.id],
+    profile: { background: [], experience: "tutorials" as const, support: "challenge" as const },
+  };
+  const html = renderToStaticMarkup(
+    <Game save={save} profile={save.profile} dispatch={() => {}} initialDebugMode initialQuietHud />,
+  );
+  expect(html).not.toContain("dossier-trigger");
+  expect(html).not.toContain("depot-trigger");
+  expect(html).not.toContain("crisis-boss-card");
+  expect(html).toContain("track-switcher");
+  expect(html).toContain("region-switcher");
+  expect(html).toContain(">Skills");
+  expect(html).toContain(">Guide<");
+  expect(html).toContain(">Progress<");
+});
+
+test("RestoredBanner renders rpg-reward-line only when provided and not quiet", () => {
+  const mission = missions[0];
+  const withReward = renderToStaticMarkup(
+    <RestoredBanner
+      mission={mission}
+      systemOnline={false}
+      next={null}
+      onOpen={() => {}}
+      rpgReward={{ xpGained: 60, salvageGained: 20 }}
+    />,
+  );
+  expect(withReward).toContain("rpg-reward-line");
+  expect(withReward).toContain("+60 XP");
+  expect(withReward).toContain("+20 ◆");
+
+  const withoutReward = renderToStaticMarkup(
+    <RestoredBanner mission={mission} systemOnline={false} next={null} onOpen={() => {}} />,
+  );
+  expect(withoutReward).not.toContain("rpg-reward-line");
+});
+
+test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button when stocked", () => {
+  const bossMission = missions.find((m) => m.assessment && m.region === "act1")!;
+  const save = {
+    ...emptySave(),
+    rpg: {
+      ...emptyRpgState(false),
+      inventory: { cryoCells: 0, diagnosticScans: 2 },
+    },
+  };
+  const html = renderToStaticMarkup(
+    <Brief
+      mission={bossMission}
+      missions={missions}
+      system={systemOf(bossMission)}
+      save={save}
+      support={{ level: "challenge", source: "assessment", step: null }}
+      assessment={bossMission}
+      dispatch={() => {}}
+      onOpen={() => {}}
+      onOpenAtlas={() => {}}
+      onReplay={() => {}}
+      run={null}
+      quietHud={false}
+    />,
+  );
+  expect(html).toContain("crisis-boss-card");
+  expect(html).toContain("Run diagnostic scan");
 });

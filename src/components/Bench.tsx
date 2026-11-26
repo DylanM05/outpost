@@ -8,7 +8,7 @@ import type { RunnerStatus, RunOutcome } from "../python/runner";
 import { CodeEditor } from "./CodeEditor";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { EasierStartOffer } from "./EasierStartOffer";
-import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests } from "./Results";
+import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests, type RpgBannerReward } from "./Results";
 
 // The terminal and its emulator load only when a terminal mission opens.
 const TerminalBench = lazy(() => import("./TerminalBench").then((module) => ({ default: module.TerminalBench })));
@@ -42,6 +42,8 @@ export interface BenchProps {
   onOpen(missionId: string): void;
   confidence: Confidence | null;
   onConfidence(confidence: Confidence | null): void;
+  rpgReward?: RpgBannerReward | null;
+  quietHud?: boolean;
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
@@ -250,7 +252,19 @@ function RunnerNote({ status, busy, language }: { status: RunnerStatus; busy: Ru
   return null;
 }
 
-function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, easierStart, onEasierStart }: BenchProps) {
+function CodeResults({
+  mission,
+  run,
+  busy,
+  runnerStatus,
+  systemOnline,
+  next,
+  onOpen,
+  easierStart,
+  onEasierStart,
+  rpgReward,
+  quietHud,
+}: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
@@ -281,7 +295,14 @@ function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onO
   return (
     <>
       {mode === "submit" && passedAll(result) ? (
-        <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} />
+        <RestoredBanner
+          mission={mission}
+          systemOnline={systemOnline}
+          next={next}
+          onOpen={onOpen}
+          rpgReward={rpgReward}
+          quietHud={quietHud}
+        />
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
@@ -294,7 +315,7 @@ function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onO
   );
 }
 
-function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen }: BenchProps) {
+function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
@@ -330,7 +351,14 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   if (comparison.passed) {
     return (
       <>
-        <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} />
+        <RestoredBanner
+          mission={mission}
+          systemOnline={systemOnline}
+          next={next}
+          onOpen={onOpen}
+          rpgReward={rpgReward}
+          quietHud={quietHud}
+        />
         <Output result={result} title="The program printed" plain />
       </>
     );

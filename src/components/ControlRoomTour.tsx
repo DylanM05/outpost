@@ -70,8 +70,8 @@ export function tourStepsFor(language: Language = "python"): readonly TourStep[]
     id: "tools",
     target: "topbar-tools",
     title: "Support, Skills, and Progress",
-    body: "Support adapts how much starter code you receive as you solve missions cleanly. Skills tracks what you've demonstrated, retained, and calibrated.",
-    tip: "Open Progress anytime to switch Day or Night shift, download a backup, or change your experience answers.",
+    body: "Support adapts starter code as you build mastery. Track proven skills in Skills, customize your engineer in Dossier, spend salvage in Depot, and configure HUD or audio in Progress.",
+    tip: "Open Progress anytime to switch Day/Night shift, toggle Quiet HUD or sound effects, or save a backup.",
   },
   ];
 }

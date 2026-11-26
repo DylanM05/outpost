@@ -8,20 +8,43 @@ import { Markdown } from "./Markdown";
 
 export const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
+export interface RpgBannerReward {
+  xpGained: number;
+  salvageGained: number;
+  leveledUp?: boolean;
+  newLevel?: number;
+  bossContained?: boolean;
+}
+
 export function RestoredBanner({
   mission,
   systemOnline,
   next,
   onOpen,
+  rpgReward = null,
+  quietHud = false,
 }: {
   mission: Mission;
   systemOnline: boolean;
   next: Mission | null;
   onOpen(missionId: string): void;
+  rpgReward?: RpgBannerReward | null;
+  quietHud?: boolean;
 }) {
+  const showReward = !quietHud && rpgReward && (rpgReward.xpGained > 0 || rpgReward.salvageGained > 0);
   return (
     <div className="restored-box" role="status">
       <h3>{mission.reviewSkill ? "Maintenance complete" : systemOnline ? `${mission.system} is back online` : "Repair done"}</h3>
+      {showReward && (
+        <p className="rpg-reward-line">
+          {rpgReward.xpGained > 0 && <span className="rpg-xp-chip">+{rpgReward.xpGained} XP</span>}
+          {rpgReward.salvageGained > 0 && <span className="rpg-salvage-chip">+{rpgReward.salvageGained} ◆</span>}
+          {rpgReward.leveledUp && rpgReward.newLevel && (
+            <span className="rpg-level-chip">Level {rpgReward.newLevel}!</span>
+          )}
+          {rpgReward.bossContained && <span className="rpg-boss-chip">Crisis Contained</span>}
+        </p>
+      )}
       <Markdown source={mission.restored} />
       {next ? (
         <button className="primary" onClick={() => onOpen(next.id)}>

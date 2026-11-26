@@ -19,6 +19,8 @@ import {
 } from "../game/rules";
 import type { Action, SaveData } from "../game/save";
 import { dueIn } from "../game/time";
+import type { RunRecord } from "./Bench";
+import { CrisisBossCard } from "./CrisisBossCard";
 import { EasierStartOffer } from "./EasierStartOffer";
 import { Markdown } from "./Markdown";
 
@@ -30,6 +32,8 @@ interface Props {
   support: SupportChoice;
   assessment: Mission | undefined;
   unlockAll?: boolean;
+  run?: RunRecord | null;
+  quietHud?: boolean;
   dispatch: Dispatch<Action>;
   onOpen(missionId: string): void;
   onOpenAtlas(): void;
@@ -60,6 +64,8 @@ export function Brief({
   support: choice,
   assessment,
   unlockAll = false,
+  run = null,
+  quietHud = false,
   dispatch,
   onOpen,
   onOpenAtlas,
@@ -77,7 +83,9 @@ export function Brief({
   const viewedSolution = Boolean(save.solutionsViewed?.[mission.id]);
   const showSolutionOffer = canViewSolution(mission, save);
   const offerEasier = easierStart(mission, save, choice);
-  const lessonOpen = lessonStartsOpen(mission, save, support);
+    const lessonOpen = lessonStartsOpen(mission, save, support);
+  const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
+  const scanActive = save.rpg?.scanActiveFor === mission.id;
 
   const region = regionMeta(mission.region);
   const regionMissions = missions.filter((m) => m.region === mission.region);
@@ -120,6 +128,16 @@ export function Brief({
             ? `${system.name} is offline, ${progress.done} of ${progress.total} repairs done`
             : `${system.name} is offline`}
       </p>
+
+      {mission.assessment && (
+        <CrisisBossCard
+          regionId={mission.region}
+          missionId={mission.id}
+          run={run}
+          restored={restored}
+          quiet={quietHud}
+        />
+      )}
 
       {system.missions.length > 1 && (
         <ol className="repairs" aria-label={`${system.name} repairs`}>
@@ -208,6 +226,27 @@ export function Brief({
           </button>
         ) : (
           <p className="note">That's every hint for this mission.</p>
+        )}
+        {!quietHud && !restored && scanActive && (
+          <p className="scan-active-note">
+            Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
+          </p>
+        )}
+        {!quietHud && !restored && !scanActive && scansLeft > 0 && (
+          <div className="diagnostic-scan-row">
+            <button
+              type="button"
+              className="quiet scan-trigger"
+              onClick={() => {
+                dispatch({ type: "rpg-activate-scan", missionId: mission.id });
+                if (revealed < mission.hints.length) {
+                  dispatch({ type: "reveal-hint", missionId: mission.id });
+                }
+              }}
+            >
+              Run diagnostic scan ({scansLeft} left)
+            </button>
+          </div>
         )}
         {offerEasier && (
           <EasierStartOffer
