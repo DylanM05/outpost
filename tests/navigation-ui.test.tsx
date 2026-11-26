@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { AtlasDialog } from "../src/components/AtlasDialog";
+import { DepotDialog } from "../src/components/DepotDialog";
+import { DossierDialog } from "../src/components/DossierDialog";
+import { emptyRpgState, localDateKey } from "../src/game/rpg";
 import { ControlRoomTour, TOUR_STEPS, tourStepsFor } from "../src/components/ControlRoomTour";
 import { Game } from "../src/components/Game";
 import { Plant } from "../src/components/Plant";
@@ -279,3 +282,95 @@ test("Output renders sql_table events as HTML tables with empty/truncated/multi-
   expect(testsHtml).toContain("<dt>Got</dt><dd><code>...</code></dd>");
   expect(testsHtml).not.toContain("<dt>Expected</dt><dd><code>1</code></dd>");
 });
+
+test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendations, title toggle, and honest mastery counts", () => {
+    const save = {
+      ...emptySave(),
+      rpg: {
+        ...emptyRpgState(false, "2026-11-26T10:00:00.000Z"),
+        callsign: "KESTREL-9",
+        avatarId: "cartographer" as const,
+        activeTitle: "first-light",
+        xp: 260,
+        salvage: 120,
+        activityDays: { "2026-11-26": 3 },
+        badges: { "first-light": "2026-11-25T12:00:00.000Z" },
+      },
+    };
+    const html = renderToStaticMarkup(
+      <DossierDialog
+        open
+        save={save}
+        missions={[]}
+        reviews={[]}
+        onClose={() => {}}
+        onSaveIdentity={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Engineer dossier");
+    expect(html).toContain("KESTREL-9");
+    expect(html).toContain("Ridge Mechanic");
+    expect(html).toContain("Cryo Tech");
+    expect((html.match(/class="avatar-option(?: selected)?"/g) ?? []).length).toBe(6);
+    expect((html.match(/class="heatmap-cell/g) ?? []).length).toBe(84);
+    expect(html).toContain("First Light");
+    expect(html).toContain("Four-Stack Engineer");
+    expect(html).toContain("Veteran of the Ridge");
+    expect((html.match(/class="commendation-card/g) ?? []).length).toBe(12);
+    expect(html).toContain("Spark Starter");
+    expect(html).toContain("Demonstrated");
+    expect(html).toContain("Retained");
+    expect(html).toMatch(/width="\d+"\s+height="\d+"/);
+  });
+
+  test("DepotDialog renders crates, loot reveal, all 4 buyables, neural ration seam, and ready daily order claim", () => {
+    const rpg = {
+      ...emptyRpgState(true, "2026-11-26T10:00:00.000Z"),
+      salvage: 150,
+      shields: 2,
+      daily: {
+        date: localDateKey(),
+        missionsCompleted: 1,
+        cleanMissions: 0,
+        maintenanceCompleted: 0,
+        enduranceUsesMaintenance: false,
+        claimed: { checkin: false, clean: false, endurance: false },
+      },
+    };
+    const lastLoot = {
+      crate: { id: "c1", tier: "common" as const, source: "Spree", earnedAt: "2026-11-26T10:00:00.000Z" },
+      salvage: 25,
+      items: ["+1 Diagnostic Scan"],
+      overflowSalvage: 0,
+    };
+
+    const html = renderToStaticMarkup(
+      <DepotDialog
+        open
+        rpg={rpg}
+        dueMaintenanceCount={0}
+        lastLoot={lastLoot}
+        onClose={() => {}}
+        onOpenCrate={() => {}}
+        onBuyItem={() => {}}
+        onClaimOrder={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Supply depot &amp; orders");
+    expect(html).toContain("Crack crate");
+    expect(html).toContain("+25");
+    expect(html).toContain("+1 Diagnostic Scan");
+    expect(html).toContain("Surge Shield");
+    expect(html).toContain("40");
+    expect(html).toContain("Overclock Cell");
+    expect(html).toContain("60");
+    expect(html).toContain("Cryo Cell");
+    expect(html).toContain("45");
+    expect(html).toContain("Diagnostic Scan");
+    expect(html).toContain("35");
+    expect(html).toContain("UNIT-04 Neural Ration");
+    expect(html).toContain("Shift Check-In");
+    expect(html).toContain(">Claim<");
+  });
