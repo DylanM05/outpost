@@ -23,7 +23,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Maintain a running sum (adding `series[i]` and subtracting `series[i - window]` once `i >= window`) for $O(n)$ time!
+1. Maintain a running sum (adding `series[i]` and subtracting `series[i - window]` once `i >= window`) for `O(n)` time!
 
 ## Starter
 

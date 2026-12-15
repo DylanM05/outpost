@@ -12,11 +12,11 @@ prerequisite: sql-multi-join-rollup
 
 ## Briefing
 
-To configure peer-to-peer failover, the join bridge needs every unique pair of distinct relays located in the **same** `sector`. A self-join with `r1.relay_id < r2.relay_id` avoids pairing a relay with itself (`(A, A)`) and avoids duplicate mirror pairs (`(B, A)` when `(A, B)` is already listed).
+For failover, each relay needs a list of potential peers in its sector. Report each distinct pair once.
 
 ## Objective
 
-Write a self-join query on `sector_relays` (`r1` and `r2`) that returns `(sector, primary_relay, peer_relay)` for all pairs in the same `sector` with `r1.relay_id < r2.relay_id`, ordered by `sector ASC, primary_relay ASC, peer_relay ASC`.
+Write a self-join query on `sector_relays` (`r1` and `r2`) that returns `(sector, primary_relay, peer_relay)` for all pairs in the same `sector` with the smaller ID first and no self-pairs, ordered by `sector ASC, primary_relay ASC, peer_relay ASC`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Join `sector_relays r1 JOIN sector_relays r2 ON r1.sector = r2.sector AND r1.relay_id < r2.relay_id`.
+1. Use a strict ordering of the IDs to exclude both self-pairs and reversed duplicates.
 
 ## Setup
 

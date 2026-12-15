@@ -16,7 +16,7 @@ The window tower needs the single highest-output turbine (`rn = 1`) in each `sec
 
 ## Objective
 
-Write a query (using a CTE or subquery with `ROW_NUMBER() OVER (PARTITION BY sector ORDER BY kw DESC, turbine_id ASC)`) that returns `sector`, `turbine_id`, and `kw` for the top turbine in each sector, ordered by `sector ASC`.
+Write a query that returns `sector`, `turbine_id`, and `kw` for the top turbine in each sector, ordered by `sector ASC`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Compute `ROW_NUMBER() OVER (PARTITION BY sector ORDER BY kw DESC, turbine_id ASC) AS rn` inside a `WITH ranked AS (...)` CTE, then filter `WHERE rn = 1` in the outer `SELECT`.
+1. Restart the ranking for each sector. For equal output, give the smaller ID first place.
 
 ## Setup
 

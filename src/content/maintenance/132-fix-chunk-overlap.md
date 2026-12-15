@@ -11,7 +11,7 @@ prerequisite: chunk-with-overlap
 
 ## Briefing
 
-The manual chunker in the editor has two bugs: it advances by `max_words` instead of `max_words - overlap`, and it emits redundant trailing sub-chunks after already reaching the end of the text. Fix it!
+The manual chunker skips the requested overlap and accepts invalid window sizes. Once the windows overlap, stop when the first one reaches the end so you do not repeat the final words in a shorter chunk.
 
 ## Objective
 

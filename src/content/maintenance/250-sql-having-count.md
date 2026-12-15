@@ -12,11 +12,11 @@ prerequisite: sql-multi-join-rollup
 
 ## Briefing
 
-The rollup bay monitors packet bursts in `packet_events`. Command wants a list of channels that have carried at least `3` packets (`COUNT(*) >= 3`), showing the channel name, packet count, and total payload bytes.
+The rollup bay monitors packet bursts in `packet_events`. Command wants a list of channels that have carried at least `3` packets, showing the channel name, packet count, and total payload bytes.
 
 ## Objective
 
-Write a `SELECT` query against `packet_events` that groups by `channel`, keeps only groups with `COUNT(*) >= 3`, and projects `channel`, `packet_count` (`COUNT(*)`), and `total_bytes` (`SUM(bytes)`), ordered by `total_bytes DESC, channel ASC`.
+Return `channel`, `packet_count` and `total_bytes` for each channel with at least three packets. Sort by total bytes descending, then channel ascending.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Group with `GROUP BY channel` and filter the grouped counts with `HAVING COUNT(*) >= 3`.
+1. Decide whether a channel qualifies after counting its packets.
 
 ## Setup
 

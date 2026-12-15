@@ -24,12 +24,11 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Trim or check `member.callsign` for truthiness: `return member.callsign ? \`\${member.id} (\${member.callsign})\` : member.id;`.
+1. An empty string is falsy. A string of spaces is nonempty, so preserve it.
 
 ## Starter
 
 ```typescript
-// Define interface CrewMember and formatBadge(member)
 ```
 
 ## Checks

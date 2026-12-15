@@ -56,6 +56,7 @@ expect("55 inside left subtree of 50 returns False", lambda: get("is_valid_bst")
 expect("None is valid", lambda: get("is_valid_bst")(None), True)
 expect("duplicate value is invalid", lambda: get("is_valid_bst")(N(10, N(10), None)), False)
 expect("right subtree violating root bound is invalid", lambda: get("is_valid_bst")(N(50, N(30), N(70, N(45), N(80)))), False)
+expect("rejects duplicate on the right", lambda: get("is_valid_bst")(N(10, None, N(10))), False)
 ```
 
 ## Solution

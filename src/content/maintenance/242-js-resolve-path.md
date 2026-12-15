@@ -16,7 +16,7 @@ A virtual CommonJS module loader needs `resolveModulePath(fromDir, specifier)` t
 
 ## Objective
 
-Implement `resolveModulePath(fromDir, specifier)` so it resolves `.` and `..` path segments against `fromDir` (when `specifier` does not start with `"/"`) and appends `".js"` if the normalized path does not already end with `".js"`.
+Implement `resolveModulePath(fromDir, specifier)` so it resolves `.` and `..` path segments against `fromDir` (when `specifier` does not start with `"/"`) and appends `".js"` if the normalized path does not already end with `".js"`. Moving up from the root leaves the path at `/`.
 
 ## Concept
 

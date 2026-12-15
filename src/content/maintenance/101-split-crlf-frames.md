@@ -23,7 +23,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. `parts = buffer.split(b"\r\n")`: `parts[:-1]` are all complete lines, and `parts[-1]` is the exact remainder!
+1. Split at complete CRLF pairs. What does the last piece represent when the buffer ends with a delimiter?
 
 ## Starter
 

@@ -6,7 +6,7 @@ symbol: equipment
 scene: tests
 skills: classes
 reviewSkill: classes
-prerequisite: build-to-order
+prerequisite: one-button
 ---
 
 ## Briefing
@@ -59,6 +59,21 @@ def _bad_channel():
 
 check("tune rejects channel 17 with ValueError", _bad_channel)
 check("channel stays 12 after failed tune", lambda: r1.channel == 12)
+expect("each radio retains its callsign", lambda: (r1.callsign, r2.callsign), ("Kestrel-1", "Valley-2"))
+r1.tune(1)
+expect("lowest channel is valid", lambda: r1.channel, 1)
+r1.tune(16)
+expect("highest channel is valid", lambda: r1.channel, 16)
+
+def _zero_channel():
+    try:
+        r1.tune(0)
+        return False
+    except ValueError:
+        return True
+
+check("rejects channel zero", _zero_channel)
+expect("failed tune leaves channel unchanged", lambda: r1.channel, 16)
 ```
 
 ## Solution

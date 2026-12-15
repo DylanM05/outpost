@@ -16,7 +16,7 @@ Write a generic `mergeConfig<T extends object>(defaults: T, overrides: Partial<T
 
 ## Objective
 
-Implement `mergeConfig<T extends object>(defaults: T, overrides: Partial<T>): Readonly<T>` returning a fresh object with defined keys from `overrides` layered over `defaults`.
+Implement `mergeConfig<T extends object>(defaults: T, overrides: Partial<T>): Readonly<T>` returning a fresh object with values from `overrides` layered over `defaults`. Skip only values that are `undefined`. Leave the original defaults unchanged.
 
 ## Concept
 
@@ -24,12 +24,12 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Start with `const out = { ...defaults };`, then iterate `for (const key of Object.keys(overrides) as (keyof T)[])` and copy only when `overrides[key] !== undefined`.
+1. Copy the defaults before applying overrides. A truthiness test would lose legitimate values such as zero.
+2. Iterate through the override keys and check each value against `undefined` before copying it.
 
 ## Starter
 
 ```typescript
-// Implement mergeConfig<T extends object>(defaults: T, overrides: Partial<T>): Readonly<T>
 ```
 
 ## Checks
@@ -58,6 +58,11 @@ expect("preserves falsy defined overrides like 0 and false", () =>
   get("mergeConfig")({ retries: 3, tls: true }, { retries: 0, tls: false }),
   { retries: 0, tls: false },
 );
+expectTypeError("inferred result is readonly", "const _merged = mergeConfig({ port: 80 }, {}); _merged.port = 81;", 2540);
+expect("returns a fresh object even with no overrides", () => {
+  const base = { port: 80 };
+  return get("mergeConfig")(base, {}) !== base;
+}, true);
 ```
 
 ## Solution

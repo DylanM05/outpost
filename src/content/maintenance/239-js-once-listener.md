@@ -12,7 +12,7 @@ prerequisite: async-stream-pipeline
 
 ## Briefing
 
-An event bus exposes `on(event, fn)` and `off(event, fn)`, and callers need a ` subscribeOnce(bus, event, fn)` helper that fires `fn(...args)` on the next emission only and returns a manual cancel callback.
+An event bus exposes `on(event, fn)` and `off(event, fn)`, and callers need a `subscribeOnce(bus, event, fn)` helper that fires `fn(...args)` on the next emission only and returns a manual cancel callback.
 
 ## Objective
 
@@ -24,14 +24,11 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Define `const wrapper = (...args) => { bus.off(event, wrapper); fn(...args); };`, register `bus.on(event, wrapper)`, and return `() => bus.off(event, wrapper)`.
+1. The bus must remove the same function object that it registered. Remove it before running user code in case the callback emits the event again.
 
 ## Starter
 
 ```javascript
-function subscribeOnce(bus, event, fn) {
-  // Register a one-time wrapper on bus and return an unsubscribe function
-}
 ```
 
 ## Checks
@@ -72,6 +69,20 @@ expect("returned cancel function prevents listener from firing", () => {
   bus.emit("tick");
   return count;
 }, 0);
+expect("detaches before the handler can emit again", () => {
+  const listeners = new Set();
+  const bus = {
+    on(event, fn) { listeners.add(fn); },
+    off(event, fn) { listeners.delete(fn); },
+    emit(event) { for (const fn of [...listeners]) fn(); },
+  };
+  let calls = 0;
+  get("subscribeOnce")(bus, "tick", () => {
+    if (++calls === 1) bus.emit("tick");
+  });
+  bus.emit("tick");
+  return calls;
+}, 1);
 ```
 
 ## Solution

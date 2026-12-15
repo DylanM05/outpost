@@ -29,7 +29,6 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Starter
 
 ```typescript
-// Implement pickKeys<T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K>
 ```
 
 ## Checks

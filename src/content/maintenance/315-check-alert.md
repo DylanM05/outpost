@@ -51,6 +51,7 @@ expect("Reject trailing data",()=>get("isAlert")(["level",2,3]),false);
 
 ```javascript
 expect("Validate the payload",()=>[null,["mute",false],["level",0],["mute",1],["x",2]].map(get("isAlert")),[false,true,true,false,false]);
+expect("Reject nonnumeric levels", () => [["level", "3"], ["level", false]].map(get("isAlert")), [false, false]);
 ```
 
 ## Solution

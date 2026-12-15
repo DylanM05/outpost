@@ -26,8 +26,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `text.split(" ", 2)` (at most 2 splits!) so spaces inside `"Service Unavailable"` stay intact!
-2. Validate `version == "HTTP/1.1"`, `len(code_str) == 3 and code_str.isdigit()`, and `100 <= int(code_str) <= 599`.
+1. A reason phrase can contain spaces. Limit the number of splits to keep the phrase intact.
 
 ## Starter
 

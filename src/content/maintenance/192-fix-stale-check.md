@@ -6,7 +6,7 @@ symbol: equipment
 scene: tests
 skills: cdn-caching
 reviewSkill: cdn-caching
-prerequisite: lifecycle-tiering
+prerequisite: origin-shield
 ---
 
 ## Briefing
@@ -46,6 +46,8 @@ expect("private responses get 0 shared TTL", lambda: get("shared_ttl")({"private
 ```python
 expect("falls back to max-age when s-maxage absent", lambda: get("shared_ttl")({"public": True, "max-age": 45}), 45)
 expect("s-maxage=0 overrides positive max-age", lambda: get("shared_ttl")({"max-age": 60, "s-maxage": 0}), 0)
+expect("no-store overrides shared lifetime", lambda: get("shared_ttl")({"no-store": True, "s-maxage": 120}), 0)
+expect("negative lifetimes clamp to zero", lambda: get("shared_ttl")({"max-age": -10}), 0)
 ```
 
 ## Solution

@@ -1,7 +1,7 @@
 ---
 id: maintenance-js-promise-race-fallback
 language: javascript
-title: Return the first resolved Promise value or a fallback if all reject
+title: Return the first fulfilled Promise value or a fallback if all reject
 system: Async bay
 symbol: equipment
 scene: tests
@@ -12,11 +12,11 @@ prerequisite: promise-all-concurrency
 
 ## Briefing
 
-When querying redundant mirror servers, you want the first **successful** response (`Promise.any`) rather than letting one dead mirror abort everything — and a clean fallback value if every mirror fails.
+Each mirror can answer independently. Start all requests together and use the first successful reply. JavaScript provides `Promise.any` for this case. It ignores individual rejections and rejects only when no promise fulfills, including when the input is empty.
 
 ## Objective
 
-Write `async function firstOkOrFallback(tasks, fallback)` where `tasks` is an array of zero-arg async functions. Run them concurrently with `Promise.any`, returning the first fulfilled value, or `fallback` if `tasks` is empty or every task rejects!
+Write `async function firstOkOrFallback(tasks, fallback)`. Each task is a zero-argument async function. Start all tasks concurrently and return the first value to fulfill, regardless of input order. Return `fallback` if the array is empty or every task rejects.
 
 ## Concept
 
@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. `try { return await Promise.any(tasks.map((t) => Promise.resolve().then(t))); } catch { return fallback; }`.
+1. Build the array of promises by calling every task before awaiting a result.
+2. Await `Promise.any` inside a `try` block so the `catch` can return the fallback.
 
 ## Starter
 
@@ -53,6 +54,22 @@ await expect("returns fallback when all tasks reject", async () => {
 
 ```javascript
 await expect("empty task list returns fallback", async () => await get("firstOkOrFallback")([], "default"), "default");
+await expect("starts both mirrors and takes the faster success", async () => {
+  const started = [];
+  let finishSlow, finishFast;
+  const slow = new Promise(resolve => { finishSlow = resolve; });
+  const fast = new Promise(resolve => { finishFast = resolve; });
+  const result = get("firstOkOrFallback")([
+    () => { started.push("slow"); return slow; },
+    () => { started.push("fast"); return fast; },
+  ], "offline");
+  await Promise.resolve();
+  const concurrent = started.length === 2;
+  finishFast("fast");
+  await Promise.resolve();
+  finishSlow("slow");
+  return [concurrent, await result];
+}, [true, "fast"]);
 ```
 
 ## Solution

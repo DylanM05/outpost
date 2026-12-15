@@ -42,7 +42,7 @@ def subdivide_box(x, y, w, h):
 ## Checks
 
 ```python
-expect("splits unit square into 4 equal quadrants", lambda: get("subdivide_box")(0, 0, 10, 20), [
+expect("splits a 10 by 20 rectangle into 4 equal quadrants", lambda: get("subdivide_box")(0, 0, 10, 20), [
     (0, 0, 5.0, 10.0),
     (5.0, 0, 5.0, 10.0),
     (0, 10.0, 5.0, 10.0),

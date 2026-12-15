@@ -12,11 +12,11 @@ prerequisite: async-stream-pipeline
 
 ## Briefing
 
-A stream dock header packs two unsigned 16-bit integers (`channel` and `length`) into a 4-byte `Uint8Array` in **big-endian** (network) byte order.
+A stream header carries the channel number followed by the message length. Each is an unsigned 16-bit integer in network byte order.
 
 ## Objective
 
-Implement `packHeader(channel, length)` returning a 4-byte `Uint8Array` and `unpackHeader(bytes)` returning `{ channel, length }` using `DataView` in big-endian mode (`littleEndian = false`).
+Implement `packHeader(channel, length)` returning a 4-byte `Uint8Array` and `unpackHeader(bytes)` accepting any four-byte `Uint8Array` view, including subarrays, and returning `{ channel, length }` using `DataView` in big-endian mode (`littleEndian = false`).
 
 ## Concept
 
@@ -24,20 +24,11 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)` and pass `false` as the `littleEndian` flag to `setUint16` and `getUint16` at byte offsets `0` and `2`.
+1. Both fields occupy two bytes. A view over a slice needs to respect the slice’s starting offset.
 
 ## Starter
 
 ```javascript
-function packHeader(channel, length) {
-  const out = new Uint8Array(4);
-  // Write channel at offset 0 and length at offset 2 in big-endian order
-  return out;
-}
-
-function unpackHeader(bytes) {
-  // Read channel at offset 0 and length at offset 2 in big-endian order
-}
 ```
 
 ## Checks

@@ -12,11 +12,11 @@ prerequisite: ts-strict-interfaces-readonly
 
 ## Briefing
 
-This legacy helper was ported from JavaScript to strict TypeScript and now fails compilation with `TS7006` (implicit `any`) and `TS18048` (possibly `undefined` property access).
+Strict mode flags the untyped `specs` parameter with `TS7006`. Once you give it the sensor array type, TypeScript can see that a reading may omit `watts` and reports `TS18048` on the addition.
 
 ## Objective
 
-Add strict TypeScript types (`interface SensorSpec { id: string; watts?: number }`) and safely default missing `watts` to `0` so `totalWatts(specs)` compiles under strict mode and returns the total wattage.
+Make `totalWatts(specs)` accept a readonly array of `SensorSpec` and return the total as a number. Count a missing `watts` value as zero.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Annotate `function totalWatts(specs: readonly SensorSpec[]): number` and accumulate `sum + (s.watts ?? 0)`.
+1. The helper only reads the array, so accept a readonly array of sensors. Then consider what addition does when watts is absent.
 
 ## Starter
 
@@ -46,7 +46,7 @@ function totalWatts(specs) {
 ## Checks
 
 ```javascript
-expectType("totalWatts accepts readonly SensorSpec[] and returns number", "const _n: number = totalWatts([{ id: 'A' }, { id: 'B', watts: 25 }]);");
+expectType("totalWatts accepts readonly SensorSpec[] and returns number", "const _s: readonly SensorSpec[] = [{ id: 'A' }, { id: 'B', watts: 25 }]; const _n: number = totalWatts(_s);");
 expect("sums watts while defaulting missing watts to 0", () =>
   get("totalWatts")([{ id: "A", watts: 10 }, { id: "B" }, { id: "C", watts: 35 }]),
   45,

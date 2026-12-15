@@ -11,13 +11,13 @@ prerequisite: tcp-aimd-cwnd
 
 ## Briefing
 
-Selective Acknowledgments (TCP SACK) work by identifying exact missing byte ranges between `expected_seq` and out-of-order bytes sitting in the receive buffer.
+TCP Selective Acknowledgments (SACK) report blocks of data the receiver already holds. The sender can infer the gaps between those blocks. In this exercise each buffered sequence number represents one received byte.
 
 ## Objective
 
 Write `missing_ranges(expected_seq, buffered_seqs)` where `expected_seq` is an integer and `buffered_seqs` is an iterable of buffered sequence numbers (integers, possibly unsorted or containing old sequences `< expected_seq`).
 
-Return a sorted list of half-open `(start, end)` tuples representing every contiguous missing range strictly below `max(buffered_seqs)` starting from `expected_seq`. If no buffered sequence is `> expected_seq`, return `[]`.
+Return a sorted list of half-open `(start, end)` tuples representing every contiguous missing range strictly below `max(buffered_seqs)` starting from `expected_seq`. If no buffered sequence is `>= expected_seq`, return `[]`.
 
 ## Concept
 

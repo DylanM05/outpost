@@ -81,4 +81,4 @@ def count_fifo_faults(pages, capacity):
 
 ## Restored
 
-FIFO page-fault counts now run in $O(n)$ time — even reproducing Belady's anomaly cleanly.
+FIFO page-fault counts now run in `O(n)` time — even reproducing Belady's anomaly cleanly.

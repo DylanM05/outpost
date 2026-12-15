@@ -28,7 +28,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Put the equality column first (`severity`), the range/sort column second (`ts`), and the projected column third (`code`): `CREATE INDEX idx_alerts_sev_ts_code ON alert_stream(severity, ts, code);`.
+1. Arrange the index so matching severities are contiguous, then order each group by timestamp. Include the returned value to avoid a table lookup.
 
 ## Setup
 
@@ -50,7 +50,6 @@ INSERT INTO alert_stream (alert_id, severity, ts, code, detail) VALUES
 ## Starter
 
 ```sql
--- Create covering index idx_alerts_sev_ts_code on alert_stream
 ```
 
 ## Checks

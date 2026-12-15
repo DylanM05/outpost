@@ -12,7 +12,7 @@ prerequisite: sql-multi-join-rollup
 
 ## Briefing
 
-`transponders` lists every registered transponder on the ridge, while `heartbeats` logs recent check-in pings. Dispatch needs a relational **anti-join** (`LEFT JOIN ... WHERE ... IS NULL`) to find all transponders that have **zero** rows in `heartbeats`.
+`transponders` lists every registered transponder on the ridge, while `heartbeats` logs recent check-in pings. Dispatch needs a relational **anti-join** to find all transponders that have **zero** rows in `heartbeats`.
 
 ## Objective
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `FROM transponders t LEFT JOIN heartbeats h ON t.tx_id = h.tx_id WHERE h.tx_id IS NULL ORDER BY t.tx_id ASC;`.
+1. Keep transponders without a match during the join. Which column is guaranteed to be null for these rows?
 
 ## Setup
 

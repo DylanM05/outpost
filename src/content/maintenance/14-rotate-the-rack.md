@@ -6,7 +6,7 @@ symbol: instrument
 scene: tests
 skills: lists
 reviewSkill: lists
-prerequisite: find-the-jumps
+prerequisite: recent-average
 ---
 
 ## Briefing

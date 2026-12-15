@@ -6,7 +6,7 @@ symbol: equipment
 scene: tests
 skills: cdn-caching
 reviewSkill: cdn-caching
-prerequisite: lifecycle-tiering
+prerequisite: origin-shield
 ---
 
 ## Briefing
@@ -15,7 +15,7 @@ CDN edges must parse raw `Cache-Control` strings like `"Public, max-age=60, s-ma
 
 ## Objective
 
-Write `parse_cache_control(header)` returning a dict mapping lowercase directive names to `True` (for flag directives like `public` or `no-store`) or an `int` (when `key=value` has an integer value, otherwise the raw stripped string). Ignore empty segments.
+Write `parse_cache_control(header)`. Split on commas and ignore empty segments. Lowercase each directive name and use `True` for flags. For a value, trim whitespace and remove surrounding double quotes. Convert digit-only values to integers and keep other values as strings. Assume values contain no commas.
 
 ## Concept
 
@@ -41,6 +41,7 @@ expect("empty header returns empty dict", lambda: get("parse_cache_control")("  
 
 ```python
 expect("handles stale-while-revalidate and extra commas", lambda: get("parse_cache_control")("no-store, , stale-while-revalidate=30"), {"no-store": True, "stale-while-revalidate": 30})
+expect("removes quotes before parsing values", lambda: get("parse_cache_control")('max-age="60", mode="Fast"'), {"max-age": 60, "mode": "Fast"})
 ```
 
 ## Solution

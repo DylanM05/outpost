@@ -16,7 +16,7 @@ Whenever a device is removed from `devices`, the schema forge must preserve its 
 
 ## Objective
 
-Create a trigger named `trg_log_deleted_device` (`AFTER DELETE ON devices`) that inserts `(OLD.device_id, OLD.sector)` into `deleted_devices_log (device_id, sector)`.
+Create a trigger named `trg_log_deleted_device` that runs after each deletion from `devices`. Save the deleted row’s `device_id` and `sector` in the matching columns of `deleted_devices_log`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `CREATE TRIGGER trg_log_deleted_device AFTER DELETE ON devices BEGIN INSERT INTO deleted_devices_log (device_id, sector) VALUES (OLD.device_id, OLD.sector); END;`.
+1. After deletion, the original values are still available through the trigger’s `OLD` record.
 
 ## Setup
 
@@ -49,7 +49,6 @@ INSERT INTO devices (device_id, sector) VALUES
 ## Starter
 
 ```sql
--- Create AFTER DELETE trigger trg_log_deleted_device on devices
 ```
 
 ## Checks

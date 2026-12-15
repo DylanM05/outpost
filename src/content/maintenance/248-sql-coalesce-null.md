@@ -18,8 +18,8 @@ Field beacons in `beacon_status` sometimes have a `NULL` `custom_label` or a `NU
 
 Write a `SELECT` query against `beacon_status` ordered by `beacon_id ASC` that projects:
 1. `beacon_id`
-2. `display_label` — `COALESCE(custom_label, 'UNNAMED')`
-3. `effective_watts` — `COALESCE(measured_watts, rated_watts, 0)`
+2. `display_label` uses the custom label or `'UNNAMED'` if missing.
+3. `effective_watts` uses the measured wattage, falling back to rated wattage and then zero.
 
 ## Concept
 
@@ -27,7 +27,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `COALESCE(custom_label, 'UNNAMED') AS display_label` and `COALESCE(measured_watts, rated_watts, 0) AS effective_watts`.
+1. For each output column, list its possible sources in priority order. Which SQL function picks the first non-null value?
 
 ## Setup
 

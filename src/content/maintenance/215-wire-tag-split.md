@@ -11,7 +11,7 @@ prerequisite: grpc-deadline-router
 
 ## Briefing
 
-Every Protobuf field starts with a single varint tag packing both the field number (upper bits) and the 3-bit wire type (`0..5`, lower 3 bits).
+Every Protobuf field starts with a single varint tag packing both the field number (upper bits) and the 3-bit wire type in the low bits. Protobuf defines wire types 0 through 5. This bit-packing exercise accepts all eight possible bit patterns.
 
 ## Objective
 

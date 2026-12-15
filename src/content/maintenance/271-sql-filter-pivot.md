@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `COUNT(*) FILTER (WHERE priority = 'high') AS high_cnt` (and likewise for `'med'` and `'low'`).
+1. Give each count its own filter. A row excluded from the high-priority count must still be available to the other counts.
 
 ## Setup
 
@@ -46,7 +46,6 @@ INSERT INTO tickets (id, team, priority) VALUES
 ## Starter
 
 ```sql
--- Return team, high_cnt, med_cnt, low_cnt using COUNT(*) FILTER (WHERE ...)
 ```
 
 ## Checks

@@ -71,6 +71,13 @@ await expect("Leave the starting labels untouched", () => {
   l.rename("a", "base");
   return start;
 }, { a: "camp" });
+await expect("Undo leaves empty history unchanged", () => {
+  const labels = get("createLabels")({ a: "camp" });
+  const first = labels.undo();
+  labels.rename("a", "base");
+  labels.undo();
+  return [first, labels.undo(), labels.get()];
+}, [{ a: "camp" }, { a: "camp" }, { a: "camp" }]);
 ```
 
 ## Solution

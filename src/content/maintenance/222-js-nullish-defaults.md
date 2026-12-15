@@ -16,7 +16,7 @@ Using `||` for JavaScript config defaults silently overwrites `timeout: 0` or `r
 
 ## Objective
 
-Write `normalizeConfig(cfg)` accepting an object (or `null`/`undefined`) and returning `{ host: cfg?.host ?? "127.0.0.1", port: cfg?.port ?? 3000, retries: cfg?.retries ?? 3, debug: cfg?.debug ?? false }`.
+Write `normalizeConfig(cfg)` returning an object with four fields. The defaults are `"127.0.0.1"` for `host`, `3000` for `port`, `3` for `retries` and `false` for `debug`. Apply a default only when a field is missing, `null` or `undefined`. Treat a null or undefined config as empty.
 
 ## Concept
 
@@ -34,8 +34,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Checks
 
 ```javascript
-expect("preserves explicit 0, empty string, and false while filling missing values", () => get("normalizeConfig")({ port: 0, retries: 0, debug: false }), {
-  host: "127.0.0.1",
+expect("preserves explicit 0, empty string, and false", () => get("normalizeConfig")({ host: "", port: 0, retries: 0, debug: false }), {
+  host: "",
   port: 0,
   retries: 0,
   debug: false,

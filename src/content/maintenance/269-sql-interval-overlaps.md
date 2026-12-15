@@ -16,7 +16,7 @@ Transmissions in `radio_slots` book half-open time windows `[start_min, end_min)
 
 ## Objective
 
-Write a `SELECT` query returning `channel`, `slot_a` (smaller `slot_id`), and `slot_b` (larger `slot_id`) for every overlapping pair (`a.start_min < b.end_min AND b.start_min < a.end_min`), ordered by `channel ASC, slot_a ASC, slot_b ASC`.
+Write a `SELECT` query returning `channel`, `slot_a` (smaller `slot_id`), and `slot_b` (larger `slot_id`) for every pair sharing time on the same channel (touching endpoints do not overlap), ordered by `channel ASC, slot_a ASC, slot_b ASC`.
 
 ## Concept
 
@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Self-join `radio_slots a JOIN radio_slots b ON a.channel = b.channel AND a.slot_id < b.slot_id AND a.start_min < b.end_min AND b.start_min < a.end_min`.
+1. Compare two copies of the schedule. Which ID comparison rules out both self-pairs and duplicate pairs?
+2. Check whether either booking ends at or before the other begins. Exclude both cases.
 
 ## Setup
 
@@ -47,7 +48,6 @@ INSERT INTO radio_slots (slot_id, channel, start_min, end_min) VALUES
 ## Starter
 
 ```sql
--- Return channel, slot_a, slot_b for overlapping half-open bookings
 ```
 
 ## Checks
@@ -70,7 +70,7 @@ expect(
 
 ```python
 def _test_new_overlap():
-    conn.execute("INSERT INTO radio_slots VALUES (6, 'ch-2', 15, 25)")
+    conn.execute("INSERT INTO radio_slots VALUES (6, 'ch-2', 15, 25), (7, 'ch-2', 0, 10)")
     return [r for r in run_user_sql() if r[0] == "ch-2"]
 
 expect(

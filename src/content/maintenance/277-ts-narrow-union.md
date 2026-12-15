@@ -29,7 +29,6 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Starter
 
 ```typescript
-// Define type TagValue = string | number | boolean and encodeTag(val)
 ```
 
 ## Checks

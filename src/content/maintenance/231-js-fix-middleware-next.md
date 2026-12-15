@@ -12,7 +12,7 @@ prerequisite: middleware-chain
 
 ## Briefing
 
-Our logging middleware records `"start"` and `"end"` — and accidentally stalls every route behind it because it forgot `await next()`!
+The logger should record `"before"` and `"after"` around the next handler. Right now the route never runs.
 
 ## Objective
 

@@ -50,6 +50,25 @@ def _bad():
     except ValueError:
         return True
 expect("rejects 1-byte truncated close payload", _bad, True)
+
+def _bad_999():
+    try:
+        get("encode_close_payload")(999)
+        return False
+    except ValueError:
+        return True
+
+check("rejects close code 999", _bad_999)
+
+def _bad_5000():
+    try:
+        get("encode_close_payload")(5000)
+        return False
+    except ValueError:
+        return True
+
+check("rejects close code 5000", _bad_5000)
+expect("encodes upper bound and UTF-8 reason", lambda: get("encode_close_payload")(4999, "é"), b"\x13\x87\xc3\xa9")
 ```
 
 ## Solution

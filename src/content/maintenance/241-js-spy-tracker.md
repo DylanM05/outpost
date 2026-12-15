@@ -16,7 +16,7 @@ Diagnostic tests need a lightweight `trackCalls(fn)` spy wrapper that records ev
 
 ## Objective
 
-Implement `trackCalls(fn = () => undefined)` returning a callable spy function with `.calls` (an array of argument arrays) and `.reset()` (which clears `.calls` back to `[]`).
+Implement `trackCalls(fn = () => undefined)` returning a callable spy function that forwards calls and returns the wrapped function’s result. Equip it with `.calls` (an array of argument arrays) and `.reset()` (which clears `.calls` back to `[]`).
 
 ## Concept
 
@@ -24,14 +24,11 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Inside `function spy(...args)`, push `args` into `spy.calls` and return `fn.apply(this, args)`.
+1. A function can store properties. Capture each invocation’s arguments together, then forward the call.
 
 ## Starter
 
 ```javascript
-function trackCalls(fn = () => undefined) {
-  // Return a callable spy function with spy.calls = [] and spy.reset()
-}
 ```
 
 ## Checks

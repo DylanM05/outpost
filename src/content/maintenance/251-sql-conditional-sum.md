@@ -16,11 +16,7 @@ prerequisite: sql-multi-join-rollup
 
 ## Objective
 
-Write a `SELECT` query against `inspections` grouped by `bay` (ordered by `bay ASC`) that projects:
-1. `bay`
-2. `total_checks` (`COUNT(*)`)
-3. `passed_checks` (`SUM(CASE WHEN outcome = 'pass' THEN 1 ELSE 0 END)`)
-4. `failed_checks` (`SUM(CASE WHEN outcome = 'fail' THEN 1 ELSE 0 END)`)
+Return one row per `bay` in ascending bay order. Include `bay`, `total_checks`, `passed_checks` and `failed_checks`. Return zero for an outcome that never occurred in that bay.
 
 ## Concept
 
@@ -28,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `SUM(CASE WHEN outcome = 'pass' THEN 1 ELSE 0 END) AS passed_checks` and `SUM(CASE WHEN outcome = 'fail' THEN 1 ELSE 0 END) AS failed_checks`.
+1. For each outcome, count a matching row as one and a nonmatching row as zero.
 
 ## Setup
 

@@ -16,7 +16,7 @@ prerequisite: sql-correlated-update-delete
 
 ## Objective
 
-Write an upsert statement (`INSERT INTO error_totals ... SELECT ... FROM error_batches WHERE true ON CONFLICT(node_id) DO UPDATE SET ...`) followed by `SELECT node_id, total_errors FROM error_totals ORDER BY node_id ASC;`.
+Upsert all rows from `error_batches` into `error_totals`. Add each new count to the existing total or create a row for a new node. Then return `node_id` and `total_errors` for every node in ascending ID order.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `ON CONFLICT(node_id) DO UPDATE SET total_errors = error_totals.total_errors + excluded.total_errors;`.
+1. When an insert reads from a SELECT, SQLite can mistake ON for a join condition. Add `WHERE true` before `ON CONFLICT` to remove the ambiguity.
 
 ## Setup
 

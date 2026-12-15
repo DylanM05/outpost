@@ -11,7 +11,7 @@ prerequisite: cohort-retention
 
 ## Briefing
 
-Comparing a forecasting model against simply predicting the historical average $\bar{y}$ is captured by $R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$ (which can even be negative if a model performs worse than predicting the mean!).
+Comparing a forecasting model against simply predicting the historical average `mean_y` is captured by `R² = 1 - sum((y_i - predicted_i)²) / sum((y_i - mean_y)²)` (which can even be negative if a model performs worse than predicting the mean!).
 
 ## Objective
 
@@ -61,4 +61,4 @@ def r2_score(actual, predicted):
 
 ## Restored
 
-Model evaluation now reports exact $R^2$ scores including negative worse-than-baseline fits.
+Model evaluation now reports exact `R²` scores including negative worse-than-baseline fits.

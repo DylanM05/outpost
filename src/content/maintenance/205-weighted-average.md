@@ -11,11 +11,11 @@ prerequisite: bootstrap-ci
 
 ## Briefing
 
-To avoid Simpson's paradox when combining segment metrics, weight each segment's average by its sample size rather than taking an unweighted average of averages.
+A segment with 100 readings contributes more to the overall mean than one with 10. Weight each segment mean by its sample count to recover the mean across all readings.
 
 ## Objective
 
-Write `weighted_mean(values, weights)` raising `ValueError` if lists differ in length, are empty, contain any negative weight, or sum of weights is `0`. Return `round(sum(v * w) / sum(w), 4)`.
+Write `weighted_mean(values, weights)` raising `ValueError` if lists differ in length, are empty, contain any negative weight, or sum of weights is `0`. Divide the sum of paired value-weight products by the sum of the weights. Round to four decimal places.
 
 ## Concept
 

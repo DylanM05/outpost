@@ -16,7 +16,7 @@ A rollup query on `battery_banks` is supposed to return every sector whose **com
 
 ## Objective
 
-Fix the query so it includes all rows in `battery_banks`, groups by `sector`, and filters the grouped sums using `HAVING SUM(capacity_kwh) >= 300`, ordered by `total_kwh DESC, sector ASC`.
+Fix the query so it includes all rows in `battery_banks`, groups by `sector`, and keeps sectors with at least 300 kWh in total, ordered by `total_kwh DESC, sector ASC`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Remove `WHERE capacity_kwh >= 300` and place `HAVING SUM(capacity_kwh) >= 300` after `GROUP BY sector`.
+1. A sector made of several small batteries may qualify. Filter only after grouping.
 
 ## Setup
 

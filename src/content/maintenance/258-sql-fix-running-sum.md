@@ -16,7 +16,7 @@ An engineer wrote `SUM(charge_wh) OVER (PARTITION BY battery_id)` expecting a ru
 
 ## Objective
 
-Fix the `OVER (...)` specification so `running_wh` computes the running cumulative sum of `charge_wh` partitioned by `battery_id` and ordered by `step ASC` (`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`), with final rows ordered by `battery_id ASC, step ASC`.
+Fix the `OVER (...)` specification so `running_wh` computes the running cumulative sum of `charge_wh` partitioned by `battery_id` and ordered by `step ASC`, with final rows ordered by `battery_id ASC, step ASC`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change the window clause to `SUM(charge_wh) OVER (PARTITION BY battery_id ORDER BY step ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_wh`.
+1. The final sort controls display order. Set a separate order inside the window to define which rows contribute to each sum.
 
 ## Setup
 

@@ -16,11 +16,11 @@ The query planner needs to satisfy:
 ```sql
 SELECT bytes FROM uplink_packets WHERE channel = 'deep-space' AND ts >= 1000 ORDER BY ts ASC;
 ```
-using a covering index without a separate `USE TEMP B-TREE FOR ORDER BY` sort step. The existing index `idx_uplink_covering` was defined on `(ts, channel, bytes)` — putting the range column `ts` before the equality column `channel`, which forces SQLite to scan across channels or sort manually!
+using a covering index without a separate `USE TEMP B-TREE FOR ORDER BY` sort step. The existing index `idx_uplink_covering` was defined on `(ts, channel, bytes)` — putting the range column `ts` before the equality column `channel`, so the time range includes packets from other channels.
 
 ## Objective
 
-Drop and recreate `idx_uplink_covering` on `uplink_packets(channel, ts, bytes)` so the equality predicate `channel = 'deep-space'` is the leading column, `ts` provides pre-sorted range traversal, and `bytes` is covered.
+Rebuild `idx_uplink_covering` so SQLite can seek directly to the requested channel and timestamp range and return the bytes in time order from the index alone.
 
 ## Concept
 
@@ -28,7 +28,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Run `DROP INDEX IF EXISTS idx_uplink_covering;` followed by `CREATE INDEX idx_uplink_covering ON uplink_packets(channel, ts, bytes);`.
+1. Put the equality constraint before the range constraint so the timestamp scan stays within one channel.
 
 ## Setup
 
@@ -51,7 +51,6 @@ INSERT INTO uplink_packets (pkt_id, channel, ts, bytes) VALUES
 ## Starter
 
 ```sql
--- Replace idx_uplink_covering so (channel, ts, bytes) is the column order
 DROP INDEX IF EXISTS idx_uplink_covering;
 CREATE INDEX idx_uplink_covering ON uplink_packets(ts, channel, bytes);
 ```
@@ -100,4 +99,4 @@ ON uplink_packets(channel, ts, bytes);
 
 ## Restored
 
-Index bench column order fixed — placing equality column `channel` before range/sort column `ts` eliminates the temporary B-tree sort.
+SQLite can now seek to the requested time range within one channel and read the byte counts directly from the index.

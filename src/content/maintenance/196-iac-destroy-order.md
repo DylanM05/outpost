@@ -15,7 +15,7 @@ Tearing down a stack requires deleting dependent resources (like databases and s
 
 ## Objective
 
-Write `destroy_order(deps)` where `deps` maps `resource -> list_of_dependencies`, returning a single list of resource IDs in safe tear-down order (using a min-heap / alphabetical tie-breaking among currently removable leaf resources, and raising `ValueError` on cycles).
+Write `destroy_order(deps)` where `deps` maps `resource -> list_of_dependencies`, returning a single list of resource IDs in safe tear-down order (using a min-heap / alphabetical tie-breaking among currently removable leaf resources, and raising `ValueError` on cycles or dependencies absent from the map).
 
 ## Concept
 

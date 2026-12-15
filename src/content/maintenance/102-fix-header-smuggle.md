@@ -18,7 +18,7 @@ prerequisite: serialize-response
 Fix `parse_raw_headers(lines)` so that:
 1. Any whitespace or illegal token char in the header name before `:` raises `ValueError`.
 2. Two `Content-Length` headers with *different* values raise `ValueError`.
-3. Repeated non-framing headers combine with `", "`.
+3. Keep a single value for identical `Content-Length` headers. Combine other repeated fields with `", "` in this exercise.
 
 ## Concept
 

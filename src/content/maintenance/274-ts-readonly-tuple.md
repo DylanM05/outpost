@@ -16,7 +16,7 @@ Define an immutable 2D point tuple `type GridPoint = readonly [number, number]` 
 
 ## Objective
 
-Define `type GridPoint = readonly [number, number]` and implement `manhattan(a: GridPoint, b: GridPoint): number` returning `Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1])`.
+Define `GridPoint` as a readonly tuple of two numbers. Implement `manhattan(a: GridPoint, b: GridPoint): number` to return the total horizontal and vertical distance between the points.
 
 ## Concept
 
@@ -29,7 +29,6 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Starter
 
 ```typescript
-// Define type GridPoint = readonly [number, number] and manhattan(a, b)
 ```
 
 ## Checks

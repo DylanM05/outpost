@@ -16,7 +16,7 @@ prerequisite: sql-cohort-retention-sql
 
 ## Objective
 
-Write a `SELECT` query against `notes_fts` returning `note_id` for rows matching `'solar NOT test'`, ordered by `note_id ASC`.
+Use FTS5 `MATCH` to return the `note_id` of each note containing the term `solar` and excluding the term `test`. Sort by ascending note ID.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `WHERE notes_fts MATCH 'solar NOT test'` and `ORDER BY note_id ASC`.
+1. Put the exclusion inside the FTS5 search expression so it operates on tokens.
 
 ## Setup
 
@@ -41,7 +41,6 @@ INSERT INTO notes_fts (note_id, body) VALUES
 ## Starter
 
 ```sql
--- Return note_id from notes_fts matching 'solar NOT test' ordered by note_id ASC
 ```
 
 ## Checks

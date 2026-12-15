@@ -7,7 +7,7 @@ symbol: instrument
 scene: tests
 skills: js-validation-auth
 reviewSkill: js-validation-auth
-prerequisite: json-jwt-guard
+prerequisite: lru-fetch-cache
 ---
 
 ## Briefing
@@ -55,6 +55,10 @@ expect("applies defaults for omitted PORT and DEBUG", () => get("parseEnv")({ AP
   ok: true,
   data: { port: 3000, debug: false, apiKey: "k" },
 });
+expect("rejects a partial integer", () => get("parseEnv")({ PORT: "8x", API_KEY: "k" }).ok, false);
+expect("accepts both port limits", () => ["1", "65535"].map(PORT =>
+  get("parseEnv")({ PORT, API_KEY: "k" }).data.port
+), [1, 65535]);
 ```
 
 ## Solution

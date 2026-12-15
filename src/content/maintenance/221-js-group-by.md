@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Inside `reduce` or a `for (const item of items)` loop, initialize `(groups[key] ??= []).push(item)`.
+1. Use the key function on each item. Create an empty array the first time you encounter a key, then append the item.
+2. A key can coincide with a built-in property name. A dictionary created with `Object.create(null)` has no inherited keys. Spread its entries into a plain object before returning.
 
 ## Starter
 
@@ -47,13 +48,17 @@ expect("groups objects preserving order", () => get("groupBy")(
 
 ```javascript
 expect("empty array returns empty object", () => get("groupBy")([], (x) => x), {});
+expect("groups names shared with object properties", () =>
+  get("groupBy")(["constructor", "__proto__"], x => x),
+  { constructor: ["constructor"], ["__proto__"]: ["__proto__"] },
+);
 ```
 
 ## Solution
 
 ```javascript
 function groupBy(items, keyFn) {
-  const groups = {};
+  const groups = Object.create(null);
   for (const item of items) {
     const key = String(keyFn(item));
     if (!Object.prototype.hasOwnProperty.call(groups, key)) {
@@ -61,7 +66,7 @@ function groupBy(items, keyFn) {
     }
     groups[key].push(item);
   }
-  return groups;
+  return { ...groups };
 }
 ```
 

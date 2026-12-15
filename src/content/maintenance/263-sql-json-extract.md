@@ -12,16 +12,11 @@ prerequisite: sql-json-and-fts
 
 ## Briefing
 
-`raw_envelopes` stores incoming sensor JSON documents in `doc`. Engineers need a query that extracts `$.sensor`, `$.meta.zone`, and `$.reading.value` for envelopes where `json_extract(doc, '$.meta.calibrated') = 1`, ordered by the numeric reading value descending.
+`raw_envelopes` stores incoming sensor JSON documents in `doc`. Engineers need a query that extracts `$.sensor`, `$.meta.zone`, and `$.reading.value` for envelopes where `$.meta.calibrated` is true, ordered by the numeric reading value descending.
 
 ## Objective
 
-Write a `SELECT` query against `raw_envelopes` that filters to `json_extract(doc, '$.meta.calibrated') = 1` and projects:
-1. `sensor` (`json_extract(doc, '$.sensor')`)
-2. `zone` (`json_extract(doc, '$.meta.zone')`)
-3. `val` (`json_extract(doc, '$.reading.value')`)
-
-Order the results by `val DESC, sensor ASC`.
+Return only calibrated readings. Extract the sensor name as `sensor`, its metadata zone as `zone` and the numeric reading as `val`. Sort by value descending, then sensor ascending.
 
 ## Concept
 
@@ -29,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `json_extract(doc, '$.sensor') AS sensor`, `json_extract(doc, '$.meta.zone') AS zone`, `json_extract(doc, '$.reading.value') AS val`, and filter with `WHERE json_extract(doc, '$.meta.calibrated') = 1`.
+1. JSON paths begin at the root. Follow each nested field one level at a time and alias the extracted values.
 
 ## Setup
 

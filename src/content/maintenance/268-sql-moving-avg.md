@@ -16,7 +16,7 @@ The time ledger needs a 2-row trailing moving average (`ma2`) of `temp` for each
 
 ## Objective
 
-Write a `SELECT` query returning `sensor_id`, `day`, and `ROUND(AVG(temp) OVER (PARTITION BY sensor_id ORDER BY day ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), 2) AS ma2`, ordered by `sensor_id ASC, day ASC`.
+Return `sensor_id`, `day` and `ma2` for each reading. Average the current temperature and the previous reading for the same sensor. Use the current temperature alone for the first reading. Round to two decimal places and sort by sensor ID, then day, both ascending.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW` inside `AVG(temp) OVER (PARTITION BY sensor_id ORDER BY day ASC ...)`.
+1. Restart the window for each sensor. Limit the frame to the current row and one preceding row.
 
 ## Setup
 
@@ -47,7 +47,6 @@ INSERT INTO sensor_temps (sensor_id, day, temp) VALUES
 ## Starter
 
 ```sql
--- Return sensor_id, day, ma2 (2-day trailing moving average) ordered by sensor_id ASC, day ASC
 ```
 
 ## Checks

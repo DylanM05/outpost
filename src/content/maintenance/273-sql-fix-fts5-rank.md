@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change `ORDER BY bm25(logs_fts) DESC` to `ORDER BY bm25(logs_fts) ASC, log_id ASC`.
+1. Compare the scores of the two matches. Which direction puts the smaller score first?
 
 ## Setup
 
@@ -59,11 +59,11 @@ expect(
 ## Hidden checks
 
 ```python
-check(
-    "sorts by bm25(logs_fts) ASC",
-    lambda: sql_uses("bm25") and sql_uses("ASC"),
-    "Order SQLite FTS5 results by bm25(logs_fts) ASC (more negative = better match).",
-)
+def _tied_scores():
+    conn.execute("INSERT INTO logs_fts SELECT 'L-0', body FROM logs_fts WHERE log_id = 'L-2'")
+    return run_user_sql()
+
+expect("breaks equal BM25 scores by ascending log ID", _tied_scores, [["L-0"], ["L-2"], ["L-1"]])
 ```
 
 ## Solution

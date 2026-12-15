@@ -29,7 +29,6 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Starter
 
 ```typescript
-// Define interface AlertRecord and isAlertRecord(val: unknown): val is AlertRecord
 ```
 
 ## Checks

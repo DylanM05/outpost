@@ -16,7 +16,7 @@ The filter rack needs a clean list of normal-operating valve readings from `valv
 
 ## Objective
 
-Write a `SELECT` query against `valve_logs` returning `valve_id`, `sector`, and `psi` for rows where `sector IN ('north', 'east')` and `psi BETWEEN 120 AND 180`, ordered by `psi DESC, valve_id ASC`.
+Write a `SELECT` query against `valve_logs` returning `valve_id`, `sector`, and `psi` for rows in the north or east sector with pressure from 120 through 180 inclusive, ordered by `psi DESC, valve_id ASC`.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Combine `WHERE sector IN ('north', 'east') AND psi BETWEEN 120 AND 180` and end with `ORDER BY psi DESC, valve_id ASC;`.
+1. Both pressure limits count. Combine the inclusive range with a test for membership in the two sectors.
 
 ## Setup
 

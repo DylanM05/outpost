@@ -12,7 +12,7 @@ prerequisite: objects-destructuring
 
 ## Briefing
 
-Calling `nums.sort()` in JavaScript converts numbers to strings (`10` before `2`) AND mutates the caller's array in place!
+Calling `nums.sort()` in JavaScript compares numbers as strings (`10` before `2`) AND mutates the caller's array in place!
 
 ## Objective
 

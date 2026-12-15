@@ -16,7 +16,7 @@ Workers claim pending tasks from `job_queue` by updating `status` from `'pending
 
 ## Objective
 
-Write an `UPDATE job_queue` statement that sets `status = 'running'` for all rows where `queue = 'critical' AND status = 'pending'` and uses `RETURNING job_id, status` to return the claimed rows.
+Use one `UPDATE` with `RETURNING` to claim pending critical jobs. Return the `job_id` and new `status` of each job you changed.
 
 ## Concept
 
@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `UPDATE job_queue SET status = 'running' WHERE queue = 'critical' AND status = 'pending' RETURNING job_id, status;`.
+1. Filter the rows that still need work. The returning clause sees their updated values.
 
 ## Setup
 
@@ -45,7 +45,6 @@ INSERT INTO job_queue (job_id, queue, status) VALUES
 ## Starter
 
 ```sql
--- Update pending critical jobs to 'running' and return job_id, status via RETURNING
 ```
 
 ## Checks

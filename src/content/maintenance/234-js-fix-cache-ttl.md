@@ -7,7 +7,7 @@ symbol: controller
 scene: tests
 skills: js-validation-auth
 reviewSkill: js-validation-auth
-prerequisite: json-jwt-guard
+prerequisite: lru-fetch-cache
 ---
 
 ## Briefing

@@ -7,7 +7,7 @@ symbol: controller
 scene: tests
 skills: js-reactive-ui
 reviewSkill: js-reactive-ui
-prerequisite: lru-fetch-cache
+prerequisite: url-hash-router
 ---
 
 ## Briefing

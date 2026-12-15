@@ -55,6 +55,10 @@ tag = get("make_etag")(b"binary-manifest")
 expect("comma-separated ETag list hits 304", lambda: get("conditional_status")({"If-None-Match": f'"0000000000000000", {tag}'}, tag), 304)
 expect("wildcard * hits 304", lambda: get("conditional_status")({"If-None-Match": "*"}, tag), 304)
 expect("missing header returns 200", lambda: get("conditional_status")({}, tag), 200)
+expect("SHA-256 prefix for bytes", lambda: get("make_etag")(b'binary-manifest'), '"c654476b78547b20"')
+expect("SHA-256 prefix for str", lambda: get("make_etag")('café'), '"850f7dc43910ff89"')
+expect("ignores wildcard in other fields", lambda: get("conditional_status")({"Other": "*"}, tag), 200)
+expect("compares complete tags", lambda: get("conditional_status")({"If-None-Match": "x" + tag}, tag), 200)
 ```
 
 ## Solution
