@@ -27,7 +27,7 @@ Order the results by `reading_mv DESC, log_id ASC`.
 
 - `col IN ('a', 'b')` matches any value in the set.
 - `col BETWEEN low AND high` is inclusive on both ends (`col >= low AND col <= high`).
-- `col LIKE 'SNR-%'` matches strings starting with `'SNR-'` (`%` matches zero or more characters; `_` matches a single character).
+- `col LIKE 'SNR-%'` matches strings starting with `'SNR-'` (`%` matches zero or more characters; `_` matches a single character). SQLite ignores ASCII case in `LIKE` by default.
 - In SQL, `NULL` is never equal or unequal to anything with `=` or `!=` — always test for presence or absence with `IS NOT NULL` or `IS NULL`.
 
 ## Hints

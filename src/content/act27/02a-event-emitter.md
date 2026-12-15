@@ -15,6 +15,10 @@ Runtime subsystems coordinate through an event bus. A classic bug in hand-rolled
 
 ## Concept
 
+Listeners can unsubscribe while an event is being delivered. Iterating over a snapshot preserves the current delivery order. Remove a one-time listener before invoking it in case it emits the same event again.
+
+## Objective
+
 Implement `class EventEmitter` with:
 - **`on(event, fn)`:** appends `fn` to the listener list for `event` and returns an unsubscribe function `() => this.off(event, fn)`.
 - **`once(event, fn)`:** registers a wrapper listener that removes itself before invoking `fn(...args)` and returns an unsubscribe function. Attach `wrapper.fn = fn` so `this.off(event, fn)` also removes an un-fired `once` listener!
@@ -25,10 +29,6 @@ Implement `class EventEmitter` with:
   - Returns `true` when at least one listener was invoked.
 - **`listenerCount(event)`:** returns the current number of active listeners for `event`.
 - **`waitFor(event)`:** returns a `Promise` that resolves with the first argument passed to the next `emit(event, firstArg, ...)`.
-
-## Objective
-
-Implement `class EventEmitter` with `on`, `once`, `off`, `emit`, `listenerCount`, and `waitFor`.
 
 ## Hints
 

@@ -15,6 +15,10 @@ Tie your entire JavaScript toolkit together in `class AsyncJobRunner`: ES6 priva
 
 ## Concept
 
+A job can make several attempts but still occupies one position in the output. Track its progress separately from the worker that runs it, and cache only successful results.
+
+## Objective
+
 Implement `class AsyncJobRunner`:
 - `constructor(options = {})`:
   - Merges defaults `{ concurrency: 2, maxAttempts: 1 }` with `options` (validate `concurrency >= 1` and `maxAttempts >= 1`, else throw `new RangeError(...)`).
@@ -29,10 +33,6 @@ Implement `class AsyncJobRunner`:
       - If all `maxAttempts` fail: increment `#stats.failures`, return `{ id: job.id, status: "rejected", error: lastErr instanceof Error ? lastErr.message : String(lastErr), cached: false, attempts: maxAttempts }`.
 - **`stats()`:** returns a fresh copy `{ ...this.#stats }` (so callers can't mutate internal stats!).
 - **`clearCache()`:** clears `#cache`.
-
-## Objective
-
-Implement `class AsyncJobRunner` with `runAll(jobs)`, `stats()`, and `clearCache()`.
 
 ## Hints
 

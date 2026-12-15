@@ -27,11 +27,9 @@ Trace the window ranking query in `## Program` against `turbine_trials` and pred
 
 ## Hints
 
-1. In partition `'alpha'`, `T-1` and `T-2` tie at `efficiency = 90`, followed by `T-3` at `80`:
-   - `ROW_NUMBER()` gives `1, 2, 3`.
-   - `RANK()` gives `1, 1, 3`.
-   - `DENSE_RANK()` gives `1, 1, 2`.
-2. In partition `'beta'`, rankings reset to `1`: `T-4` (`95`) gets `1 | 1 | 1`, and `T-5` (`75`) gets `2 | 2 | 2`.
+1. Restart the numbering for each partition.
+2. Compare the window ordering for row numbers with the ordering for ranks.
+3. After a tie, which ranking function leaves a gap?
 
 ## Setup
 

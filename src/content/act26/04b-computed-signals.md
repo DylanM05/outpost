@@ -14,6 +14,10 @@ Modern reactive frameworks (SolidJS, Preact Signals, Vue, Angular Signals) elimi
 
 ## Concept
 
+During a computation, every signal read registers the current runner as a subscriber. Nested computations temporarily replace that runner. Restore it in a finally block so later reads register with the right subscriber.
+
+## Objective
+
 Implement three primitives sharing a module-level `activeSubscriber = null` stack:
 1. **`signal(initialValue)`:** returns `[get, set]`:
    - `get()`: if `activeSubscriber` is set, adds `activeSubscriber` to this signal's subscriber set, then returns `value`.
@@ -23,10 +27,6 @@ Implement three primitives sharing a module-level `activeSubscriber = null` stac
    - Returns a `dispose()` function that stops future re-runs.
 3. **`computed(fn)`:**
    - Creates a read-only derived getter `() => value` backed by a signal + effect that recomputes automatically whenever any signal read inside `fn()` changes (and itself tracks downstream effects when read!).
-
-## Objective
-
-Implement `signal(initialValue)`, `effect(fn)`, and `computed(fn)`.
 
 ## Hints
 
@@ -98,6 +98,19 @@ expect("tracks signal reads automatically through computed into effect", () => {
 ## Hidden checks
 
 ```javascript
+expect("ignore reads outside a computation", () => {
+  const [a, setA] = get("signal")(1);
+  const [other, setOther] = get("signal")(2);
+  let runs = 0;
+  const value = get("computed")(() => { runs++; return a(); });
+  value();
+  other();
+  setOther(3);
+  const doubled = get("computed")(() => value() * 2);
+  setA(4);
+  return [doubled(), runs];
+}, [8, 2]);
+
 expect("ignores unrelated signals not read inside the effect", () => {
   const [a, setA] = get("signal")(1);
   const [b, setB] = get("signal")(100);

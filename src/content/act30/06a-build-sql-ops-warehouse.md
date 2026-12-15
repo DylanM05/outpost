@@ -118,6 +118,20 @@ expect(
 ## Hidden checks
 
 ```python
+def _reject_invalid_orders():
+    for order_id, (hours, rate) in enumerate([(0, 10), (-1, 10), (1, 0), (1, -10)], 10):
+        try:
+            conn.execute("""INSERT INTO work_orders (order_id, sector, status, day, hours, rate, notes)
+                            VALUES (?, 'west', 'open', 1, ?, ?, 'invalid')""", (order_id, hours, rate))
+            return False
+        except sqlite3.IntegrityError:
+            pass
+    return not (query("SELECT 1 FROM work_orders WHERE sector = 'west'")
+                or query("SELECT 1 FROM orders_fts WHERE orders_fts MATCH 'invalid'")
+                or query("SELECT 1 FROM sector_kpi_pivot WHERE sector = 'west'"))
+
+expect("reject nonpositive hours and rates without changing the warehouse", _reject_invalid_orders, True)
+
 def _test_live_insert_and_strict():
     conn.execute("INSERT INTO work_orders (order_id, sector, status, day, hours, rate, notes) VALUES (4, 'east', 'open', 2, 5, 40, 'coolant sensor calibration')")
     fts_hits = query("SELECT rowid FROM orders_fts WHERE orders_fts MATCH 'coolant' ORDER BY rowid ASC")

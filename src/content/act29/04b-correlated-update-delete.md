@@ -23,11 +23,7 @@ Write a multi-statement DML script that:
 
 ## Concept
 
-- Execute the three mutation steps in exact sequence:
-  1. `UPDATE job_queue SET retries = retries + 1 WHERE status = 'failed';`
-  2. `INSERT INTO dead_letter_jobs (job_id, queue_name, final_retries) SELECT job_id, queue_name, retries FROM job_queue WHERE status = 'failed' AND retries >= max_retries;`
-  3. `DELETE FROM job_queue WHERE status = 'failed' AND retries >= max_retries;`
-- Order matters: archiving before deleting preserves the exhausted rows in `dead_letter_jobs`!
+Each statement sees changes made by earlier statements. Incrementing retries can move a job across its limit. Copy exhausted jobs before deleting them, and use the same filter for both operations so only archived jobs disappear.
 
 ## Hints
 

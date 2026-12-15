@@ -19,16 +19,15 @@ Trace the JavaScript snippet below and predict **every line it prints**.
 
 ## Concept
 
-- `0 == "0"` is `true` (string coerced to number), whereas `0 === "0"` is `false` (strict equality checks type AND value!).
-- `0 || 42` returns `42` because `0` is falsy in JavaScript.
-- `0 ?? 42` returns `0` because `??` ONLY falls back when the left side is `null` or `undefined`!
-- `null ?? "default"` returns `"default"`.
+When one operand is a string, `+` joins the operands as text. Subtraction converts strings to numbers. Loose equality may convert values before comparing them, while strict equality requires matching types.
+
+Logical OR falls back for any falsy value. Nullish coalescing falls back only for `null` and `undefined`.
 
 ## Hints
 
-1. Check line 1: `"5" + 1` concatenates into `"51"`, while `"5" - 1` coerces to number `4`.
-2. Check line 2: `0 === "0"` is `false`.
-3. Check lines 3–4: `0 || 10` is `10`, while `0 ?? 10` is `0`.
+1. Which arithmetic operator can join text?
+2. Check the types before each comparison.
+3. Which falsy values also count as nullish?
 
 ## Program
 

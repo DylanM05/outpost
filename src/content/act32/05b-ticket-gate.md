@@ -15,7 +15,7 @@ The dispatch board accepted an old reading because its lamp was still showing â€
 
 ## Objective
 
-Define `Board<T>` with three variants. Idle has only `status: "idle"`. Waiting has `status: "waiting"` and numeric `ticket`. Ready has `status: "ready"` and `value: T`. Implement `deliver<T>(board: Board<T>, ticket: number, value: T): Board<T>`. Only a matching waiting ticket can produce a fresh ready board. Return the original object unchanged otherwise.
+Define `Board<T>` with three variants. Idle has only `status: "idle"`. Waiting has `status: "waiting"` and numeric `ticket`. Ready has `status: "ready"` and `value: T`. Implement `deliver<T>(board: Board<T>, ticket: number, value: T): Board<T>`. Only a matching waiting ticket can produce a fresh ready board. Never mutate the input board. Return the original object unchanged otherwise.
 
 ## Concept
 
@@ -63,6 +63,12 @@ expect("Ignore a late reply",()=>{const b={status:"waiting",ticket:3};return get
 ## Hidden checks
 
 ```javascript
+expect("Preserve the original waiting board for a matching ticket", () => {
+  const board = Object.freeze({ status: "waiting", ticket: 7 });
+  const ready = get("deliver")(board, 7, "done");
+  return [ready !== board, ready, board.ticket];
+}, [true, { status: "ready", value: "done" }, 7]);
+
 expectTypeError("A ready board requires the right value type", "const _b: Board<number> = {status:'ready',value:'zero'};",2322);
 expect("Leave idle and ready boards alone",()=>[{status:"idle"},{status:"ready",value:7}].every(b=>get("deliver")(Object.freeze(b),0,2)===b),true);
 ```

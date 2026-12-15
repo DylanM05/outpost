@@ -14,6 +14,10 @@ JavaScript APIs pass option bags everywhere. **Destructuring with defaults**, **
 
 ## Concept
 
+Optional chaining stops at a missing value. Nullish coalescing supplies a default while preserving a valid zero. Object rest collects the properties left over after destructuring, and later spread properties override earlier ones.
+
+## Objective
+
 Implement two functions:
 1. `readEndpoint(config)`:
    - Safely navigates `config?.network?.host` (default `"localhost"`) and `config?.network?.port` (default `8080`, preserving `0` if explicitly given via `??`!) and `config?.tls` (default `false`).
@@ -21,10 +25,6 @@ Implement two functions:
 2. `patchUser(user, updates)`:
    - Extracts and **strips** any sensitive `"password"` or `"role"` keys from `updates` (ignoring attempts to overwrite them!) using object destructuring with rest: `const { password, role, ...safeUpdates } = updates;`.
    - Returns a **new** object `{ ...user, ...safeUpdates, updatedCount: (user.updatedCount ?? 0) + 1 }` without mutating `user` or `updates`!
-
-## Objective
-
-Implement `readEndpoint(config)` and `patchUser(user, updates)`.
 
 ## Hints
 

@@ -6,7 +6,7 @@ title: Enforce rigid column types with STRICT tables and GENERATED ALWAYS column
 system: Migration bay
 symbol: equipment
 scene: tests
-skills: sql-transactions
+skills: sql-schema-dml
 ---
 
 ## Briefing
@@ -27,13 +27,13 @@ Be sure to include the trailing `STRICT` table option!
 ## Concept
 
 - Adding `STRICT` after the closing parenthesis of `CREATE TABLE (...) STRICT;` makes SQLite reject type mismatches (like inserting `'abc'` into an `INT` column) with an `IntegrityError`.
-- In `STRICT` tables, every column must declare one of SQLite's strict types (`INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB`, or `ANY`).
+- In `STRICT` tables, primary keys cannot store NULL. Every column must declare one of SQLite's strict types (`INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB`, or `ANY`).
 - `total_cents INT GENERATED ALWAYS AS (kwh * rate_cents) STORED` automatically computes and persists `kwh * rate_cents` on every `INSERT` and `UPDATE` — and rejects direct writes to `total_cents`!
 
 ## Hints
 
-1. Define `total_cents INT GENERATED ALWAYS AS (kwh * rate_cents) STORED` inside the column list.
-2. End the table definition with `) STRICT;`.
+1. Which column depends entirely on the other two numeric fields?
+2. Place the table option after the closing parenthesis.
 
 ## Setup
 

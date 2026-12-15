@@ -100,6 +100,8 @@ expect("formats all three GridEvent variants", () => [
 ## Hidden checks
 
 ```javascript
+expectThrows("describeEvent rejects an unexpected runtime variant", () => get("describeEvent")({ kind: "unknown" }), "Error");
+
 expectThrows(
   "assertNever throws Error at runtime if called with an unexpected value",
   () => get("assertNever")({ kind: "unknown" }),

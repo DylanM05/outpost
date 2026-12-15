@@ -15,23 +15,23 @@ Tie **JS II (*The module bay*)** together in `class MiniApp`: an Express-style r
 
 ## Concept
 
+A request gets its own context. Middleware and the route handler share that context, while the store persists across requests. Verify the token before a handler uses the identity to authorize a write.
+
+## Objective
+
 Implement `class MiniApp`:
 - `constructor({ jwtSecret, initialState = {} })`:
   - Stores `jwtSecret`, creates an internal immutable store initialized with `{ ...initialState }`, an array of middlewares, and an array of routes.
 - **`use(middleware)`:** registers an onion middleware `async (ctx, next) => ...` (returning `this`).
 - **`route(method, pattern, handler)`:** registers a route handler `async (ctx) => { status, body }` (returning `this`), supporting `:param` extraction and `405` / `404` distinction!
 - **`getState()` / `setState(patchOrFn)` / `subscribe(fn)`:** delegates to the internal immutable store (notifying subscribers only when at least one key changes!).
-- **`async signToken(payload)` / `async verifyToken(token, nowSec)`:** HS256 Web Crypto JWT signing & verification (rejecting non-HS256 or expired `nowSec >= payload.exp` tokens with `null`).
+- **`async signToken(payload)` / `async verifyToken(token, nowSec)`:** Sign and verify tokens with HS256 using Web Crypto. Return `null` for an invalid signature, a different algorithm or an expired token (`nowSec >= payload.exp`).
 - **`render(vnode)`:** renders `{ tag, props, children }` trees (and strings/numbers/arrays/null/booleans) into XSS-escaped HTML strings with sorted attributes!
 - **`async handle(req)`** where `req` is `{ method, path, headers = {}, body, nowSec = 0 }`:
-  - Creates context `ctx = { req, method, pathname, params: {}, query, user: null, res: null, app: this }`.
+  - Creates context `ctx = { req, method, pathname, params: {}, query, body: req.body, user: null, res: null, app: this }`.
   - If `headers.authorization` (case-insensitive) starts with `"Bearer "`, verifies the JWT with `verifyToken(token, nowSec)` and sets `ctx.user` to the payload (or `null` if invalid/expired).
   - Runs all registered middlewares in onion order, ending at route dispatch (which sets `ctx.res = await handler(ctx)`, or `405` if path matched another method, or `404` if unmatched — unless an earlier middleware already short-circuited and set `ctx.res`!).
   - Returns `ctx.res`.
-
-## Objective
-
-Implement `class MiniApp` with `use`, `route`, `getState`, `setState`, `subscribe`, `signToken`, `verifyToken`, `render`, and `async handle(req)`.
 
 ## Hints
 
@@ -154,6 +154,23 @@ await expect("handles JWT auth middleware, parameterized mutations, store update
 ## Hidden checks
 
 ```javascript
+await expect("reject an unexpired token signed with a different secret before writing", async () => {
+  const App = get("MiniApp");
+  const app = new App({ jwtSecret: "local", initialState: { writes: 0 } });
+  const other = new App({ jwtSecret: "remote" });
+  const token = await other.signToken({ sub: "lin", exp: 100 });
+  app.route("POST", "/notes", ctx => {
+    if (!ctx.user) return { status: 401, body: null };
+    app.setState({ writes: 1 });
+    return { status: 201, body: null };
+  });
+  const res = await app.handle({
+    method: "POST", path: "/notes", nowSec: 50,
+    headers: { authorization: "Bearer " + token },
+  });
+  return [res.status, app.getState().writes];
+}, [401, 0]);
+
 await expect("rejects expired JWT and returns 404 on unknown route", async () => {
   const app = new (get("MiniApp"))({ jwtSecret: "k" });
   app.route("GET", "/me", (ctx) => ({ status: ctx.user ? 200 : 401, body: ctx.user }));

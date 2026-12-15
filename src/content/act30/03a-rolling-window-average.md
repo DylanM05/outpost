@@ -32,8 +32,9 @@ Order the final result by `sector ASC, day ASC`.
 
 ## Hints
 
-1. Use `ROUND(AVG(kw) OVER (PARTITION BY sector ORDER BY day ASC ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS ma3`.
-2. Use `kw - LAG(kw) OVER (PARTITION BY sector ORDER BY day ASC) AS delta`.
+1. Restart the window for each sector and order by day.
+2. Count the current row as one of the three days.
+3. Use the previous reading for the delta and keep a missing predecessor as NULL.
 
 ## Setup
 

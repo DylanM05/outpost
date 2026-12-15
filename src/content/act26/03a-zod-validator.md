@@ -10,20 +10,20 @@ skills: js-validation-auth
 
 ## Briefing
 
-Because JavaScript has no runtime type enforcement on incoming JSON payloads, libraries like **Zod** let you declare tiny composable schemas (`z.object({ name: z.string().min(2), port: z.number().min(1) })`) that return `{ ok: true, data }` or `{ ok: false, errors }`!
+A JSON payload can have all the right field names and still send a port as text. Build a small validator inspired by Zod. This exercise uses its own result format so the caller can inspect every field error.
 
 ## Concept
+
+Each schema checks one value. An object schema delegates to the schema for each field and prefixes failures with the field name. Collect failures as you go so one bad field does not hide the others.
+
+## Objective
 
 Implement a mini schema builder object `z` with:
 - `z.string()`: validates `typeof val === "string"`, supports chaining `.min(n)` (`val.length >= n`).
 - `z.number()`: validates `typeof val === "number" && !Number.isNaN(val)`, supports chaining `.min(n)` (`val >= n`) and `.max(n)` (`val <= n`).
 - `z.boolean()`: validates `typeof val === "boolean"`.
-- `z.object(shape)`: validates plain non-null non-array object and checks every `[field, schema]` in `shape`, **stripping unknown extra keys** from the returned `data` and prefixing nested errors with `field` (e.g. `"port: must be >= 1"`).
+- `z.object(shape)`: validates plain non-null non-array object and checks every `[field, schema]` in `shape`, omitting missing optional fields and stripping unknown extra keys from the returned `data` and prefixing nested errors with `field` (e.g. `"port: must be >= 1"`).
 - Every schema supports `.optional()` (accepts `undefined` without error) AND `.safeParse(value)` returning `{ ok: true, data }` or `{ ok: false, errors: string[] }`!
-
-## Objective
-
-Implement the `z` schema builder (`string`, `number`, `boolean`, `object`, `.min`, `.max`, `.optional`, `.safeParse`).
 
 ## Hints
 
@@ -102,6 +102,17 @@ expect("collects all field errors on invalid input", () => {
 ## Hidden checks
 
 ```javascript
+expect("check primitive types and inclusive bounds independently", () => {
+  const z = get("z");
+  const name = z.string().min(2);
+  const port = z.number().min(2).max(4);
+  return [
+    [42, "a", "ab", "abc"].map(x => name.safeParse(x).ok),
+    ["3", 1, 2, 3, 4, 5].map(x => port.safeParse(x).ok),
+    [0, false, true].map(x => z.boolean().safeParse(x).ok),
+  ];
+}, [[false, false, true, true], [false, false, true, true, true, false], [false, true, true]]);
+
 expect("rejects NaN for z.number() and arrays for z.object()", () => {
   const z = get("z");
   return [

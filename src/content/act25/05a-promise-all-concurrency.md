@@ -14,6 +14,10 @@ Calling `Promise.all(urls.map(fetch))` on 1,000 URLs opens 1,000 simultaneous co
 
 ## Concept
 
+Each worker claims an index before it yields control. While that worker waits, another worker can claim the next item. Saving results by index keeps completion order from changing the output.
+
+## Objective
+
 Implement `async function mapWithLimit(items, limit, workerFn)`:
 - Validate `limit >= 1` (else throw `new RangeError("limit must be >= 1")`).
 - If `items.length === 0`, return `[]`.
@@ -22,14 +26,10 @@ Implement `async function mapWithLimit(items, limit, workerFn)`:
 - Wait for all workers with `Promise.all(workers)` and return `results`!
 - Because `nextIndex++` executes synchronously before the `await`, no two workers ever pick the same index, and active concurrency NEVER exceeds `limit`!
 
-## Objective
-
-Implement `async function mapWithLimit(items, limit, workerFn)`.
-
 ## Hints
 
-1. Keep `let nextIndex = 0;` shared across all worker loops and `const results = new Array(items.length);`.
-2. Inside each worker loop: `while (nextIndex < items.length) { const idx = nextIndex++; results[idx] = await workerFn(items[idx], idx); }`.
+1. Give each worker the next available index before it awaits the result.
+2. Where should the worker put its result if other jobs finish first?
 
 ## Starter: guided
 

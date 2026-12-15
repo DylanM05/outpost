@@ -16,6 +16,10 @@ Tie **JS III (*The runtime deck*)** together in `class OutpostRuntime`: a unifie
 
 ## Concept
 
+Plugin dependencies determine startup order. Task priorities determine which waiting job runs next. A cycle blocks startup, while a full task queue only delays new work.
+
+## Objective
+
 Implement `class OutpostRuntime`:
 - **`constructor({ config = {}, validators = {}, concurrency = 2 } = {})`:**
   - Creates `this.config` as a `Proxy` over `{ ...config }` that validates property writes against `validators[prop]` (throwing `TypeError` if missing validator or predicate returns `false`) and records `{ prop, oldValue, newValue }` in an internal history list returned by **`getConfigHistory()`**.
@@ -30,10 +34,6 @@ Implement `class OutpostRuntime`:
   - `ingestChunk(chunk)` buffers incoming `Uint8Array` chunks, decodes every complete frame `{ type, flags, seq, payload }`, emits `"packet"` with each decoded frame on the runtime event bus, and returns the array of frames decoded during that call.
 - **Priority job scheduler (`scheduleJob(taskFn, { priority = 0 } = {})` & `onIdle()`):**
   - Runs async tasks up to `concurrency` in parallel, ordering queued tasks by highest `priority` first (FIFO tie-break), and resolves `onIdle()` when all active and queued tasks complete.
-
-## Objective
-
-Implement `class OutpostRuntime` integrating guarded config, event bus, topological plugin boot, binary frame streaming, and priority job scheduling.
 
 ## Hints
 

@@ -15,12 +15,16 @@ Before running diagnostics across the runtime deck, you need a clean, zero-depen
 
 ## Concept
 
+Registration records suites and tests. Execution walks each test’s enclosing suites to run setup hooks, then unwinds those scopes for cleanup even when an assertion fails.
+
+## Objective
+
 Implement `createTestRunner()` returning `{ describe, it, beforeEach, afterEach, expect, run }`:
 - **`describe(name, fn)`:** pushes a nested suite scope onto the suite stack, runs `fn()` synchronously to collect child `describe`, `it`, `beforeEach`, and `afterEach` definitions, and pops the suite scope.
 - **`it(name, fn)`:** registers a test whose full `name` joins enclosing suite names and the test name with `" > "` (e.g. `"Math > add > sums numbers"`).
 - **`beforeEach(fn)` / `afterEach(fn)`:** registers lifecycle hooks on the current suite scope. When a test runs:
   - All ancestor-to-current `beforeEach` hooks run in **outer-to-inner** order before the test function.
-  - All `afterEach` hooks in the suite chain run after the test function — **even if the test function threw or rejected**.
+  - All `afterEach` hooks run in inner-to-outer order after the test function — **even if the test function threw or rejected**.
 - **`expect(actual)`:** returns an assertion object with:
   - `.toBe(expected)`: passes if `Object.is(actual, expected)`, otherwise throws `Error`.
   - `.not.toBe(expected)`: passes if `!Object.is(actual, expected)`, otherwise throws `Error`.
@@ -28,10 +32,6 @@ Implement `createTestRunner()` returning `{ describe, it, beforeEach, afterEach,
   - `.toThrow(substr?)`: calls `actual()` and passes if it synchronously throws (and if `substr` is given, `err.message.includes(substr)`), otherwise throws `Error`.
 - **`async run()`:** executes all registered tests sequentially in registration order (`await`ing hooks and async test functions) and returns:
   - `{ passed, failed, results: [{ name, passed, error }] }` where `error` is `null` on pass or `err.message` (string) on failure.
-
-## Objective
-
-Implement `createTestRunner()` returning `{ describe, it, beforeEach, afterEach, expect, run }`.
 
 ## Hints
 
@@ -113,6 +113,7 @@ await expect("runs nested suites, inherited hooks, async tests, and expect match
       log.push("sub:before");
     });
 
+    t.afterEach(() => log.push("sub:after"));
     t.it("pushes items and matches toEqual", async () => {
       items.push(3);
       t.expect(items).toEqual([1, 2, 3]);
@@ -153,8 +154,8 @@ await expect("runs nested suites, inherited hooks, async tests, and expect match
   secondHasError: true,
   firstError: null,
   log: [
-    "root:before", "sub:before", "root:after",
-    "root:before", "sub:before", "root:after",
+    "root:before", "sub:before", "sub:after", "root:after",
+    "root:before", "sub:before", "sub:after", "root:after",
     "root:before", "root:after",
   ],
 });
@@ -163,6 +164,16 @@ await expect("runs nested suites, inherited hooks, async tests, and expect match
 ## Hidden checks
 
 ```javascript
+await expect("compare nested objects and enforce negation and error substrings", async () => {
+  const t = get("createTestRunner")();
+  const fail = () => { throw new Error("relay stopped"); };
+  t.it("same object contents", () => t.expect({ a: [1, { b: 2 }] }).toEqual({ a: [1, { b: 2 }] }));
+  t.it("equal values", () => t.expect(3).not.toBe(3));
+  t.it("matching text", () => t.expect(fail).toThrow("relay"));
+  t.it("different text", () => t.expect(fail).toThrow("lost"));
+  return (await t.run()).results.map(r => r.passed);
+}, [true, false, true, false]);
+
 await expect("toThrow fails when callback does not throw, and toEqual rejects mismatched objects", async () => {
   const t = get("createTestRunner")();
   t.it("no throw", () => {

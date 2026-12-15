@@ -14,6 +14,12 @@ Modern JavaScript (both browsers AND Node.js!) includes the standard **Web Crypt
 
 ## Concept
 
+The signature covers the encoded header and payload exactly as received. Decoding and serializing them again can change the bytes. Verify with the configured algorithm and reject a different algorithm in the header.
+
+## Objective
+
+Implement `async function signJwt(payload, secret)` and `async function verifyJwt(token, secret, nowSec)`.
+
 A compact JWT has three Base64URL segments (`header.payload.signature`):
 - Header: `{"alg":"HS256","typ":"JWT"}`.
 - Base64URL encoding: standard Base64 with `+` -> `-`, `/` -> `_`, and trailing `=` stripped.
@@ -23,13 +29,9 @@ A compact JWT has three Base64URL segments (`header.payload.signature`):
 - **`async verifyJwt(token, secret, nowSec)`:**
   - Splits `token` into 3 dot-separated parts (return `null` if malformed).
   - Verifies signature with `crypto.subtle.verify("HMAC", key, sigBytes, dataBytes)` (return `null` if invalid!).
-  - Parses header (`header.alg === "HS256"`, else `null` — blocking `alg: none` attacks!) and payload JSON.
+  - Parses the header and payload JSON. Return `null` unless `header.alg === "HS256"`.
   - If `payload.exp !== undefined && nowSec >= payload.exp`: return `null` (expired!).
   - Return the verified `payload` object!
-
-## Objective
-
-Implement `async function signJwt(payload, secret)` and `async function verifyJwt(token, secret, nowSec)`.
 
 ## Hints
 
@@ -117,6 +119,19 @@ await expect("signs and verifies valid HS256 JWT and rejects expired or tampered
 ## Hidden checks
 
 ```javascript
+await expect("reject an unexpected algorithm even with a valid HMAC", async () => {
+  const encode = bytes => btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const utf8 = new TextEncoder();
+  const header = encode(utf8.encode(JSON.stringify({ alg: "HS512", typ: "JWT" })));
+  const payload = encode(utf8.encode(JSON.stringify({ sub: "lin", exp: 100 })));
+  const input = header + "." + payload;
+  const key = await crypto.subtle.importKey("raw", utf8.encode("test"),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, utf8.encode(input));
+  return get("verifyJwt")(input + "." + encode(new Uint8Array(signature)), "test", 1);
+}, null);
+
 await expect("rejects alg:none forgery and malformed tokens", async () => {
   const fakeHeader = btoa(JSON.stringify({ alg: "none", typ: "JWT" })).replace(/=+$/, "");
   const fakeBody = btoa(JSON.stringify({ sub: "admin" })).replace(/=+$/, "");

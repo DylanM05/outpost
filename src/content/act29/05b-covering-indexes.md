@@ -36,8 +36,9 @@ Write two `CREATE INDEX` statements on `grid_events`:
 
 ## Hints
 
-1. Create `CREATE INDEX idx_events_sector_ts_mw ON grid_events(sector, ts, mw);`.
-2. Create `CREATE INDEX idx_events_fault_ts_sector ON grid_events(ts, sector) WHERE status = 'fault';`.
+1. Start with the equality column, then the range or sort column.
+2. Include projected columns to avoid a table lookup.
+3. Which rows should the partial index include?
 
 ## Setup
 

@@ -28,9 +28,9 @@ Trace the query in `## Program` against `pragma_index_xinfo('idx_logs_sector_ts_
 
 ## Hints
 
-1. Look at `CREATE INDEX idx_logs_sector_ts_level ON logs(sector ASC, ts DESC, level ASC)` in `## Setup`: `seqno` `0`, `1`, and `2` are `sector`, `ts`, and `level`, each with `key = 1`. Only `ts` is `DESC`, so its `desc` column is `1` while the others are `0`.
-2. `pragma_index_xinfo` includes one extra hidden column after all declared index keys (`seqno = 3`) for the underlying table `rowid`.
-3. For that hidden `rowid` row, `name` is `NULL`, `desc` is `0`, and `key` is `0` — so the fourth data row prints `3 | NULL | 0 | 0`.
+1. Number the declared index columns starting at zero.
+2. Check each sort direction separately.
+3. Include the auxiliary rowid entry. Does it contribute to the declared key?
 
 ## Setup
 

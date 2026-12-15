@@ -14,21 +14,21 @@ One of JavaScript's sharpest edges is dynamic `this` binding: if you pass `stati
 
 ## Concept
 
+A detached method loses the receiver supplied by a call like `bank.charge(5)`. An arrow field captures the instance during construction. Binding the method in the constructor also preserves the receiver.
+
+## Objective
+
 Implement `class BatteryBank`:
-- Constructor `constructor(capacity)` (throw `new RangeError("capacity must be > 0")` if `capacity <= 0`).
+- Constructor `constructor(capacity)` (throw `new RangeError("capacity must be positive")` if `capacity <= 0`).
 - Private fields `#capacity` and `#charge` (starting at `0`).
 - Getter `get level()` -> returns `#charge`.
 - Getter `get percent()` -> returns `Math.round((#charge / #capacity) * 100)`.
 - `charge = (amount) => { ... }` (arrow class field OR bound in constructor so passing `bank.charge` as a detached callback STILL works!):
-  - If `amount < 0`, throw `new RangeError("amount must be >= 0")`.
+  - If `amount < 0`, throw `new RangeError("amount must be non-negative")`.
   - Adds `amount` clamped to `#capacity` and returns `#charge`.
 - `drain = (amount) => { ... }` (safe when detached!):
-  - If `amount < 0`, throw `new RangeError("amount must be >= 0")`.
+  - If `amount < 0`, throw `new RangeError("amount must be non-negative")`.
   - Subtracts `amount` clamped at `0` and returns `#charge`.
-
-## Objective
-
-Implement `class BatteryBank` with private fields, `level` and `percent` getters, and callback-safe `charge` and `drain` methods.
 
 ## Hints
 
@@ -86,16 +86,18 @@ expect("charges, drains, clamps, and survives detached callback invocation", () 
   const b = new Bank(100);
   const chargeFn = b.charge;
   const drainFn = b.drain;
-  [30, 45, 50].forEach((n) => chargeFn(n)); // clamps at 100
+  const levels = [30, 45, 50].map((n) => chargeFn(n)); // clamps at 100
   const peak = b.level;
-  drainFn(25);
-  return { peak, level: b.level, percent: b.percent };
-}, { peak: 100, level: 75, percent: 75 });
+  levels.push(drainFn(25));
+  return { levels, peak, level: b.level, percent: b.percent };
+}, { levels: [30, 75, 100, 75], peak: 100, level: 75, percent: 75 });
 ```
 
 ## Hidden checks
 
 ```javascript
+expectThrows("rejects negative drain amount", () => new (get("BatteryBank"))(50).drain(-1), "RangeError");
+
 expect("clamps drain at 0", () => {
   const b = new (get("BatteryBank"))(50);
   b.charge(10);

@@ -64,6 +64,9 @@ expect("Reject trailing fields",()=>get("isSlip")(["add",3,4]),false);
 ## Hidden checks
 
 ```javascript
+expect("Accept a nonzero addition and a nonempty note", () =>
+  [["add", 7], ["note", "hold"]].map(get("isSlip")), [true, true]);
+
 expect("Reject malformed data",()=>[null,{},["add","1"],["note",3],["other",2],["add"]].map(get("isSlip")),Array(6).fill(false));
 expectTypeError("Require a known tag","const _x: Incoming = ['other',2];");
 ```

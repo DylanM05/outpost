@@ -25,9 +25,9 @@ Trace the `URL` and `URLSearchParams` snippet below and predict **every line it 
 
 ## Hints
 
-1. Check `u.pathname` (`"/api/logs"`).
-2. `u.searchParams.set("level", "warn")` replaces `"info"` with `"warn"`.
-3. `u.searchParams.append("tag", "a")` followed by `"b"` produces `"a,b"` when joined with `","`.
+1. Separate the pathname from the query string.
+2. Compare how set and append handle an existing key.
+3. Keep insertion order and remember the leading punctuation in search.
 
 ## Program
 

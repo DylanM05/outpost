@@ -15,6 +15,10 @@ Static bundlers (like Rollup, esbuild, and Webpack) walk the module import graph
 
 ## Concept
 
+A dependency already on the current path forms a cycle. A dependency reached earlier on a completed branch can be reused. Record modules as you leave them so their dependencies appear first.
+
+## Objective
+
 Implement `planBundle(entryId, graph)` where `graph` is an adjacency map `{ [moduleId]: string[] }` listing each module's direct imports in declaration order:
 - Walk the graph starting at `entryId` using depth-first search (3-color marking: unvisited `0`, visiting/in-stack `1`, visited `2`):
   - Visit a module's dependencies in their listed array order `(graph[id] ?? [])`.
@@ -23,10 +27,6 @@ Implement `planBundle(entryId, graph)` where `graph` is an adjacency map `{ [mod
   - **Post-order emission:** once all dependencies of `id` have finished, mark `id` as visited (`state = 2`) and push `id` onto `order` (so every dependency appears before the module that imports it).
 - **Dead module detection:** when no cycle is reachable from `entryId`, compute `deadModules` as all keys of `graph` that were never visited from `entryId`, sorted lexicographically (`.sort()`), and return:
   - `{ ok: true, order, deadModules }`.
-
-## Objective
-
-Implement `planBundle(entryId, graph)` returning `{ ok: true, order, deadModules }` or `{ ok: false, cycle }`.
 
 ## Hints
 

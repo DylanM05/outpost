@@ -15,6 +15,12 @@ When producers push telemetry events at irregular intervals while consumers proc
 
 ## Concept
 
+If a value arrives first, buffer it. If the reader arrives first, keep its resolver until a value is available. Closing the channel must also release readers waiting for a value.
+
+## Objective
+
+Implement `class AsyncChannel` (`send`, `close`, `[Symbol.asyncIterator]`) and `async function runPipeline(sourceIterable, transforms)`.
+
 1. **`class AsyncChannel`:**
    - Maintains an internal queue of buffered values (`_queue`), a queue of waiting consumer resolvers (`_waiters`), and a `_closed` flag.
    - **`send(value)`:**
@@ -29,10 +35,6 @@ When producers push telemetry events at irregular intervals while consumers proc
 2. **`async function runPipeline(sourceIterable, transforms = [])`:**
    - Pipes `sourceIterable` through each `async function*(iterable)` transform in `transforms` in order (`stream = stage(stream)`).
    - Consumes the final async (or sync) iterable with `for await (const item of stream)` and returns the collected array of items.
-
-## Objective
-
-Implement `class AsyncChannel` (`send`, `close`, `[Symbol.asyncIterator]`) and `async function runPipeline(sourceIterable, transforms)`.
 
 ## Hints
 

@@ -25,9 +25,9 @@ Trace the `Proxy` handler traps below and predict **every line the program print
 
 ## Hints
 
-1. Reading `cfg.workers` finds `"workers"` on `target`, so `get` returns `4`. Reading `cfg.timeout` misses `target`, so `get` falls back to `defaults["timeout"]` (`3000`).
-2. Writing `cfg.retries = 2.9` triggers `set`, which floors finite numbers (`Math.floor(2.9) -> 2`) and logs `"set:retries=2"`.
-3. Checking `"_secret" in cfg` triggers `has`, which returns `false` for any property starting with `"_"`, whereas `"workers" in cfg` returns `true`.
+1. Which reads fall back to defaults?
+2. Check when the setter rounds the value relative to logging it.
+3. For the in operator, follow the has trap even if the target owns the key.
 
 ## Program
 

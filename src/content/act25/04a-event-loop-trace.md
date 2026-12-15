@@ -22,41 +22,44 @@ Trace the event-loop scheduling below and predict **every line it prints**.
 
 ## Concept
 
-Even `setTimeout(fn, 0)` schedules a **macrotask**, so every `Promise.resolve().then(...)` microtask ALWAYS runs before `setTimeout(..., 0)`!
+A zero-delay timer schedules a later task. Microtasks queued during the current task run before that timer. A chained callback becomes eligible only after the previous promise settles.
 
 ## Hints
 
-1. Synchronous lines run first: `"1: start"`, then `"2: sync end"`.
-2. Next, the microtask queue drains: `"3: micro 1"`, which queues `"4: micro 2"` — and `"4: micro 2"` STILL runs before `"5: macro timeout"`!
+1. Mark the calls that run before the stack empties.
+2. When the first callback starts, which other microtask is already waiting?
+3. Add the chained callback to the queue only when its predecessor returns.
 
 ## Program
 
 ```javascript
-console.log("1: start");
+console.log("start");
 
 setTimeout(() => {
-  console.log("5: macro timeout");
+  console.log("timer");
 }, 0);
 
 Promise.resolve()
   .then(() => {
-    console.log("3: micro 1");
+    console.log("read");
   })
   .then(() => {
-    console.log("4: micro 2");
+    console.log("save");
   });
 
-console.log("2: sync end");
+Promise.resolve().then(() => console.log("ping"));
+console.log("ready");
 ```
 
 ## Output
 
 ```text
-1: start
-2: sync end
-3: micro 1
-4: micro 2
-5: macro timeout
+start
+ready
+read
+ping
+save
+timer
 ```
 
 ## Restored

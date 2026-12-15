@@ -106,21 +106,24 @@ expect(
         ["north", 2, 300, 150.0],
     ],
 )
-
-check(
-    "query uses GROUP BY and HAVING clauses",
-    lambda: sql_uses("GROUP") and sql_uses("HAVING"),
-    "Use both GROUP BY and HAVING in your SQL query.",
-)
 ```
 
 ## Hidden checks
 
 ```python
+check(
+    "query uses GROUP BY and HAVING clauses",
+    lambda: sql_uses("GROUP") and sql_uses("HAVING"),
+    "Use both GROUP BY and HAVING in your SQL query.",
+)
+
 def _test_having_update():
     conn.execute(
         "INSERT INTO generators (gen_id, sector, output_kw, online) VALUES ('G-11', 'east', 75, 1)"
     )
+    conn.execute("""INSERT INTO generators VALUES
+        ('G-12', 'zenith', 100, 1), ('G-13', 'zenith', 150, 1),
+        ('G-14', 'apex', 125, 1), ('G-15', 'apex', 125, 1)""")
     return run_user_sql()
 
 expect(
@@ -130,6 +133,8 @@ expect(
         ["west", 3, 390, 130.0],
         ["north", 2, 300, 150.0],
         ["east", 3, 280, 93.33],
+        ["apex", 2, 250, 125.0],
+        ["zenith", 2, 250, 125.0],
     ],
 )
 ```

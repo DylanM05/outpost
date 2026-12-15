@@ -11,7 +11,7 @@ skills: sql-transactions
 
 ## Briefing
 
-Legacy table `legacy_probes` has loose constraints, a nullable `sector`, and stores `temp_c` as `TEXT`. Because SQLite cannot alter column types or add `CHECK` constraints in place, production migrations use the **12-step table-rebuild pattern** inside an atomic transaction!
+The probe archive stores temperatures as text and sometimes omits the sector. Practice the core of a SQLite table rebuild by moving these rows into a table with stricter rules.
 
 ## Objective
 
@@ -27,8 +27,9 @@ Write a transactional migration (`BEGIN; ... COMMIT;`) that replaces `legacy_pro
 
 ## Concept
 
-- Wrapping `CREATE TABLE ..._new` → `INSERT INTO ... SELECT ...` → `DROP TABLE` → `ALTER TABLE ... RENAME TO` inside `BEGIN; ... COMMIT;` guarantees either the entire migration succeeds or the original table remains untouched.
-- `CAST(temp_c AS REAL)` converts numeric text (`'21.5'`) cleanly before inserting into a `STRICT` `REAL` column.
+Create the replacement, copy the data, drop the old table and rename the replacement. Use one transaction and roll it back on error. The supplied temperatures are numeric strings. Validate unfamiliar inputs first because `CAST` can turn invalid text into zero.
+
+This table has no dependent objects. In a full rebuild, record affected indexes, triggers and views and recreate them as needed. If foreign keys are enabled, disable them before `BEGIN` to avoid cascading deletes during the drop. Run `PRAGMA foreign_key_check` before committing, roll back on violations, then restore the original setting.
 
 ## Hints
 

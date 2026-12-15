@@ -6,7 +6,7 @@ title: Extract and aggregate nested JSON telemetry with json_extract and json_ea
 system: Index bench
 symbol: instrument
 scene: tests
-skills: sql-indexes-transactions
+skills: sql-queries
 ---
 
 ## Briefing

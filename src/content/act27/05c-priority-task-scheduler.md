@@ -15,6 +15,10 @@ When background maintenance jobs and high-priority telemetry alerts compete for 
 
 ## Concept
 
+Priority chooses the next waiting task when a slot opens. Already running tasks keep their slots until they settle. Release each slot after either success or failure.
+
+## Objective
+
 Implement `class PriorityScheduler`:
 - **`constructor(concurrency = 1)`:** stores max concurrent tasks (`concurrency`).
 - **`schedule(taskFn, { priority = 0, signal } = {})`:**
@@ -25,10 +29,6 @@ Implement `class PriorityScheduler`:
 - **`get activeCount()`:** number of currently running tasks.
 - **`get pendingCount()`:** number of tasks currently waiting in the queue.
 - **`onIdle()`:** returns a `Promise` that resolves immediately if `activeCount === 0 && pendingCount === 0`, or as soon as both reach `0`.
-
-## Objective
-
-Implement `class PriorityScheduler` with `constructor(concurrency)`, `schedule(taskFn, options)`, `activeCount`, `pendingCount`, and `onIdle()`.
 
 ## Hints
 

@@ -29,9 +29,9 @@ Read the schema setup and the `SELECT` query in `## Program`, then predict **eve
 
 ## Hints
 
-1. Filter `beacons` to rows where `online = 1`: `B-01` (120), `B-03` (150), `B-04` (120), `B-05` (90). (`B-02` has `online = 0`.)
-2. Sort those 4 rows by `kw DESC, code ASC`: `B-03` (150), then `B-01` (120), then `B-04` (120), then `B-05` (90).
-3. `LIMIT 3` keeps the first 3 rows (`B-03`, `B-01`, `B-04`), and projects `beacon | sector | boost_kw` where `boost_kw` is `kw * 2`.
+1. Cross out offline beacons first.
+2. Use the second sort column to break ties before applying LIMIT.
+3. Apply the projection to each remaining row and include the column headers.
 
 ## Setup
 

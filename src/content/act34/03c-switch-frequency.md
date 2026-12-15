@@ -90,6 +90,21 @@ expect("Leave other stations alone",
        lambda: query("SELECT freq, valid_from, valid_to FROM freqs WHERE station = 'GULL'"),
        [[118.2, "2026-02-01", None]])
 expect("Finish the transaction", lambda: conn.in_transaction, False)
+
+def _rollback_switch():
+    # Restore the starting rows and simulate an unavailable frequency.
+    conn.execute("DELETE FROM freqs WHERE station = 'KITE' AND valid_from = '2026-03-20'")
+    conn.execute("UPDATE freqs SET valid_to = NULL WHERE station = 'KITE' AND valid_from = '2026-03-01'")
+    conn.execute("""CREATE TEMP TRIGGER reject_new_frequency BEFORE INSERT ON freqs
+                    BEGIN SELECT RAISE(ABORT, 'frequency unavailable'); END""")
+    try:
+        run_user_sql()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        return query("SELECT freq FROM freqs WHERE station = 'KITE' AND valid_to IS NULL")
+    return []
+
+expect("A failed insert can roll back the closure of the old frequency", _rollback_switch, [[124.0]])
 ```
 
 ## Solution

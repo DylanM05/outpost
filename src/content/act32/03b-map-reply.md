@@ -53,12 +53,30 @@ async function mapReply<A, B>(read: () => Promise<A>, convert: (value: A) => B):
 
 ```javascript
 expectType("Infer the converted result", "const _p: Promise<string> = mapReply(async()=>3, n=>n.toFixed(1));");
-expect("Use the first reply exactly once",async()=>{let n=0;const v=await get("mapReply")(async()=>++n,x=>"R"+x);return [v,n];},["R1",1]);
+await expect("Read and convert exactly once", async () => {
+  let reads = 0;
+  let conversions = 0;
+  const value = await get("mapReply")(async () => ++reads, x => {
+    conversions++;
+    return "R" + x;
+  });
+  return [value, reads, conversions];
+}, ["R1", 1, 1]);
 ```
 
 ## Hidden checks
 
 ```javascript
+await expect("Propagate converter failures", async () => {
+  const failure = new Error("conversion failed");
+  try {
+    await get("mapReply")(async () => 1, () => { throw failure; });
+  } catch (error) {
+    return error === failure;
+  }
+  return false;
+}, true);
+
 expectTypeError("Prevent result widening", "const _p: Promise<number> = mapReply(async()=>1,n=>String(n));",2322);
 expect("Skip conversion on rejection",async()=>{let n=0;try{await get("mapReply")(async()=>{throw "lost";},()=>++n);}catch(e){return [e,n];}},["lost",0]);
 ```

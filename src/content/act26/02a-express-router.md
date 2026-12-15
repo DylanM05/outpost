@@ -14,6 +14,10 @@ Node.js web frameworks like Express, Fastify, and Hono register routes like `rou
 
 ## Concept
 
+Compare a route pattern and a request path one segment at a time. Keep track of path matches independently of method matches so you can distinguish a missing route from an unsupported method.
+
+## Objective
+
 Implement `class Router`:
 - `add(method, pattern, handler)` (plus shorthand `get(pattern, handler)` and `post(pattern, handler)`).
 - Normalize `method.toUpperCase()`.
@@ -25,10 +29,6 @@ Implement `class Router`:
   - If a route matches both **path AND method**: invoke `await handler({ ...req, params, query })` and return its result!
   - If at least one route matched the **path** with a different method -> return `{ status: 405, allow: sortedUniqueMethods, body: { error: "Method Not Allowed" } }`!
   - Otherwise -> return `{ status: 404, body: { error: "Not Found" } }`!
-
-## Objective
-
-Implement `class Router` with `add`, `get`, `post`, and `async dispatch(req)`.
 
 ## Hints
 

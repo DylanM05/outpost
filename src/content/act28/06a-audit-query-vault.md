@@ -153,16 +153,24 @@ def _test_shipment_delivery():
     conn.execute(
         "INSERT INTO shipments (shipment_id, depot_id, part_id, qty, status) VALUES (8, 'D-02', 'P-2', 6, 'delivered')"
     )
-    return run_user_sql()
+    first = run_user_sql()
+    conn.execute("UPDATE shipments SET qty = 16 WHERE shipment_id = 8")
+    conn.execute("UPDATE shipments SET qty = 6 WHERE shipment_id = 6")
+    ordered = run_user_sql()
+    return [first, ordered]
 
 expect(
     "recomputes readiness tiers when transit shipment arrives and East Bunker hits target value",
     _test_shipment_delivery,
-    [
+    [[
         ["D-01", "North Vault", "Ridge", 9, 1200, "READY"],
         ["D-02", "East Bunker", "UNASSIGNED", 11, 800, "READY"],
         ["D-03", "South Hangar", "Flats", 2, 400, "LOW"],
-    ],
+    ], [
+        ["D-02", "East Bunker", "UNASSIGNED", 21, 1300, "READY"],
+        ["D-01", "North Vault", "Ridge", 9, 1200, "READY"],
+        ["D-03", "South Hangar", "Flats", 6, 1200, "READY"],
+    ]],
 )
 ```
 

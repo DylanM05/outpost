@@ -10,9 +10,13 @@ skills: js-fundamentals
 
 ## Briefing
 
-JavaScript's array methods (`filter`, `map`, `reduce`, `toSorted`) form the backbone of everyday JS code — with one infamous gotcha: `arr.sort()` mutates the array **in place** AND sorts numbers **alphabetically** (`[10, 2]` stays `[10, 2]`!) unless you pass a numeric comparator `(a, b) => a - b` on a copy!
+The array rack needs totals for active sensors and a list of their IDs ranked by power. Other displays still use the original reading order.
 
 ## Concept
+
+Sorting changes an array in place. Filtering first gives you a fresh array that you can sort safely. The objects inside are still shared with the input. A numeric comparator avoids the default string ordering, which puts 10 before 2.
+
+## Objective
 
 Write `summarizeReadings(records)` where `records` is an array of `{ id, site, watts, active }`:
 1. Keep ONLY records where `active === true` and `typeof watts === "number" && watts > 0` (do NOT mutate `records`!).
@@ -22,13 +26,10 @@ Write `summarizeReadings(records)` where `records` is an array of `{ id, site, w
    - `bySite`: object mapping each `site` to its total `watts` sum using `reduce`.
 3. Return `{ totalWatts, topIds, bySite }`.
 
-## Objective
-
-Implement `summarizeReadings(records)` without mutating the input array.
-
 ## Hints
 
-1. Always copy before sorting (`[...filtered].sort(...)` or `filtered.toSorted(...)`) and always supply an explicit comparator `(a, b) => b.watts - a.watts || a.id.localeCompare(b.id)`.
+1. Which array can you sort without changing the input?
+2. Compare watts first. When the difference is zero, compare IDs.
 
 ## Starter: guided
 

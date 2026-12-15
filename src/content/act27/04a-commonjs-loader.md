@@ -15,21 +15,21 @@ How do bundlers and Node.js load modules, resolve relative imports like `"./math
 
 ## Concept
 
+A circular import can return to a module before its factory finishes. A cached record gives that importer access to the exports available so far. The loaded flag distinguishes this partial state from a completed module.
+
+## Objective
+
 Implement `createModuleLoader(files)` where `files` is an object mapping normalized absolute paths (like `"/index.js"`, `"/lib/math.js"`) to factory functions `(module, exports, require) => void`:
 - Returns a top-level `require(specifier)` function (resolving relative to `"/"`).
 - **Path resolution (`resolvePath(fromDir, specifier)`):**
   - If `specifier` starts with `"/"`, resolve segments starting from root; if it starts with `"./"` or `"../"`, join with `fromDir` and collapse `"."` and `".."` segments.
   - Append `".js"` if the resulting path does not already end with `".js"`.
-  - If the resolved path is not in `files`, throw `new Error(\`Module not found: \${resolved}\`)`.
+  - If the resolved path is missing, throw `new Error("Module not found: " + resolved)`.
 - **Module caching & circular dependency safety:**
   - If `cache.has(resolved)`, immediately return `cache.get(resolved).exports`.
   - Otherwise create `const mod = { id: resolved, exports: {}, loaded: false }` and **store `cache.set(resolved, mod)` before calling the factory**.
   - Invoke `files[resolved](mod, mod.exports, childRequire)` where `childRequire` resolves relative to `dirname(resolved)`.
   - Mark `mod.loaded = true` and return `mod.exports` (note: a module may either mutate `exports.foo = ...` or reassign `module.exports = ...`!).
-
-## Objective
-
-Implement `createModuleLoader(files)` returning a `require(id)` function with relative path resolution, caching, and circular require support.
 
 ## Hints
 
@@ -122,13 +122,23 @@ expect("resolves relative paths, caches singleton modules, and survives circular
 ## Hidden checks
 
 ```javascript
+expect("mark a module loaded only after its factory finishes", () => {
+  const load = get("createModuleLoader")({
+    "/state.js": (module, exports) => {
+      exports.during = module.loaded;
+      exports.after = () => module.loaded;
+    },
+  });
+  const state = load("/state");
+  return [state.during, state.after()];
+}, [false, true]);
+
 expect("throws Error when requiring a missing module", () => {
   const requireRoot = get("createModuleLoader")({
     "/index.js": (m, e, req) => req("./missing"),
   });
-  expectThrows("missing module", () => requireRoot("/index"));
-  return true;
-}, true);
+  try { requireRoot("/index"); } catch (error) { return error.message; }
+}, "Module not found: /missing.js");
 ```
 
 ## Solution

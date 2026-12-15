@@ -15,6 +15,12 @@ Isolating a component in tests often requires verifying how a collaborator was c
 
 ## Concept
 
+A spy wraps another function. Record the arguments before calling it so a thrown error still leaves a record. Forward the original receiver when the wrapped function is a method.
+
+## Objective
+
+Implement `createSpy(defaultImpl)` and `spyOn(target, methodName)`.
+
 1. **`createSpy(defaultImpl = () => undefined)`:**
    - Returns a callable function `spy(...args)` with:
      - `spy.calls`: array of argument arrays (`[[arg1, arg2], ...]`) for each invocation.
@@ -29,10 +35,6 @@ Isolating a component in tests often requires verifying how a collaborator was c
    - Replaces `target[methodName]` with a `createSpy` whose default implementation invokes `original.apply(this === undefined ? target : this, args)`.
    - Adds `spy.mockRestore()`, which restores `target[methodName] = original`.
    - Returns `spy`.
-
-## Objective
-
-Implement `createSpy(defaultImpl)` and `spyOn(target, methodName)`.
 
 ## Hints
 

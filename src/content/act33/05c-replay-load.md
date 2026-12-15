@@ -79,6 +79,12 @@ expect("Replay in filing order",()=>get("replayLoad")(9,[{id:"z",slip:["count",1
 ## Hidden checks
 
 ```javascript
+expect("Ignore a retry even after another receipt", () => get("replayLoad")(1, [
+  { id: "a", slip: ["add", 4] },
+  { id: "b", slip: ["add", 3] },
+  { id: "a", slip: ["count", 40] },
+]), 8);
+
 expect("Keep each replay independent",()=>{const f=get("replayLoad"),r=Object.freeze([{id:"x",slip:["note","5"]},{id:"x",slip:["add",5]},{id:"y",slip:["add",2]}]);return [f(2,r),f(1,r),f(4,[])];},[4,3,4]);
 expectTypeError("Reject unknown tags","const _s: Cargo = ['move',1];");
 ```

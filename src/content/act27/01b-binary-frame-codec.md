@@ -15,6 +15,12 @@ Outpost telemetry packets arrive over a raw TCP stream where a single `Uint8Arra
 
 ## Concept
 
+A stream delivers chunks of bytes. Only the header tells you where the frame ends. Keep incomplete bytes between reads and measure the encoded payload in bytes, since a character can take several bytes.
+
+## Objective
+
+Implement `encodeFrame(frame)`, `decodeFrame(bytes)`, and `class FrameStreamDecoder` with `push(chunk)`.
+
 Each binary frame consists of an **8-byte big-endian header** followed by `payloadLen` UTF-8 bytes:
 
 | Offset | Size | Field | Description |
@@ -33,10 +39,6 @@ Each binary frame consists of an **8-byte big-endian header** followed by `paylo
   - `push(chunk)`: appends `chunk` (`Uint8Array`) to an internal unread byte buffer.
   - While at least 8 unread bytes are available, checks the magic header (throwing `new Error("Invalid magic")` if `magic !== 0x4F50`). If `unread.byteLength < 8 + payloadLen`, stops and waits for more chunks; otherwise decodes the frame, advances past `8 + payloadLen` bytes, and collects the decoded frame.
   - Returns the array of complete frames decoded during that `push(chunk)` call.
-
-## Objective
-
-Implement `encodeFrame(frame)`, `decodeFrame(bytes)`, and `class FrameStreamDecoder` with `push(chunk)`.
 
 ## Hints
 

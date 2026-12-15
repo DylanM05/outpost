@@ -182,6 +182,14 @@ expect("validates unknown commands, applies immutable transitions, rejects inval
 ## Hidden checks
 
 ```javascript
+expect("allow a change to exactly zero and notify listeners", () => {
+  const engine = new (get("CommandEngine"))({ online: true, kw: 5 });
+  const changes = [];
+  engine.on("changed", ({ prev, next }) => changes.push([prev.kw, next.kw]));
+  const result = engine.dispatch({ kind: "adjust", deltaKw: -5 });
+  return [result.ok, engine.getState().kw, changes];
+}, [true, 0, [[5, 0]]]);
+
 expect("isStationCommand rejects null, arrays, NaN deltaKw, and wrong field types", () => {
   const isCmd = get("isStationCommand");
   return [

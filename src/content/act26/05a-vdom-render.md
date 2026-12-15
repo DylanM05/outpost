@@ -14,6 +14,12 @@ Server-Side Rendering (SSR) in React, Preact, and Vue turns lightweight virtual 
 
 ## Concept
 
+A render function walks a tree. Escape text and attribute values at the point where they enter the HTML string. This exercise assumes trusted tag and attribute names.
+
+## Objective
+
+Implement `h(tag, props, ...children)` and `renderToString(node)`.
+
 1. **`h(tag, props, ...children)`:**
    - Returns `{ tag, props: props ?? {}, children: children.flat(Infinity) }`.
 2. **`renderToString(node)`:**
@@ -28,10 +34,6 @@ Server-Side Rendering (SSR) in React, Preact, and Vue turns lightweight virtual 
        - Otherwise emit `key="${escapeHtml(String(val))}"`.
      - Self-closing void tags (`"br"`, `"hr"`, `"img"`, `"input"`): emit `<tag attrs />` (or `<tag />` if no attrs).
      - Normal tags: emit `<tag attrs>${childrenHtml}</tag>`.
-
-## Objective
-
-Implement `h(tag, props, ...children)` and `renderToString(node)`.
 
 ## Hints
 

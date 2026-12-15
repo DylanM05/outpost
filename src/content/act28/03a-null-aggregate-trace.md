@@ -26,9 +26,9 @@ Trace the `GROUP BY` query in `## Program` against the seeded `probes` table and
 
 ## Hints
 
-1. For `north`, the 3 rows have `reading` values `10`, `20`, and `NULL`. `COUNT(*)` is `3`, `COUNT(reading)` is `2`, `SUM(reading)` is `30`, and `AVG(reading)` is `30 / 2 = 15.0`.
-2. For `south`, the 3 rows have `reading` values `40`, `40`, and `10`. `COUNT(*)` is `3`, `COUNT(reading)` is `3`, `COUNT(DISTINCT reading)` is `2`, `SUM(reading)` is `90`, and `AVG(reading)` is `90 / 3 = 30.0`.
-3. Note the `ORDER BY sector ASC` ordering (`north` on line 2, `south` on line 3).
+1. Which count includes a row with a missing reading?
+2. Which count supplies the denominator for AVG?
+3. Mark repeated readings before counting distinct values.
 
 ## Setup
 

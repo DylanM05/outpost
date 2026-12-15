@@ -14,6 +14,10 @@ Modern JavaScript UIs keep state predictable with a tiny **reactive store**: `ge
 
 ## Concept
 
+A shallow update keeps references to unchanged values. Compare each changed key before notifying listeners. A subscriber interested in a single value can compare just its selected result.
+
+## Objective
+
 Implement `createStore(initialState)`:
 - Holds internal `state = { ...initialState }` and a `Set` of listener callbacks.
 - **`getState()`:** returns current `state`.
@@ -24,10 +28,6 @@ Implement `createStore(initialState)`:
   - Otherwise set `state = { ...state, ...patch }` and call every subscribed `listener(state, prevState)`!
 - **`subscribe(listener)`:** registers `listener` and returns an `unsubscribe()` function.
 - **`select(selector, onChange)`:** subscribes to a derived slice `selector(state)` and ONLY invokes `onChange(nextSlice, prevSlice)` when `!Object.is(nextSlice, prevSlice)` — returning an `unsubscribe()` function!
-
-## Objective
-
-Implement `createStore(initialState)` with `getState`, `setState`, `subscribe`, and `select`.
 
 ## Hints
 

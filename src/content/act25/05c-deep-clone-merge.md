@@ -10,9 +10,13 @@ skills: js-closures-classes
 
 ## Briefing
 
-Shallow spread `{ ...a, ...b }` clobbers nested objects completely — AND naive recursive `deepMerge` functions in JavaScript are famous for **prototype pollution** vulnerabilities if an untrusted payload contains `"__proto__"`, `"constructor"`, or `"prototype"` keys!
+Shallow spread replaces whole nested objects. A recursive merge needs to handle untrusted keys carefully. Assigning to `__proto__` can change the prototype of a fresh result, and merging into inherited objects in place can affect unrelated objects too.
 
 ## Concept
+
+Spread copies only the outer object. Copy nested data as you descend so editing the result leaves both inputs intact. Check keys before reading or writing the destination, including on recursive calls.
+
+## Objective
 
 Write `deepMerge(target, source)`:
 - Helper `isPlainObject(v)`: `v !== null && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype`.
@@ -24,10 +28,6 @@ Write `deepMerge(target, source)`:
   - Else if `Array.isArray(source[k])`: replace with a shallow-cloned/deep-cloned array copy (arrays replace, they don't merge element-by-element).
   - Else if `isPlainObject(source[k])`: deep-clone `source[k]` (`deepMerge({}, source[k])`).
   - Else: assign primitive `source[k]`.
-
-## Objective
-
-Implement `deepMerge(target, source)` with full immutability and prototype-pollution protection.
 
 ## Hints
 
@@ -79,7 +79,7 @@ expect("deep-merges nested objects without mutating inputs", () => {
 expect("blocks prototype pollution keys cleanly", () => {
   const malicious = JSON.parse('{"__proto__":{"polluted":true},"safe":1}');
   const out = get("deepMerge")({}, malicious);
-  return { safe: out.safe, polluted: ({}).polluted === true };
+  return { safe: out.safe, polluted: out.polluted !== undefined || ({}).polluted !== undefined || Object.hasOwn(out, "__proto__") };
 }, { safe: 1, polluted: false });
 ```
 

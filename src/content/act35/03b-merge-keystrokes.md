@@ -119,6 +119,13 @@ await expect("Keep steady typing in one step", () => {
 ## Hidden checks
 
 ```javascript
+await expect("Undo leaves an empty history alone", () => {
+  const n = get("createNotes")();
+  const initial = n.undo();
+  n.type("a", 0);
+  return [initial, n.undo(), n.undo(), n.text()];
+}, ["", "", "", ""]);
+
 await expect("End a run after undo", () => {
   const n = get("createNotes")();
   n.type("a", 0);
@@ -132,8 +139,8 @@ await expect("Treat exactly one second as the same run", () => {
   n.type("x", 0);
   n.type("y", 1000);
   n.type("z", 2001);
-  return n.undo();
-}, "xy");
+  return [n.undo(), n.undo()];
+}, ["xy", ""]);
 ```
 
 ## Solution

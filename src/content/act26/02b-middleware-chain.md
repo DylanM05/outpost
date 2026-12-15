@@ -14,6 +14,10 @@ Frameworks like Koa and Hono compose cross-cutting concerns (logging, auth, timi
 
 ## Concept
 
+Code before awaiting the next middleware runs on the way into the chain. Code after the await runs as the chain unwinds. A middleware can finish the request early by skipping the next call.
+
+## Objective
+
 Write `composeMiddleware(middlewares)`:
 - `middlewares` is an array of `async (ctx, next) => { ... }` functions.
 - Returns `async function run(ctx)` that executes middleware `0`, passing `next` which invokes middleware `1`, and so on.
@@ -21,17 +25,11 @@ Write `composeMiddleware(middlewares)`:
 - If a middleware skips `next()`, downstream middlewares do not run.
 - Propagate thrown/rejected errors cleanly back up the onion so an outer error-handling middleware can `try { await next(); } catch (err) { ... }`!
 
-## Objective
-
-Implement `composeMiddleware(middlewares)`.
-
 ## Hints
 
-1. Keep `let lastIndex = -1;` inside `run(ctx)` and define `async function dispatch(i)`:
-   - If `i <= lastIndex`, throw `new Error("next() called multiple times")`!
-   - Set `lastIndex = i;`.
-   - If `i >= middlewares.length`, return.
-   - Return `await middlewares[i](ctx, () => dispatch(i + 1))`.
+1. Track which middleware is running for each request.
+2. What should the function passed as next do when called twice?
+3. Return the downstream promise so an outer middleware can catch its rejection.
 
 ## Starter: guided
 

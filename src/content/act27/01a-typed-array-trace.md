@@ -27,9 +27,9 @@ Trace the shared `ArrayBuffer` views below and predict **every line the program 
 
 ## Hints
 
-1. `0x4F50` in big-endian writes `0x4F` (`79`, ASCII `"O"`) at index `0` and `0x50` (`80`, ASCII `"P"`) at index `1`.
-2. `0x0102` in little-endian (`true`) writes the low byte `0x02` (`2`) at index `2` and the high byte `0x01` (`1`) at index `3`.
-3. Reading bytes `[2, 1]` at offset `2` in **big-endian** (`view.getUint16(2, false)`) computes `(2 << 8) | 1 = 513`.
+1. Split each hexadecimal value into two bytes.
+2. Which byte goes first for each write?
+3. Check the byte order again when reading the second pair.
 
 ## Program
 

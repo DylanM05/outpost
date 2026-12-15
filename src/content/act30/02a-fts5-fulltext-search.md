@@ -28,9 +28,9 @@ Write a SQL script that:
 
 ## Hints
 
-1. `CREATE VIRTUAL TABLE manuals_fts USING fts5(doc_id UNINDEXED, title, body);`
-2. `INSERT INTO manuals_fts (doc_id, title, body) SELECT doc_id, title, body FROM manuals;`
-3. `SELECT doc_id, title FROM manuals_fts WHERE manuals_fts MATCH 'coolant AND valve' ORDER BY bm25(manuals_fts) ASC, doc_id ASC;`
+1. Which fields contain searchable words, and which one is just an identifier?
+2. Copy rows into the virtual table before searching it.
+3. Check whether smaller or larger BM25 scores rank higher in SQLite.
 
 ## Setup
 

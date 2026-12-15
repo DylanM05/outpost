@@ -34,8 +34,9 @@ Order results by `bay_id ASC, res_a ASC, res_b ASC`.
 
 ## Hints
 
-1. Self-join `bay_windows a JOIN bay_windows b ON a.bay_id = b.bay_id AND a.res_id < b.res_id AND a.start_hr < b.end_hr AND b.start_hr < a.end_hr`.
-2. Project `MIN(a.end_hr, b.end_hr) - MAX(a.start_hr, b.start_hr) AS overlap_hrs`.
+1. Pair reservations for the same bay only once.
+2. If one window ends exactly when the other starts, do they overlap?
+3. The overlap begins at the later start and ends at the earlier finish.
 
 ## Setup
 

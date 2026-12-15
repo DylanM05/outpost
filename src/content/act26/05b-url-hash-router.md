@@ -14,6 +14,10 @@ Single-Page Applications (SPAs) navigate between views without full-page reloads
 
 ## Concept
 
+The cursor records which history entry is visible. Moving back preserves later entries until a new navigation replaces that branch. Replacing the current entry leaves the cursor in place.
+
+## Objective
+
 Implement `class SpaRouter`:
 - `constructor(routes, initialPath = "/")`:
   - `routes` is an array of `{ path, view }` where `path` may contain `:param` segments or `"*"` (fallback wildcard).
@@ -22,10 +26,6 @@ Implement `class SpaRouter`:
 - **`push(path)`:** truncates any forward history (`history.slice(0, cursor + 1)`), appends `path`, advances `cursor`, and returns `current()`.
 - **`replace(path)`:** replaces `history[cursor] = path` without changing stack length, and returns `current()`.
 - **`back()` / `forward()`:** moves `cursor` by `-1` / `+1` clamped to `[0, history.length - 1]` and returns `current()`.
-
-## Objective
-
-Implement `class SpaRouter` with `current`, `push`, `replace`, `back`, and `forward`.
 
 ## Hints
 

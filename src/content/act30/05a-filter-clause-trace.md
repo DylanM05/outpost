@@ -24,9 +24,9 @@ Trace the `GROUP BY` query with `FILTER (WHERE ...)` below and predict **every l
 
 ## Hints
 
-1. Group `'east'` has 2 rows: one `'ok'` (`10 ms`) and one `'err'` (`50 ms`) -> `total=2, errs=1, err_ms=50`.
-2. Group `'north'` has 3 rows: two `'ok'` and zero `'err'`? Look closely at the seed rows! Two `'ok'` rows (`20`, `30`) and one `'warn'` (`40`) -> `total=3, errs=0, err_ms=0` (thanks to `COALESCE`).
-3. `ORDER BY sector ASC` outputs `'east'` before `'north'`.
+1. Count all rows per sector before applying individual filters.
+2. What does SUM return if its filter admits no rows?
+3. Check how COALESCE handles that case.
 
 ## Setup
 

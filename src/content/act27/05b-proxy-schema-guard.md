@@ -15,23 +15,23 @@ Runtime worker configuration must never silently accept invalid types or unautho
 
 ## Concept
 
+A nested property write reaches the child object directly. Wrap that child when it is read so its write handler can validate the full path. Built-in objects such as dates may require their original receiver.
+
+## Objective
+
 Implement `createGuardedState(initial, validators, { readOnly = false } = {})` and `getHistory(proxy)`:
 - **Deep wrapping on `get(target, prop, receiver)`:**
-  - If `value = Reflect.get(target, prop, receiver)` is a non-null plain object (`typeof value === "object" && !Array.isArray(value)`), return a child `Proxy` wrapped with the dotted path prefix (`prefix ? \`\${prefix}.\${String(prop)}\` : String(prop)`), sharing the same `validators`, `readOnly` flag, and mutation `history` array!
+  - Wrap nested plain objects whose prototype is `Object.prototype`. Leave arrays and built-in objects such as dates alone. Each child proxy shares the validators, read-only setting and history, and extends the parent path.
 - **Validation & audit logging on `set(target, prop, value, receiver)`:**
   - If `readOnly` is `true`, throw a `TypeError("State is read-only")`.
-  - Compute the full dotted path `fullPath = prefix ? \`\${prefix}.\${String(prop)}\` : String(prop)`.
+  - Join the nonempty prefix and property name with a dot. At the root, use `String(prop)` alone.
   - Look up the validator predicate `const validate = validators[fullPath] ?? validators[prop]`.
-  - If `typeof validate !== "function"` or `!validate(value)`, throw a `TypeError(\`Invalid value for \${fullPath}\`)`.
+  - If the validator is missing or rejects the value, throw `new TypeError("Invalid value for " + fullPath)`.
   - Capture `const oldValue = target[prop]`, apply `Reflect.set(target, prop, value, receiver)`, and push `{ path: fullPath, oldValue, newValue: value }` onto the shared `history` array.
 - **Delete protection on `deleteProperty(target, prop)`:**
   - If `readOnly` is `true`, throw a `TypeError("State is read-only")`.
 - **`getHistory(proxy)`:**
   - Returns the array of recorded `{ path, oldValue, newValue }` mutation entries for that guarded state (using a `WeakMap` or hidden symbol).
-
-## Objective
-
-Implement `createGuardedState(initial, validators, options)` and `getHistory(proxy)`.
 
 ## Hints
 
@@ -50,7 +50,7 @@ function createGuardedState(initial, validators = {}, { readOnly = false } = {})
     const proxy = new Proxy(target, {
       get(obj, prop, receiver) {
         const val = Reflect.get(obj, prop, receiver);
-        if (val !== null && typeof val === "object" && !Array.isArray(val)) {
+        if (val !== null && typeof val === "object" && Object.getPrototypeOf(val) === Object.prototype) {
           const nextPath = prefix ? `${prefix}.${String(prop)}` : String(prop);
           return wrap(val, nextPath);
         }
@@ -160,7 +160,7 @@ function createGuardedState(initial, validators = {}, { readOnly = false } = {})
     const proxy = new Proxy(target, {
       get(obj, prop, receiver) {
         const val = Reflect.get(obj, prop, receiver);
-        if (val !== null && typeof val === "object" && !Array.isArray(val) && typeof prop !== "symbol") {
+        if (val !== null && typeof val === "object" && Object.getPrototypeOf(val) === Object.prototype && typeof prop !== "symbol") {
           const nextPath = prefix ? `${prefix}.${String(prop)}` : String(prop);
           return wrap(val, nextPath);
         }

@@ -75,6 +75,8 @@ await expect("Reject a garbled coordinate", () => get("parseFix")("FIX 14:05 KIT
 ## Hidden checks
 
 ```javascript
+await expect("Reject leading text", () => get("parseFix")("over FIX 14:05 KITE 47.21N 8.53E"), null);
+
 await expect("Reject trailing text", () => get("parseFix")("FIX 14:05 KITE 47.21N 8.53E over"), null);
 await expect("Require a two-digit hour", () => get("parseFix")("FIX 4:05 KITE 47.21N 8.53E"), null);
 await expect("Require decimal coordinates", () => get("parseFix")("FIX 14:05 KITE 47N 8.53E"), null);

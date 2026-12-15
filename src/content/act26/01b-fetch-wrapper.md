@@ -10,9 +10,13 @@ skills: js-web-apis
 
 ## Briefing
 
-`fetch()` has a famous sharp edge: it ONLY rejects on network errors — a `404 Not Found` or `500 Internal Server Error` resolves cleanly with `response.ok === false`! Production JS clients wrap `fetch` to attach base URLs, query parameters, JSON headers, and automatic `HttpError` throws on non-2xx responses.
+An HTTP response like `404 Not Found` or `500 Internal Server Error` usually fulfills the `fetch()` promise with `response.ok === false`. A malformed request, an abort or a network failure can reject it. Build a client that turns HTTP errors into exceptions too.
 
 ## Concept
+
+The response status and body arrive separately. Await the JSON parser before extracting an error message. Injecting the request function lets the checks exercise success and failure without contacting a server.
+
+## Objective
 
 Implement `createApiClient(baseUrl, fetchImpl)`:
 - `fetchImpl(url, init)` is an injected fetch-like async function returning `{ ok, status, json: async () => data }`.
@@ -21,12 +25,8 @@ Implement `createApiClient(baseUrl, fetchImpl)`:
   - For `get`: call `fetchImpl(url.toString(), { method: "GET", headers: { Accept: "application/json" } })`.
   - For `post`: call `fetchImpl(url.toString(), { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) })`.
   - Parse `const data = await res.json()`.
-  - If `!res.ok`: throw an `Error` with `err.name = "HttpError"`, `err.status = res.status`, and `err.message = data?.error ?? \`HTTP ${res.status}\``!
+  - If `!res.ok`, throw an `Error` with `err.name = "HttpError"`, `err.status = res.status` and `err.message = data?.error ?? ("HTTP " + res.status)`.
   - Otherwise return `data`.
-
-## Objective
-
-Implement `createApiClient(baseUrl, fetchImpl)` returning `{ get, post }`.
 
 ## Hints
 

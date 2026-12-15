@@ -27,10 +27,9 @@ Trace the transaction script below and predict **every line printed** by the fin
 
 ## Hints
 
-1. `'A'` starts at `100`, `'B'` starts at `50`.
-2. Before `SAVEPOINT sp1`, `'A'` loses `30` (`70`) and `'B'` gains `30` (`80`).
-3. Between `SAVEPOINT sp1` and `ROLLBACK TO sp1`, `'A'` is updated to `0` and `'C'` is inserted — both are completely undone by `ROLLBACK TO sp1`!
-4. After `ROLLBACK TO sp1`, `'B'` gains `10` (`90`), `RELEASE sp1` and `COMMIT` save the final state.
+1. Write down both balances when the savepoint is created.
+2. Cross out only the changes between the savepoint and the rollback to it.
+3. Apply any remaining statements after the rollback.
 
 ## Setup
 

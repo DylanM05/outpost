@@ -14,6 +14,10 @@ Real JavaScript services live on Promises: wrapping flaky network calls in `asyn
 
 ## Concept
 
+Awaiting inside a try block lets you catch a rejection and decide whether to retry. Independent tasks can start together. Promise.allSettled reports their outcomes in input order even if they finish out of order.
+
+## Objective
+
 Implement two `async` functions:
 1. `retryAsync(fn, maxAttempts = 3)`:
    - Validate `maxAttempts >= 1` (else throw `new RangeError("maxAttempts must be >= 1")`).
@@ -23,10 +27,6 @@ Implement two `async` functions:
    - `tasks` is an array of zero-arg async functions `() => Promise<value>`.
    - Runs all tasks concurrently with `Promise.allSettled(tasks.map((t) => Promise.resolve().then(t)))`.
    - Returns `{ ok: [...fulfilledValues], errors: [...rejectionMessages] }` (where each rejection message is `err instanceof Error ? err.message : String(err)`).
-
-## Objective
-
-Implement `async function retryAsync(fn, maxAttempts = 3)` and `async function fetchAllSettled(tasks)`.
 
 ## Hints
 

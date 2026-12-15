@@ -14,6 +14,10 @@ Because JavaScript functions capture their enclosing lexical scope, **closures**
 
 ## Concept
 
+Functions created during one factory call share the same local variables. A second call creates a separate set. For memoization, check whether the key exists because a cached answer can itself be undefined.
+
+## Objective
+
 Implement two closure factories:
 1. `createCounter(start = 0, step = 1)`:
    - Keeps `count` private inside the closure.
@@ -25,10 +29,6 @@ Implement two closure factories:
    - Wraps a unary or multi-argument function `fn` using a `Map` keyed by `JSON.stringify(args)`.
    - On a cache hit, returns the cached value WITHOUT calling `fn` again (even if the cached value is `undefined`, `false`, or `0` — check `cache.has(key)`!).
    - Attach a `.size()` method on the returned wrapper function returning `cache.size`.
-
-## Objective
-
-Implement `createCounter(start = 0, step = 1)` and `memoize(fn)`.
 
 ## Hints
 

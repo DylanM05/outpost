@@ -139,6 +139,7 @@ def _test_new_incident():
     conn.execute(
         "INSERT INTO incidents (inc_id, system_id, severity, resolved, downtime_min) VALUES (6, 'SYS-30', 'critical', 0, 90)"
     )
+    conn.execute("INSERT INTO stations VALUES ('ST-4', 'Delta Port')")
     return run_user_sql()
 
 expect(
@@ -148,6 +149,7 @@ expect(
         ["ST-1", "Apex Relay", 3, 2, 2, 120],
         ["ST-2", "Basalt Core", 2, 1, 1, 50],
         ["ST-3", "Cryo Dock", 1, 1, 1, 90],
+        ["ST-4", "Delta Port", 0, 0, 0, 0],
     ],
 )
 ```

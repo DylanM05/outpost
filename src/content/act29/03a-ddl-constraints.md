@@ -17,7 +17,7 @@ Application bugs corrupt databases when schemas lack declarative integrity const
 
 Write `CREATE TABLE` statements for two tables:
 1. `containers`:
-   - `container_id TEXT PRIMARY KEY`
+   - `container_id TEXT PRIMARY KEY NOT NULL`
    - `code TEXT NOT NULL UNIQUE`
    - `max_capacity INTEGER NOT NULL DEFAULT 100 CHECK (max_capacity > 0)`
 2. `inventory_items`:
@@ -28,10 +28,10 @@ Write `CREATE TABLE` statements for two tables:
 
 ## Concept
 
-- `PRIMARY KEY` uniquely identifies each row and implies `NOT NULL` (and in SQLite, `INTEGER PRIMARY KEY` auto-generates row IDs if omitted).
+- `PRIMARY KEY` identifies rows. Ordinary SQLite tables allow NULL in a text primary key unless you add `NOT NULL`. A `STRICT` or `WITHOUT ROWID` table enforces non-null keys. In a rowid table, an omitted `INTEGER PRIMARY KEY` gets a generated ID.
 - `UNIQUE` prevents duplicate values across rows; `NOT NULL` rejects `NULL`.
 - `DEFAULT val` supplies a fallback value when an `INSERT` omits that column.
-- `CHECK (expr)` rejects any `INSERT` or `UPDATE` where `expr` evaluates to false (`0`).
+- `CHECK (expr)` rejects any `INSERT` or `UPDATE` where `expr` evaluates to false (`0`). A NULL result passes, so declare required columns `NOT NULL` too.
 - `REFERENCES parent(id) ON DELETE CASCADE` enforces foreign-key integrity and automatically deletes child rows when their parent row is deleted.
 
 ## Hints
@@ -52,7 +52,7 @@ Write `CREATE TABLE` statements for two tables:
 -- Create tables containers and inventory_items with PRIMARY KEY, NOT NULL,
 -- UNIQUE, DEFAULT, CHECK, and FOREIGN KEY ... ON DELETE CASCADE constraints.
 CREATE TABLE containers (
-  container_id TEXT PRIMARY KEY,
+  container_id TEXT PRIMARY KEY NOT NULL,
   code TEXT NOT NULL
 );
 ```
@@ -101,7 +101,7 @@ def _test_constraints():
     ]:
         try:
             conn.execute(sql)
-        except Exception:
+        except sqlite3.IntegrityError:
             errors.append(label)
     return errors
 
@@ -115,6 +115,18 @@ expect(
 ## Hidden checks
 
 ```python
+check(
+    "require non-null values for every required inventory_items column",
+    lambda: {'quantity', 'sku', 'container_id'} <= {row[1] for row in query("PRAGMA table_info(inventory_items)") if row[3]},
+    "Use NOT NULL on each required column, even those with defaults.",
+)
+
+check(
+    "require non-null values for every required containers column",
+    lambda: {'code', 'max_capacity', 'container_id'} <= {row[1] for row in query("PRAGMA table_info(containers)") if row[3]},
+    "Use NOT NULL on each required column, even those with defaults.",
+)
+
 def _test_cascade_delete():
     conn.execute("DELETE FROM containers WHERE container_id = 'C-1'")
     return query("SELECT COUNT(*) FROM inventory_items")
@@ -130,7 +142,7 @@ expect(
 
 ```sql
 CREATE TABLE containers (
-  container_id TEXT PRIMARY KEY,
+  container_id TEXT PRIMARY KEY NOT NULL,
   code TEXT NOT NULL UNIQUE,
   max_capacity INTEGER NOT NULL DEFAULT 100 CHECK (max_capacity > 0)
 );

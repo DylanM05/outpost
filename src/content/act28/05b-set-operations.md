@@ -25,13 +25,14 @@ Write a query that returns `(part_code, discrepancy)` ordered by `part_code ASC`
   - `A UNION B` — rows in `A` or `B` (deduplicated; `UNION ALL` keeps duplicates).
   - `A INTERSECT B` — rows present in both `A` and `B`.
   - `A EXCEPT B` — rows in `A` that are **not** in `B` (deduplicated).
+- SQLite evaluates compound queries from left to right. Put each difference in its own subquery so the second subtraction only affects its own manifest.
 - Combine the two `EXCEPT` differences with `UNION` / `UNION ALL` and end with `ORDER BY part_code ASC`.
 
 ## Hints
 
-1. To find `PRIMARY_ONLY` part codes: `SELECT part_code FROM primary_manifest EXCEPT SELECT part_code FROM backup_manifest EXCEPT SELECT part_code FROM quarantined_parts`.
-2. To find `BACKUP_ONLY` part codes: `SELECT part_code FROM backup_manifest EXCEPT SELECT part_code FROM primary_manifest EXCEPT SELECT part_code FROM quarantined_parts`.
-3. Project `part_code, 'PRIMARY_ONLY' AS discrepancy` and `part_code, 'BACKUP_ONLY' AS discrepancy`, combine them with `UNION ALL`, and add `ORDER BY part_code ASC`.
+1. Find the parts unique to each manifest separately.
+2. Remove quarantined parts from each result before applying its label.
+3. Combine the labeled rows and sort the final result.
 
 ## Setup
 

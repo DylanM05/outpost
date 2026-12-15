@@ -84,9 +84,14 @@ expect("Pay a shift that crosses midnight", lambda: [r[2] for r in rows if r[0] 
 ```python
 def _long():
     conn.execute("INSERT INTO shifts VALUES ('Rui', '2026-03-03 20:00', '2026-03-05 08:20')")
-    return [r[2] for r in run_user_sql()]
+    return run_user_sql()
 
-expect("Measure a shift longer than a day", _long, [8.5, 8.0, 4.5, 36.3])
+expect("Measure a shift longer than a day", _long, [
+    ["Ines", "2026-03-01 08:00", 8.5],
+    ["Tomas", "2026-03-01 22:00", 8.0],
+    ["Ada", "2026-03-02 09:15", 4.5],
+    ["Rui", "2026-03-03 20:00", 36.3],
+])
 ```
 
 ## Solution

@@ -16,9 +16,9 @@ For the **SQL II (*The ledger schema*)** finale assessment, combine DDL constrai
 
 ## Objective
 
-Write a SQL schema script that creates four database objects:
+Write a SQL schema script that creates five database objects:
 1. `CREATE TABLE accounts`:
-   - `account_id TEXT PRIMARY KEY`
+   - `account_id TEXT PRIMARY KEY NOT NULL`
    - `name TEXT NOT NULL UNIQUE`
    - `balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0)`
 2. `CREATE TABLE journal_entries`:
@@ -37,7 +37,7 @@ Write a SQL schema script that creates four database objects:
 
 ## Concept
 
-- Combining `CHECK (balance >= 0)` on `accounts` with an `AFTER INSERT` trigger on `journal_entries` guarantees that `accounts.balance` always equals the sum of its `journal_entries` and that any overdraft entry is atomically rejected.
+- Start every account at zero and add journal entries only by inserting them. The trigger updates the balance on each insert, and an overdraft aborts that insert. Direct balance changes, edits and deletions can break the agreement between the balance and the journal.
 - `CREATE VIEW account_statement` uses `SUM(delta) OVER (PARTITION BY account_id ORDER BY ts ASC, entry_id ASC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` to reconstruct the running balance after every entry.
 
 ## Hints
@@ -61,7 +61,7 @@ Write a SQL schema script that creates four database objects:
 -- 4. CREATE INDEX idx_journal_covering ...
 -- 5. CREATE VIEW account_statement ...
 CREATE TABLE accounts (
-  account_id TEXT PRIMARY KEY,
+  account_id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL UNIQUE,
   balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0)
 );
@@ -89,11 +89,11 @@ def _test_ledger_lifecycle():
           (1, 'AC-1', 500, 10, 'initial grant'),
           (2, 'AC-1', -150, 20, 'relay draw'),
           (3, 'AC-2', 300, 15, 'seed'),
-          (4, 'AC-1', 50, 30, 'rebate')
+          (4, 'AC-1', 50, 20, 'rebate')
         """
     )
     balances = query("SELECT account_id, balance FROM accounts ORDER BY account_id ASC")
-    stmt = query("SELECT entry_id, account_id, ts, delta, running_balance FROM account_statement ORDER BY account_id ASC, ts ASC, entry_id ASC")
+    stmt = query("SELECT entry_id, account_id, ts, delta, running_balance FROM account_statement")
     return [balances, stmt]
 
 expect(
@@ -107,7 +107,7 @@ expect(
         [
             [1, "AC-1", 10, 500, 500],
             [2, "AC-1", 20, -150, 350],
-            [4, "AC-1", 30, 50, 400],
+            [4, "AC-1", 20, 50, 400],
             [3, "AC-2", 15, 300, 300],
         ],
     ],
@@ -129,6 +129,36 @@ check(
 ## Hidden checks
 
 ```python
+def _account_constraints():
+    conn.execute("INSERT INTO accounts (account_id, name) VALUES ('A', 'Auxiliary')")
+    try:
+        conn.execute("INSERT INTO accounts (account_id, name) VALUES ('B', 'Auxiliary')")
+        return False
+    except sqlite3.IntegrityError:
+        pass
+    try:
+        conn.execute("INSERT INTO journal_entries (entry_id, account_id, delta, ts) VALUES (10, 'missing', 1, 1)")
+        return False
+    except sqlite3.IntegrityError:
+        pass
+    conn.execute("INSERT INTO journal_entries (entry_id, account_id, delta, ts) VALUES (11, 'A', 1, 1)")
+    conn.execute("DELETE FROM accounts WHERE account_id = 'A'")
+    return not query("SELECT entry_id FROM journal_entries WHERE account_id = 'A'")
+
+expect("reject duplicate names and orphan entries, then cascade account deletion", _account_constraints, True)
+
+check(
+    "require non-null values for every required journal_entries column",
+    lambda: {'memo', 'account_id', 'delta', 'ts'} <= {row[1] for row in query("PRAGMA table_info(journal_entries)") if row[3]},
+    "Use NOT NULL on each required column, even those with defaults.",
+)
+
+check(
+    "require non-null values for every required accounts column",
+    lambda: {'name', 'balance', 'account_id'} <= {row[1] for row in query("PRAGMA table_info(accounts)") if row[3]},
+    "Use NOT NULL on each required column, even those with defaults.",
+)
+
 def _test_overdraft_and_zero_delta():
     rejected = []
     for label, sql in [
@@ -137,7 +167,7 @@ def _test_overdraft_and_zero_delta():
     ]:
         try:
             conn.execute(sql)
-        except Exception:
+        except sqlite3.IntegrityError:
             rejected.append(label)
     bal = query("SELECT balance FROM accounts WHERE account_id = 'AC-2'")
     return [rejected, bal]
@@ -153,7 +183,7 @@ expect(
 
 ```sql
 CREATE TABLE accounts (
-  account_id TEXT PRIMARY KEY,
+  account_id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL UNIQUE,
   balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0)
 );
@@ -194,4 +224,4 @@ ORDER BY account_id ASC, ts ASC, entry_id ASC;
 
 ## Restored
 
-The ledger schema audit is complete — your relational engine enforces non-negative account invariants, automatic journal triggers, index-only history scans, and window-function statement reconciliation.
+New journal entries update account balances. The statement shows the running balance after each entry, even when two entries share a timestamp.

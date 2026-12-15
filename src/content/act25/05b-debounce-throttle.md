@@ -14,8 +14,14 @@ Frontend events (scroll, resize, telemetry bursts) fire dozens of times per seco
 
 ## Concept
 
+Keep the last result separate from the flag that records whether a call happened. Both zero and undefined can be valid results. A throttle also needs the time of the last admitted call.
+
+## Objective
+
+Implement `once(fn)` and `throttle(fn, intervalMs, getNow = () => Date.now())`.
+
 1. **`once(fn)`:**
-   - Returns a wrapper that invokes `fn(...args)` **at most once**, caches its return value (even if `undefined` or `0`), and returns that cached result on all later calls!
+   - Returns a wrapper that invokes `fn(...args)` **at most once**, caches its return value (even if `undefined` or `0`), and returns that cached result on all later calls. If the first call throws, propagate the error and return `undefined` on later calls without retrying.
 2. **`throttle(fn, intervalMs, getNow = () => Date.now())`:**
    - Validate `intervalMs >= 0` (else throw `new RangeError("intervalMs must be >= 0")`).
    - Leading-edge throttle:
@@ -23,10 +29,6 @@ Frontend events (scroll, resize, telemetry bursts) fire dozens of times per seco
      - Subsequent calls execute iff `getNow() - lastRun >= intervalMs`:
        - If allowed: updates `lastRun = now`, calls `fn(...args)`, returns `{ ran: true, value }`.
        - If suppressed: does NOT call `fn`, returns `{ ran: false, value: lastValue }`!
-
-## Objective
-
-Implement `once(fn)` and `throttle(fn, intervalMs, getNow = () => Date.now())`.
 
 ## Hints
 
@@ -39,7 +41,11 @@ function once(fn) {
   let hasRun = false;
   let cached;
   return (...args) => {
-    // Call fn once, cache its return value, return cached on repeat calls.
+    if (!hasRun) {
+      hasRun = true;
+      cached = fn(...args);
+    }
+    return cached;
   };
 }
 
@@ -105,6 +111,23 @@ expect("throttle admits leading call, suppresses burst, and reopens after interv
 ## Hidden checks
 
 ```javascript
+expect("once propagates a failure without retrying", () => {
+  let calls = 0;
+  const fail = get("once")(() => { calls++; throw new Error("failed"); });
+  let message;
+  try { fail(); } catch (error) { message = error.message; }
+  return [message, fail(), calls];
+}, ["failed", undefined, 1]);
+
+expect("restart the interval after each admitted call", () => {
+  let now = 730;
+  const send = get("throttle")(x => x, 100, () => now);
+  return [730, 731, 830, 831].map(t => {
+    now = t;
+    return send(t).ran;
+  });
+}, [true, false, true, false]);
+
 expect("once caches falsy 0 without re-invoking", () => {
   let n = 0;
   const f = get("once")(() => { n++; return 0; });
@@ -121,8 +144,8 @@ function once(fn) {
   let cached;
   return (...args) => {
     if (!hasRun) {
-      cached = fn(...args);
       hasRun = true;
+      cached = fn(...args);
     }
     return cached;
   };

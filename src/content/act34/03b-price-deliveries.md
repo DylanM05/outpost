@@ -93,9 +93,14 @@ expect("Apply a new rate on its first day", lambda: [r[2] for r in rows if r[0] 
 def _backdated():
     conn.execute("INSERT INTO rates VALUES ('2026-01-20', 320)")
     conn.execute("INSERT INTO deliveries (day, crates) VALUES ('2026-01-19', 1)")
-    return [r[2] for r in run_user_sql()]
+    return run_user_sql()
 
-expect("Follow a rate inserted out of order", _backdated, [640, 350, 1200, 300])
+expect("Follow a rate inserted out of order", _backdated, [
+    [1, "2026-01-20", 640],
+    [2, "2026-02-01", 350],
+    [3, "2026-03-20", 1200],
+    [4, "2026-01-19", 300],
+])
 ```
 
 ## Solution

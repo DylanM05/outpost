@@ -97,7 +97,7 @@ expect(
 
 ```python
 def _test_late_return():
-    conn.execute("INSERT INTO crew_activity (crew_id, month_num) VALUES ('C-3', 3), ('C-6', 3)")
+    conn.execute("INSERT INTO crew_activity (crew_id, month_num) VALUES ('C-3', 3), ('C-6', 3), ('C-1', 2), ('C-1', 3)")
     return run_user_sql()
 
 expect(
