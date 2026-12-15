@@ -199,3 +199,16 @@ test("the freight ledger exposes duplicate deliveries before submission", async 
     "Count each receipt once across live posts and batches",
   ]);
 });
+
+test.each([
+  ["WHERE copy_rank = 1", "WHERE 1 = 1", "Keep only the latest correction for each station and day"],
+  ["UPPER(TRIM(f.callsign))", "f.callsign", "Match messy callsigns and skip unknown stations"],
+  ["WHERE p.valid_from <= d.day", "WHERE 1 = 1", "Price each day at the rate in effect (lists wrongly priced days)"],
+])("the fuel bill shows the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "sql-fuel-bill")!;
+  const broken = project.solution.replace(from, to);
+  expect(broken).not.toBe(project.solution);
+  const result = await run("sql", broken, project.checks, "", project.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});

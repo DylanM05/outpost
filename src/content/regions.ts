@@ -82,6 +82,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act31", track: "typescript", act: "TS I", name: "The type foundry", summary: "Strict annotations, narrowing, discriminated unions, generics, and utility types" },
   { id: "act32", track: "typescript", act: "TS II", name: "The dispatch station", summary: "Mapped and conditional types, async requests, and state machines" },
   { id: "act33", track: "typescript", act: "TS III", name: "The freight yard", summary: "Template literal types, typed events, and replayable ledgers" },
+  { id: "act34", track: "sql", act: "SQL IV", name: "The records office", summary: "NULL-safe cleanup, calendar reports, and effective-dated history" },
 ];
 
 export function regionMeta(id: string): Region {

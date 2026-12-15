@@ -31,6 +31,13 @@ function layoutNodes(track: TrackId, count: number): NodeCoord[] {
       { x: 80, y: 26 },
     ];
   }
+  // Short language paths climb one diagonal so the route reads left to right.
+  if (track !== "python" && count <= 5) {
+    return Array.from({ length: count }, (_, i) => {
+      const t = i / (count - 1);
+      return { x: Math.round((14 + t * 72) * 10) / 10, y: Math.round((70 - t * 46) * 10) / 10 };
+    });
+  }
 
   const cols = Math.min(6, count);
   const rows = Math.ceil(count / cols);

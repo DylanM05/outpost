@@ -384,11 +384,11 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
     expect(html).toContain(">Claim<");
   });
 
-test("AtlasDialog defaults to FrontierMap across Python (24), JS (3), SQL (3), and TS (3)", () => {
+test("AtlasDialog defaults to FrontierMap across Python (24), JS (3), SQL (4), and TS (3)", () => {
   const cases = [
     { region: "act1", expectedNodes: 24 },
     { region: "act25", expectedNodes: 3 },
-    { region: "act28", expectedNodes: 3 },
+    { region: "act28", expectedNodes: 4 },
     { region: "act31", expectedNodes: 3 },
   ];
 

@@ -456,6 +456,18 @@ export const SKILLS = {
     name: "Event replay",
     summary: "Rebuild state in order and handle duplicate receipts across batches.",
   },
+  "sql-data-cleaning": {
+    name: "SQL NULL logic and record cleanup",
+    summary: "Avoid the NOT IN NULL trap, keep the latest row per key, and normalize messy text before grouping.",
+  },
+  "sql-dates": {
+    name: "SQL date arithmetic and calendar reports",
+    summary: "Shift and format dates with date() and strftime(), generate a calendar with a recursive CTE, and report quiet days as zero.",
+  },
+  "sql-history": {
+    name: "SQL effective-dated history",
+    summary: "Join each event to the version in effect at that time and record changes without overwriting the past.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;
