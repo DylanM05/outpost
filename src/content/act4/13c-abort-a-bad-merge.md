@@ -55,6 +55,8 @@ printf 'INTERVAL=5\n' > beacon.conf
 git add .
 commit_as "Pell Hansen" "2026-11-18 09:00" "Overclock power and beacon"
 git switch -q main
+# Force Git to read the same-size rewrites even on a coarse VM clock.
+git rm -q --cached power.conf beacon.conf
 printf 'VOLTAGE=14\nLIMIT=60\n' > power.conf
 printf 'INTERVAL=30\n' > beacon.conf
 git add .
