@@ -79,10 +79,11 @@ export const REGIONS: readonly Region[] = [
   { id: "act28", track: "sql", act: "SQL I", name: "The query vault", summary: "SQLite SELECT, filtering, aggregations, joins, and subqueries" },
   { id: "act29", track: "sql", act: "SQL II", name: "The ledger schema", summary: "Window functions, recursive CTEs, constraints, triggers, and indexes" },
   { id: "act30", track: "sql", act: "SQL III", name: "The transaction hall", summary: "Savepoints, FTS5 search, time-series windows, migrations, and pivots" },
+  // Regions play in list order, so later acts sit with the rest of their track.
+  { id: "act34", track: "sql", act: "SQL IV", name: "The records office", summary: "NULL-safe cleanup, calendar reports, and effective-dated history" },
   { id: "act31", track: "typescript", act: "TS I", name: "The type foundry", summary: "Strict annotations, narrowing, discriminated unions, generics, and utility types" },
   { id: "act32", track: "typescript", act: "TS II", name: "The dispatch station", summary: "Mapped and conditional types, async requests, and state machines" },
   { id: "act33", track: "typescript", act: "TS III", name: "The freight yard", summary: "Template literal types, typed events, and replayable ledgers" },
-  { id: "act34", track: "sql", act: "SQL IV", name: "The records office", summary: "NULL-safe cleanup, calendar reports, and effective-dated history" },
 ];
 
 export function regionMeta(id: string): Region {

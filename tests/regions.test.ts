@@ -128,3 +128,14 @@ test("the freight yard opens after the dispatch console for returning players", 
   expect(yard).toHaveLength(12);
   expect(yard.at(-1)?.assessment).toBe(true);
 });
+
+test("the records office opens after the SQL III warehouse for returning players", () => {
+  const prior = missions.filter(m => ["act28", "act29", "act30"].includes(m.region));
+  const office = missions.filter(m => m.region === "act34");
+  expect(regionEntry(missions, "act34", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
+  const returning = player("new", prior.map(m => m.id));
+  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(office[0]);
+  expect(trackEntry(missions, "sql", returning)).toBe(office[0]);
+  expect(office).toHaveLength(10);
+  expect(office.at(-1)?.id).toBe("sql-fuel-bill");
+});
