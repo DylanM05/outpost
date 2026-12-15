@@ -468,6 +468,18 @@ export const SKILLS = {
     name: "SQL effective-dated history",
     summary: "Join each event to the version in effect at that time and record changes without overwriting the past.",
   },
+  "js-iterators": {
+    name: "JavaScript iterators and generators",
+    summary: "Write lazy generator pipelines, stop early without reading extra input, and page through async sources with for await.",
+  },
+  "js-regex": {
+    name: "JavaScript regular expressions",
+    summary: "Anchor patterns, read named groups, and avoid the shared lastIndex of global and sticky regexes.",
+  },
+  "js-history": {
+    name: "Undo and redo history",
+    summary: "Keep applied and undone actions on two stacks, clear redo on a new action, and merge small edits into one step.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

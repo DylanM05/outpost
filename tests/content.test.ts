@@ -222,3 +222,15 @@ test.each(missions.filter(m => ["act34", "act35"].includes(m.region) && m.kind =
     expect(result.checks.filter(check => !check.passed)).toHaveLength(1);
   },
 );
+
+test.each([
+  ["undone.length = 0;", "", "Clear redo after a new move"],
+  ["/^MOVE (?<dir>[NESW]) (?<steps>\\d+)$/", "/MOVE (?<dir>[NESW]) (?<steps>\\d+)/", "Report bad lines and ignore extra corrections"],
+])("the route plotter shows the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "js-route-plotter")!;
+  const broken = project.solution.replace(from, to);
+  expect(broken).not.toBe(project.solution);
+  const result = await runJsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});

@@ -47,8 +47,9 @@ test("shared skills require evidence in the selected path and suggest unlocked p
   const sql = pathProgress(catalog, save, "sql");
   expect(js.report.find((s) => s.id === "reading-code")?.evidence).toBe("demonstrated");
   expect(sql.report.find((s) => s.id === "reading-code")?.evidence).toBe("untried");
-  expect(js.projectsLeft).toBe(3);
-  expect(js.repairsLeft).toBe(35);
+  const jsMissions = missions.filter((m) => trackOfRegion(m.region) === "javascript");
+  expect(js.projectsLeft).toBe(jsMissions.filter((m) => m.assessment).length);
+  expect(js.repairsLeft).toBe(jsMissions.length - 1);
   const guided = reducer(emptySave(), {
     type: "submitted", missionId: "wake-terminal", passed: true, support: "guided", alsoRestores: [],
   });

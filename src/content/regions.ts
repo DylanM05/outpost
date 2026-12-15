@@ -76,6 +76,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act25", track: "javascript", act: "JS I", name: "The script annex", summary: "JavaScript: arrays, closures, classes, and async" },
   { id: "act26", track: "javascript", act: "JS II", name: "The module bay", summary: "Fetch, Express routing, schemas, and reactive stores" },
   { id: "act27", track: "javascript", act: "JS III", name: "The runtime deck", summary: "Binary buffers, streams, testing, bundlers, and Proxies" },
+  { id: "act35", track: "javascript", act: "JS IV", name: "The chart room", summary: "Lazy generators, regular expressions, and undo history" },
   { id: "act28", track: "sql", act: "SQL I", name: "The query vault", summary: "SQLite SELECT, filtering, aggregations, joins, and subqueries" },
   { id: "act29", track: "sql", act: "SQL II", name: "The ledger schema", summary: "Window functions, recursive CTEs, constraints, triggers, and indexes" },
   { id: "act30", track: "sql", act: "SQL III", name: "The transaction hall", summary: "Savepoints, FTS5 search, time-series windows, migrations, and pivots" },
