@@ -13,6 +13,12 @@ Rather than proxying gigabytes of video through your API server, backend apps is
 
 ## Concept
 
+Both sides must build the same message before checking its signature. A change to the path or expiry changes what the link authorizes. An expired link must fail even if the signature still matches.
+
+## Objective
+
+Implement `presign_url(base_url, method, path, expires, secret)` and `verify_presigned_url(url, method, now, secret)` returning `bool`.
+
 Given a `secret: str`:
 - Canonical string to sign: `f"{method.upper()}\n{path}\n{expires}"` encoded as UTF-8.
 - Signature: `hmac.new(secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()`.
@@ -23,10 +29,6 @@ Given a `secret: str`:
   - Parse `url` with `urllib.parse.urlsplit(url)` and `urllib.parse.parse_qs(parts.query)`.
   - Extract single `expires` and `sig` parameters; fail (`False`) if missing, malformed, or `now > expires` (strictly valid when `now <= expires`).
   - Recompute the expected HMAC using `(method.upper(), parts.path, expires)` and compare with `hmac.compare_digest(actual_sig, expected_sig)`!
-
-## Objective
-
-Implement `presign_url(base_url, method, path, expires, secret)` and `verify_presigned_url(url, method, now, secret)` returning `bool`.
 
 ## Hints
 

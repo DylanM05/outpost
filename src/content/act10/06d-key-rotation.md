@@ -26,13 +26,14 @@ Write a class `KeyRing`:
 
 ## Concept
 
-Notice the two subtle operational rules of real key rotation:
+Assume callers supply a fresh, nonempty nonce for each message under a key. Use the previous channel’s framing for each tag. Encode `kid` as UTF-8 and use it as the associated data. Prefix both the associated data and the nonce with their four-byte big-endian lengths, then append the ciphertext.
+
 1. **Bind `kid` into the MAC:** otherwise an attacker could rewrite `"kid": "k2"` to `"kid": "k1"` on an envelope.
 2. **Rotate before revoking:** never revoke the active signing/encryption key while traffic is still using it — first rotate to `k2`, drain or re-encrypt old items, then revoke `k1`.
 
 ## Hints
 
-1. Store a dict `self._channels = {initial_kid: ...}` (each with its own derived `enc_key` and `mac_key`) plus `self._revoked = set()`.
+1. Store a dict `self._keys = {initial_kid: ...}` (each with its own derived `enc_key` and `mac_key`) plus `self._revoked = set()`.
 2. Pass `kid.encode("utf-8")` as the AAD when sealing and opening so the key ID itself is authenticated.
 
 ## Starter: guided
@@ -154,6 +155,15 @@ def cant_reuse_revoked():
     except ValueError:
         return True
 check("re-adding a revoked kid raises ValueError", cant_reuse_revoked)
+def _checks_boundaries():
+    original = ring.seal(b"fresh", b"dispatch")
+    changed = dict(original, nonce=original["nonce"] + original["ciphertext"][:1], ciphertext=original["ciphertext"][1:])
+    try:
+        ring.open(changed)
+    except ValueError:
+        return True
+    return False
+check("tag authenticates the boundary between nonce and ciphertext", _checks_boundaries)
 ```
 
 ## Solution
@@ -199,7 +209,7 @@ class KeyRing:
 
     def _mac(self, mac_key, kid, nonce, ciphertext):
         aad = kid.encode("utf-8")
-        body = len(aad).to_bytes(4, "big") + aad + nonce + ciphertext
+        body = len(aad).to_bytes(4, "big") + aad + len(nonce).to_bytes(4, "big") + nonce + ciphertext
         return hmac.new(mac_key, body, hashlib.sha256).digest()
 
     def seal(self, nonce, plaintext):

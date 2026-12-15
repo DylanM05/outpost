@@ -134,6 +134,16 @@ def test_first_fit_reuse():
     return (p1, p2, p3, h.free_spans())
 
 expect("first-fit reuses freed low hole", test_first_fit_reuse, (0, 16, 0, [(8, 8), (32, 32)]))
+def _fragmented():
+    h = HA(12)
+    a, b, c = [h.malloc(4) for _ in range(3)]
+    h.free(a)
+    h.free(c)
+    try:
+        h.malloc(5)
+    except MemoryError:
+        return h.free_spans()
+expect("separate spans cannot satisfy one allocation", _fragmented, [(0, 4), (8, 4)])
 ```
 
 ## Solution

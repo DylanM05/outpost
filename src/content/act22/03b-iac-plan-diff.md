@@ -13,7 +13,12 @@ Before touching live infrastructure, `terraform plan` compares your **desired** 
 
 ## Concept
 
-Write `compute_plan(current_state, desired_config, immutable_fields)`:
+Changing a display label may preserve a resource’s identity. Changing a field that requires replacement affects its lifetime. Keep those decisions separate from detecting the changed fields.
+
+## Objective
+
+Implement `compute_plan(current_state, desired_config, immutable_fields)` returning the sorted list of plan actions.
+
 - `current_state` and `desired_config` map `resource_id -> {"type": str, "attrs": dict}`.
 - `immutable_fields` maps `resource_type -> set/list of immutable attr names`.
 - For every `resource_id` in `sorted(current_state | desired_config)`:
@@ -28,10 +33,6 @@ Write `compute_plan(current_state, desired_config, immutable_fields)`:
     - Else:
       -> `action = "no-op"`!
 - Return the list of plan entry dicts sorted by `resource_id`.
-
-## Objective
-
-Implement `compute_plan(current_state, desired_config, immutable_fields)` returning the sorted list of plan actions.
 
 ## Hints
 

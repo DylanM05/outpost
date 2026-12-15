@@ -21,7 +21,7 @@ Write a class `SSTable`:
   - Store `self.entries = sorted(pairs, key=lambda kv: kv[0])` (assuming unique keys).
   - Build a **sparse index** `self.index`: list of `(key, pos)` for `pos = 0, stride, 2*stride, ...` (`len(self.index) == ceil(len(entries) / stride)`).
 - `get(self, key)` — returns `(True, value)` if `key` exists in `self.entries`, else `(False, None)`! (Returning a `(found, value)` tuple lets the caller tell `"key not in this SSTable"` apart from `"key was deleted with tombstone value None"`!)
-  - Use binary search on `self.index` (or `self.entries`) so lookups run in $O(\log N)$ time!
+  - Use binary search on `self.index` (or `self.entries`) so lookups run in `O(log N)` time!
 - `scan(self, low, high)` — returns a list of `(key, value)` tuples for all entries where `low <= key <= high`, in ascending key order (using `bisect_left` to jump straight to `low` without scanning earlier keys!).
 
 ## Concept

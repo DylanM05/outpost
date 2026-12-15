@@ -13,6 +13,12 @@ When a downstream database stalls, retrying endlessly piles up waiting threads a
 
 ## Concept
 
+A failed request and a blocked request mean different things. The first reached the service. The second tells you only that the circuit was open. After the cooldown a probe gives you fresh evidence.
+
+## Objective
+
+Implement `CircuitBreaker(failure_threshold=3, recovery_timeout=30.0)` with `state(now)`, `allow_request(now)`, `record_success(now)`, and `record_failure(now)`.
+
 Three states: `"closed"`, `"open"`, `"half_open"`.
 Parameters: `failure_threshold` (`>= 1`) and `recovery_timeout` (`> 0`).
 - Starts `"closed"` with `failures = 0`.
@@ -25,10 +31,6 @@ Parameters: `failure_threshold` (`>= 1`) and `recovery_timeout` (`> 0`).
 - `record_failure(now)`:
   - If currently `"half_open"`: probe failed -> immediately trip back `"open"`, `opened_at = now`, `probe_in_flight = False`.
   - If currently `"closed"`: increment `failures += 1`; if `failures >= failure_threshold`, trip `"open"` with `opened_at = now`.
-
-## Objective
-
-Implement `CircuitBreaker(failure_threshold=3, recovery_timeout=30.0)` with `state(now)`, `allow_request(now)`, `record_success(now)`, and `record_failure(now)`.
 
 ## Hints
 

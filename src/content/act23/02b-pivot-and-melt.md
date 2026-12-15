@@ -13,6 +13,12 @@ Charts and reporting spreadsheets want **wide** tables (one column per metric or
 
 ## Concept
 
+Pivoting changes which labels become columns. Melting turns those columns back into rows. If several values were aggregated in one cell, melting cannot recover the individual inputs.
+
+## Objective
+
+Implement `pivot_table(rows, index_col, pivot_col, value_col, agg="sum", fill_value=0)` and `melt_table(rows, id_col, value_cols, var_name="variable", value_name="value")`.
+
 1. **`pivot_table(rows, index_col, pivot_col, value_col, agg="sum", fill_value=0)`:**
    - `agg` is `"sum"`, `"mean"`, or `"count"` (raise `ValueError` otherwise).
    - Collect all unique sorted index values (`row[index_col]`) and all unique sorted pivot column values (`row[pivot_col]`).
@@ -24,10 +30,6 @@ Charts and reporting spreadsheets want **wide** tables (one column per metric or
    - Return a list of dicts (one per sorted `idx_val`): `{index_col: idx_val, piv_1: ..., piv_2: ...}`.
 2. **`melt_table(rows, id_col, value_cols, var_name="variable", value_name="value")`:**
    - Unpivots each wide row in order: for each `row` in `rows`, for each `col` in `value_cols`, emit `{id_col: row[id_col], var_name: col, value_name: row[col]}`.
-
-## Objective
-
-Implement `pivot_table(rows, index_col, pivot_col, value_col, agg="sum", fill_value=0)` and `melt_table(rows, id_col, value_cols, var_name="variable", value_name="value")`.
 
 ## Hints
 

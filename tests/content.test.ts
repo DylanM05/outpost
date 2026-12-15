@@ -159,7 +159,10 @@ describe.each(TRACKS)("optional $name placement", ({ id }) => {
   });
 });
 
-test.each(["recalibrate", "let-const-templates", "sql-select-and-order", "ts-strict-interfaces-readonly"])(
+test.each([
+  "recalibrate", "let-const-templates", "sql-select-and-order", "ts-strict-interfaces-readonly",
+  "balance-the-lift", "handle-bad-readings", "scrambled-labels", "build-to-order", "optional-parts", "start-the-fleet",
+])(
   "%s starts Guided learners with one failing visible check and working examples",
   async (id) => {
     const mission = missions.find((m) => m.id === id)!;
@@ -233,4 +236,36 @@ test.each([
   const result = await runJsMission(broken, project.checks);
   expect(result.error).toBeNull();
   expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});
+
+test("a recursive relay can handle one and two hops directly", async () => {
+  const relay = missions.find(m => m.id === "fix-the-relay")!;
+  const result = await run("python", `def relay_delay(hops):
+    if hops == 0:
+        return 0
+    if hops <= 2:
+        return 3
+    return 3 + relay_delay(hops=hops - 2)`, relay.checks, relay.hiddenChecks);
+  expect(passedAll(result)).toBe(true);
+});
+
+test.each([
+  ["wake-terminal", 'print("KR-7 terminal online")\nprint("debug")'],
+  ["fix-the-fuel-report", 'tank_a, tank_b = "38", "45"\ntotal = 83\nprint("Total: 83 liters")\nprint("With reserve: 93 liters")'],
+  ["investigate-outage", "def average_temp(xs): return sum(xs) // len(xs) if xs else None"],
+])("%s rejects an incomplete report", async (id, code) => {
+  const m = missions.find(mission => mission.id === id)!;
+  const result = await run("python", code, m.checks, m.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks.some(check => !check.passed)).toBe(true);
+});
+
+const tiered = new Set(Object.values(import.meta.glob<string>("../src/content/act*/*.md", {
+  query: "?raw", import: "default", eager: true,
+})).filter(text => /^## Starter: guided$/im.test(text)).map(text => text.match(/^id: (.+)$/m)?.[1]));
+
+test.each(codeMissions.filter(m => tiered.has(m.id)))("$id gives Guided learners feedback on Run", async m => {
+  const result = await run(m.language, m.starters.guided, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.some(check => !check.passed)).toBe(true);
 });

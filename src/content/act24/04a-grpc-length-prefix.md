@@ -13,6 +13,12 @@ gRPC streams one or many Protobuf messages inside a single HTTP/2 body using a d
 
 ## Concept
 
+A length prefix describes the bytes that follow it on the wire. If compression changes the payload size, the prefix must describe the transmitted form.
+
+## Objective
+
+Implement `encode_grpc_message(payload, compress=False)` and `decode_grpc_stream(stream_bytes, max_message_bytes=1048576)`.
+
 1. **`encode_grpc_message(payload: bytes, compress=False)`:**
    - If `compress` is `True`: `body = gzip.compress(payload)`, `flag = 1`.
    - Else: `body = payload`, `flag = 0`.
@@ -26,10 +32,6 @@ gRPC streams one or many Protobuf messages inside a single HTTP/2 body using a d
      - Validate `pos + length <= len(stream_bytes)` (else raise `ValueError("truncated gRPC body")`).
      - If `flag == 1`, decompress with `gzip.decompress(raw)` (and also verify decompressed length `<= max_message_bytes` to block zip-bomb payloads!).
    - Return the list of decoded `bytes` messages.
-
-## Objective
-
-Implement `encode_grpc_message(payload, compress=False)` and `decode_grpc_stream(stream_bytes, max_message_bytes=1048576)`.
 
 ## Hints
 

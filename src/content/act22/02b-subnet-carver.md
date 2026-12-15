@@ -13,19 +13,20 @@ Every cloud VPC starts with one supernet like `10.0.0.0/16` and must carve out p
 
 ## Concept
 
-Write `allocate_subnets(vpc_cidr, requests)` where:
+A block must start at an address aligned to its size. A larger block has fewer possible starting points, so assigning small blocks first can fragment the available space.
+
+## Objective
+
+Implement `allocate_subnets(vpc_cidr, requests)` returning `{name: cidr_str}` with strict power-of-two alignment and overflow checking.
+
 - `vpc_cidr` is an IPv4 CIDR string like `"10.0.0.0/20"`.
 - `requests` is a list of `(name, prefix_len)` tuples (e.g. `[("web", 22), ("db", 24)]`).
-- Allocate subnets in the order requested using **lowest aligned free address** inside `vpc_cidr`:
+- Allocate in request order from a forward-only cursor. Use the next aligned address at or after the cursor. Leave earlier gaps unused.
   - A subnet of length `/p` has size `block_size = 1 << (32 - p)` and its base address must be divisible by `block_size` (`addr % block_size == 0`)!
   - Starting from `vpc_start`, advance `cursor` to the next multiple of `block_size` (`((cursor + block_size - 1) // block_size) * block_size`).
   - If `aligned + block_size > vpc_end + 1` (or `prefix_len < vpc_prefix` or `prefix_len > 32`), raise `ValueError("insufficient address space")`.
   - Assign `f"{IPv4Address(aligned)}/{prefix_len}"` to `name` and advance `cursor = aligned + block_size`!
 - Return a dict `{name: cidr_str}`.
-
-## Objective
-
-Implement `allocate_subnets(vpc_cidr, requests)` returning `{name: cidr_str}` with strict power-of-two alignment and overflow checking.
 
 ## Hints
 

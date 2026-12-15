@@ -14,7 +14,7 @@ A simple average of trade prices gets distorted by tiny 1-unit trades. **VWAP** 
 ## Concept
 
 Given trade fills `[(price, qty), ...]`:
-$$\text{VWAP} = \frac{\sum (\text{price}_i \times \text{qty}_i)}{\sum \text{qty}_i}$$
+`VWAP = sum(price × qty) / sum(qty)`
 where `notional = sum(price * qty)` and `volume = sum(qty)`.
 Return `None` for `"vwap"` when total volume is `0`.
 

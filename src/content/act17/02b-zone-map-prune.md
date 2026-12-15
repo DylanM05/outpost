@@ -13,6 +13,12 @@ Why can a columnar database scan a billion rows in milliseconds? Because every *
 
 ## Concept
 
+A row group with readings from 4 to 9 cannot contain 12. It might contain 6, even if its only actual readings are 4 and 9. Range metadata can rule a group out without proving a match.
+
+## Objective
+
+Write `select_row_groups(row_groups, predicates)` returning the list of surviving row-group `"id"` values in their original order. Raise `ValueError` on an unsupported operator.
+
 Each row group dict looks like:
 `{"id": "rg-0", "stats": {"temp": (10, 42), "ts": (1000, 2000)}}`
 where `(col_min, col_max)` are inclusive bounds of non-null values in that row group.
@@ -26,10 +32,6 @@ A row group **CANNOT** match (so prune it!) when:
 - `">="`: `hi < val`
 
 If `col` has no stats in the row group, be **conservative** and do NOT prune (it might match!). A row group survives a list of ANDed predicates iff it could match **every** predicate.
-
-## Objective
-
-Write `select_row_groups(row_groups, predicates)` returning the list of surviving row-group `"id"` values in their original order. Raise `ValueError` on an unsupported operator.
 
 ## Hints
 
@@ -97,6 +99,15 @@ def _missing_and_edge():
     fn = get("select_row_groups")
     return (fn(rgs, [("x", "<", 5)]), fn(rgs, [("x", "<=", 5)]))
 expect("keeps row groups missing stats and checks strict vs inclusive bounds", _missing_and_edge, (["rg-no-stat"], ["rg-no-stat", "rg-exact"]))
+group = [{"id": "a", "stats": {"t": (2, 4)}}]
+expect("maximum equal to strict threshold is excluded", lambda: get("select_row_groups")(group, [("t", ">", 4)]), [])
+def _unsupported():
+    try:
+        get("select_row_groups")(group, [("t", "~", 2)])
+    except ValueError:
+        return True
+    return False
+check("unknown predicate raises ValueError", _unsupported)
 ```
 
 ## Solution

@@ -13,7 +13,12 @@ Fetching 50 posts and then resolving each post's `author` individually fires **5
 
 ## Concept
 
-Implement `DataLoader(batch_fn)`:
+If callers request IDs A, B and A, one batch can fetch two distinct IDs. The callers must still receive three results in their requested order.
+
+## Objective
+
+Implement `DataLoader(batch_fn)` with `load`, `load_many`, `prime`, and `clear`.
+
 - `batch_fn(keys)` receives a list of **unique** keys in first-requested order and returns a list of values of the **exact same length** aligned 1-to-1 with `keys` (if `len(values) != len(keys)`, raise `ValueError`).
 - **`load_many(keys)`:**
   - Look up each key in `self.cache`.
@@ -23,10 +28,6 @@ Implement `DataLoader(batch_fn)`:
 - **`load(key)`:** Convenience method calling `load_many([key])[0]`.
 - **`prime(key, value)`:** Pre-populates `self.cache[key] = value` (without calling `batch_fn`) if `key` is not already cached.
 - **`clear(key=None)`:** Evicts one `key` from `self.cache` (or clears the whole cache if `key is None`).
-
-## Objective
-
-Implement `DataLoader(batch_fn)` with `load`, `load_many`, `prime`, and `clear`.
 
 ## Hints
 
@@ -127,6 +128,20 @@ def _bad_batch_len():
         return True
 expect("raises ValueError when batch_fn returns wrong number of results", _bad_batch_len, True)
 expect("empty load_many skips batch_fn", lambda: get("DataLoader")(lambda k: 1 / 0).load_many([]), [])
+def _cache_lifecycle():
+    calls = []
+    def batch(keys):
+        calls.append(list(keys))
+        return list(keys)
+    loader = get("DataLoader")(batch)
+    loader.prime(1, "old")
+    loader.prime(1, "new")
+    loader.prime(2, "two")
+    loader.clear(2)
+    first = loader.load_many([1, 2])
+    loader.clear()
+    return first, loader.load_many([1, 2]), calls
+expect("prime preserves existing values and clear can evict one or all", _cache_lifecycle, (["old", 2], [1, 2], [[2], [1, 2]]))
 ```
 
 ## Solution

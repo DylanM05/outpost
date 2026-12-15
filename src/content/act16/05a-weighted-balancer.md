@@ -9,11 +9,11 @@ skills: traffic-engineering
 
 ## Briefing
 
-Naive weighted round-robin with weights `{A: 5, B: 1, C: 1}` sends five consecutive requests straight to `A` (`A, A, A, A, A, B, C`), hammering `A` with mini-bursts! Nginx's **Smooth Weighted Round-Robin** spreads traffic evenly (`A, B, A, C, A, A, A`) while still honoring exact weights and skipping unhealthy backends.
+Naive weighted round-robin with weights `{A: 5, B: 1, C: 1}` sends five consecutive requests straight to `A` (`A, A, A, A, A, B, C`), hammering `A` with mini-bursts! Nginx's **Smooth Weighted Round-Robin** spreads traffic evenly (`A, A, B, A, C, A, A`) while still honoring exact weights and skipping unhealthy backends.
 
 ## Concept
 
-Each healthy backend $i$ has a fixed positive `weight` $w_i$ and a mutable `current` weight (starting at `0`).
+Each healthy backend `i` has a fixed positive `weight` `w_i` and a mutable `current` weight (starting at `0`).
 On every `next_backend()` call over the currently **healthy** backends:
 1. If no healthy backends exist, return `None`.
 2. Let `total = sum(w_i for healthy backends)`.

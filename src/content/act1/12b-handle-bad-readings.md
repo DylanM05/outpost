@@ -55,7 +55,7 @@ def parse_readings(raw):
     return readings
 
 
-print(parse_readings(["12.5", "ERR", "-3", "??"]))
+print(parse_readings(["12.5", "-3"]))
 ```
 
 ## Starter: standard

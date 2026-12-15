@@ -17,6 +17,8 @@ Two mandatory layers of defense at tool dispatch time:
 1. **Role allowlist:** Every `role` (e.g. `"viewer"`, `"operator"`) has an explicit set of permitted tool names. Anything not listed is rejected with `{"ok": False, "error": "permission denied"}`.
 2. **Path jail:** If `args` includes a `"path"` string, normalize it with `posixpath.normpath(path)`. It must be an absolute path equal to `root` or strictly inside `root + "/"` — blocking both `..` traversal AND sibling-prefix tricks like `/srv/outpost_private/key`!
 
+This model compares path strings only. Real filesystem access also needs protection against symlinks and changes between checking and opening the file.
+
 ## Objective
 
 Implement `GuardedRegistry(handlers, role_allowlists, allowed_root="/srv/outpost")`:

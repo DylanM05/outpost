@@ -125,6 +125,7 @@ expect(
 )
 check("unknown dependency raises ValueError", lambda: _raises(lambda: get("plan_mvp")([{"id": "x", "days": 1, "value": 1, "required": True, "needs": ["missing"]}], 5)))
 expect("empty features returns empty plan", lambda: get("plan_mvp")([], 10), {"selected": [], "total_days": 0, "total_value": 0})
+expect("required features fit exactly", lambda: get("plan_mvp")(feats, 4), {"selected": ["auth", "db"], "total_days": 4, "total_value": 15})
 ```
 
 ## Solution

@@ -59,6 +59,7 @@ expect("average_temp([-4, 2])", lambda: get("average_temp")([-4, 2]), -1.0)
 ## Hidden checks
 
 ```python
+expect("average_temp([1, 2])", lambda: get("average_temp")([1, 2]), 1.5)
 expect("average_temp([])", lambda: get("average_temp")([]), None)
 expect("average_temp([7])", lambda: get("average_temp")([7]), 7.0)
 expect("average_temp([-12, -8, -10, -6])", lambda: get("average_temp")([-12, -8, -10, -6]), -9.0)

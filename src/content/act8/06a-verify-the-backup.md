@@ -23,7 +23,7 @@ Write two functions:
    - Returns `json.dumps({"payload": payload, "checksum": checksum}, sort_keys=True)`.
 2. `restore_snapshot(snapshot_text, target_conn)`:
    - Parses `snapshot_text` as JSON (raising `ValueError("corrupt snapshot")` on invalid JSON or missing keys).
-   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if tampered or corrupted!
+   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if the payload and checksum disagree. This detects accidental corruption. Anyone able to replace both can recompute the checksum, so use a trusted signature or keyed MAC for authenticity.
    - Executes each table's `sql` on `target_conn` and inserts all its `rows` with parameterized `?` placeholders, commits, and returns the total number of rows restored.
 
 ```python

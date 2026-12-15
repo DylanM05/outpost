@@ -28,7 +28,7 @@ Write `merkle_root(chunks)` where `chunks` is a list of `bytes` (or `str`, encod
 
 ## Concept
 
-A Merkle tree turns $N$ chunks into a binary tree of height $\lceil \log_2 N \rceil$:
+A Merkle tree turns `N` chunks into a binary tree of height `ceil(log₂ N)`:
 
 ```text
           root = H(H01 + H23)
@@ -38,7 +38,7 @@ A Merkle tree turns $N$ chunks into a binary tree of height $\lceil \log_2 N \rc
      H0       H1        H2       H3
 ```
 
-Change even **one single bit** in any chunk, and every hash along its path to the root changes — making tampering instantly detectable while letting peers compare subtrees to pinpoint the exact differing chunk.
+A change in a chunk should change the hashes along its path to the root. Compare against a trusted root and chunk count. With this duplicate-last rule, `[a, b, c]` and `[a, b, c, c]` produce the same root.
 
 ## Hints
 

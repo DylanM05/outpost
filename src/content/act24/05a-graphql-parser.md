@@ -17,7 +17,12 @@ Before executing a query or checking its nesting depth, the server parses the se
 
 ## Concept
 
-Write `parse_gql_query(query_str)` parsing a GraphQL selection set (optionally prefixed by `query`, with commas treated as whitespace!):
+A nested selection belongs to the field immediately before its opening brace. Returning from a nested parse should resume the parent selection at the next field.
+
+## Objective
+
+Implement `parse_gql_query(query_str)` returning the top-level list of field AST dicts.
+
 - Supported syntax:
   - Optional leading keyword `query` before the outer `{ ... }`.
   - Fields inside `{ ... }`: `name` with optional `(arg1: val1, arg2: val2)` and optional nested `{ ... }`.
@@ -26,10 +31,6 @@ Write `parse_gql_query(query_str)` parsing a GraphQL selection set (optionally p
   `{"name": str, "args": dict, "fields": list | None}`
   (where `"fields"` is `None` for leaf scalar fields and a non-empty `list` for nested selection sets!).
 - Raise `ValueError` on syntax errors (unbalanced braces, empty selection set `{}`, trailing junk, malformed args).
-
-## Objective
-
-Implement `parse_gql_query(query_str)` returning the top-level list of field AST dicts.
 
 ## Hints
 
@@ -102,6 +103,14 @@ def _bad_syntax():
             errs += 1
     return errs
 expect("rejects empty selection sets, unclosed braces, and invalid args", _bad_syntax, 4)
+def _trailing(q):
+    try:
+        get("parse_gql_query")(q)
+    except ValueError:
+        return True
+    return False
+check("reject trailing name", lambda: _trailing("{ user } junk"))
+check("reject unmatched closing brace", lambda: _trailing("{ user }}"))
 ```
 
 ## Solution

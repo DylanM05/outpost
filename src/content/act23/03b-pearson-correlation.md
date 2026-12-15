@@ -9,27 +9,29 @@ skills: applied-statistics
 
 ## Briefing
 
-Do colder ridge temperatures correlate with higher battery draw? **Pearson's $r$** measures linear association between $-1$ (perfect inverse), $0$ (no linear relationship), and $+1$ (perfect positive) — invariant to units like Celsius vs. Fahrenheit!
+Do colder ridge temperatures correlate with higher battery draw? **Pearson's `r`** measures linear association between `-1` (perfect inverse), `0` (no linear relationship), and `+1` (perfect positive) — invariant to units like Celsius vs. Fahrenheit!
 
 ## Concept
 
-1. **`pearson_r(xs, ys)`:**
-   - Requires equal lengths `n >= 2` (else raise `ValueError`).
-   - Compute means $\bar{x}, \bar{y}$, centered deviations $dx_i = x_i - \bar{x}$, $dy_i = y_i - \bar{y}$.
-   - $\text{denom} = \sqrt{\sum dx_i^2 \cdot \sum dy_i^2}$.
-   - If $\text{denom} == 0$ (either series is constant), return `0.0`.
-   - Else return $\frac{\sum dx_i dy_i}{\text{denom}}$.
-2. **`correlation_matrix(columns)`:**
-   - `columns` is a dict `{col_name: list_of_numbers}` (all lists equal length `>= 2`).
-   - Return `{c1: {c2: round(pearson_r(columns[c1], columns[c2]), 4) for c2 in sorted_cols} for c1 in sorted_cols}`.
+A constant series has zero spread. There is no defined correlation to estimate in that case, so the exercise specifies a convention for reporting it.
 
 ## Objective
 
 Implement `pearson_r(xs, ys)` and `correlation_matrix(columns)`.
 
+1. **`pearson_r(xs, ys)`:**
+   - Requires equal lengths `n >= 2` (else raise `ValueError`).
+   - Compute means `mean_x, mean_y`, centered deviations `dx_i = x_i - mean_x`, `dy_i = y_i - mean_y`.
+   - `denom = sqrt(sum(dx_i²) × sum(dy_i²))`.
+   - If `denom == 0` (either series is constant), return `0.0`.
+   - Else return `sum(dx_i × dy_i) / denom`.
+2. **`correlation_matrix(columns)`:**
+   - `columns` is a dict `{col_name: list_of_numbers}` (all lists equal length `>= 2`).
+   - Return `{c1: {c2: round(pearson_r(columns[c1], columns[c2]), 4) for c2 in sorted_cols} for c1 in sorted_cols}`.
+
 ## Hints
 
-1. Watch out for floating-point rounding slightly outside `[-1, 1]` (like `1.0000000000000002`) — clamping to `max(-1.0, min(1.0, r))` keeps $r$ cleanly bounded.
+1. Watch out for floating-point rounding slightly outside `[-1, 1]` (like `1.0000000000000002`) — clamping to `max(-1.0, min(1.0, r))` keeps `r` cleanly bounded.
 
 ## Starter: guided
 

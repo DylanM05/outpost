@@ -34,7 +34,7 @@ print(total)  # 59
 
 This pattern is called an **accumulator**: create a variable before the loop, update it inside the loop, and use it after the loop. Counting works the same way. Start at 0 and add 1 whenever an item matches.
 
-An `if` inside the loop decides which items count.
+An `if` inside the loop decides which items count. For numbers, `count += 1` is shorthand for `count = count + 1`. Likewise, `count -= 1` subtracts one.
 
 ## Hints
 

@@ -13,6 +13,12 @@ Unsigned LEB128 varints pack small positive numbers into 1 byte — but negative
 
 ## Concept
 
+A byte carries seven value bits and one continuation bit. The value 127 fits in one byte, while 128 needs a second byte. These two values make a useful boundary test.
+
+## Objective
+
+Implement `encode_varint`, `decode_varint`, `zigzag_encode`, and `zigzag_decode`.
+
 1. **`encode_varint(n)` / `decode_varint(data, offset=0)`:**
    - `encode_varint(n)`: requires integer `n >= 0` (else `ValueError`). Emits 7 bits per byte (LSB first) with bit `0x80` set on every byte except the last.
    - `decode_varint(data, offset=0)`: decodes one varint starting at `offset`, returning `(value, next_offset)` (raise `ValueError` if `data` ends before a byte with bit `0x80 == 0`!).
@@ -20,10 +26,6 @@ Unsigned LEB128 varints pack small positive numbers into 1 byte — but negative
    - For arbitrary signed Python ints:
      - `zigzag_encode(n)`: `2 * n` if `n >= 0` else `-2 * n - 1` (equivalently `(n << 1) ^ (-1 if n < 0 else 0)`).
      - `zigzag_decode(u)`: requires `u >= 0` (else `ValueError`); `(u >> 1) ^ -(u & 1)`.
-
-## Objective
-
-Implement `encode_varint`, `decode_varint`, `zigzag_encode`, and `zigzag_decode`.
 
 ## Hints
 

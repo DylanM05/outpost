@@ -13,17 +13,19 @@ Even when given real snippets `[doc-1]` and `[doc-2]`, language models sometimes
 
 ## Concept
 
+A citation can refer to an existing document without supporting the claim beside it. This check tells you whether a reference exists. Checking the claim itself would require reading the cited passage.
+
+## Objective
+
+Write `audit_citations(answer, valid_doc_ids)` returning:
+`{"cited": [...], "hallucinated": [...], "grounded": bool}`.
+
 Extract bracketed citation IDs matching `r"\[([A-Za-z0-9_-]+)\]"` from `answer`:
 - Preserve unique IDs in **first-seen order**.
 - Split them into:
   - `"cited"`: all unique cited IDs found in `answer` (in first-seen order).
   - `"hallucinated"`: subset of `"cited"` that are **not** in `valid_doc_ids`.
   - `"grounded"`: `True` iff there is **at least one** valid citation (`len(cited) > 0`) AND **zero** hallucinated citations (`len(hallucinated) == 0`).
-
-## Objective
-
-Write `audit_citations(answer, valid_doc_ids)` returning:
-`{"cited": [...], "hallucinated": [...], "grounded": bool}`.
 
 ## Hints
 

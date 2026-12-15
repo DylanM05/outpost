@@ -9,23 +9,25 @@ skills: forecasting-cohorts
 
 ## Briefing
 
-How fast is solar output declining per degree of frost? **Ordinary Least Squares (OLS)** finds the exact best-fit line $\hat{y} = m x + b$ minimizing squared prediction errors, along with $R^2$ showing how much of the variance the line explains.
+How fast is solar output declining per degree of frost? **Ordinary Least Squares (OLS)** finds the exact best-fit line `predicted = m × x + b` minimizing squared prediction errors, along with `R²` showing how much of the variance the line explains.
 
 ## Concept
 
-Given equal-length numeric lists `xs` and `ys` with `n >= 2` (raise `ValueError` if mismatched, `n < 2`, or all `xs` are identical so variance of $x$ is `0`):
-- $\bar{x} = \frac{1}{n}\sum x_i$, $\bar{y} = \frac{1}{n}\sum y_i$.
-- Slope $m = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2}$.
-- Intercept $b = \bar{y} - m\,\bar{x}$.
-- Predictions $\hat{y}_i = m x_i + b$:
-  - $SS_{res} = \sum (y_i - \hat{y}_i)^2$
-  - $SS_{tot} = \sum (y_i - \bar{y})^2$
-  - $R^2 = 1.0$ if $SS_{tot} == 0$ (constant $y$, zero residual) else $1.0 - SS_{res} / SS_{tot}$.
-- Return `{"slope": round(m, 6), "intercept": round(b, 6), "r2": round(r2, 6)}`.
+A fitted line makes one prediction for each input. The residual is the observed value minus that prediction. Squaring the residuals prevents positive and negative misses from cancelling.
 
 ## Objective
 
 Implement `fit_linear_regression(xs, ys)` and `predict_linear(model, x)` returning `model["slope"] * x + model["intercept"]`.
+
+Given equal-length numeric lists `xs` and `ys` with `n >= 2` (raise `ValueError` if mismatched, `n < 2`, or all `xs` are identical so variance of `x` is `0`):
+- `mean_x = sum(x_i) / n`, `mean_y = sum(y_i) / n`.
+- Slope `m = sum((x_i - mean_x) × (y_i - mean_y)) / sum((x_i - mean_x)²)`.
+- Intercept `b = mean_y - m × mean_x`.
+- Predictions `predicted_i = m × x_i + b`:
+  - `SS_res = sum((y_i - predicted_i)²)`
+  - `SS_tot = sum((y_i - mean_y)²)`
+  - `R² = 1.0` if `SS_tot == 0` (constant `y`, zero residual) else `1.0 - SS_res / SS_tot`.
+- Return `{"slope": round(m, 6), "intercept": round(b, 6), "r2": round(r2, 6)}`.
 
 ## Hints
 
@@ -126,4 +128,4 @@ def predict_linear(model, x):
 
 ## Restored
 
-The forecast rail now fits OLS trend lines and reports exact goodness-of-fit $R^2$ scores.
+The forecast rail now fits OLS trend lines and reports exact goodness-of-fit `R²` scores.

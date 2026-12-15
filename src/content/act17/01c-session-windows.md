@@ -86,6 +86,7 @@ def _bad():
     except ValueError:
         return True
 expect("negative gap raises ValueError", _bad, True)
+expect("zero gap groups only simultaneous events", lambda: get("build_sessions")([("s", 1), ("s", 1), ("s", 2)], gap=0), {"s": [{"start": 1, "end": 1, "count": 2}, {"start": 2, "end": 2, "count": 1}]})
 ```
 
 ## Solution

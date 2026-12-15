@@ -13,6 +13,13 @@ Maintaining an exact LRU linked list on every single CPU memory access is too ex
 
 ## Concept
 
+A reference bit records a recent access. On the first pass the clock hand clears a set bit and moves on. A page that gets used again before the hand comes back earns another chance.
+
+## Objective
+
+Write `simulate_clock(pages, capacity)` validating `capacity >= 1` (else `ValueError`), simulating every page access in `pages`, and returning:
+`{"faults": faults, "hits": hits, "frames": [slot[0] for slot in slots if slot is not None]}`.
+
 Maintain a circular array of `capacity` frame slots `[None, ..., None]` and a clock `hand = 0`:
 - Each loaded slot holds `[page_id, ref_bit]`.
 - On accessing `page`:
@@ -21,11 +28,6 @@ Maintain a circular array of `capacity` frame slots `[None, ..., None]` and a cl
     - If `slots[hand]` is `None` (empty slot): place `[page, 1]` there, advance `hand = (hand + 1) % capacity`, and stop!
     - Else if `slots[hand][1] == 1`: give it a **second chance** — clear `slots[hand][1] = 0`, advance `hand = (hand + 1) % capacity`, and keep scanning!
     - Else (`ref_bit == 0`): evict `slots[hand]`, place `[page, 1]` there, advance `hand = (hand + 1) % capacity`, and stop!
-
-## Objective
-
-Write `simulate_clock(pages, capacity)` validating `capacity >= 1` (else `ValueError`), simulating every page access in `pages`, and returning:
-`{"faults": faults, "hits": hits, "frames": [slot[0] for slot in slots if slot is not None]}`.
 
 ## Hints
 

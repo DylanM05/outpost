@@ -78,18 +78,18 @@ def lift_pair(weights, capacity):
 expect("lift_pair([30, 55, 20, 45], 75)", lambda: get("lift_pair")([30, 55, 20, 45], 75), (0, 3))
 expect("lift_pair([30, 55], 100)", lambda: get("lift_pair")([30, 55], 100), (-1, -1))
 expect("lift_pair([10, 40, 35], 75)", lambda: get("lift_pair")([10, 40, 35], 75), (1, 2))
-```
-
-## Hidden checks
-
-```python
-expect("lift_pair([], 50)", lambda: get("lift_pair")([], 50), (-1, -1))
 expect(
     "lift_pair([50], 100)",
     lambda: get("lift_pair")([50], 100),
     (-1, -1),
     "A crate can't be paired with itself.",
 )
+```
+
+## Hidden checks
+
+```python
+expect("lift_pair([], 50)", lambda: get("lift_pair")([], 50), (-1, -1))
 expect(
     "lift_pair([50, 30, 50], 100)",
     lambda: get("lift_pair")([50, 30, 50], 100),

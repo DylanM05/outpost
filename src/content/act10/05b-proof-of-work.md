@@ -10,7 +10,7 @@ skills: asymmetric-crypto
 
 ## Briefing
 
-Because a cryptographic hash is unpredictable, the only way to find an input whose SHA-256 digest starts with `k` leading hex zeros is brute-force trial and error — which takes roughly $16^k$ attempts on average, while anyone else can verify your answer in **one** single hash!
+Because a cryptographic hash is unpredictable, the only way to find an input whose SHA-256 digest starts with `k` leading hex zeros is brute-force trial and error — which takes roughly `16^k` attempts on average, while anyone else can verify your answer in **one** single hash!
 
 ## Objective
 

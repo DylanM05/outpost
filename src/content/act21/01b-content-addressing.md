@@ -13,7 +13,12 @@ When five drones upload identical firmware images under different names, storing
 
 ## Concept
 
-Build `BlobStore`:
+Two filenames can point to identical bytes. Deleting one name should leave the other readable. This separates the lifetime of a name from the lifetime of its stored content.
+
+## Objective
+
+Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeError` if `data` is not `bytes`).
+
 - `put(key, data: bytes)` -> returns the lowercase SHA-256 hex digest of `data`:
   - If `key` already pointed to an older digest, decrement that old blob's refcount (and delete the blob if its refcount drops to `0`).
   - Store `data` under `digest` if not already present, and increment `digest`'s refcount.
@@ -21,10 +26,6 @@ Build `BlobStore`:
 - `get(key)` -> returns `bytes` for `key`, or `None` if missing.
 - `delete(key)` -> removes `key`, decrements its blob's refcount (garbage-collecting the blob if refcount hits `0`), and returns `True` if `key` existed else `False`.
 - `stats()` -> returns `{"keys": len(key_map), "unique_blobs": len(blobs), "stored_bytes": sum(len(b) for b in blobs.values())}`.
-
-## Objective
-
-Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeError` if `data` is not `bytes`).
 
 ## Hints
 

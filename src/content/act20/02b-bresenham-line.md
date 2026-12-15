@@ -13,6 +13,12 @@ When plotting a radar beam or surveying cells across a discrete grid, floating-p
 
 ## Concept
 
+When a line climbs one row over several columns, rounding every small vertical step to zero loses the climb. Carry the accumulated error forward so a later step moves up a row.
+
+## Objective
+
+Write `bresenham_line(x0, y0, x1, y1)` returning a list of `(x, y)` integer tuples tracing the line from `(x0, y0)` to `(x1, y1)` inclusive.
+
 To trace from `(x0, y0)` to `(x1, y1)` in any direction:
 - `dx = abs(x1 - x0)` and `dy = -abs(y1 - y0)`
 - Step signs: `sx = 1 if x0 < x1 else -1`, `sy = 1 if y0 < y1 else -1`
@@ -25,10 +31,6 @@ To trace from `(x0, y0)` to `(x1, y1)` in any direction:
   5. If `e2 <= dx`: `err += dx`; `y += sy`.
 
 This unified formulation works seamlessly for horizontal, vertical, diagonal, shallow, steep, and reversed lines — and returns `[(x0, y0)]` when start equals end.
-
-## Objective
-
-Write `bresenham_line(x0, y0, x1, y1)` returning a list of `(x, y)` integer tuples tracing the line from `(x0, y0)` to `(x1, y1)` inclusive.
 
 ## Hints
 

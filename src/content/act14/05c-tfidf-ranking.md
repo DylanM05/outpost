@@ -20,17 +20,17 @@ When a search matches 500 logs, which ones belong at the **top**? **Okapi BM25**
 Write `rank_bm25(docs, query, k1=1.5, b=0.75)`:
 
 - `docs` is a dict `{doc_id: text}`. Tokenize text and `query` with `re.findall(r"[a-z0-9]+", s.lower())`.
-- Let $N = \text{len}(\text{docs})$ and $\text{avgdl}$ be the mean token count across all documents (return `[]` if `N == 0` or query has no terms or `avgdl == 0`).
-- For each unique query term $q$ (or each term in `query_terms`; deduplicate query terms with `set(query_terms)` so repeated query words don't double-count), let $\text{df}(q)$ be the number of documents containing $q$. Use standard Lucene-style non-negative IDF:
-  $$\text{idf}(q) = \ln\!\left(1 + \frac{N - \text{df}(q) + 0.5}{\text{df}(q) + 0.5}\right)$$
-- For each document $d$ of length $|d|$ with term frequency $\text{tf}(q, d)$:
-  $$\text{score}(d) = \sum_{q \in Q} \text{idf}(q) \cdot \frac{\text{tf}(q, d) \cdot (k_1 + 1)}{\text{tf}(q, d) + k_1 \cdot \left(1 - b + b \cdot \frac{|d|}{\text{avgdl}}\right)}$$
+- Let `N = len(docs)` and `avgdl` be the mean token count across all documents (return `[]` if `N == 0` or query has no terms or `avgdl == 0`).
+- For each unique query term `q` (or each term in `query_terms`; deduplicate query terms with `set(query_terms)` so repeated query words don't double-count), let `df(q)` be the number of documents containing `q`. Use standard Lucene-style non-negative IDF:
+  `idf(q) = ln(1 + (N - df(q) + 0.5) / (df(q) + 0.5))`
+- For each document `d` of length `|d|` with term frequency `tf(q, d)`:
+  `score(d) = sum(idf(q) × tf(q, d) × (k1 + 1) / (tf(q, d) + k1 × (1 - b + b × len(d) / avgdl)) for each unique query term q)`
 - Exclude documents with `score == 0.0`.
 - Return a list of `(doc_id, round(score, 6))` tuples sorted by **descending score**, tie-breaking by `doc_id` ascending!
 
 ## Concept
 
-Notice the `+ 1` inside $\ln(1 + \dots)$: classic Lucene BM25 guarantees $\text{idf}(q) > 0$ even when a term appears in more than half the corpus, while still weighting rare terms dramatically higher than common ones!
+Notice the `+ 1` inside `ln(1 + …)`: classic Lucene BM25 guarantees `idf(q) > 0` even when a term appears in more than half the corpus, while still weighting rare terms dramatically higher than common ones!
 
 ## Hints
 

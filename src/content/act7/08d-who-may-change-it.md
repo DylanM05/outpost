@@ -57,7 +57,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -96,7 +96,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -130,7 +130,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -186,7 +186,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()

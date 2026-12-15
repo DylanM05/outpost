@@ -26,9 +26,9 @@ When evaluating an action against a list of `(effect, action_pattern)` statement
 
 ## Hints
 
-1. `"s3:GetObject"` matches `("Allow", "s3:*")` and nothing denies it -> `"ALLOW"`.
-2. `"s3:DeleteObject"` matches BOTH `("Allow", "s3:*")` and `("Deny", "s3:Delete*")` -> `"EXPLICIT_DENY"`.
-3. `"ec2:RunInstances"` matches neither statement -> `"IMPLICIT_DENY"`.
+1. List every pattern that matches each action.
+2. When both effects match, which one wins?
+3. Keep the case with no matches separate from a matching deny.
 
 ## Program
 

@@ -13,22 +13,24 @@ Trusting a user-supplied filename extension or `Content-Type` header lets an att
 
 ## Concept
 
+File extensions are hints. An image renamed to a text file still begins with the same bytes. Compare byte prefixes directly so binary data never needs to decode as text.
+
+## Objective
+
+Implement `sniff_mime(data)` and `validate_upload(data, allowed_types)`.
+
 Recognize these exact binary signatures (magic bytes):
 - **PNG (`"image/png"`):** starts with `b"\x89PNG\r\n\x1a\n"`
 - **JPEG (`"image/jpeg"`):** starts with `b"\xff\xd8\xff"`
 - **GIF (`"image/gif"`):** starts with `b"GIF87a"` or `b"GIF89a"`
 - **WebP (`"image/webp"`):** length `>= 12`, bytes `[0:4] == b"RIFF"` and `[8:12] == b"WEBP"`
 - **PDF (`"application/pdf"`):** starts with `b"%PDF-"`
-- **MP4 (`"video/mp4"`):** length `>= 8` and bytes `[4:8] == b"ftyp"`
+- **MP4 (`"video/mp4"`):** length `>= 8` and bytes `[4:8] == b"ftyp"`. This exercise assumes MP4. Real parsers must also inspect the brand and format because HEIC and AVIF can use the same box.
 - Anything else -> `"application/octet-stream"`.
 
 And `validate_upload(data, allowed_types)`:
 - Sniff the real MIME type from `data` (ignoring any claimed extension!).
 - If the detected MIME type is in `allowed_types`, return `detected_mime`; otherwise raise `ValueError("disallowed media type")`.
-
-## Objective
-
-Implement `sniff_mime(data)` and `validate_upload(data, allowed_types)`.
 
 ## Hints
 

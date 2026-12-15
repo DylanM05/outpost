@@ -10,7 +10,7 @@ skills: http-protocol, reading-code
 
 ## Briefing
 
-In Act VII you worked with already-parsed HTTP requests. Underneath every HTTP request sits a raw **TCP byte stream**. TCP guarantees bytes arrive in order — **not** in the chunks the sender wrote! One line may split across two packets, or two lines may arrive glued together in one packet.
+These HTTP/1.1 examples use a TCP byte stream. TCP delivers bytes in order, but a read may contain part of a line or several lines. HTTP/3 uses QUIC instead.
 
 ## Objective
 

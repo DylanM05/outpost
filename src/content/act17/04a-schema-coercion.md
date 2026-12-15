@@ -16,10 +16,10 @@ Upstream sensor exports arrive as messy string dictionaries (`{"ts": "1700", "te
 `schema` maps each required field name to `"int"`, `"float"`, `"str"`, or `"bool"`:
 - `"int"`: accept `int` (not `bool`!) or integer strings like `"42"` / `"-5"`.
 - `"float"`: accept `int`/`float` (not `bool`!, not NaN/inf!) or numeric strings like `"23.5"`.
-- `"str"`: accept non-`None` values converted via `str(v)` (Wait: reject `None` or missing required field!).
+- `"str"` accepts any non-null value and converts it with `str(v)`.
 - `"bool"`: accept `bool`, or strings `"true"`/`"1"` (`True`) and `"false"`/`"0"` (`False`) case-insensitively.
 
-If ANY required field is missing, `None`, or fails coercion, append `(row, reason)` to `dlq` instead of crashing! Extra fields not in `schema` are dropped cleanly so downstream tables always see exact columns.
+If ANY required field is missing, `None`, or fails coercion, append `{"row": row, "error": reason}` to `dlq` instead of crashing! Extra fields not in `schema` are dropped cleanly so downstream tables always see exact columns.
 
 ## Objective
 

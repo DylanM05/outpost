@@ -10,7 +10,7 @@ skills: search-indexing
 
 ## Briefing
 
-Scanning every log file from top to bottom with `if word in text` is $O(\text{total text})$. Search engines flip the map inside out into an **inverted index** (`term -> set[doc_id]`) so finding all documents matching `"battery" AND "fault"` is a single instant set intersection!
+Scanning every log file from top to bottom with `if word in text` is `O(total text)`. Search engines flip the map inside out into an **inverted index** (`term -> set[doc_id]`) so finding all documents matching `"battery" AND "fault"` is a single instant set intersection!
 
 ## Objective
 

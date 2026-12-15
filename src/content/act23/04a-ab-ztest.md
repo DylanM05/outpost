@@ -13,18 +13,20 @@ Variant B converted 135/1000 visitors while Variant A converted 100/1000. Is tha
 
 ## Concept
 
-Given control `(wins_a, n_a)` and treatment `(wins_b, n_b)` (require `n_a > 0`, `n_b > 0`, `0 <= wins_a <= n_a`, `0 <= wins_b <= n_b`, else raise `ValueError`):
-- Conversion rates: $p_a = \text{wins}_a / n_a$, $p_b = \text{wins}_b / n_b$, $\text{lift} = p_b - p_a$.
-- Pooled proportion under $H_0$: $\hat{p} = \frac{\text{wins}_a + \text{wins}_b}{n_a + n_b}$.
-- Pooled standard error: $\text{se} = \sqrt{\hat{p}(1 - \hat{p})\left(\frac{1}{n_a} + \frac{1}{n_b}\right)}$.
-- If $\text{se} == 0$: `z = 0.0`, `p_value = 1.0`.
-- Else: $z = \frac{p_b - p_a}{\text{se}}$, and exact two-sided normal p-value is `p_value = math.erfc(abs(z) / math.sqrt(2.0))`!
-- Return:
-  `{"rate_a": round(p_a, 4), "rate_b": round(p_b, 4), "lift": round(lift, 4), "z": round(z, 4), "p_value": round(p_value, 6), "significant": p_value < alpha}`.
+Two groups can have the same conversion rate difference and very different sample sizes. The standard error accounts for how much evidence supports that difference.
 
 ## Objective
 
-Write `ab_proportion_test(wins_a, n_a, wins_b, n_b, alpha=0.05)` returning the result dictionary above.
+Write `ab_proportion_test(wins_a, n_a, wins_b, n_b, alpha=0.05)` returning the result dictionary below.
+
+Given control `(wins_a, n_a)` and treatment `(wins_b, n_b)` (require `n_a > 0`, `n_b > 0`, `0 <= wins_a <= n_a`, `0 <= wins_b <= n_b`, else raise `ValueError`):
+- Conversion rates: `p_a = wins_a / n_a`, `p_b = wins_b / n_b`, `lift = p_b - p_a`.
+- Pooled proportion under `H_0`: `pooled = (wins_a + wins_b) / (n_a + n_b)`.
+- Pooled standard error: `se = sqrt(pooled × (1 - pooled) × (1/n_a + 1/n_b))`.
+- If `se == 0`: `z = 0.0`, `p_value = 1.0`.
+- Else: `z = (p_b - p_a) / se`, and exact two-sided normal p-value is `p_value = math.erfc(abs(z) / math.sqrt(2.0))`!
+- Return:
+  `{"rate_a": round(p_a, 4), "rate_b": round(p_b, 4), "lift": round(lift, 4), "z": round(z, 4), "p_value": round(p_value, 6), "significant": p_value < alpha}`.
 
 ## Hints
 
@@ -85,6 +87,14 @@ def _bad():
     except ValueError:
         return True
 expect("rejects wins > n", _bad, True)
+def _invalid_counts(args):
+    try:
+        get("ab_proportion_test")(*args)
+    except ValueError:
+        return True
+    return False
+for args in [(0, 0, 1, 2), (1, 2, 0, 0), (-1, 2, 1, 2), (1, 2, -1, 2), (1, 2, 3, 2)]:
+    check(f"invalid sample counts {args}", lambda: _invalid_counts(args))
 ```
 
 ## Solution

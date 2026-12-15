@@ -100,6 +100,7 @@ expect("min_canisters(0, [])", lambda: get("min_canisters")(0, []), 0)
 expect("min_canisters(5, [])", lambda: get("min_canisters")(5, []), -1)
 expect("min_canisters(63, [1, 5, 10, 21, 25])", lambda: get("min_canisters")(63, [1, 5, 10, 21, 25]), 3)
 expect("min_canisters(500, [3, 7, 19])", lambda: get("min_canisters")(500, [3, 7, 19]), 28)
+expect("all sizes exceed target", lambda: get("min_canisters")(3, [5]), -1)
 ```
 
 ## Solution

@@ -13,14 +13,16 @@ Filesystems track which disk blocks are free or in use with a compact **block bi
 
 ## Concept
 
-Store `self.bits = [0] * num_blocks`:
-- `alloc(count)`: validate `count >= 1` (else `ValueError`). Scan left to right for the lowest index `start` where `bits[start : start + count]` are ALL `0`. If found, mark them `1` and return `start`; if no contiguous run of length `count` exists, return `None`.
-- `free(start, count)`: validate `count >= 1`, `start >= 0`, and `start + count <= num_blocks`, AND verify every block in `[start, start + count)` is currently `1` (raising `ValueError` on double-free or out-of-bounds!). Then set them back to `0`.
-- `free_count()`: return total number of `0` bits currently free.
+Three free blocks in a row can satisfy a request for three. Three isolated free blocks cannot. Try drawing the bitmap after freeing the middle of a larger allocation.
 
 ## Objective
 
 Implement `BlockBitmap(num_blocks)` (validate `num_blocks >= 1`, else `ValueError`) with `alloc(count)`, `free(start, count)`, and `free_count()`.
+
+Store `self.bits = [0] * num_blocks`:
+- `alloc(count)`: validate `count >= 1` (else `ValueError`). Scan left to right for the lowest index `start` where `bits[start : start + count]` are ALL `0`. If found, mark them `1` and return `start`; if no contiguous run of length `count` exists, return `None`.
+- `free(start, count)`: validate `count >= 1`, `start >= 0`, and `start + count <= num_blocks`, AND verify every block in `[start, start + count)` is currently `1` (raising `ValueError` on double-free or out-of-bounds!). Then set them back to `0`.
+- `free_count()`: return total number of `0` bits currently free.
 
 ## Hints
 

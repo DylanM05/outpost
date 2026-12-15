@@ -13,7 +13,12 @@ When someone hotfixes a firewall rule directly in the cloud console, real infras
 
 ## Concept
 
-Write `detect_drift(state, live, ignore_keys=())`:
+Compare both directions. An ID present only in recorded state has disappeared. An ID present only in the live system has appeared outside the recorded plan.
+
+## Objective
+
+Implement `detect_drift(state, live, ignore_keys=())`.
+
 - `state` and `live` map `resource_id -> dict_of_attrs`.
 - `ignore_keys` is an iterable of attribute names to ignore (e.g. `("updated_at", "cpu_load")`).
 - Classify every resource ID across `state` and `live`:
@@ -21,10 +26,6 @@ Write `detect_drift(state, live, ignore_keys=())`:
   - In `live` but missing from `state` -> `"unmanaged"` (sorted list of IDs).
   - In both: compare all keys NOT in `ignore_set`; if any value differs (or a key was added/removed), record `modified[rid] = {k: (state_val_or_None, live_val_or_None)}` for each drifted key!
 - Return `{"missing": [...], "unmanaged": [...], "modified": {...}, "drifted": bool}` where `"drifted"` is `True` iff any of `missing`, `unmanaged`, or `modified` is non-empty.
-
-## Objective
-
-Implement `detect_drift(state, live, ignore_keys=())`.
 
 ## Hints
 

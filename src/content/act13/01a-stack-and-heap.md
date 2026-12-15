@@ -10,9 +10,9 @@ skills: memory-management, reading-code
 
 ## Briefing
 
-Every running program divides memory into two regions:
-- The **stack**: fast, LIFO frames pushed when a function starts and automatically popped when it returns.
-- The **heap**: dynamically allocated objects that outlive the function that created them — referenced by pointers/handles stored on the stack!
+This simulator models two parts of program memory.
+- A stack holds frames for active calls. Returning pops the current frame.
+- A heap holds dynamically allocated objects. They may be released before their creator returns or live beyond that call.
 
 ## Objective
 

@@ -13,7 +13,12 @@ Without cooldown windows, a noisy CPU spike causes an autoscaler to thrash — l
 
 ## Concept
 
-Implement `AutoScaler(min_replicas, max_replicas, target_util, scale_out_cd, scale_in_cd)`:
+A scale-up can take time to affect the next measurement. During the cooldown, another high reading may still describe the original capacity. Check exactly when another change is permitted.
+
+## Objective
+
+Implement `AutoScaler(min_replicas, max_replicas, target_util, scale_out_cd, scale_in_cd)`. Raise `ValueError` during initialization if `min_replicas < 1`, `max_replicas < min_replicas`, or `target_util <= 0`.
+
 - Starts at `self.replicas = min_replicas` and `self.last_scale_at = None`.
 - **`evaluate(current_util, now)`:**
   - Desired replicas: `desired = math.ceil(self.replicas * (current_util / target_util))` clamped into `[min_replicas, max_replicas]` (if `current_util <= 0`, `desired = min_replicas`).
@@ -26,10 +31,6 @@ Implement `AutoScaler(min_replicas, max_replicas, target_util, scale_out_cd, sca
     - Allowed iff `last_scale_at is None` or `now - last_scale_at >= scale_in_cd`.
     - If allowed: `self.replicas = desired`, `self.last_scale_at = now`, return `(self.replicas, "SCALE_IN")`.
     - Else: return `(self.replicas, "COOLDOWN")`.
-
-## Objective
-
-Implement `AutoScaler` with `evaluate(current_util, now)` (raising `ValueError` if `min_replicas < 1`, `max_replicas < min_replicas`, or `target_util <= 0`).
 
 ## Hints
 
@@ -104,6 +105,12 @@ def _clamp_max():
     a = get("AutoScaler")(1, 4, 50.0, 10, 60)
     return (a.evaluate(500.0, now=0), a.evaluate(0.0, now=100))
 expect("clamps at max_replicas and drops cleanly to min_replicas on zero load", _clamp_max, ((4, "SCALE_OUT"), (1, "SCALE_IN")))
+def _after_scale_in():
+    a = get("AutoScaler")(min_replicas=2, max_replicas=10, target_util=50.0, scale_out_cd=30, scale_in_cd=120)
+    a.evaluate(100, now=100)
+    a.evaluate(10, now=300)
+    return a.evaluate(100, now=301)
+expect("scale-in starts a new cooldown", _after_scale_in, (2, "COOLDOWN"))
 ```
 
 ## Solution

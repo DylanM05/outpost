@@ -20,7 +20,7 @@ Predict exactly what this program prints.
 
 To trace code, keep a note of every variable's current value and update it as each line runs.
 
-Assigning one variable to another copies the value it has **at that moment**:
+An assignment gives a name to a value. Two names can refer to the same value.
 
 ```python
 a = 5
@@ -28,14 +28,14 @@ b = a
 a = a + 1
 ```
 
-After these lines, `a` is 6 and `b` is still 5. Changing `a` later doesn't change `b`.
+After these lines, `a` is 6 and `b` is still 5. The addition produced a new number and only `a` was reassigned. If two names refer to a list, editing the list itself will be visible through both names.
 
 A line like `fuel = fuel - 15` works out the right-hand side using the current value, then stores the result back under the same name.
 
 ## Hints
 
 1. On paper, write down `fuel` and `reserve`, and update them after each line.
-2. `reserve = fuel` copies the value 40. It doesn't link the two names.
+2. `reserve = fuel` makes both names refer to 40.
 3. When `fuel` drops to 25, `reserve` stays at 40. The last line adds them.
 
 ## Program

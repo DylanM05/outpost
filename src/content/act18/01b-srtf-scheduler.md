@@ -9,9 +9,16 @@ skills: cpu-scheduling
 
 ## Briefing
 
-Among all scheduling policies, **Shortest Remaining Time First (SRTF)** achieves the provably lowest average waiting time by always running whichever arrived job has the smallest remaining burst.
+Among all scheduling policies, **Shortest Remaining Time First (SRTF)** achieves the provably lowest average waiting time when every burst length is known in advance by always running whichever arrived job has the smallest remaining burst.
 
 ## Concept
+
+Suppose a job has six ticks left when a two-tick job arrives. Running the short job first delays the original job by two ticks and saves the newcomer six ticks of waiting.
+
+## Objective
+
+Write `schedule_srtf(processes)` returning a dict mapping each `"pid"` to:
+`{"completion": int, "turnaround": int, "waiting": int}`.
 
 Each process dict has `{"pid": str, "arrival": int, "burst": int}` (integer ticks, `burst >= 1`).
 Simulate tick by tick (or jump between arrival/completion events):
@@ -19,11 +26,6 @@ Simulate tick by tick (or jump between arrival/completion events):
 - Pick the one with smallest `(remaining_time, arrival, pid)`!
 - Run it for `1` tick (`remaining -= 1`, `t += 1`). If no process has arrived yet, jump `t` directly to the next `arrival`!
 - When `remaining` hits `0`, record `completion = t`, `turnaround = completion - arrival`, and `waiting = turnaround - burst`.
-
-## Objective
-
-Write `schedule_srtf(processes)` returning a dict mapping each `"pid"` to:
-`{"completion": int, "turnaround": int, "waiting": int}`.
 
 ## Hints
 

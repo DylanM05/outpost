@@ -32,7 +32,7 @@ Notice the symmetry between CBC encryption and decryption:
 - **Encrypt:** XOR with `prev`, *then* call `enc_block(key, ...)` -> update `prev = c_block`.
 - **Decrypt:** call `dec_block(key, c_block)`, *then* XOR with `prev` -> update `prev = c_block`.
 
-Because each plaintext block depends on the IV (which must be fresh and unpredictable for every message), encrypting the exact same message twice with two different IVs produces two totally different ciphertexts with **zero** repeated blocks!
+Use a fresh unpredictable IV for each message. The IV changes the first input to the block cipher, then each ciphertext block affects the next encryption. Identical plaintext blocks can therefore encrypt differently. Collisions across positions are still possible.
 
 ## Hints
 

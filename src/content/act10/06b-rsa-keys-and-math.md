@@ -30,9 +30,9 @@ Write five functions implementing textbook RSA arithmetic:
 
 ## Concept
 
-RSA works because Euler's theorem guarantees that when $e \cdot d \equiv 1 \pmod{\phi(n)}$:
+RSA works because Euler's theorem guarantees that when `e · d ≡ 1 (mod φ(n))`:
 
-$$(m^e)^d \equiv m \pmod n \quad \text{and} \quad (h^d)^e \equiv h \pmod n$$
+`(m^e)^d ≡ m (mod n) and (h^d)^e ≡ h (mod n)`
 
 Computing `d = pow(e, -1, phi)` is instant when you know `p` and `q` — and infeasible for anyone who only knows their product `n = p * q` (for real 2048-bit+ primes).
 

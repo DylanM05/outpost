@@ -13,7 +13,12 @@ Data analysts spend half their day filtering messy rows and computing multi-metr
 
 ## Concept
 
-Write `group_aggregate(rows, group_col, value_col, where=None)`:
+Partition the rows before computing totals. A filter that removes the last row of a group also removes that group from the result.
+
+## Objective
+
+Implement `group_aggregate(rows, group_col, value_col, where=None)`.
+
 - `rows` is a list of dicts.
 - If `where` is provided (a callable `where(row) -> bool`), keep only rows where `where(row)` is truthy.
 - Group surviving rows by `row[group_col]`.
@@ -24,10 +29,6 @@ Write `group_aggregate(rows, group_col, value_col, where=None)`:
   - `"mean"`: `round(sum / count, 4)` if `count > 0` else `None`.
   - `"min"` / `"max"`: minimum / maximum non-`None` value, or `None` if `count == 0`.
 - Return a dict keyed by group value (sorted keys).
-
-## Objective
-
-Implement `group_aggregate(rows, group_col, value_col, where=None)`.
 
 ## Hints
 

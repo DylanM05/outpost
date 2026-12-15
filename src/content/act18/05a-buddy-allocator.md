@@ -4,14 +4,20 @@ title: Split and coalesce blocks with a Binary Buddy allocator
 system: Buddy slab
 symbol: controller
 scene: tests
-skills: os-filesystems
+skills: virtual-memory
 ---
 
 ## Briefing
 
-Linux's page-frame allocator manages physical RAM in power-of-two blocks (`1, 2, 4, 8, ...` pages) using the **Binary Buddy system**. Every block of size $S$ at aligned address `addr` has a unique buddy at `addr ^ S` — making coalescing on `free()` an $O(\log N)$ XOR check!
+Linux's page-frame allocator manages physical RAM in power-of-two blocks (`1, 2, 4, 8, ...` pages) using the **Binary Buddy system**. Every block of size `S` at aligned address `addr` has a unique buddy at `addr ^ S` — making coalescing on `free()` an `O(log N)` XOR check!
 
 ## Concept
+
+In an eight-unit arena, splitting the left half creates two blocks of size two at offsets 0 and 2. They can merge again. Blocks at offsets 2 and 4 are adjacent but came from different parents.
+
+## Objective
+
+Implement `BuddyAllocator(total_size)` (validate `total_size >= 1` and power of two, else `ValueError`) with `alloc(size)`, `free(addr)`, and `free_blocks()` returning `{size: sorted(addrs)}` for all non-empty free lists.
 
 Given `total_size` (a positive power of two):
 - Maintain `free_lists[size]`: a set of starting addresses of free blocks of power-of-two size `size`. Initially `free_lists[total_size] = {0}`.
@@ -30,10 +36,6 @@ Given `total_size` (a positive power of two):
      - If `buddy in free_lists[size]`: remove `buddy`, set `addr = min(addr, buddy)`, `size *= 2`, and keep coalescing!
      - Otherwise `break`!
   3. Add `addr` to `free_lists[size]`.
-
-## Objective
-
-Implement `BuddyAllocator(total_size)` (validate `total_size >= 1` and power of two, else `ValueError`) with `alloc(size)`, `free(addr)`, and `free_blocks()` returning `{size: sorted(addrs)}` for all non-empty free lists.
 
 ## Hints
 
@@ -186,4 +188,4 @@ class BuddyAllocator:
 
 ## Restored
 
-The binary buddy allocator splits power-of-two blocks cleanly and merges freed XOR buddies in $O(\log N)$ steps.
+The binary buddy allocator splits power-of-two blocks cleanly and merges freed XOR buddies in `O(log N)` steps.

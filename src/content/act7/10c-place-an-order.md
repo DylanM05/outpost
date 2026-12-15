@@ -54,7 +54,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -110,7 +110,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -146,7 +146,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -224,7 +224,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()

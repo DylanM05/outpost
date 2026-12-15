@@ -13,6 +13,12 @@ Terraform and OpenTofu cannot create an RDS database before its VPC subnet exist
 
 ## Concept
 
+If a service needs a database and the database needs a network, the network must come first. A dependency cycle leaves no valid first resource in the cycle.
+
+## Objective
+
+Implement `plan_apply_waves(deps)` and `plan_destroy_waves(deps)` returning `list[list[str]]`.
+
 Given `deps: dict[str, list[str]]` mapping each `resource_id` to the list of resource IDs it depends on (every dependency must exist as a key in `deps`, else raise `ValueError`):
 - **`plan_apply_waves(deps)`:**
   - Group resources into parallel topological waves (Kahn's algorithm by levels):
@@ -22,10 +28,6 @@ Given `deps: dict[str, list[str]]` mapping each `resource_id` to the list of res
 - **`plan_destroy_waves(deps)`:**
   - Resources must be destroyed in **reverse** dependency order: Wave 0 destroys leaf resources that *nothing else depends on*, and the VPC is destroyed last!
   - Specifically, reverse the edges (so `A` must be destroyed before `B` whenever `A` depends on `B`) and compute the same lexicographically sorted parallel waves!
-
-## Objective
-
-Implement `plan_apply_waves(deps)` and `plan_destroy_waves(deps)` returning `list[list[str]]`.
 
 ## Hints
 

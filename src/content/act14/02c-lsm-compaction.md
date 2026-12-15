@@ -10,7 +10,7 @@ skills: storage-engines
 
 ## Briefing
 
-As memtables keep flushing, SSTables pile up — containing stale versions of updated keys and `None` tombstones for deleted keys. **LSM compaction** merges multiple sorted SSTables into **one** clean sorted SSTable in $O(N \log K)$ time using a min-heap (just like merge-k-sorted-lists from Act VI!), keeping only the **newest** value for every duplicate key!
+As memtables keep flushing, SSTables pile up — containing stale versions of updated keys and `None` tombstones for deleted keys. **LSM compaction** merges multiple sorted SSTables into **one** clean sorted SSTable in `O(N log K)` time using a min-heap (just like merge-k-sorted-lists from Act VI!), keeping only the **newest** value for every duplicate key!
 
 ## Objective
 
@@ -125,4 +125,4 @@ def compact_sstables(tables, drop_tombstones=False):
 
 ## Restored
 
-Stale overwrites and old tombstones merge away cleanly in a single $O(N \log K)$ pass.
+Stale overwrites and old tombstones merge away cleanly in a single `O(N log K)` pass.

@@ -13,6 +13,12 @@ Protocol Buffers achieves forward and backward schema compatibility without send
 
 ## Concept
 
+The wire type tells a decoder how much data to consume. Even when the schema has no name for a field, the next field must still start at the correct byte.
+
+## Objective
+
+Implement `encode_proto(fields)` and `decode_proto(data, schema)`.
+
 Support the two core Protobuf wire types:
 - **Wire type `0` (`VARINT`):** non-negative `int` value encoded via `encode_varint`.
 - **Wire type `2` (`LEN`):** `bytes` or `str` (UTF-8 encoded) prefixed by `encode_varint(len(raw_bytes)) + raw_bytes`.
@@ -33,10 +39,6 @@ Support the two core Protobuf wire types:
      - **Forward compatibility:** if `field_num` is NOT in `schema`, silently skip it!
      - Otherwise store into `result[field_num]` (decoding UTF-8 if schema type is `"str"`, keeping `bytes` for `"bytes"`, `int` for `"varint"`, and raising `ValueError` if wire type mismatches schema!).
    - Return `result`.
-
-## Objective
-
-Implement `encode_proto(fields)` and `decode_proto(data, schema)`.
 
 ## Hints
 

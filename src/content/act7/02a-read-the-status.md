@@ -20,6 +20,7 @@ Read the program below and type **exactly** what it prints, line by line.
 
 HTTP status codes fall into five classes by their first digit:
 
+- **1xx (Informational)** includes `100 Continue`.
 - **2xx (Success):** `200 OK`, `201 Created`, `204 No Content`.
 - **3xx (Redirect / Cache):** `301 Moved`, `304 Not Modified`.
 - **4xx (Client Error):** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`, `429 Too Many Requests`.

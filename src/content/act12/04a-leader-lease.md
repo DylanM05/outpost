@@ -10,7 +10,7 @@ skills: distributed-systems
 
 ## Briefing
 
-Only one controller replica should modify the cluster's routing table at a time. A **leader lease** grants leadership for `ttl` seconds — and hands the new leader a monotonically increasing **fencing token** (`1, 2, 3, ...`)! If an old leader pauses (GC pause or network partition) and wakes up thinking it's still in charge, its stale fencing token (`1 < 2`) is rejected immediately by storage!
+A leader lease grants control for `ttl` seconds. Each new lease gets a higher **fencing token**. Storage tracks the highest token it has accepted and rejects older ones.
 
 ## Objective
 
@@ -19,7 +19,7 @@ Write a class `LeaseManager`:
 - `__init__(self, ttl)` — validates `ttl > 0` (raise `ValueError` otherwise). Starts with no leader (`holder = None`, `token = 0`, `expires_at = 0`).
 - `acquire(self, candidate, now)`:
   - If there is currently an active lease (`self.holder is not None and now < self.expires_at`):
-    - If `candidate == self.holder`, return `self.token` (idempotent) or `None`? Specifically: return `None` if **another** node holds an unexpired lease; if `candidate == self.holder`, renew `self.expires_at = now + self.ttl` and return `self.token`.
+    - Return `None` for another candidate. For the current holder, renew `self.expires_at = now + self.ttl` and return the same token.
   - If no lease is active (or `now >= self.expires_at`), increment `self.token += 1`, set `self.holder = candidate`, `self.expires_at = now + self.ttl`, and return `self.token`!
 - `renew(self, holder, token, now)` — returns `True` and sets `self.expires_at = now + self.ttl` iff `holder == self.holder and token == self.token and now < self.expires_at`; otherwise returns `False`.
 - `is_valid(self, holder, token, now)` — returns `True` iff `holder == self.holder and token == self.token and now < self.expires_at`.
@@ -28,7 +28,7 @@ Write a class `LeaseManager`:
 
 Why aren't timeouts alone enough to prevent split-brain writes?
 
-Suppose Leader A gets a lease expiring at `t=10`, pauses for 15 seconds while Leader B acquires a new lease at `t=11`, and then Leader A's delayed write packet finally arrives at storage at `t=15`! Because storage rejects any write whose fencing token is smaller than the highest token it has seen (`1 < 2`), **fencing tokens** eliminate split-brain corruption completely.
+A holds token 1 and pauses. Its lease expires at time 10. B acquires token 2 at time 11 and registers it with storage. When A’s delayed write arrives at time 15, storage rejects token 1 because it has already seen 2. Until storage sees the newer token, it cannot detect a stale write using this comparison alone.
 
 ## Hints
 
@@ -112,6 +112,12 @@ def test_cannot_renew_after_expiry():
     return (lm.renew("a", t1, now=15), lm.acquire("a", now=15))
 
 expect("renew fails at exact expiry; re-acquire bumps token to 2", test_cannot_renew_after_expiry, (False, 2))
+def _renewal_window():
+    lm = LM(ttl=10)
+    token = lm.acquire("a", 0)
+    lm.renew("a", token, 8)
+    return lm.is_valid("a", token, 11), lm.acquire("b", 17), lm.acquire("b", 18)
+expect("renewal extends exclusive access to the new deadline", _renewal_window, (True, None, 2))
 ```
 
 ## Solution

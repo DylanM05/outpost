@@ -9,7 +9,7 @@ skills: dynamic-programming, complexity
 
 ## Briefing
 
-Once a month, an inspection drone leaves beacon `0`, visits every other beacon on the ridge exactly once, and returns to beacon `0`. Finding the guaranteed shortest round trip is the **Traveling Salesman Problem (TSP)**. Unlike Dijkstra's algorithm or dynamic programming over canisters, nobody knows an algorithm that solves TSP exactly in polynomial time for large inputs (`NP-hard`). For 6 beacons you can check every order; for 60 beacons, checking every order would outlast the sun — so you reach for a fast **heuristic** instead.
+Once a month, an inspection drone leaves beacon `0`, visits every other beacon on the ridge exactly once, and returns to beacon `0`. Finding the guaranteed shortest round trip is the **Traveling Salesman Problem (TSP)**. For 6 beacons you can check every order; for 60 beacons, checking every order would outlast the sun — so you reach for a fast **heuristic** instead.
 
 ## Objective
 
@@ -26,11 +26,13 @@ greedy_tour(dist)  # O(n^2) -> instant on 60 beacons, usually close to optimal
 
 ## Concept
 
-Complexity classes separate what computers can solve exactly at scale from what requires approximation:
+Complexity measures work against the size of the encoded input.
 
-- **P (polynomial time):** problems solvable in `O(n)`, `O(n log n)`, `O(n²)`, etc. — sorting, BFS, Dijkstra, canister DP.
-- **NP:** problems where a proposed solution can be *verified* in polynomial time (checking a TSP tour's length takes `O(n)`!).
-- **NP-hard (like TSP):** no polynomial-time exact algorithm is known. With `n` beacons there are `(n - 1)!` orders: `5! = 120`, `10! = 3.6 million`, `60! > 10⁸¹`.
+- **P** contains yes-or-no questions we can solve in polynomial time. For example, can we reach beacon 5 from beacon 0?
+- **NP** contains yes-or-no questions where a short witness for a yes answer can be checked in polynomial time. For “Is there a tour of length at most 100?”, check that the proposed order visits each beacon once, returns home and meets the limit.
+- A problem is **NP-hard** if every problem in NP can be reduced to it in polynomial time. Finding the shortest tour is NP-hard. No polynomial-time exact algorithm is known for general TSP.
+
+Fixing the start leaves `(n - 1)!` orders, so six beacons give 120 orders. The earlier canister table grows with the numeric target, which can be exponential in the number of bits used to write it. That algorithm is **pseudo-polynomial**.
 
 When an exact search blows up factorially, engineers combine two tools: exact search on tiny instances (`itertools.permutations(range(1, n))`), and fast heuristics like nearest-neighbor (`O(n²)`) on large instances.
 

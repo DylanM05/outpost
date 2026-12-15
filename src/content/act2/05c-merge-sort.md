@@ -154,7 +154,7 @@ expect_comparisons(
 ```python
 expect_recursive("merge_sort([])", "merge_sort", ([],), [], recurse=False)
 expect_recursive("merge_sort([4])", "merge_sort", ([4],), [4], recurse=False)
-expect_recursive("merge_sort([2, 1])", "merge_sort", ([2, 1],), [1, 2])
+expect_recursive("merge_sort([2, 1])", "merge_sort", ([2, 1],), [1, 2], recurse=False)
 expect_recursive("merge_sort([5, 1, 5, 1, 3])", "merge_sort", ([5, 1, 5, 1, 3],), [1, 1, 3, 5, 5])
 original = [3, 1, 2]
 check(

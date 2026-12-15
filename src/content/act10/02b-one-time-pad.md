@@ -89,6 +89,9 @@ def short_key_dec():
     except ValueError:
         return True
 check("too-short key raises ValueError on decrypt", short_key_dec)
+for key, expected in [(b"AB", bytes([0, 0])), (b"CD", bytes([2, 6]))]:
+    expect("encrypt with equal-length pad", lambda: get("otp_encrypt")(b"AB", key), expected)
+    expect("decrypt known bytes", lambda: get("otp_decrypt")(expected, key), b"AB")
 ```
 
 ## Solution

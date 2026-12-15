@@ -14,7 +14,12 @@ Bring the entire iron room online by assembling `MiniKernel` — combining a Mul
 
 ## Concept
 
-Your `MiniKernel(quanta=[2, 4])` integrates three subsystems:
+Follow one parent and one child through a fork. They have distinct scheduling entries, initially share frames and can access the same named files. A write to memory and a write through a file link have different effects on sharing.
+
+## Objective
+
+Implement `MiniKernel(quanta=(2, 4))` exposing all methods below plus `self.cow_copies` and `self.inodes`.
+
 1. **MLFQ Scheduler:**
    - `spawn(pid, burst)`: enqueue `pid` at priority level `0` with `burst` ticks and an empty virtual page table.
    - `tick()`: execute ONE MLFQ slice (pick highest-priority non-empty queue, run `ran = min(quanta[lvl], rem[pid])`, advance `self.time += ran`, demote one level if `rem > 0` and full quantum was used), returning `(pid, level, ran, self.time)` (or `None` when idle).
@@ -25,10 +30,6 @@ Your `MiniKernel(quanta=[2, 4])` integrates three subsystems:
    - `write_page(pid, vpage, value)`: mutate in place if `refcount == 1`; otherwise CoW-clone to a fresh frame, decrement old `refcount`, and increment `self.cow_copies += 1`!
 3. **Inode Filesystem:**
    - `create_file(name, data="")`, `link_file(existing, new_name)`, `read_file(name)`, `write_file(name, data)`, `unlink_file(name)`, `stat_file(name)` (`{"ino", "nlink", "size"}`) with standard `FileExistsError` / `FileNotFoundError` and `nlink == 0` reclamation!
-
-## Objective
-
-Implement `MiniKernel(quanta=(2, 4))` exposing all methods above plus `self.cow_copies` and `self.inodes`.
 
 ## Hints
 
@@ -200,6 +201,15 @@ def _sole_owner_write():
     k.write_page("p1", 0, "b")
     return (k.cow_copies, k.read_page("p1", 0), k.tick(), k.tick())
 expect("sole owner writes without CoW copy and idle tick returns None", _sole_owner_write, (0, "b", ("p1", 0, 2, 2), None))
+def _both_write():
+    k = get("MiniKernel")(quanta=[2, 4])
+    k.spawn("p", 2)
+    k.alloc_page("p", 0, "original")
+    k.fork("p", "c", 1)
+    k.write_page("c", 0, "child")
+    k.write_page("p", 0, "parent")
+    return k.cow_copies, k.read_page("p", 0), k.read_page("c", 0)
+expect("parent owns the original after the child copies", _both_write, (1, "parent", "child"))
 ```
 
 ## Solution

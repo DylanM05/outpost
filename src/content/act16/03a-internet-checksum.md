@@ -13,6 +13,14 @@ IPv4 headers, ICMP, UDP, and TCP all verify packet integrity using the **RFC 107
 
 ## Concept
 
+Two bytes form a word with the first byte in the high position. For an odd-length input, padding the last byte on the right preserves its position. Try tracing three bytes before handling longer inputs.
+
+## Objective
+
+Implement two functions:
+1. `internet_checksum(data)` — computes the 16-bit unsigned integer checksum (`0x0000`..`0xFFFF`) of `data: bytes`.
+2. `verify_checksum(data, checksum)` — returns `True` iff `internet_checksum(data) == checksum`.
+
 Algorithm over `data: bytes`:
 1. If `len(data)` is odd, conceptually pad with a single trailing `0x00` byte so it splits cleanly into 16-bit big-endian words `(hi << 8) | lo`.
 2. Sum all 16-bit words into `total`.
@@ -20,12 +28,6 @@ Algorithm over `data: bytes`:
 4. Take the 16-bit one's complement: `~total & 0xFFFF`.
 
 Beautiful property: if you append the 2-byte big-endian checksum to the packet and recompute `internet_checksum(packet_with_checksum)`, the result is always `0x0000` (all ones before complement -> zero after complement)!
-
-## Objective
-
-Implement two functions:
-1. `internet_checksum(data)` — computes the 16-bit unsigned integer checksum (`0x0000`..`0xFFFF`) of `data: bytes`.
-2. `verify_checksum(data, checksum)` — returns `True` iff `internet_checksum(data) == checksum`.
 
 ## Hints
 
@@ -76,7 +78,7 @@ expect("handles odd-length payloads with zero pad", lambda: get("verify_checksum
 ## Hidden checks
 
 ```python
-expect("detects single-bit flip", lambda: get("verify_checksum")(b"hello!", get("internet_checksum")(b"hello?")), False)
+expect("detects single-bit flip", lambda: get("verify_checksum")(b"hello!", get("internet_checksum")(b"hello ")), False)
 expect("empty bytes checksum is 0xFFFF", lambda: get("internet_checksum")(b""), 0xFFFF)
 ```
 

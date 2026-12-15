@@ -9,24 +9,26 @@ skills: forecasting-cohorts
 
 ## Briefing
 
-Simple moving averages treat a reading from 10 minutes ago the same as a reading from 1 second ago and require storing the full window. **Exponentially Weighted Moving Averages (EWMA)** react smoothly to recent shifts in $O(1)$ state — and **Holt's linear trend** adds a slope term for trending series!
+Simple moving averages treat a reading from 10 minutes ago the same as a reading from 1 second ago and require storing the full window. **Exponentially Weighted Moving Averages (EWMA)** react smoothly to recent shifts in `O(1)` state — and **Holt's linear trend** adds a slope term for trending series!
 
 ## Concept
+
+The smoothing factor controls how much of the latest observation enters the next estimate. At one extreme the estimate follows the newest reading immediately. Smaller factors keep more history.
+
+## Objective
+
+Implement `ewma(series, alpha)` and `forecast_mae(actual, predicted)`.
 
 1. **`ewma(series, alpha)`:**
    - Validate `0.0 < alpha <= 1.0` (else raise `ValueError`).
    - Empty `series` -> return `[]`.
    - Initialize `s = float(series[0])`; emit `round(s, 4)`.
    - For each subsequent `x` in `series[1:]`:
-     $$s_t = \alpha \cdot x_t + (1 - \alpha) \cdot s_{t-1}$$
+     `s_t = alpha · x_t + (1 - alpha) · s_(t-1)`
      emit `round(s_t, 4)`.
 2. **`forecast_mae(actual, predicted)`:**
    - Validate non-empty equal-length lists (else raise `ValueError`).
    - Return Mean Absolute Error: `round(sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual), 4)`.
-
-## Objective
-
-Implement `ewma(series, alpha)` and `forecast_mae(actual, predicted)`.
 
 ## Hints
 
@@ -83,6 +85,14 @@ def _bad_alpha():
     except ValueError:
         return True
 expect("alpha <= 0 raises ValueError", _bad_alpha, True)
+def _invalid_series(a, b):
+    try:
+        get("forecast_mae")(a, b)
+    except ValueError:
+        return True
+    return False
+check("cannot compare unequal series", lambda: _invalid_series([1, 2], [1]))
+check("cannot compare empty series", lambda: _invalid_series([], []))
 ```
 
 ## Solution

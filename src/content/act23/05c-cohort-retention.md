@@ -13,7 +13,12 @@ Total active users can look flat even while new signups churn out immediately. P
 
 ## Concept
 
-Write `cohort_retention(events)` where `events` is a list of `(user_id, period_int)` tuples (may contain duplicate visits by the same user in the same period!):
+If two users join in the same period and one returns three times next period, the return rate is still one half. Count people once per period.
+
+## Objective
+
+Implement `cohort_retention(events)` returning `{cohort_period: {"size": int, "rates": list[float]}}`.
+
 1. Find each user's **cohort period**: `cohort[user] = min(period for all events of user)`.
 2. For each cohort `c` (in sorted ascending order):
    - Let `cohort_size = count of unique users whose cohort == c`.
@@ -23,10 +28,6 @@ Write `cohort_retention(events)` where `events` is a list of `(user_id, period_i
      - `pct_k = round(retained_k / cohort_size, 4)`.
    - Store `result[c] = {"size": cohort_size, "rates": [pct_0, pct_1, ..., pct_max_off]}`.
 3. Return `result` (empty dict if `events` is empty).
-
-## Objective
-
-Implement `cohort_retention(events)` returning `{cohort_period: {"size": int, "rates": list[float]}}`.
 
 ## Hints
 

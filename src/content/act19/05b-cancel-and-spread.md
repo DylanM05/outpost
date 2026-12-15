@@ -9,9 +9,15 @@ skills: matching-engines
 
 ## Briefing
 
-Traders cancel resting orders thousands of times per second. Removing an arbitrary item from the middle of a binary heap takes $O(n)$ — instead, exchanges mark canceled order IDs in an `active` map in $O(1)$ and lazily pop dead entries off the top of the heap when matching or inspecting top-of-book!
+Traders cancel resting orders thousands of times per second. Finding an arbitrary order in a binary heap without an index takes `O(n)` — instead, exchanges mark canceled order IDs in an `active` map in `O(1)` and lazily pop dead entries off the top of the heap when matching or inspecting top-of-book!
 
 ## Concept
+
+After cancelling the best bid, the next live bid sets the price. A cancelled order may still be in the heap, so inspect the top again before reporting the spread.
+
+## Objective
+
+Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
 
 Keep `self.active` mapping live resting `order_id -> entry_list`:
 - `cancel(order_id)`: remove `order_id` from `self.active` (returning `True` if it was resting and active, `False` otherwise!).
@@ -19,10 +25,6 @@ Keep `self.active` mapping live resting `order_id -> entry_list`:
 - `best_bid()`: clean `bids`, return `-bids[0][0]` if non-empty else `None`.
 - `best_ask()`: clean `asks`, return `asks[0][0]` if non-empty else `None`.
 - `spread()`: if both `best_bid` and `best_ask` exist, return `best_ask - best_bid`, else `None`.
-
-## Objective
-
-Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
 
 ## Hints
 
@@ -202,4 +204,4 @@ class LiveOrderBook:
 
 ## Restored
 
-Lazy-tombstone cancellation keeps top-of-book spreads accurate and cancellation strictly $O(1)$.
+Lazy-tombstone cancellation keeps top-of-book spreads accurate and cancellation strictly `O(1)`.

@@ -13,6 +13,12 @@ When sensors cluster densely around Kestrel Ridge while miles of tundra stay emp
 
 ## Concept
 
+A query that misses a quadrant also misses every point stored below it. At a shared boundary, agree on which child owns a point so a query returns it once.
+
+## Objective
+
+Implement `Quadtree(x, y, w, h, capacity=4, max_depth=8)` with `insert(entity_id, px, py)` (returning `bool`) and `query_rect(rx, ry, rw, rh)` (returning sorted matching `entity_id`s).
+
 A `Quadtree(x, y, w, h, capacity=4, max_depth=8)` represents the inclusive box `[x, x + w] x [y, y + h]`:
 - **`insert(entity_id, px, py)`:**
   - If `(px, py)` is outside `[x, x + w] x [y, y + h]`, return `False`.
@@ -26,10 +32,6 @@ A `Quadtree(x, y, w, h, capacity=4, max_depth=8)` represents the inclusive box `
 - **`query_rect(rx, ry, rw, rh)`:**
   - If the node's box does not overlap `(rx, ry, rw, rh)`, prune immediately and return `[]`.
   - Collect all stored points inside `[rx, rx + rw] x [ry, ry + rh]` plus results from any children, returning **sorted** `entity_id`s.
-
-## Objective
-
-Implement `Quadtree(x, y, w, h, capacity=4, max_depth=8)` with `insert(entity_id, px, py)` (returning `bool`) and `query_rect(rx, ry, rw, rh)` (returning sorted matching `entity_id`s).
 
 ## Hints
 

@@ -152,6 +152,15 @@ def test_shared_child():
     return (mid, h.live())
 
 expect("shared child stays alive until last parent drops", test_shared_child, ((["p2", "shared"], 1), []))
+def _extra_ref():
+    h = RC()
+    h.alloc("a")
+    h.inc_ref("a")
+    h.dec_ref("a")
+    count = h.refcount("a")
+    h.dec_ref("a")
+    return count, h.live()
+expect("a second reference keeps the object alive until released", _extra_ref, (1, []))
 ```
 
 ## Solution

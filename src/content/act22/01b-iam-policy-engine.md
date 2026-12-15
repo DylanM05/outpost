@@ -13,7 +13,12 @@ Real cloud IAM policies check three dimensions at once: **action** patterns (`"s
 
 ## Concept
 
-Write `evaluate_iam(policies, action, resource, context=None)` where:
+One rule may allow a request while another denies it. Changing the order of those rules should leave the same decision. Try both orders when testing precedence.
+
+## Objective
+
+Implement `evaluate_iam(policies, action, resource, context=None)` returning `"ALLOW"` or `"DENY"`.
+
 - `policies` is a list of policy dicts, each containing `"statements": [...]`.
 - Each statement dict has:
   - `"effect"`: `"Allow"` or `"Deny"`
@@ -25,9 +30,7 @@ Write `evaluate_iam(policies, action, resource, context=None)` where:
   2. Else any matching `"Allow"` -> return `"ALLOW"`.
   3. Else -> return `"DENY"` (implicit deny).
 
-## Objective
-
-Implement `evaluate_iam(policies, action, resource, context=None)` returning `"ALLOW"` or `"DENY"`.
+With these exact-match conditions, an omitted `mfa` field does not match a condition requiring `False`. A broad allow can therefore still apply. Treat missing security context explicitly when designing a policy.
 
 ## Hints
 

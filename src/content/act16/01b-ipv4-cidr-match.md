@@ -29,7 +29,7 @@ Implement two functions (without importing `ipaddress`):
 
 ## Hints
 
-1. Check `part.isdigit()` (note: also ensure ASCII digits `0-9` and `0 <= int(part) <= 255`!) and reject leading zeros like `"01"`? No need to reject unless specified — just ensure `len(parts) == 4` and every part is ASCII digits in `0..255`.
+1. Require four nonempty parts containing only ASCII digits. Check each value is at most 255. This exercise allows leading zeros.
 2. Don't forget `prefix == 0`! `((1 << 0) - 1) << 32` is `0`, which works automatically in Python!
 
 ## Starter: guided

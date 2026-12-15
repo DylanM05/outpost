@@ -31,7 +31,7 @@ Strip the `?query` part of the path before matching routes, so `GET /supplies/FU
 
 1. First call: `GET /supplies/FUEL-1` matches `("GET", "/supplies/{sku}")` with `params = {"sku": "FUEL-1"}`.
 2. Second call: `DELETE /supplies/FUEL-1` matches the *path* `"/supplies/{sku}"`, but not the method `"DELETE"` -> `405`.
-3. Third call: `GET /unknown` matches no path at all -> `404`.
+3. Third call: `GET /missing` matches no path at all -> `404`.
 
 ## Program
 

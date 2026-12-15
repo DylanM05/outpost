@@ -13,6 +13,12 @@ Every WebSocket connection begins as a standard HTTP/1.1 `GET` request asking to
 
 ## Concept
 
+The client sends a text key. Using its decoded bytes instead of the original header text changes the handshake result. Keep the boundary between text and bytes explicit.
+
+## Objective
+
+Implement `websocket_accept(sec_key)` and `handle_ws_upgrade(headers)`.
+
 RFC 6455 GUID: `"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"`.
 1. **`websocket_accept(sec_key)`:**
    - Compute `base64.b64encode(hashlib.sha1((sec_key.strip() + GUID).encode("ascii")).digest()).decode("ascii")`.
@@ -25,10 +31,6 @@ RFC 6455 GUID: `"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"`.
      - `sec-websocket-key` is present and non-empty (stripped)
    - If valid: return `(101, {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Accept": websocket_accept(key)})`.
    - If invalid: return `(400, {"Content-Type": "text/plain"})`.
-
-## Objective
-
-Implement `websocket_accept(sec_key)` and `handle_ws_upgrade(headers)`.
 
 ## Hints
 

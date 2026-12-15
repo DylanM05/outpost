@@ -134,6 +134,7 @@ expect("logged all 3 requests with ERROR for 500 and INFO for 200/429", lambda: 
 r_evil = gw.handle({"method": "GET", "path": "/catalog", "headers": {"Origin": "https://evil.example"}, "client_id": "ip-2"})
 expect("untrusted Origin gets no CORS header", lambda: "Access-Control-Allow-Origin" in r_evil["headers"], False)
 expect("preserves HSTS header on 500 crash responses too", lambda: r2["headers"].get("Strict-Transport-Security"), "max-age=31536000; includeSubDomains")
+expect("allowed origin varies the cached response", lambda: r1["headers"].get("Vary"), "Origin")
 ```
 
 ## Solution

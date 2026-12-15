@@ -143,6 +143,18 @@ def test_disjoint_writes_both_commit():
     return (db.get(t3, "x"), db.get(t3, "y"))
 
 expect("concurrent transactions writing disjoint keys both commit cleanly", test_disjoint_writes_both_commit, (1, 2))
+db = MVCC()
+tx = db.begin()
+db.put(tx, "a", 1)
+expect("first commit returns timestamp 1", lambda: db.commit(tx), 1)
+def _closed(fn):
+    try:
+        fn()
+    except RuntimeError:
+        return True
+    return False
+check("committed handle rejects writes", lambda: _closed(lambda: db.put(tx, "a", 2)))
+check("committed handle rejects another commit", lambda: _closed(lambda: db.commit(tx)))
 ```
 
 ## Solution

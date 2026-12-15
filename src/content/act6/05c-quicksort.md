@@ -35,7 +35,7 @@ Quicksort is divide-and-conquer in place:
 3. **Partition:** `p = partition(items, low, high)` puts the pivot in its final slot.
 4. **Recurse:** sort `low..p - 1` and `p + 1..high` (skipping `p`, which is already in place).
 
-On balanced splits, the recursion is only `log₂ n` levels deep and each level does `O(n)` work, giving `O(n log n)` average time and `O(log n)` stack space — no copied lists like merge sort.
+On balanced splits, the recursion is only `log₂ n` levels deep and each level does `O(n)` work, giving `O(n log n)` average time and `O(log n)` stack space — no copied lists like merge sort. Repeatedly choosing an extreme pivot can instead take quadratic time and linear stack space.
 
 ## Hints
 

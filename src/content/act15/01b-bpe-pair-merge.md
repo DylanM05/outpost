@@ -90,6 +90,8 @@ def _no_mut():
     res = get("merge_pair")(src, (1, 2), 9)
     return (res, src)
 expect("does not mutate input list", _no_mut, ([9, 3], [1, 2, 3]))
+expect("skip unmatched leading tokens", lambda: get("merge_pair")([8, 1, 2, 9], (1, 2), 7), [8, 7, 9])
+expect("absent pair leaves tokens alone", lambda: get("merge_pair")([2, 1], (1, 2), 7), [2, 1])
 ```
 
 ## Solution

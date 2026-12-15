@@ -17,10 +17,10 @@ Write two functions:
 
 1. `hash_password(password)`:
    - Generates a fresh 16-byte random hex salt (`secrets.token_hex(16)`).
-   - Computes an initial `digest = hmac.new(salt_bytes, password.encode("utf-8"), hashlib.sha256).digest()`, stretches it for `ROUNDS = 1000` rounds with `digest = hashlib.sha256(digest + salt_bytes).digest()`, and converts to `.hex()`.
+   - Sets `salt_bytes = salt.encode("utf-8")`. Computes an initial `digest = hmac.new(salt_bytes, password.encode("utf-8"), hashlib.sha256).digest()`, stretches it for `ROUNDS = 1000` rounds with `digest = hashlib.sha256(digest + salt_bytes).digest()`, and converts to `.hex()`.
    - Returns `f"{salt}${digest}"`.
 2. `verify_password(password, stored)`:
-   - Splits `stored` on `"$"` into `salt` and `expected_digest` (if `stored` is malformed — not exactly two non-empty parts — return `False`).
+   - Splits `stored` on `"$"` into `salt` and `expected_digest` (if `stored` is malformed — not exactly two non-empty ASCII parts — return `False`).
    - Recomputes the digest with the same salt and rounds.
    - Compares with `hmac.compare_digest(actual, expected_digest)` and returns the boolean result.
 
@@ -34,9 +34,9 @@ verify_password("wrong-pass", stored)     # False
 
 Why `secrets.token_hex(16)` instead of `random`? Python's `random` module is predictable (built for simulations, not security). `secrets` draws cryptographically strong randomness from the operating system.
 
-Why `hmac.compare_digest(a, b)` instead of `a == b`? Plain `==` stops at the first mismatched character, leaking tiny timing clues over many requests. `hmac.compare_digest` always takes the same time regardless of where two strings differ.
+Use `hmac.compare_digest` for equal-length digests. It avoids short-circuit comparisons that can reveal information about matching prefixes.
 
-*(In production servers, reach for Argon2id, `scrypt`, or `hashlib.pbkdf2_hmac` with high work factors; we use pure-stdlib iterated HMAC-SHA256 here so it works identically in the browser's WebAssembly Python without OpenSSL.)*
+This browser exercise uses one HMAC followed by 1,000 SHA-256 rounds. For production, use an established password hashing library with a calibrated work factor, such as Argon2id.
 
 ## Hints
 
@@ -69,7 +69,7 @@ def hash_password(password):
 
 
 def verify_password(password, stored):
-    if not isinstance(stored, str) or "$" not in stored:
+    if not isinstance(stored, str) or not stored.isascii() or "$" not in stored:
         return False
     parts = stored.split("$")
     if len(parts) != 2 or not parts[0] or not parts[1]:
@@ -124,6 +124,8 @@ expect("malformed stored string (no $) returns False", lambda: get("verify_passw
 expect("malformed stored string (extra $) returns False", lambda: get("verify_password")("abc", "a$b$c"), False)
 expect("empty password works cleanly", lambda: get("verify_password")("", get("hash_password")("")), True)
 expect("unicode password works cleanly", lambda: get("verify_password")("snø-ridge", get("hash_password")("snø-ridge")), True)
+expect("verifies the 1,000-round reference digest", lambda: get("verify_password")("ridge", "0123456789abcdef0123456789abcdef$1b10fd22214b7302cb59a72eaa56c0691efe8e0197f34c940d6487da0d9af5ab"), True)
+expect("non-ASCII digest is invalid", lambda: get("verify_password")("abc", "salt$é"), False)
 ```
 
 ## Solution
@@ -150,7 +152,7 @@ def hash_password(password):
 
 
 def verify_password(password, stored):
-    if not isinstance(stored, str) or "$" not in stored:
+    if not isinstance(stored, str) or not stored.isascii() or "$" not in stored:
         return False
     parts = stored.split("$")
     if len(parts) != 2 or not parts[0] or not parts[1]:

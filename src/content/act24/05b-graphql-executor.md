@@ -13,7 +13,12 @@ Unlike REST where a single failure kills the entire HTTP response, GraphQL execu
 
 ## Concept
 
-Write `execute_gql(selection_ast, root_resolvers, max_depth=5)`:
+The same field name can occur under different parent objects. Resolve it against the current object and keep sibling branches independent.
+
+## Objective
+
+Implement `execute_gql(selection_ast, root_resolvers, max_depth=5)`.
+
 - `selection_ast` is a list of field AST dicts `{"name": str, "args": dict, "fields": list | None}`.
 - First check the maximum nesting depth of `selection_ast` (top-level fields have depth `1`, their children have depth `2`, etc.):
   - If `depth > max_depth`: return `{"data": None, "errors": ["query depth exceeded"]}` WITHOUT calling any resolvers!
@@ -25,10 +30,6 @@ Write `execute_gql(selection_ast, root_resolvers, max_depth=5)`:
     - If `obj` is a `dict`: look up `obj[field_name]` (if callable, invoke `val(args)`!). If missing, record error `f"unknown field: {field_name}"` and set `None`.
   - If ANY resolver call raises an `Exception as err`: record `str(err)` in `"errors"` and set that field's value to `None` while continuing to resolve sibling fields!
 - Return `{"data": data_dict, "errors": errors_list}`.
-
-## Objective
-
-Implement `execute_gql(selection_ast, root_resolvers, max_depth=5)`.
 
 ## Hints
 

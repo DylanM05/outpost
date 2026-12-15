@@ -25,7 +25,7 @@ Write `parse_pipeline(stream)` accepting `stream: bytes`:
 
 ## Concept
 
-Notice the critical distinction between **incomplete** (wait for more bytes from TCP!) and **malformed** (reject with `400 Bad Request` and close the connection!). Every production HTTP server (`nginx`, `uvicorn`, Go's `net/http`) splits those two states cleanly — and strictly forbids mixing `Content-Length` + `Transfer-Encoding` on the same request.
+Keep incomplete bytes until the rest arrive. Reject malformed requests instead of waiting for data that cannot fix them. This parser also rejects requests with both `Content-Length` and `Transfer-Encoding` to avoid conflicting message boundaries.
 
 ## Hints
 
@@ -53,7 +53,7 @@ def _decode_chunked_at(raw, start):
         if crlf == -1:
             raise _Incomplete()
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)
@@ -126,6 +126,13 @@ check("rejects CL + TE smuggling combination", rejects_cl_te)
 partial_chunk = b"POST /c HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"
 expect("incomplete chunked body stays buffered", lambda: get("parse_pipeline")(partial_chunk), ([], partial_chunk))
 expect("empty stream returns ([], b'')", lambda: get("parse_pipeline")(b""), ([], b""))
+def _invalid_size():
+    try:
+        get("parse_pipeline")(b"POST / HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n0x1\r\na\r\n0\r\n\r\n")
+    except ValueError:
+        return True
+    return False
+check("chunk length must contain only hex digits", _invalid_size)
 ```
 
 ## Solution
@@ -186,7 +193,7 @@ def _decode_chunked_at(raw, start):
         if crlf == -1:
             raise _Incomplete()
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)

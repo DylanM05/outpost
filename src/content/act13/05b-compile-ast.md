@@ -36,7 +36,7 @@ Look at what constant folding achieves on `x + (60 * 60 * 24)`:
 ## Hints
 
 1. Fold children *first* (`fl = fold_constants(left)`, `fr = fold_constants(right)`) so nested constant expressions like `(2 + 3) * (4 + 1)` collapse bottom-up all the way to `("num", 25)`!
-2. Emit into one shared list `out = []` with a recursive `emit(n)` helper so compilation is $O(\text{nodes})$.
+2. Emit into one shared list `out = []` with a recursive `emit(n)` helper so compilation is `O(nodes)`.
 
 ## Starter: guided
 

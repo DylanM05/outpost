@@ -13,7 +13,7 @@ Real RAG systems rarely search the entire knowledge base blindly — they filter
 
 ## Concept
 
-If every stored vector $\hat{v}$ and the query vector $\hat{q}$ are unit-normalized up front, cosine similarity reduces to a plain dot product $\sum_i \hat{q}_i \hat{v}_i$!
+If every stored vector `unit_v` and the query vector `unit_q` are unit-normalized up front, cosine similarity reduces to a plain dot product `sum(unit_q_i × unit_v_i)`!
 
 Metadata filtering requires **exact match on every `(key, val)` pair** in `filters` (`meta.get(key) == val`). And deterministic ranking sorts by `(-score, doc_id)` so ties always break alphabetically by `doc_id`.
 
@@ -157,10 +157,12 @@ class VectorIndex:
     def search(self, query_vector, k=5, filters=None):
         if k < 0 or not query_vector:
             raise ValueError("invalid search parameters")
-        if not self.docs or k == 0:
+        if not self.docs:
             return []
         if len(query_vector) != self.dim:
             raise ValueError("query vector dimension mismatch")
+        if k == 0:
+            return []
         q = _normalize(query_vector)
         scored = []
         for doc_id, (vec, meta) in self.docs.items():

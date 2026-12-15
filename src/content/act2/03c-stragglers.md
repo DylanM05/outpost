@@ -21,7 +21,7 @@ insert_samples(rack)
 print(rack)  # [6, 12, 30, 41, 55]
 ```
 
-The hidden tests use a rack of 500 sorted samples with 3 stragglers at the end, and allow 10,000 reads. Bubble sort needs about 250,000.
+The hidden tests use 497 sorted samples followed by 3 stragglers, and allow 10,000 reads. A full bubble sort on 500 items makes nearly 125,000 comparisons, each reading at least two items.
 
 ## Concept
 

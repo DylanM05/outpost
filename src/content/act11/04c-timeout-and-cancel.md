@@ -24,7 +24,7 @@ Write `run_with_budget(gen, max_steps)`:
 
 ## Concept
 
-Calling `gen.close()` is how Python's runtime cancels paused generators — and it's the exact mechanism behind `asyncio.Task.cancel()`! When `gen.close()` runs while `gen` is paused at `yield`, Python injects `GeneratorExit` at that `yield` point, unwinding every active `try ... finally` and `with` block so locks and sockets never leak.
+Closing a generator paused at a yield injects `GeneratorExit` and runs active `finally` blocks. Closing a generator before it starts never enters its body. In asyncio, `Task.cancel()` requests that the event loop inject `CancelledError` into a coroutine on a later cycle. The coroutine can suppress it. Both patterns benefit from cleanup in `finally`.
 
 ## Hints
 
@@ -70,8 +70,9 @@ def test_timeout_runs_finally():
             return "data"
         finally:
             events.append("closed")
-    res = get("run_with_budget")(slow_fetch(), 3)
-    return (res, events)
+    gen = slow_fetch()
+    res = get("run_with_budget")(gen, 3)
+    return (res, events.copy())
 
 expect(
     "cancels slow task after budget and runs finally cleanup",
@@ -107,6 +108,15 @@ expect(
     test_exact_boundary,
     (("timeout", None), ("ok", 7), ("timeout", None)),
 )
+def _zero_budget():
+    started = []
+    def task():
+        started.append(True)
+        yield 1
+    gen = task()
+    result = get("run_with_budget")(gen, 0)
+    return result, next(gen, None), started
+expect("zero budget closes without starting", _zero_budget, (("timeout", None), None, []))
 ```
 
 ## Solution

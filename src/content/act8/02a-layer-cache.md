@@ -25,7 +25,7 @@ Look at these two Dockerfiles:
 
 ## Hints
 
-1. `simulate_rebuild(steps, changed_files)` walks the steps in order.
+1. `rebuild_count(steps, changed)` walks the steps in order.
 2. As soon as a `COPY` step touches a file in `changed_files`, `invalidated` becomes `True` and every remaining step has to rebuild!
 3. Compare how many steps rebuild when `"app.py"` changes in `slow_dockerfile` vs `fast_dockerfile`.
 

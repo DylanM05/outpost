@@ -13,14 +13,14 @@ Lidar and visibility engines cast 2D rays from a sensor origin and find the **ne
 
 ## Concept
 
-A ray starts at $O = (o_x, o_y)$ with direction $\vec{r} = (r_x, r_y)$: $P(t) = O + t\,\vec{r}$ for $t \ge 0$.
-A wall segment runs from $A = (a_x, a_y)$ to $B = (b_x, b_y)$ with vector $\vec{s} = B - A$: $Q(u) = A + u\,\vec{s}$ for $0 \le u \le 1$.
+A ray starts at `O = (o_x, o_y)` with direction `r = (r_x, r_y)`: `P(t) = O + t × r` for `t ≥ 0`.
+A wall segment runs from `A = (a_x, a_y)` to `B = (b_x, b_y)` with vector `s = B - A`: `Q(u) = A + u × s` for `0 ≤ u ≤ 1`.
 
-Define the 2D scalar cross product $\vec{v} \times \vec{w} = v_x w_y - v_y w_x$. Solving $O + t\,\vec{r} = A + u\,\vec{s}$ gives:
-- $\text{denom} = \vec{r} \times \vec{s}$. If $|\text{denom}| < 10^{-12}$, the ray and segment are parallel — return `None`.
-- Let $\vec{q} = A - O$:
-  $$t = \frac{\vec{q} \times \vec{s}}{\text{denom}}, \qquad u = \frac{\vec{q} \times \vec{r}}{\text{denom}}$$
-- A valid hit exists iff $t \ge 0$ and $0 \le u \le 1$, at hit point $(o_x + t\,r_x, o_y + t\,r_y)$.
+Define the 2D scalar cross product `v × w = v_x · w_y - v_y · w_x`. Solving `O + t × r = A + u × s` gives:
+- `denom = r × s`. If `|denom| < 10^-12`, the ray and segment are parallel — return `None`.
+- Let `q = A - O`:
+  `t = (q × s) / denom, u = (q × r) / denom`
+- A valid hit exists iff `t ≥ 0` and `0 ≤ u ≤ 1`, at hit point `(o_x + t × r_x, o_y + t × r_y)`.
 
 ## Objective
 

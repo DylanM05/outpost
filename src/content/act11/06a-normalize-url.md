@@ -10,7 +10,7 @@ skills: crawling, http-protocol
 
 ## Briefing
 
-To a web crawler, `https://Ridge.Local:443/logs/`, `http://ridge.local/logs`, and `https://ridge.local/logs#top` all point to the **exact same page**. Without normalizing URLs before checking `visited`, a crawler fetches the same page over and over!
+On this station’s site, HTTP and HTTPS URLs and paths with or without a trailing slash identify the same documents. Build a lookup key to avoid fetching the same document twice.
 
 ## Objective
 
@@ -30,7 +30,7 @@ normalize_url("http://ridge.local:8080/")                # "ridge.local:8080"
 
 ## Concept
 
-Why drop the scheme (`http://` vs `https://`) and trailing slash when keying a crawler's `visited` table? Because sites routinely mix relative links, trailing slashes, and `http`/`https` redirects pointing at the same document. Normalizing every discovered URL to one canonical key prevents duplicate fetches and infinite redirect loops.
+Only merge these forms when you know the site treats them as equivalent. On another site, changing the scheme or trailing slash can change the resource. Never use this simplified key to decide whether two URLs have the same origin.
 
 ## Hints
 

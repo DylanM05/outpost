@@ -37,7 +37,7 @@ HTTP methods carry meaning about what you're doing:
 - `PUT`: replace a resource (JSON body, `200 OK` or `204 No Content`).
 - `DELETE`: remove a resource (often returns `204 No Content` with an empty body).
 
-Retrying blindly on `4xx` errors floods the server with broken requests. Retrying only on `429` and `5xx` (up to `max_attempts`) recovers from brief blips without hammering the link.
+This simulator assumes retrying is safe. A real order might already have been placed when a response fails. Retry a write only if repeating it is safe or the server deduplicates attempts using the same idempotency key. Follow the service’s retry policy and respect `Retry-After`.
 
 ## Hints
 

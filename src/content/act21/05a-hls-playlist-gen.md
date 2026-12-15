@@ -13,6 +13,12 @@ Instead of forcing mobile connections to download a 4K MP4, video CDNs slice str
 
 ## Concept
 
+A media playlist describes the order and duration of segments. A master playlist describes which rendition a player can choose. Look at whether each URI names a segment or another playlist.
+
+## Objective
+
+Implement `build_media_playlist(segments, media_sequence=0, ended=True)` and `build_master_playlist(variants)`.
+
 1. **`build_media_playlist(segments, media_sequence=0, ended=True)`:**
    - `segments` is a non-empty list of `(duration_float, uri_str)` pairs (raise `ValueError` if empty or any duration `<= 0`).
    - `target_duration = math.ceil(max(d for d, _ in segments))`.
@@ -33,13 +39,9 @@ Instead of forcing mobile connections to download a 4K MP4, video CDNs slice str
        - `#EXT-X-STREAM-INF:BANDWIDTH={bandwidth},RESOLUTION={resolution}`
        - `{uri}`
 
-## Objective
-
-Implement `build_media_playlist(segments, media_sequence=0, ended=True)` and `build_master_playlist(variants)`.
-
 ## Hints
 
-1. Use `math.ceil(max(d for d, _ in segments))` for `#EXT-X-TARGETDURATION` (HLS requires target duration to be an integer `>=` every segment's rounded duration).
+1. Use `math.ceil(max(d for d, _ in segments))` for `#EXT-X-TARGETDURATION`. We choose a conservative ceiling so the target covers every actual duration, even before rounding.
 2. Format durations with `f"#EXTINF:{dur:.3f},"` (note the trailing comma!).
 
 ## Starter: guided

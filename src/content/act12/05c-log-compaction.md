@@ -105,6 +105,8 @@ recreated = [
 ]
 expect("key recreated after tombstone survives compaction", lambda: get("compact_log")(recreated, drop_tombstones=True), [{"offset": 2, "key": "k", "value": "v2"}])
 expect("empty log compacts to []", lambda: get("compact_log")([]), [])
+for drop in [False, True]:
+    expect("sort surviving records by their final offset", lambda: get("compact_log")(log[:3], drop_tombstones=drop), log[1:3])
 ```
 
 ## Solution

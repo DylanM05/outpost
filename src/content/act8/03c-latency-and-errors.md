@@ -9,7 +9,7 @@ skills: observability
 
 ## Briefing
 
-Averages lie about latency: if 19 requests take 10 ms and 1 request stalls for 4,000 ms, the average looks calm (~210 ms) while 5% of your users are timing out. Production dashboards track **error rate** (fraction of `5xx` responses) and **tail latency** (`p50` median and `p95` 95th percentile). Build the grid's metrics aggregator over JSON-lines access logs.
+If 18 requests take 10 ms and two take 4,000 ms, the average is 409 ms. The nearest-rank 95th percentile is 4,000 ms. Build a metrics aggregator that reports latency and the fraction of requests that return `5xx` responses.
 
 ## Objective
 

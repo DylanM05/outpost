@@ -13,6 +13,12 @@ Every process believes it owns contiguous RAM from `0x0000` upward. The CPU's Me
 
 ## Concept
 
+An address points to a page and a position within that page. Translation changes the page number and preserves the offset. Two adjacent bytes on the same page should still be adjacent after translation.
+
+## Objective
+
+Write `translate_address(page_dir, vaddr, is_write=False, is_user=True)` implementing the two-level walk and permission checks below.
+
 Use a clean 16-bit virtual address layout (`page_size = 256` bytes, so 8-bit offset):
 - `dir_idx = (vaddr >> 12) & 0xF` (top 4 bits)
 - `tbl_idx = (vaddr >> 8) & 0xF` (middle 4 bits)
@@ -27,10 +33,6 @@ Checks in order:
 3. If `is_user` is `True` and `not entry["user"]` -> raise `PermissionError("supervisor page")`.
 4. If `is_write` is `True` and `not entry["writable"]` -> raise `PermissionError("read-only page")`.
 5. Return `(entry["frame"] << 8) | offset`!
-
-## Objective
-
-Write `translate_address(page_dir, vaddr, is_write=False, is_user=True)` implementing the two-level walk and permission checks above.
 
 ## Hints
 

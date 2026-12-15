@@ -23,9 +23,9 @@ If you skipped an older long turn just to squeeze in an even older tiny turn, th
 
 ## Hints
 
-1. `system` takes `4` tokens up front.
-2. Walking `turns` in reverse: `u3` (+3 -> 7), `a2` (+5 -> 12), `u2` (+4 -> 16), then `a1` (+6 -> 22 > 16) triggers `break`.
-3. `kept` is reversed back into chronological order and prepended with `system[0]`.
+1. Reserve four tokens for the system message.
+2. Walk backward. After `u3` and `a2`, the total is 12. Which turn would first push it past 16?
+3. Put the kept turns back in chronological order before printing.
 
 ## Program
 

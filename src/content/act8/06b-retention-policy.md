@@ -9,7 +9,7 @@ skills: reliability
 
 ## Briefing
 
-Taking nightly backups is easy — until a year of snapshots fills the disk and crashes the database. A **Grandfather-Father-Son retention policy** keeps the most recent daily backups (for fast recent recovery) plus one backup per week for older weeks (so you can still recover from a bug discovered weeks later), and prunes the rest.
+Taking nightly backups is easy — until a year of snapshots fills the disk and crashes the database. A **daily and weekly retention policy** keeps the most recent daily backups (for fast recent recovery) plus one backup per week for older weeks (so you can still recover from a bug discovered weeks later), and prunes the rest.
 
 ## Objective
 

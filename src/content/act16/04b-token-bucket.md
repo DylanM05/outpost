@@ -17,7 +17,7 @@ State: `tokens` (starts full at `float(capacity)`), `last_ts` (initialized on fi
 When `allow(now, cost=1.0)` is called:
 1. Validate `cost >= 0` (else `ValueError`).
 2. Compute `elapsed = max(0.0, now - self.last_ts)` and refill `self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)`.
-3. Update `self.last_ts = now`.
+3. Advance the clock with `self.last_ts = max(self.last_ts, now)`. An older timestamp must never let the same elapsed time earn tokens twice.
 4. If `self.tokens >= cost`: subtract `self.tokens -= cost` and return `True`.
 5. Otherwise do NOT deduct any tokens and return `False`!
 
@@ -108,6 +108,11 @@ def _cost_exceeds_cap():
     rem = round(tb.available(0.0), 4)
     return (denied, rem)
 expect("oversized request is denied without draining tokens", _cost_exceeds_cap, (False, 3.0))
+def _clock():
+    tb = get("TokenBucket")(capacity=10, rate=1.0, start_time=0)
+    tb.allow(10, cost=10)
+    return [tb.available(t) for t in (9, 10, 11, 11)]
+expect("repeated and older times never double-count refill", _clock, [0, 0, 1, 1])
 ```
 
 ## Solution

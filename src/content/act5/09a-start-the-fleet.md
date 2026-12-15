@@ -124,10 +124,13 @@ class Fleet:
         self._drones.append(drone)
 
     def find(self, name):
-        # Return the drone with this name, or None.
+        for drone in self._drones:
+            if drone.name == name:
+                return drone
         return None
 
-    # Add __len__.
+    def __len__(self):
+        return len(self._drones)
 
 
 fleet = Fleet()

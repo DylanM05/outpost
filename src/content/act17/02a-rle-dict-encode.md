@@ -26,7 +26,7 @@ Implement two functions:
 
 ## Hints
 
-1. Maintain `index = {}` alongside `vocab = []` for $O(1)$ dictionary lookup.
+1. Maintain `index = {}` alongside `vocab = []` for `O(1)` dictionary lookup.
 2. In `encode_column`, if `runs` is non-empty and `runs[-1][0] == code`, replace `runs[-1]` with `(code, runs[-1][1] + 1)`; otherwise append `(code, 1)`.
 
 ## Starter: guided

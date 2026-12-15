@@ -149,6 +149,9 @@ check("rejects missing DATABASE_URL", lambda: _fails_with({"API_SECRET": "012345
 expect("DEBUG='0' parses as False", lambda: get("load_config")({**minimal, "DEBUG": "0"})["debug"], False, "Don't use bool(s) — bool('0') is True!")
 expect("DEBUG='TRUE' parses as True", lambda: get("load_config")({**minimal, "DEBUG": "TRUE"})["debug"], True)
 check("reports multiple errors at once", lambda: _fails_with({}, "DATABASE_URL") and _fails_with({}, "API_SECRET"), "Collect all errors before raising ValueError.")
+for port in (1, 65535):
+    expect(f"port {port} is valid", lambda: get("load_config")({**minimal, "PORT": str(port)})["port"], port)
+check("port above 65535 is invalid", lambda: _fails_with({**minimal, "PORT": "65536"}, "PORT"))
 ```
 
 ## Solution

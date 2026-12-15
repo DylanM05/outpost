@@ -14,6 +14,12 @@ Wire every stage of the telemetry lab into one unified `TelemetryPipeline`: sche
 
 ## Concept
 
+Keep a tally for one small batch. Every input should end up accepted, marked invalid or dropped as late. Only accepted readings belong in a query or window summary.
+
+## Objective
+
+Implement `TelemetryPipeline(allowed_lateness=10, row_group_size=4)` with the four methods below (`ingest`, `query_range`, `window_summary`, `anomalies`).
+
 When `pipeline.ingest(raw_records)` processes a list of raw dicts (each expected to have `"ts"` as `int`, `"sensor"` as `str`, `"value"` as finite `float`):
 1. **Schema gate:** Coerce `"ts"` (`int`, not `bool`), `"sensor"` (non-empty `str`), `"value"` (finite `float`, not `bool`). Bad rows go to `self.dlq` (`{"row": raw, "error": reason}`).
 2. **Watermark gate:** Track a global `self.watermark` (starts at `0`). If `ts < self.watermark`, increment `self.late_dropped += 1` and skip! Otherwise update `self.watermark = max(self.watermark, ts - self.allowed_lateness)` and accept the row.
@@ -24,10 +30,6 @@ Methods:
 - `query_range(self, min_ts, max_ts, min_value=None)` -> uses row-group zone maps to skip non-overlapping row groups, counts how many row groups were scanned (`groups_scanned`), and returns `{"rows": matching_rows, "groups_scanned": groups_scanned}` (rows in ingestion order where `min_ts <= r["ts"] <= max_ts` and if `min_value is not None`, `r["value"] >= min_value`).
 - `window_summary(self, sensor, window_size)` -> computes tumbling windows (`[{"start", "end", "count", "avg"}, ...]`, sorted by `"start"`) over accepted rows for `sensor`.
 - `anomalies(self, sensor, window=4, threshold=3.0)` -> runs rolling Z-score anomaly detection over accepted values for `sensor` (in ingestion order), returning the list of anomalous row dicts!
-
-## Objective
-
-Implement `TelemetryPipeline(allowed_lateness=10, row_group_size=4)` with the four methods above (`ingest`, `query_range`, `window_summary`, `anomalies`).
 
 ## Hints
 

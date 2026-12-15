@@ -274,16 +274,18 @@ def _record_calls(fn, name):
     ends in a RecursionError instead of crashing the interpreter."""
     log = {"count": 0, "depth": 0, "calls": []}
 
-    def recorder(*args):
+    def recorder(*args, **kwargs):
         log["count"] += 1
         entry = None
         if len(log["calls"]) < _CALL_LIMIT:
-            shown = ", ".join(_short(arg, 60) for arg in args)
+            parts = [_short(arg, 60) for arg in args]
+            parts.extend(f"{key}={_short(value, 60)}" for key, value in kwargs.items())
+            shown = ", ".join(parts)
             entry = {"depth": log["depth"], "call": f"{name}({shown})", "result": None, "error": False}
             log["calls"].append(entry)
         log["depth"] += 1
         try:
-            result = fn(*args)
+            result = fn(*args, **kwargs)
         except BaseException:
             if entry is not None:
                 entry["error"] = True

@@ -13,19 +13,20 @@ When data is heavily skewed (like API latencies or revenue per user), normal-dis
 
 ## Concept
 
-Write `bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42)`:
-- Validate `len(values) >= 1`, `n_resamples >= 1`, and `0.0 < ci < 1.0` (else raise `ValueError`).
-- Create a local seeded generator `rng = random.Random(seed)` so results are 100% reproducible without mutating Python's global RNG!
-- For `_ in range(n_resamples)`:
-  - Draw a sample of length `len(values)` with replacement using `[values[rng.randrange(n)] for _ in range(n)]` (note: `rng.choices(values, k=n)` works too — let's use linear-interpolated percentile bounds on the sorted resampled estimates!).
-  - Compute `stat_fn(sample)` and append to `estimates`.
-- Sort `estimates`. Let `alpha = (1.0 - ci) / 2.0`.
-- Compute `low = quantile(estimates, alpha)` and `high = quantile(estimates, 1.0 - alpha)` using linear interpolation, plus `point = stat_fn(values)`.
-- Return `{"point": round(point, 4), "low": round(low, 4), "high": round(high, 4)}`.
+A resample has the same length as the original data. Sampling with replacement means one observation can appear twice and another can be absent. A shuffle alone cannot produce that variation.
 
 ## Objective
 
 Implement `bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42)`.
+
+- Validate `len(values) >= 1`, `n_resamples >= 1`, and `0.0 < ci < 1.0` (else raise `ValueError`).
+- Create a local seeded generator `rng = random.Random(seed)` so results are 100% reproducible without mutating Python's global RNG!
+- For `_ in range(n_resamples)`:
+  - Draw `n = len(values)` values with replacement using either `[values[rng.randrange(n)] for _ in range(n)]` or `rng.choices(values, k=n)`.
+  - Compute `stat_fn(sample)` and append to `estimates`.
+- Sort `estimates`. Let `alpha = (1.0 - ci) / 2.0`.
+- Compute `low = quantile(estimates, alpha)` and `high = quantile(estimates, 1.0 - alpha)` using linear interpolation, plus `point = stat_fn(values)`.
+- Return `{"point": round(point, 4), "low": round(low, 4), "high": round(high, 4)}`.
 
 ## Hints
 
@@ -93,6 +94,23 @@ def _bad():
     except ValueError:
         return True
 expect("rejects empty dataset", _bad, True)
+def _bootstrap_sum():
+    import random
+    data = [1, 5, 11, 30]
+    calls = []
+    def statistic(xs):
+        calls.append(len(xs))
+        return sum(xs)
+    result = get("bootstrap_ci")(data, statistic, n_resamples=21, ci=0.8, seed=17)
+    if calls != [4] * 22:
+        return False
+    for use_choices in (True, False):
+        rng = random.Random(17)
+        estimates = sorted(sum(rng.choices(data, k=4) if use_choices else [data[rng.randrange(4)] for _ in range(4)]) for _ in range(21))
+        if result == {"point": 47, "low": estimates[2], "high": estimates[18]}:
+            return True
+    return False
+check("seeded resamples use the supplied statistic and interval", _bootstrap_sum)
 ```
 
 ## Solution

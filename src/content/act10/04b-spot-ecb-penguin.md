@@ -23,7 +23,7 @@ Write two functions:
 
 Why is detecting repeated blocks enough to spot ECB in real traffic?
 
-With a secure mode like CBC (with random IV) or CTR/GCM (with unique nonce), the probability of two 16-byte ciphertext blocks matching by chance in a normal message is astronomically small (around $2^{-128}$). In ECB mode, any repeated 16-byte header, padding, whitespace, or structured JSON field leaks immediately as an identical 16-byte ciphertext block!
+With a secure mode like CBC (with random IV) or CTR/GCM (with unique nonce), the probability of two 16-byte ciphertext blocks matching by chance in a normal message is astronomically small (around `2^-128`). In ECB mode, any repeated 16-byte header, padding, whitespace, or structured JSON field leaks immediately as an identical 16-byte ciphertext block!
 
 ## Hints
 

@@ -127,6 +127,8 @@ forged = _b64.urlsafe_b64encode(_json.dumps({"sub": "mara", "role": "admin", "ex
 expect("tampered payload with old signature rejected", lambda: get("verify_token")(f"{forged}.{sig}", "ridge-secret", now=2000), None)
 expect("garbage token returns None without crashing", lambda: get("verify_token")("not-a-token", "ridge-secret", now=2000), None)
 expect("token valid at exp - 1", lambda: get("verify_token")(tok, "ridge-secret", now=4599)["sub"], "mara")
+expect("invalid payload encoding", lambda: get("verify_token")("é.x", "k", 0), None)
+expect("invalid signature encoding", lambda: get("verify_token")("x.é", "k", 0), None)
 ```
 
 ## Solution
@@ -155,7 +157,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = _sign(payload_b64, secret)

@@ -47,7 +47,7 @@ conn.execute("INSERT INTO vault VALUES ('FUEL-1'), ('SECRET-KEY')")
 
 bad_input = "' OR '1'='1"
 
-unsafe = conn.execute(f"SELECT sku FROM vault WHERE sku = '{bad_input}'").fetchall()
+unsafe = conn.execute(f"SELECT sku FROM vault WHERE sku = '{bad_input}' ORDER BY rowid").fetchall()
 safe = conn.execute("SELECT sku FROM vault WHERE sku = ?", (bad_input,)).fetchall()
 
 print([r[0] for r in unsafe])

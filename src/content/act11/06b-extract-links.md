@@ -89,6 +89,7 @@ def extract_links(html_text, base_url):
 ```python
 html = """
 <html><body>
+  <link rel="stylesheet" href="/theme.css">
   <!-- <a href="/commented-out">nope</a> -->
   <a href="/logs/1">Day 1</a>
   <A HREF='day2.html#section'>Day 2</A>

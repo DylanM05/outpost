@@ -10,7 +10,7 @@ skills: crawling, concurrency
 
 ## Briefing
 
-Now combine your URL normalizer, HTML link extractor, and bounded worker pool into a real **concurrent same-origin crawler** (just like Boot.dev's *Build a Web Scraper* project)!
+Combine the URL normalizer, HTML link extractor and bounded worker pool into a concurrent crawler restricted to one hostname. This exercise allows different schemes and ports on that host, so its scope is broader than a single web origin.
 
 ## Objective
 

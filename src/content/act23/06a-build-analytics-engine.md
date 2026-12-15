@@ -10,17 +10,22 @@ skills: tabular-wrangling, applied-statistics, forecasting-cohorts
 
 ## Briefing
 
-Tie the entire analytics hall together into `AnalyticsReport(users, events)` — joining user metadata with activity logs, cleaning outlier spend with IQR filtering, evaluating stratified A/B experiments (so Simpson's paradox never fools you!), fitting spend trends with OLS, and generating cohort retention curves!
+The analytics hall needs a report on an A/B experiment. Join assignments to events, compare conversion rates by segment, estimate the spending trend, and track which users return.
 
 ## Concept
 
-Implement `AnalyticsReport(users, events)`:
+Keep track of the unit each row represents. Joining a user to several events creates several rows for that user. A count of joined rows and a count of distinct users answer different questions.
+
+## Objective
+
+Implement `AnalyticsReport(users, events)` with `join_events`, `ab_summary`, `clean_spend_trend`, and `cohorts`.
+
 - `users`: list of dicts `{"user_id": str, "variant": "A"|"B", "segment": str}`.
 - `events`: list of dicts `{"user_id": str, "period": int, "converted": bool, "spend": float|None}`.
-- **`join_events()`:** Left-joins `events` onto `users` by `"user_id"` (ignoring events for unknown users? Better: **inner** hash join on `"user_id"` so only valid assigned users enter experiment analysis, preserving `events` order and merging `"variant"` and `"segment"` into each event copy).
+- **`join_events()`:** Join events to users on `user_id`. Skip events with no matching user. Keep the original event order and return a copy of each matched event with the user’s `variant` and `segment` added.
 - **`ab_summary(segment=None, alpha=0.05)`:**
   - Evaluates user-level conversion (a user counts as converted iff ANY of their events has `converted=True`; denominator `n` is the number of assigned users in that variant, optionally filtered to `user["segment"] == segment`!).
-  - Runs the exact two-proportion Z-test (`math.erfc(abs(z) / math.sqrt(2.0))`) comparing Variant `"A"` (control) vs. Variant `"B"` (treatment).
+  - Runs a two-sided, two-proportion Z-test (`math.erfc(abs(z) / math.sqrt(2.0))`) comparing Variant `"A"` (control) vs. Variant `"B"` (treatment).
   - Returns `{"n_a": n_a, "n_b": n_b, "rate_a": round(pa, 4), "rate_b": round(pb, 4), "lift": round(pb - pa, 4), "p_value": round(p_val, 6), "significant": p_val < alpha}`.
 - **`clean_spend_trend()`:**
   - Collects all non-`None` `(period, spend)` pairs from joined events.
@@ -29,10 +34,6 @@ Implement `AnalyticsReport(users, events)`:
   - Returns `{"dropped_outliers": int, "slope": round(m, 4), "intercept": round(b, 4), "r2": round(r2, 4)}`.
 - **`cohorts()`:**
   - Computes cohort retention over `(user_id, period)` for all joined events, returning `{cohort_period: {"size": int, "rates": list[float]}}`.
-
-## Objective
-
-Implement `AnalyticsReport(users, events)` with `join_events`, `ab_summary`, `clean_spend_trend`, and `cohorts`.
 
 ## Hints
 

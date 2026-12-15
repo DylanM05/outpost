@@ -13,6 +13,12 @@ On a tile map, two walls meeting diagonally at a corner (`#.` over `.#`) form a 
 
 ## Concept
 
+A clear start and end tell you little about the squares between them. Try drawing a horizontal line through one blocked square before trying a diagonal.
+
+## Objective
+
+Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unobstructed line of sight between `start = (r0, c0)` and `end = (r1, c1)` on `grid`, else `False`.
+
 Given a rectangular `grid` (list of equal-length strings where `'#'` is a wall and `'.'` is open) and two cells `start = (r0, c0)` and `end = (r1, c1)`:
 1. If `start` or `end` is out of bounds, or either cell is `'#'`, return `False`.
 2. Trace integer grid cells from `(r0, c0)` to `(r1, c1)` using Bresenham's algorithm.
@@ -20,10 +26,6 @@ Given a rectangular `grid` (list of equal-length strings where `'#'` is a wall a
    - If `grid[r][c] == '#'`, sight is blocked (`False`).
    - If the step moved **diagonally** from `(pr, pc)` to `(r, c)` (both `r != pr` and `c != pc`), check the two shared corner neighbors `(pr, c)` and `(r, pc)`: if **both** are `'#'`, the beam is pinched off by touching corners — return `False`!
 4. If the beam reaches `end` unobstructed, return `True`.
-
-## Objective
-
-Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unobstructed line of sight between `start = (r0, c0)` and `end = (r1, c1)` on `grid`, else `False`.
 
 ## Hints
 
@@ -71,7 +73,7 @@ _MAP = [
 expect("clear horizontal sightline", lambda: get("has_line_of_sight")(_MAP, (0, 0), (0, 4)), True)
 expect("wall blocks sightline", lambda: get("has_line_of_sight")(_MAP, (1, 0), (1, 4)), False)
 expect("diagonal wall pinch blocks beam", lambda: get("has_line_of_sight")(_MAP, (1, 1), (2, 2)), False)
-expect("diagonal around single wall is clear", lambda: get("has_line_of_sight")(_MAP, (0, 1), (1, 2)), False)
+expect("line ending on a wall is blocked", lambda: get("has_line_of_sight")(_MAP, (0, 1), (1, 2)), False)
 ```
 
 ## Hidden checks

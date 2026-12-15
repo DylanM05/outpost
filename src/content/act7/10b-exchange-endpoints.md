@@ -15,7 +15,7 @@ Now wire the first four HTTP endpoints of the **Supply Exchange API** on top of 
 
 Complete `ExchangeApp(conn, secret, now_fn)` (your `ExchangeStore`, `make_token`, and `verify_token` helpers are provided). `handle(self, request)` takes `{"method": str, "path": str, "headers": dict, "body": str}` and returns `{"status": int, "headers": {"Content-Type": "application/json"}, "body": <json str>}` for these four routes:
 
-1. **`POST /register`**: JSON body `{"username": str, "password": str}` (optional `"role"`, defaults to `"operator"`).
+1. **`POST /register`**: JSON body `{"username": str, "password": str}` (always assign `"operator"` on the server and ignore any role supplied by the caller).
    - `400` if invalid JSON or missing/empty username or password.
    - `409` if username already exists.
    - `201` with `{"id": ..., "username": ..., "role": ...}` on success.
@@ -88,7 +88,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -209,7 +209,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -310,7 +310,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -395,6 +395,7 @@ expect("GET /listings is sorted by sku ASC", lambda: [x["sku"] for x in _call("G
 clock[0] = 5000  # past 1000 + 3600 expiry
 expect("expired token rejected on POST /listings with 401", lambda: _call("POST", "/listings", {"sku": "LAMP", "name": "Lamp", "quantity": 1}, token=tok)[0], 401)
 expect("unknown path returns 404", lambda: _call("GET", "/nope")[0], 404)
+expect("public registration always assigns operator", lambda: _call("POST", "/register", {"username": "pax", "password": "pw", "role": "admin"})[1]["role"], "operator")
 ```
 
 ## Solution
@@ -442,7 +443,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -521,8 +522,7 @@ class ExchangeApp:
                 return self._resp(400, {"error": "invalid body"})
             if not body["username"] or not body["password"]:
                 return self._resp(400, {"error": "username and password required"})
-            role = body.get("role", "operator")
-            ok, result = self.store.register_user(body["username"], body["password"], role)
+            ok, result = self.store.register_user(body["username"], body["password"])
             if not ok:
                 return self._resp(409, {"error": result})
             return self._resp(201, result)

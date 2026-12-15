@@ -5,19 +5,25 @@ system: Foundry audit
 symbol: controller
 scene: tests
 assessment: true
-skills: cloud-iam-vpc, infra-as-code, cloud-runtime
+skills: cloud-iam-vpc, infra-as-code
 ---
 
 ## Briefing
 
-Unite the entire cloud foundry into `CloudFoundry(iam_policies, immutable_fields)`: IAM-authorized apply calls, TTL-locked state commits, topological dependency-wave planning (create/update/replace/destroy), live drift detection, and autoscaled service capacity!
+Unite the entire cloud foundry into `CloudFoundry(iam_policies, immutable_fields)`: IAM-authorized apply calls, TTL-locked state commits, topological dependency-wave planning (create/update/replace/destroy) and live drift detection.
 
 ## Concept
 
-Implement `CloudFoundry(iam_policies, immutable_fields)`:
+Think through a plan that fails halfway. Which state can a second caller observe, and can it acquire the lock? Exercise the failure path before relying on the successful one.
+
+## Objective
+
+Implement `CloudFoundry(iam_policies, immutable_fields)`.
+
 - `iam_policies`: list of IAM policy dicts (`{"statements": [{"effect": "Allow"|"Deny", "actions": [...], "resources": [...]}]}`).
 - `immutable_fields`: dict mapping `resource_type -> set/list of immutable attr names`.
 - State starts empty (`self.state = {}`, `self.live = {}`, `self.version = 0`) with an internal TTL lock (`acquire_lock(owner, now, ttl)` / `release_lock(token)`).
+- Return `None` if another writer tries to acquire an unexpired lock. Releasing the current token returns `True`.
 - **`authorize(action, resource)`:** Evaluates `iam_policies` with explicit-Deny-wins precedence, returning `True` for `"ALLOW"` else `False`.
 - **`plan(desired_config)`:**
   - `desired_config` maps `rid -> {"type": str, "attrs": dict, "deps": list[str]}`.
@@ -31,10 +37,6 @@ Implement `CloudFoundry(iam_policies, immutable_fields)`:
   - On success, applies `desired_config` to both `self.state` and `self.live` (storing `{"type": ..., "attrs": dict(...)}` copies) and increments `self.version`.
   - Returns `{"version": self.version, "actions": actions, "apply_waves": waves}`.
 - **`detect_drift(ignore_keys=())`:** Compares `self.state` vs. `self.live` (matching attribute dicts, skipping `ignore_keys`) and returns `{"missing": [...], "unmanaged": [...], "modified": {...}, "drifted": bool}`.
-
-## Objective
-
-Implement `CloudFoundry` with `acquire_lock`, `release_lock`, `authorize`, `plan`, `apply`, and `detect_drift`.
 
 ## Hints
 
@@ -192,6 +194,12 @@ def _lock_and_cycle():
         cycle_err = True
     return (expired_err, cycle_err, cf.release_lock(tok2))
 expect("enforces lock expiry and rejects cyclic resource graphs", _lock_and_cycle, (True, True, True))
+def _exclusive():
+    cf = get("CloudFoundry")([], {})
+    owner = cf.acquire_lock("a", now=1, ttl=10)
+    blocked = cf.acquire_lock("b", now=10, ttl=10)
+    return blocked, cf.release_lock(owner)
+expect("a second writer cannot displace the lock owner", _exclusive, (None, True))
 ```
 
 ## Solution

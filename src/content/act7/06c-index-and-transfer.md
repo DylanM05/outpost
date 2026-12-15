@@ -123,6 +123,7 @@ expect("non-positive amount returns False", lambda: get("transfer_stock")(conn, 
 expect("negative amount returns False", lambda: get("transfer_stock")(conn, "A", "B", -3), False)
 expect("transfer to self returns False", lambda: get("transfer_stock")(conn, "A", "A", 1), False)
 check("add_shipment_index is idempotent", lambda: (get("add_shipment_index")(conn), True)[1], "Use CREATE INDEX IF NOT EXISTS.")
+expect("index columns in query order", lambda: [row[2] for row in conn.execute("PRAGMA index_info(idx_shipments_depot_time)")], ["depot_id", "created_at"])
 ```
 
 ## Solution

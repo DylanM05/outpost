@@ -9,11 +9,15 @@ skills: infra-as-code
 
 ## Briefing
 
-If two engineers run `terraform apply` simultaneously against the same state bucket, they will corrupt the state file and duplicate cloud resources! Remote backends (like S3 + DynamoDB) enforce **TTL state locks** paired with **monotonic lock tokens** so a stale holder whose lock expired can never overwrite newer state.
+Concurrent deployments can overwrite each other’s changes. This simulated backend uses an expiring lease and increasing tokens to reject stale writes. Lock behavior varies across backends. Do not assume that a Terraform state lock expires automatically.
 
 ## Concept
 
-Implement `StateBackend()`:
+A worker can pause until its lock expires. If another worker acquires the lock, the first worker may still try to write. A fresh token on each acquisition lets the backend reject that stale write, even when both workers use the same owner name.
+
+## Objective
+
+Implement `StateBackend()` with four methods.
 - `acquire_lock(owner, now, ttl)`:
   - Requires `ttl > 0` (else `ValueError`).
   - If no active lock exists OR the existing lock has expired (`now >= lock_expires`), grants a new lock to `owner` with `expires = now + ttl` and a new strictly increasing integer `token` (`1, 2, 3, ...`), returning `token`.
@@ -25,10 +29,6 @@ Implement `StateBackend()`:
 - `release_lock(token)`:
   - Releases the lock iff `token == active_token` (returning `True`), else returns `False`.
 - `read_state()` -> returns `(self.version, dict(self.state))`.
-
-## Objective
-
-Implement `StateBackend` with `acquire_lock`, `write_state`, `release_lock`, and `read_state`.
 
 ## Hints
 

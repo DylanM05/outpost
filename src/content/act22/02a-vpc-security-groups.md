@@ -13,7 +13,12 @@ VPC **Security Groups** are *allow-only* and *stateful*: if an inbound rule allo
 
 ## Concept
 
-Implement `SecurityGroup(ingress_rules, egress_rules)`:
+A rule describes a combination of conditions. A matching port in one rule and a matching network in another do not by themselves authorize the traffic.
+
+## Objective
+
+Implement `SecurityGroup(ingress_rules, egress_rules)` with `allow_packet(direction, protocol, peer_ip, peer_port, local_port)`.
+
 - Each rule is a dict `{"protocol": "tcp"|"udp"|"any", "port_range": (lo, hi), "cidr": "a.b.c.d/prefix"}`.
 - A rule matches a packet `(protocol, peer_ip, dst_port)` iff:
   - `rule["protocol"] in ("any", protocol)`
@@ -27,10 +32,6 @@ Implement `SecurityGroup(ingress_rules, egress_rules)`:
     - For `"ingress"`, match `(protocol, peer_ip, local_port)` against `ingress_rules`.
     - For `"egress"`, match `(protocol, peer_ip, peer_port)` against `egress_rules`.
     - If any rule matches, record `self.conntrack.add((protocol, peer_ip, peer_port, local_port))` and return `True`; else return `False`.
-
-## Objective
-
-Implement `SecurityGroup(ingress_rules, egress_rules)` with `allow_packet(direction, protocol, peer_ip, peer_port, local_port)`.
 
 ## Hints
 

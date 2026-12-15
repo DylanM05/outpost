@@ -42,7 +42,7 @@ Text inside quotes is a **string**. Python prints a string exactly as written, i
 # This line prints a greeting. Press Run to see it:
 print("Hello from Kestrel Ridge")
 
-# Now print the line the terminal is waiting for:
+# Replace the greeting above with the one line the terminal expects:
 # KR-7 terminal online
 ```
 
@@ -62,8 +62,8 @@ print("Hello from Kestrel Ridge")
 ```python
 check(
     "Prints KR-7 terminal online",
-    lambda: "KR-7 terminal online" in lines,
-    "Compare your output with the objective character by character, including capitals.",
+    lambda: lines == ["KR-7 terminal online"],
+    "Print only the requested line. Replace the greeting and check the capitals and hyphen.",
 )
 ```
 

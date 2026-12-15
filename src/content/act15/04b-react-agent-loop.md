@@ -13,6 +13,12 @@ An AI agent isn't magic — at its core it is a **while loop** that sends the me
 
 ## Concept
 
+A tool result becomes input to the next model call. Trace a two-step exchange on paper. After a lookup, the next call should see the original question and the lookup result together.
+
+## Objective
+
+Write `run_agent(model_fn, tool_runner, user_prompt, max_steps=6)` implementing the loop below, starting with `messages = [{"role": "user", "content": user_prompt}]`. Validate `max_steps >= 1` (else `ValueError`).
+
 Each iteration of the agent loop (`step = 1 .. max_steps`):
 1. Call `reply = model_fn(list(messages))` with the conversation so far.
 2. If `reply["type"] == "final"`:
@@ -26,10 +32,6 @@ Each iteration of the agent loop (`step = 1 .. max_steps`):
    - Return `{"status": "max_steps", "answer": None, "steps": max_steps, "messages": messages}`.
 
 Notice that even if `tool_runner` returns an error envelope like `{"ok": False, "error": "..."}`, feeding it back as a `"tool"` message lets the model self-correct on the very next turn!
-
-## Objective
-
-Write `run_agent(model_fn, tool_runner, user_prompt, max_steps=6)` implementing the loop above, starting with `messages = [{"role": "user", "content": user_prompt}]`. Validate `max_steps >= 1` (else `ValueError`).
 
 ## Hints
 

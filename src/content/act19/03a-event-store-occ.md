@@ -13,16 +13,18 @@ In an **event-sourced** system, current state is computed by replaying an append
 
 ## Concept
 
+Two writers read the same stream version. Once one appends, the other has an outdated view. Rejecting that second append lets the caller reload and decide whether its change still makes sense.
+
+## Objective
+
+Implement `EventStore` with `version(stream_id)`, `append(stream_id, expected_version, new_events)`, and `read(stream_id, after_version=0)`.
+
 Each `stream_id` stores an ordered list of events, 1-indexed by version (`1, 2, 3, ...`; an empty/unseen stream is at version `0`):
 - `version(stream_id)` -> `len(streams.get(stream_id, []))`
 - `append(stream_id, expected_version, new_events)`:
   - If `self.version(stream_id) != expected_version`: raise `RuntimeError("concurrency conflict")` without appending anything!
   - Otherwise append each event in `new_events` as `{"version": v, "type": ev["type"], "data": ev.get("data", {})}` and return the new stream version.
 - `read(stream_id, after_version=0)`: return all events in `stream_id` with `version > after_version`.
-
-## Objective
-
-Implement `EventStore` with `version(stream_id)`, `append(stream_id, expected_version, new_events)`, and `read(stream_id, after_version=0)`.
 
 ## Hints
 

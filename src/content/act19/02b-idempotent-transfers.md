@@ -113,6 +113,11 @@ def _failed_does_not_lock_key():
     r = svc.transfer("k-2", "alice", "bob", 40)
     return (r["tx_num"], svc.balance("alice"), svc.balance("bob"))
 expect("failed transfer does not poison the idempotency key", _failed_does_not_lock_key, (1, 10, 40))
+def _receipts():
+    svc = get("TransferService")({"a": 300, "b": 0})
+    nums = [svc.transfer(key, "a", "b", 50)["tx_num"] for key in ["A", "A", "B"]]
+    return nums, svc.balance("a"), svc.balance("b")
+expect("only distinct transfers consume numbers and money", _receipts, ([1, 1, 2], 200, 100))
 ```
 
 ## Solution

@@ -13,17 +13,19 @@ Before a radar sweep or drone autopilot can tell how close a craft came to a rid
 
 ## Concept
 
-Given point $P = (p_x, p_y)$ and segment from $A = (a_x, a_y)$ to $B = (b_x, b_y)$:
-- Let $\vec{AB} = (b_x - a_x, b_y - a_y)$ and $\vec{AP} = (p_x - a_x, p_y - a_y)$.
-- If $|\vec{AB}|^2 = 0$ (degenerate zero-length segment), the closest point is $A$ itself.
-- Otherwise, the scalar projection parameter along $\vec{AB}$ is:
-  $$t = \frac{\vec{AP} \cdot \vec{AB}}{|\vec{AB}|^2}$$
-- Clamp $t$ to $[0, 1]$ so the closest point $Q = A + t\,\vec{AB}$ stays **on the segment**.
-- Return the Euclidean distance $\sqrt{(p_x - q_x)^2 + (p_y - q_y)^2}$.
+The closest point on an infinite line can lie beyond the end of a segment. Picture a point directly above a road that ends one metre to its left. The nearest spot on the road is its endpoint.
 
 ## Objective
 
 Write `point_to_segment_distance(px, py, ax, ay, bx, by)` returning the shortest Euclidean distance (as a `float`) from `(px, py)` to the closed line segment from `(ax, ay)` to `(bx, by)`.
+
+Given point `P = (p_x, p_y)` and segment from `A = (a_x, a_y)` to `B = (b_x, b_y)`:
+- Let `AB = (b_x - a_x, b_y - a_y)` and `AP = (p_x - a_x, p_y - a_y)`.
+- If `|AB|² = 0` (degenerate zero-length segment), the closest point is `A` itself.
+- Otherwise, the scalar projection parameter along `AB` is:
+  `t = (AP · AB) / |AB|²`
+- Clamp `t` to `[0, 1]` so the closest point `Q = A + t × AB` stays **on the segment**.
+- Return the Euclidean distance `sqrt((p_x - q_x)² + (p_y - q_y)²)`.
 
 ## Hints
 

@@ -28,7 +28,7 @@ Write a class `BTree`:
 
 Why split a full child (`len(keys) == 2*t - 1`) *before* descending into it?
 - Because splitting a full node moves its middle key `keys[t - 1]` up into the parent (which is guaranteed to have room because we already split the parent if it was full!).
-- That single top-down pass avoids ever walking back up the tree, and guarantees every root-to-leaf path has the **exact same height** $O(\log_t N)$!
+- That single top-down pass avoids ever walking back up the tree, and guarantees every root-to-leaf path has the **exact same height** `O(logₜ N)`!
 
 ## Hints
 

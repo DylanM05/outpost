@@ -259,3 +259,9 @@ test("non-finite floats like inf and nan serialize to valid JSON", () => {
   expect(result.checks[0].passed).toBe(false);
   expect(result.events[0].data.got).toBe("inf");
 });
+
+test("the recursion trace preserves keyword arguments", () => {
+  const result = run("def down(n):\n    return down(n=n-1) if n else 0", 'expect_recursive("down(1)", "down", (1,), 0)');
+  expect(result.checks[0].passed).toBe(true);
+  expect(result.events[0].data.calls).toMatchObject([{ call: "down(1)" }, { call: "down(n=0)" }]);
+});

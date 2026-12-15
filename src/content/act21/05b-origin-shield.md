@@ -13,6 +13,12 @@ When a popular video's cache entry expires, 500 edge nodes can miss at the exact
 
 ## Concept
 
+If three clients ask for the same missing object at once, a single origin request can supply all three. Another object arriving in that batch needs its own result.
+
+## Objective
+
+Implement `OriginShield(fetcher, ttl)` with `fetch_batch(requests, now)` and `origin_calls`.
+
 Model an asynchronous-style batch of incoming requests arriving at a CDN shield:
 Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload from origin (and may be expensive):
 - `fetch_batch(requests, now)`:
@@ -24,10 +30,6 @@ Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload 
     - Store the fetched payload in the shield cache with `stored_at = now`.
   - Return a list of `{"req_id": req_id, "key": key, "value": value, "source": source}` in the original request order.
 - Also track `self.origin_calls` (total number of times `fetcher` was actually invoked!).
-
-## Objective
-
-Implement `OriginShield(fetcher, ttl)` with `fetch_batch(requests, now)` and `origin_calls`.
 
 ## Hints
 
@@ -114,6 +116,11 @@ expect("ttl=0 still coalesces within a batch but does not cache across batches",
     ["ORIGIN"],
     2,
 ))
+def _separate_values():
+    shield = get("OriginShield")(lambda k: f"data:{k}", ttl=30)
+    rows = shield.fetch_batch([("1", "a"), ("2", "b"), ("3", "a")], now=10)
+    return [(x["key"], x["value"]) for x in rows]
+expect("coalesced requests receive the right object", _separate_values, [("a", "data:a"), ("b", "data:b"), ("a", "data:a")])
 ```
 
 ## Solution

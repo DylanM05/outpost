@@ -132,6 +132,10 @@ expect(
     ["weather.snow"],
     "Check topic.startswith(pattern[:-1]) so 'weather.*' requires the dot.",
 )
+literal = []
+b2.subscribe("weather.wind", "wind", lambda ev: literal.append(ev["topic"]))
+b2.publish("weather.winter", "e4", {})
+expect("literal subscriptions require an exact match", lambda: literal, [])
 ```
 
 ## Solution

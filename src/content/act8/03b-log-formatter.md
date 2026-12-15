@@ -19,7 +19,7 @@ Write a `StructuredLogger(min_level="INFO", clock=lambda: "2026-11-20T00:00:00Z"
 - `log(self, level, event, **fields)`:
   - Severity order: `DEBUG` (10) < `INFO` (20) < `WARN` (30) < `ERROR` (40).
   - Normalize `level = level.upper()`. If its severity is below `min_level`, ignore it and return `None`.
-  - Redact any key in `fields` (recursively in dicts/lists) whose lowercase name contains `"password"`, `"secret"`, `"token"`, `"authorization"`, or `"api_key"` with `"[REDACTED]"`.
+  - Redact any key in `fields` (recursively in dicts/lists) whose lowercase name contains `"password"`, `"secret"`, `"token"`, `"authorization"`, `"api_key"`, or `"cookie"` with `"[REDACTED]"`.
   - Build a dict `{"ts": self.clock(), "level": level, "event": event, **redacted_fields}` and encode it with `json.dumps(..., sort_keys=True, separators=(",", ":"))`.
   - Append the string to `self.lines` and return it.
 - Convenience methods `debug(event, **fields)`, `info(event, **fields)`, `warn(event, **fields)`, `error(event, **fields)` that delegate to `log(...)`.
@@ -47,7 +47,7 @@ Putting **redaction inside the logger itself** is defense in depth: even when a 
 import json
 
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-SENSITIVE = ("password", "secret", "token", "authorization", "api_key")
+SENSITIVE = ("password", "secret", "token", "authorization", "api_key", "cookie")
 
 
 def _redact(value):
@@ -138,6 +138,9 @@ lg2 = get("StructuredLogger")(min_level="WARN", clock=lambda: "T1")
 expect("INFO skipped at WARN threshold", lambda: lg2.info("ok"), None)
 expect("WARN emitted at WARN threshold", lambda: _json.loads(lg2.warn("slow", ms=420))["level"], "WARN")
 expect("lowercase level argument accepted", lambda: _json.loads(lg2.log("error", "boom"))["level"], "ERROR")
+nested = lg.error("batch", rows=[{"Api_Token": "private", "Cookie": "session", "id": 1}])
+expect("redacts mixed-case secrets inside lists", lambda: _json.loads(nested)["rows"], [{"Api_Token": "[REDACTED]", "Cookie": "[REDACTED]", "id": 1}])
+expect("stores the same redacted line", lambda: lg.lines[-1], nested)
 ```
 
 ## Solution
@@ -146,7 +149,7 @@ expect("lowercase level argument accepted", lambda: _json.loads(lg2.log("error",
 import json
 
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-SENSITIVE = ("password", "secret", "token", "authorization", "api_key")
+SENSITIVE = ("password", "secret", "token", "authorization", "api_key", "cookie")
 
 
 def _redact(value):

@@ -13,17 +13,18 @@ Cloud message queues (like Amazon SQS) guarantee **at-least-once delivery**: whe
 
 ## Concept
 
-Implement `CloudQueue(visibility_timeout, max_receives)`:
+Receiving a message temporarily hides it. If a worker stops before acknowledging it, the message can become visible again. This is why a consumer must tolerate repeats.
+
+## Objective
+
+Implement `CloudQueue(visibility_timeout, max_receives)` with `send`, `receive`, `ack`, and `self.dlq`.
+
 - `send(msg_id, payload)` -> appends message in FIFO order with `receives = 0`, `visible_at = 0`, `receipt = None`.
 - `receive(now)` -> scans messages in FIFO order for the first message with `now >= visible_at`:
   - If a candidate already has `receives >= max_receives`: move it out of the main queue into `self.dlq` (appending `{"id": msg_id, "payload": payload, "receives": receives}`) and keep scanning!
   - Otherwise increment `receives += 1`, set `visible_at = now + visibility_timeout`, generate a fresh receipt handle (e.g. `f"{msg_id}:{receives}"`), and return `{"id": msg_id, "payload": payload, "receipt": receipt, "receives": receives}`.
   - If no visible message remains, return `None`.
 - `ack(receipt, now)` -> deletes the message matching `receipt` ONLY if it is still currently leased (`now < visible_at` and `msg["receipt"] == receipt`), returning `True`; otherwise returns `False` (preventing a slow worker whose lease expired from deleting a redelivered message!).
-
-## Objective
-
-Implement `CloudQueue(visibility_timeout, max_receives)` with `send`, `receive`, `ack`, and `self.dlq`.
 
 ## Hints
 

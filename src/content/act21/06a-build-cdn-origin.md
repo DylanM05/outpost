@@ -14,6 +14,12 @@ Tie the entire media depot together in `MediaCDN(secret, allowed_mimes, edge_ttl
 
 ## Concept
 
+Trace one object from upload to download. Validation determines what enters storage. Authorization decides who may read it. The requested byte range determines which part of the approved object to return.
+
+## Objective
+
+Implement `MediaCDN` with `upload`, `presign_get`, `fetch`, `purge_tag`, `origin_fetches`, and `unique_blobs` property (or attribute).
+
 `MediaCDN(secret, allowed_mimes, edge_ttl=60)`:
 - **`upload(key, data: bytes, tags=())`:**
   - Sniffs real MIME type from magic bytes (PNG, JPEG, GIF, WebP, PDF, MP4, else `"application/octet-stream"`).
@@ -31,10 +37,6 @@ Tie the entire media depot together in `MediaCDN(secret, allowed_mimes, edge_ttl
     - Valid `range_header` (`bytes=a-b`, `bytes=a-`, `bytes=-k`) -> `206`, headers include `"Content-Range": f"bytes {start}-{end}/{total}"`, `"Content-Type": mime`, `"ETag": f'"{etag}"'`, `"Content-Length": str(len(chunk))`, `"X-Cache": x_cache`, body `chunk`.
     - Invalid/unsatisfiable `range_header` -> `416`, headers `{"Content-Range": f"bytes */{total}", "X-Cache": x_cache}`, body `b""`.
 - **`purge_tag(tag)`:** Evicts every edge-cached key carrying `tag` (without deleting the origin object!) and returns sorted evicted keys.
-
-## Objective
-
-Implement `MediaCDN` with `upload`, `presign_get`, `fetch`, `purge_tag`, `origin_fetches`, and `unique_blobs` property (or attribute).
 
 ## Hints
 

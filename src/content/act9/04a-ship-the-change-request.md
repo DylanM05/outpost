@@ -131,7 +131,7 @@ class OutpostBroker:
         if not auth.startswith("Bearer "):
             return None
         token = auth[7:]
-        if token.count(".") != 1:
+        if not token.isascii() or token.count(".") != 1:
             return None
         p, sig = token.split(".")
         expected = hmac.new(self.secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -319,6 +319,12 @@ expect(
 expect("invalid priority returns 400", lambda: _call("POST", "/publish", {"event_id": "e4", "topic": "weather.a", "payload": {}, "priority": "urgent"}, token=mara)[0], 400)
 expect("invalid quiet_start=25 returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 25, "quiet_end": 6}, token=mara)[0], 400)
 expect("half-specified quiet hours returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 22}, token=mara)[0], 400)
+expect("subscribe for quiet hours 09 to 17", lambda: _call("POST", "/subscriptions", {"pattern": "day.*", "target": "desk", "quiet_start": 9, "quiet_end": 17}, token=mara)[0], 201)
+for hour, priority, suppressed in [(9, "normal", 1), (12, "normal", 1), (12, "emergency", 0), (17, "normal", 0)]:
+    clock[0] = hour * 3600
+    event = {"event_id": f"day-{hour}-{priority}", "topic": "day.alert", "payload": {}, "priority": priority}
+    expect(f"{priority} at {hour}:00 during a 09 to 17 schedule", lambda: _call("POST", "/publish", event, token=mara),
+           (200, {"delivered": 1 - suppressed, "failed": 0, "skipped": 0, "suppressed": suppressed}))
 ```
 
 ## Solution
@@ -414,7 +420,7 @@ class OutpostBroker:
         if not auth.startswith("Bearer "):
             return None
         token = auth[7:]
-        if token.count(".") != 1:
+        if not token.isascii() or token.count(".") != 1:
             return None
         p, sig = token.split(".")
         expected = hmac.new(self.secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()

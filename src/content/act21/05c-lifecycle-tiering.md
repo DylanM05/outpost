@@ -13,6 +13,12 @@ Keeping five-year-old raw drone footage in hot SSD storage burns budget fast. Ob
 
 ## Concept
 
+Test the day before a transition and the day it takes effect. An object old enough for several transitions needs one final classification.
+
+## Objective
+
+Write `plan_lifecycle(objects, rules)` returning `{"keep": [...], "transition": {...}, "expire": [...]}`.
+
 Each object is a dict `{"key": str, "age_days": int, "tier": str}` (where tier rank is `STANDARD=0`, `INFREQUENT=1`, `GLACIER=2`).
 Each rule is a dict:
 - `"prefix"`: string prefix that must match `obj["key"].startswith(prefix)` (empty string `""` matches all keys).
@@ -25,10 +31,6 @@ When evaluating **all matching rules** for an object:
 3. If the coldest tier is strictly colder than `obj["tier"]`, action is `"TRANSITION"` with `"target": coldest_tier`; otherwise action is `"KEEP"` with `"target": obj["tier"]`.
 
 Return a dict `{"keep": sorted_keys, "transition": {key: target_tier}, "expire": sorted_keys}`.
-
-## Objective
-
-Write `plan_lifecycle(objects, rules)` returning `{"keep": [...], "transition": {...}, "expire": [...]}`.
 
 ## Hints
 
@@ -105,6 +107,8 @@ expect("expiration wins when multiple matching rules apply", _overlap_rules, {
     "transition": {},
     "expire": ["media/raw/clip.mp4"],
 })
+objs = [{"key": k, "age_days": 8, "tier": "STANDARD"} for k in ["tmp/z", "z", "tmp/a", "a"]]
+expect("sort kept and expired keys", lambda: get("plan_lifecycle")(objs, [{"prefix": "tmp/", "expire_days": 7}]), {"keep": ["a", "z"], "transition": {}, "expire": ["tmp/a", "tmp/z"]})
 ```
 
 ## Solution

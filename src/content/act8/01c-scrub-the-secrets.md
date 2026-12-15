@@ -36,7 +36,7 @@ redact({
 
 ## Concept
 
-Preventing **sensitive data exposure** in logs (Boot.dev *Learn Web Security*, Data Leaks) takes two habits:
+Preventing **sensitive data exposure** in logs takes two habits:
 
 1. Redact **recursively**, because tokens hide inside nested `"headers"` dicts or lists of webhook payloads.
 2. Stay **pure** (never mutate the caller's request dict in place — otherwise your own auth middleware would receive `"[REDACTED]"` instead of the real token!).

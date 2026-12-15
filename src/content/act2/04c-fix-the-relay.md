@@ -13,7 +13,7 @@ Radio doesn't reach far underground, so messages from the cave are passed up a c
 
 ## Objective
 
-Fix `relay_delay(hops)` so it returns the delay in seconds for any number of hops, odd or even. Each hand-off covers 2 hops, or just 1 for the last leg if only 1 is left, and adds 3 seconds.
+Fix the recursive function `relay_delay(hops)` so it calls itself on a shorter trip and returns the delay in seconds for 0 to 100 hops, odd or even. Each hand-off covers 2 hops, or just 1 for the last leg if only 1 is left, and adds 3 seconds.
 
 ```python
 relay_delay(4)  # 6: two hand-offs
@@ -23,7 +23,7 @@ relay_delay(0)  # 0
 
 ## Concept
 
-When a recursive function never reaches its base case, it keeps calling itself until Python stops it with a **RecursionError**. Python allows about a thousand calls waiting on the stack at once, which is plenty for a function that works and nowhere near enough for one that never stops.
+When a recursive function never reaches its base case, it keeps calling itself until Python stops it with a **RecursionError**. Python limits how many calls can wait on the stack. Even correct recursion can reach the limit on a long enough trip.
 
 Two things have to be true for recursion to stop:
 
@@ -63,8 +63,8 @@ expect_recursive("relay_delay(5)", "relay_delay", (5,), 9)
 
 ```python
 expect_recursive("relay_delay(0)", "relay_delay", (0,), 0, recurse=False)
-expect_recursive("relay_delay(1)", "relay_delay", (1,), 3)
-expect_recursive("relay_delay(2)", "relay_delay", (2,), 3)
+expect_recursive("relay_delay(1)", "relay_delay", (1,), 3, recurse=False)
+expect_recursive("relay_delay(2)", "relay_delay", (2,), 3, recurse=False)
 expect_recursive("relay_delay(11)", "relay_delay", (11,), 18)
 expect_recursive("relay_delay(100)", "relay_delay", (100,), 150)
 ```

@@ -13,7 +13,12 @@ Unlike REST's HTTP codes, gRPC standardizes status codes (`OK=0`, `INVALID_ARGUM
 
 ## Concept
 
-Implement `GrpcRouter`:
+A request can run out of time before the handler starts. In that case a late error alone is insufficient, because the handler might already have changed state.
+
+## Objective
+
+Implement `GrpcRouter` with `register` and `call`.
+
 - `register(full_method, handler)` -> registers `handler(req, remaining_ms)` under `full_method` (e.g. `"/outpost.Telemetry/GetReading"`).
 - `call(full_method, req, now_ms, deadline_ms, simulated_cost_ms=0)`:
   - Let `remaining = deadline_ms - now_ms`.
@@ -26,10 +31,6 @@ Implement `GrpcRouter`:
       - `KeyError` -> `{"code": "NOT_FOUND", "body": str(err)}`
       - Any other `Exception` -> `{"code": "INTERNAL", "body": str(err)}`
     - On success -> `{"code": "OK", "body": result}`.
-
-## Objective
-
-Implement `GrpcRouter` with `register` and `call`.
 
 ## Hints
 
@@ -110,6 +111,13 @@ def _internal():
     res = r.call("/svc/Crash", {}, now_ms=0, deadline_ms=100)
     return res["code"]
 expect("maps unexpected exceptions to INTERNAL", _internal, "INTERNAL")
+def _at_deadline():
+    router = get("GrpcRouter")()
+    calls = []
+    router.register("/svc/Get", lambda req, rem: calls.append(rem))
+    result = router.call("/svc/Get", {}, now_ms=100, deadline_ms=100, simulated_cost_ms=0)
+    return result, calls
+expect("zero remaining time prevents dispatch", _at_deadline, ({"code": "DEADLINE_EXCEEDED", "body": None}, []))
 ```
 
 ## Solution

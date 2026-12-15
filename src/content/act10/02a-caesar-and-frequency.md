@@ -28,7 +28,7 @@ crack_caesar(ct, "relay")                  # (7, "Relay 4 online!")
 
 A cipher's security depends on **Kerckhoffs's principle**: assume the attacker knows your algorithm completely — only the **key** is secret.
 
-When the keyspace (total number of possible keys) is tiny — `26` for Caesar — an attacker simply tries every key in microseconds. Modern 128-bit and 256-bit keys have $2^{128}$ to $2^{256}$ possibilities, making brute force physically impossible.
+When the keyspace (total number of possible keys) is tiny — `26` for Caesar — an attacker simply tries every key in microseconds. Modern 128-bit and 256-bit keys have `2^128` to `2^256` possibilities, making brute force physically impossible.
 
 ## Hints
 

@@ -13,7 +13,12 @@ Chat apps, live dashboards, and multiplayer lobbies route WebSocket messages int
 
 ## Concept
 
-Implement `RoomBroker(heartbeat_timeout)`:
+One client can join several rooms. Removing a stale connection should stop deliveries from every room it joined while leaving the other clients connected.
+
+## Objective
+
+Implement `RoomBroker(heartbeat_timeout)` with `connect`, `join`, `leave`, `broadcast`, `pong`, `reap_stale`, `drain_inbox`, and `room_members`.
+
 - `connect(client_id, now)` -> registers a connected client with `last_pong = now` and an empty inbox list.
 - `join(client_id, room)` -> adds connected `client_id` to `room` (raise `KeyError` if not connected).
 - `leave(client_id, room)` -> removes `client_id` from `room` (no-op if not in room).
@@ -23,13 +28,9 @@ Implement `RoomBroker(heartbeat_timeout)`:
 - `drain_inbox(client_id)` -> returns and clears that client's pending messages list.
 - `room_members(room)` -> returns a **sorted** list of connected `client_id`s currently in `room`.
 
-## Objective
-
-Implement `RoomBroker(heartbeat_timeout)` with `connect`, `join`, `leave`, `broadcast`, `pong`, `reap_stale`, `drain_inbox`, and `room_members`.
-
 ## Hints
 
-1. Keep both `self.rooms[room] = set()` and `self.client_rooms[client_id] = set()` so `reap_stale` removes a timed-out client from all their rooms in $O(\text{rooms joined})$ time!
+1. Keep both `self.rooms[room] = set()` and `self.client_rooms[client_id] = set()` so `reap_stale` removes a timed-out client from all their rooms in `O(rooms joined)` time!
 
 ## Starter: guided
 

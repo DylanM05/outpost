@@ -9,12 +9,17 @@ skills: cloud-runtime
 
 ## Briefing
 
-Serverless platforms (AWS Lambda / Cloud Run) run one request per sandbox instance at a time, keep idle sandboxes **warm** for an `idle_ttl` before reaping them, incur extra `cold_start_ms` when spawning a new sandbox, and throttle requests with `429` if `max_concurrency` is already busy!
+In this model a sandbox handles one invocation at a time. Cold starts take extra time, so a warm idle sandbox saves latency. Some platforms also allow concurrent requests within a single instance.
 
 ## Concept
 
-Implement `ServerlessPool(max_concurrency, cold_start_ms, idle_ttl_ms)`:
-- Each sandbox tracks `busy_until` (ms) and `last_free_at` (ms).
+A warm worker may still be busy. After reusing one, record when the new call will finish so a simultaneous request cannot claim it too.
+
+## Objective
+
+Implement `ServerlessPool(max_concurrency, cold_start_ms, idle_ttl_ms)` with `invoke(now_ms, exec_ms)`.
+
+- Each sandbox tracks the time `busy_until` in milliseconds.
 - **`invoke(now_ms, exec_ms)`:**
   1. First reap any idle sandbox (`busy_until <= now_ms`) that has been idle too long: `now_ms - busy_until > idle_ttl_ms`!
   2. Look for an idle warm sandbox (`busy_until <= now_ms`):
@@ -27,10 +32,6 @@ Implement `ServerlessPool(max_concurrency, cold_start_ms, idle_ttl_ms)`:
        - Return `{"status": 200, "cold_start": True, "latency_ms": cold_start_ms + exec_ms}`.
      - Else:
        - At concurrency cap! Return `{"status": 429, "cold_start": False, "latency_ms": 0}`.
-
-## Objective
-
-Implement `ServerlessPool(max_concurrency, cold_start_ms, idle_ttl_ms)` with `invoke(now_ms, exec_ms)`.
 
 ## Hints
 
@@ -98,6 +99,12 @@ def _exact_ttl():
     cold = p.invoke(311, 10)  # busy_until was 210; idle 101 > 100 -> cold!
     return (warm["cold_start"], cold["cold_start"])
 expect("keeps sandbox warm at exact idle_ttl boundary and reaps strictly after", _exact_ttl, (False, True))
+def _warm_busy():
+    pool = get("ServerlessPool")(max_concurrency=1, cold_start_ms=10, idle_ttl_ms=500)
+    pool.invoke(0, 10)
+    warm = pool.invoke(30, 40)
+    return warm["cold_start"], pool.invoke(31, 5)["status"]
+expect("a reused sandbox stays busy until execution finishes", _warm_busy, (False, 429))
 ```
 
 ## Solution

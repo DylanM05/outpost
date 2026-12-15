@@ -77,7 +77,9 @@ check(
     lambda: get("tank_a") == "38" and get("tank_b") == "45",
     "Leave tank_a and tank_b as strings, and convert them where you add them.",
 )
-check("total is a number", lambda: isinstance(get("total"), int), "Convert each reading with int() before adding.")
+expect("Print the four lines in order", lambda: lines, [
+    "Tank A: 38 liters", "Tank B: 45 liters", "Total: 83 liters", "With reserve: 93 liters",
+])
 check("Prints Total: 83 liters", lambda: "Total: 83 liters" in lines, "38 plus 45 is 83. If you see 3845, the readings are still text.")
 check("Prints With reserve: 93 liters", lambda: "With reserve: 93 liters" in lines)
 ```

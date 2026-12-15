@@ -28,7 +28,7 @@ Write a class `HashRing`:
 
 ## Concept
 
-Using `bisect_left` on the sorted ring gives **$O(\log(N \cdot R))$** routing lookups, and `replicas=32` virtual nodes smooth out hash clustering so every node gets a balanced share of keys!
+Using `bisect_left` on the sorted ring gives **`O(log(N · R))`** routing lookups, and `replicas=32` virtual nodes smooth out hash clustering so every node gets a balanced share of keys!
 
 ## Hints
 

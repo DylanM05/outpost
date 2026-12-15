@@ -13,7 +13,13 @@ Without local DNS caching, every request stalls waiting on upstream lookups. Wit
 
 ## Concept
 
-Store each `(name.lower(), rtype.upper())` key mapped to `(value, expires_at)`:
+At noon a cache stores a record for ten seconds. A read at 12:00:09 may reuse it. At 12:00:10 the record has expired, even if no other client has asked for it.
+
+## Objective
+
+Ignore case and the optional trailing root dot when matching names. Implement `DnsCache` with `put(name, rtype, value, ttl, now)`, `get(name, rtype, now)`, and `remaining_ttl(name, rtype, now)`.
+
+Store each `(name.rstrip(".").lower(), rtype.upper())` key mapped to `(value, expires_at)`:
 - On `put(name, rtype, value, ttl, now)`:
   - If `ttl <= 0`, do NOT cache (and evict any existing entry for that key!).
   - Otherwise store `expires_at = now + ttl`.
@@ -21,10 +27,6 @@ Store each `(name.lower(), rtype.upper())` key mapped to `(value, expires_at)`:
   - Look up key; if absent or `now >= expires_at`, delete if expired and return `(False, None)` (cache miss!).
   - If valid (`now < expires_at`), return `(True, value)` — notice `value` can be `None` for a cached negative (`NXDOMAIN`) hit, which is why returning `(hit_bool, value)` distinguishes a cache miss `(False, None)` from a cached negative response `(True, None)`!
 - `remaining_ttl(name, rtype, now)` returns `max(0, expires_at - now)` on a live entry, or `0` on a miss.
-
-## Objective
-
-Implement `DnsCache` with `put(name, rtype, value, ttl, now)`, `get(name, rtype, now)`, and `remaining_ttl(name, rtype, now)`.
 
 ## Hints
 

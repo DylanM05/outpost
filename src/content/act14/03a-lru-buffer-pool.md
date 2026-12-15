@@ -27,12 +27,12 @@ Write a class `LRUCache`:
 
 ## Concept
 
-Combining a hash map with a doubly linked list gives **$O(1)$** `get`, **$O(1)$** `put`, and **$O(1)$** eviction! Python's standard library `collections.OrderedDict` implements this exact data structure natively (`move_to_end(key)` and `popitem(last=False)`).
+Combining a hash map with a doubly linked list gives **`O(1)`** `get`, **`O(1)`** `put`, and **`O(1)`** eviction! Python's standard library `collections.OrderedDict` implements this exact data structure natively (`move_to_end(key)` and `popitem(last=False)`).
 
 ## Hints
 
 1. Keep `self._od = OrderedDict()`, treating the **right end** (`last=True`) as most recently used and the **left end** (`last=False`) as least recently used.
-2. `self._od.move_to_end(key)` promotes a key in $O(1)$, `self._od.popitem(last=False)` evicts the LRU key in $O(1)$, and `list(reversed(self._od))` returns MRU -> LRU order!
+2. `self._od.move_to_end(key)` promotes a key in `O(1)`, `self._od.popitem(last=False)` evicts the LRU key in `O(1)`, and `list(reversed(self._od))` returns MRU -> LRU order!
 
 ## Starter: guided
 
@@ -118,6 +118,14 @@ def test_large_o1():
     return (len(c.keys_mru()), c.get(1999), c.get(0))
 
 expect("2000 inserts stay fast and keep newest 100 pages", test_large_o1, (100, 3998, None))
+def _overwrite():
+    c = LRU(2)
+    c.put("a", 1)
+    c.put("b", 2)
+    c.put("a", 3)
+    c.put("c", 4)
+    return c.get("a"), c.get("b")
+expect("updates replace the value and promote the key", _overwrite, (3, None))
 ```
 
 ## Solution
@@ -158,4 +166,4 @@ class LRUCache:
 
 ## Restored
 
-Hot index pages stay pinned in RAM in $O(1)$ time while cold pages rotate out cleanly.
+Hot index pages stay pinned in RAM in `O(1)` time while cold pages rotate out cleanly.

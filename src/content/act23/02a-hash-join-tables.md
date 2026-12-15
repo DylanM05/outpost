@@ -9,11 +9,16 @@ skills: tabular-wrangling
 
 ## Briefing
 
-Joining two tables by scanning the right table for every left row takes $O(N \times M)$ time. A **hash join** builds an index over the right table's join key in $O(M)$ time and probes it in $O(1)$ per left row — supporting both `"inner"` and `"left"` joins with automatic column suffixing on collisions.
+Joining two tables by scanning the right table for every left row takes `O(N × M)` time. A **hash join** builds an index over the right table's join key in `O(M)` time and probes it in `O(1)` per left row — supporting both `"inner"` and `"left"` joins with automatic column suffixing on collisions.
 
 ## Concept
 
-Write `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`:
+A join key can occur twice on each side. Matching every pair then yields four rows. A dictionary that keeps only one row per key would silently lose matches.
+
+## Objective
+
+Implement `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`.
+
 - `how` must be `"inner"` or `"left"` (raise `ValueError` otherwise).
 - Index `right_rows` into `right_index[row[on]].append(row)` (preserving right-table order for 1-to-many matches).
 - Collect the ordered union of all non-join column names appearing in `right_rows` so unmatched `"left"` rows receive `None` for every right column!
@@ -28,10 +33,6 @@ Write `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`:
     - Start with `dict(lrow)`.
     - For each right non-join column `k`: set `f"{k}{right_suffix}" if k in lrow else k` to `None`.
 - Return the list of merged row dicts.
-
-## Objective
-
-Implement `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`.
 
 ## Hints
 

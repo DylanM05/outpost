@@ -42,7 +42,7 @@ Supported statement nodes:
 
 ## Concept
 
-Single-pass jump backpatching is how real bytecode compilers (including CPython's compiler and Lua's compiler) turn arbitrarily nested `if`/`else`/`while` trees into flat linear jump offsets in $O(N)$ time!
+Single-pass jump backpatching is how real bytecode compilers (including CPython's compiler and Lua's compiler) turn arbitrarily nested `if`/`else`/`while` trees into flat linear jump offsets in `O(N)` time!
 
 ## Hints
 
@@ -189,6 +189,8 @@ stmts = [
     ]),
 ]
 expect("nested if/else inside while hits both branches accurately", lambda: _exec(get("compile_program")(stmts)), [0, 100, 2])
+no_else = [("if", ("num", 0), [("print", ("num", 1))], []), ("print", ("num", 2))]
+expect("false branch without else resumes at the next statement", lambda: _exec(get("compile_program")(no_else)), [2])
 ```
 
 ## Solution

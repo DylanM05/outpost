@@ -40,7 +40,7 @@ Implement `OutpostAssistant(docs, embed_fn, tool_handlers, role_allowlists, allo
 
 ## Hints
 
-1. Keep `tools_called` as a list of tool name strings attempted (or permitted? Record every non-aborted tool call's name in `tools_called` so callers can audit what the agent tried!).
+1. Append the tool name to `tools_called` before checking permissions. Include denied calls and omit calls stopped by the repeat limit.
 2. Remember to check `posixpath.normpath` and trailing `"/"` on `allowed_root` so `/srv/outpost_other` cannot slip past `/srv/outpost`.
 3. Use `re.findall(r"\[([A-Za-z0-9_-]+)\]", answer)` with `dict.fromkeys` for citation auditing.
 
@@ -175,6 +175,10 @@ def _loop_and_jail():
     )
     return (seen_errors[0]["ok"], r1["citation_audit"]["grounded"], r2["status"], r2["steps"])
 expect("enforces path jail and aborts runaway repeat loops", _loop_and_jail, (False, True, "loop_aborted", 3))
+docs = [("a", "battery", {"sector": "power"}), ("b", "radio", {"sector": "comms"})]
+bot = get("OutpostAssistant")(docs, _embed, {}, {})
+expect("rank by similarity before ID", lambda: bot.retrieve("signal", k=2), [("b", 1.0, "radio"), ("a", 0.0, "battery")])
+expect("filter before selecting top k", lambda: bot.retrieve("signal", k=1, filters={"sector": "power"}), [("a", 0.0, "battery")])
 ```
 
 ## Solution

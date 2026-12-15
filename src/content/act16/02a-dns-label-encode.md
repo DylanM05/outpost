@@ -18,7 +18,7 @@ Example: `"relay.ridge.local"` encodes as:
 - Each label must be `1..63` ASCII bytes (empty labels like `"a..b"` are invalid!).
 - A trailing root dot (like `"relay.ridge.local."`) is optional and stripped before splitting.
 - The encoded wire representation (including length bytes and trailing `0x00`) must not exceed `255` bytes.
-- Decoding walks from index `0`: read length byte `L`; if `L == 0`, stop and return `".".join(labels)` (and verify there are no trailing garbage bytes — or accept `offset` cleanly!); if `L > 63` or `pos + L >= len(data)`, raise `ValueError`.
+- Read each length byte `L`. Zero ends the name and any trailing bytes are an error. Reject lengths over 63 or fewer than `L` remaining bytes. A root terminator is required.
 
 ## Objective
 
@@ -95,6 +95,7 @@ expect("root domain encodes and decodes cleanly", lambda: (get("encode_qname")("
 def _bad():
     for fn, arg in [
         ("encode_qname", "a..b"),
+        ("encode_qname", ".".join(["a" * 63] * 4)),
         ("encode_qname", "a" * 64 + ".local"),
         ("decode_qname", b"\x05abc"),
         ("decode_qname", b"\x01a\x00\x01"),

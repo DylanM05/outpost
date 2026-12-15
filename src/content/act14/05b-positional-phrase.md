@@ -34,7 +34,7 @@ Look how cleanly positional matching reduces to candidate intersection + shifted
 
 ## Hints
 
-1. Store `self._postings[term][doc_id]` as a `set` (or sorted list converted to `set`) of integer positions so checking `(p + offset) in postings[terms[offset]][doc_id]` is $O(1)$!
+1. Store `self._postings[term][doc_id]` as a `set` (or sorted list converted to `set`) of integer positions so checking `(p + offset) in postings[terms[offset]][doc_id]` is `O(1)`!
 2. Remember to check `if any(t not in self._postings for t in terms): return []` up front.
 
 ## Starter: guided

@@ -38,7 +38,7 @@ Write `OutpostBroker(conn, secret, deliver_fn, now_fn=lambda: 1000)`:
 This capstone pulls together five acts of skills into one cohesive, self-contained service:
 
 - **OOP & clean structure** (Act V)
-- **Wildcard matching & data structures** (Act VI)
+- **Topic wildcard matching** (Message broker)
 - **SQLite schemas, unique constraints, HTTP routing & HMAC Bearer tokens** (Act VII)
 - **Fault isolation & dead-letter persistence** (Acts VIII & IX)
 
@@ -81,7 +81,7 @@ class OutpostBroker:
         if not auth.startswith("Bearer "):
             return None
         token = auth[7:]
-        if token.count(".") != 1:
+        if not token.isascii() or token.count(".") != 1:
             return None
         p, sig = token.split(".")
         expected = hmac.new(self.secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -259,7 +259,7 @@ class OutpostBroker:
         if not auth.startswith("Bearer "):
             return None
         token = auth[7:]
-        if token.count(".") != 1:
+        if not token.isascii() or token.count(".") != 1:
             return None
         p, sig = token.split(".")
         expected = hmac.new(self.secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()

@@ -102,6 +102,7 @@ def _too_small():
         return True
 expect("raises ValueError when base prompt exceeds max_tokens", _too_small, True)
 expect("works with zero snippets", lambda: get("pack_context")("Sys", "Ask", [], 5), {"included_ids": [], "tokens_used": 2, "prompt": "Sys\n\nAsk"})
+expect("base prompt can fill the budget", lambda: get("pack_context")("Sys", "Ask", [], 2)["tokens_used"], 2)
 ```
 
 ## Solution

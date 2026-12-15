@@ -27,10 +27,9 @@ For a shared CDN edge cache:
 
 ## Hints
 
-1. First response has `max-age=60, s-maxage=120` -> shared cache uses `120`, so `age=90` is `"HIT"`.
-2. Second response has `private, max-age=300` -> shared cache must return `"BYPASS"`.
-3. Third response has `max-age=60, stale-while-revalidate=30` -> at `age=75` (`60 <= 75 < 90`), it returns `"STALE"`.
-4. Fourth response has `max-age=60, stale-while-revalidate=30` -> at `age=95` (`95 >= 90`), it returns `"MISS"`.
+1. The first response specifies `s-maxage=120`. The shared cache uses that value instead of 60.
+2. Which directive can override freshness entirely?
+3. Compare the last two ages against the same freshness and stale-serving deadlines.
 
 ## Program
 

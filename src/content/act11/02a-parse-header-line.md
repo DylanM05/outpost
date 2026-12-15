@@ -10,7 +10,7 @@ skills: http-protocol
 
 ## Briefing
 
-An HTTP/1.1 header line looks like `b"Content-Type: application/json"`. One subtle RFC 9110 rule catches careless parsers every time: **whitespace is allowed *after* the colon, NEVER *before* the colon!** (`b"Host : ridge.local"` MUST be rejected as malformed!)
+An HTTP/1.1 header line looks like `b"Content-Type: application/json"`. One subtle RFC 9112 rule catches careless parsers every time: **whitespace is allowed *after* the colon, NEVER *before* the colon!** (`b"Host : ridge.local"` MUST be rejected as malformed!)
 
 ## Objective
 
@@ -31,7 +31,7 @@ parse_header_line(b"Host : ridge.local")    # raises ValueError!
 
 ## Concept
 
-Why does RFC 9110 forbid spaces between a header name and the colon (`Transfer-Encoding : chunked`)?
+Why does RFC 9112 forbid spaces between a header name and the colon (`Transfer-Encoding : chunked`)?
 
 Because if a front-end proxy strips that space and honors `Transfer-Encoding`, while a back-end server ignores the weird header and honors `Content-Length`, the two servers disagree on where the request ends — enabling **HTTP Request Smuggling**! Strict header-name validation closes that whole class of bugs.
 

@@ -13,6 +13,12 @@ A single broken sensor reading of `99999` ruins the arithmetic mean and standard
 
 ## Concept
 
+A percentile may fall between two samples. Halfway between 10 and 20 is 15, even though the original data never contained 15.
+
+## Objective
+
+Implement `quantile(values, q)` and `iqr_summary(values)`.
+
 1. **`quantile(values, q)`** (linear interpolation, identical to NumPy/Pandas default `method="linear"`):
    - Requires non-empty `values` and `0.0 <= q <= 1.0` (else raise `ValueError`).
    - Sort `s = sorted(values)` of length `n`.
@@ -23,10 +29,6 @@ A single broken sensor reading of `99999` ruins the arithmetic mean and standard
    - `lower = q1 - 1.5 * iqr`, `upper = q3 + 1.5 * iqr`.
    - `outliers = [v for v in values if v < lower or v > upper]` (preserving input order).
    - Return `{"q1": round(q1, 4), "median": round(median, 4), "q3": round(q3, 4), "iqr": round(iqr, 4), "lower": round(lower, 4), "upper": round(upper, 4), "outliers": outliers}`.
-
-## Objective
-
-Implement `quantile(values, q)` and `iqr_summary(values)`.
 
 ## Hints
 

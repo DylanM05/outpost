@@ -20,6 +20,7 @@ Write `apply_migrations(conn, migrations)`.
 - Sort migrations by `version` ascending.
 - Skip any migration whose `version` is already recorded in `schema_migrations`.
 - For each pending migration:
+  - Start a transaction with `conn.execute("BEGIN")` before running any statements.
   - Run every SQL statement in `migration["statements"]` with `conn.execute(stmt)` (do **not** use `conn.executescript`, which commits implicitly!).
   - Insert `(version, name)` into `schema_migrations`.
   - Call `conn.commit()`.
@@ -40,13 +41,13 @@ apply_migrations(conn, migrations)  # [] (already applied!)
 Safe **database migrations** are how CI/CD pipelines evolve live databases without losing data:
 
 - **Idempotent re-runs:** running the migrator twice applies nothing on the second run.
-- **Per-migration transactions:** if migration 3 has two statements and the second fails, rolling back undoes the first statement too, so the database is never left half-migrated!
+- **Per-migration transactions:** In this SQLite setup, a schema change such as `CREATE TABLE` does not automatically start a transaction. Explicitly begin one for each pending migration so a later failure rolls back schema changes and data together.
 
 ## Hints
 
 1. Create `schema_migrations` first (`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL)`) and commit.
 2. Fetch `applied = {row[0] for row in conn.execute("SELECT version FROM schema_migrations").fetchall()}`.
-3. Loop over `sorted(migrations, key=lambda m: m["version"])`. For each unapplied migration, wrap executing its statements + inserting into `schema_migrations` + `conn.commit()` in `try ... except Exception: conn.rollback(); raise`.
+3. Loop over `sorted(migrations, key=lambda m: m["version"])`. For each unapplied migration, wrap `conn.execute("BEGIN")` + executing its statements + inserting into `schema_migrations` + `conn.commit()` in `try ... except Exception: conn.rollback(); raise`.
 
 ## Starter: guided
 
@@ -92,6 +93,7 @@ migs = [
 expect("applies migrations in ascending version order", lambda: get("apply_migrations")(conn, migs), [1, 2])
 expect("second run is idempotent and applies []", lambda: get("apply_migrations")(conn, migs), [])
 conn.execute("INSERT INTO items (name, qty) VALUES ('fuel', 5)")
+conn.commit()
 expect("migrated schema works", lambda: conn.execute("SELECT name, qty FROM items").fetchone(), ("fuel", 5))
 ```
 
@@ -103,6 +105,7 @@ bad_migs = migs + [
         "version": 3,
         "name": "broken_migration",
         "statements": [
+            "CREATE TABLE pending (id INTEGER)",
             "INSERT INTO items (name, qty) VALUES ('should-rollback', 99)",
             "THIS IS NOT VALID SQL",
         ],
@@ -116,7 +119,8 @@ def _fails_and_rolls_back():
     except Exception:
         rows = conn.execute("SELECT name FROM items").fetchall()
         versions = [r[0] for r in conn.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()]
-        return rows == [("fuel",)] and versions == [1, 2]
+        leftover = conn.execute("SELECT name FROM sqlite_master WHERE name = 'pending'").fetchone()
+        return leftover is None and not conn.in_transaction and rows == [("fuel",)] and versions == [1, 2]
 
 check(
     "failed migration rolls back its earlier statements and isn't recorded",
@@ -146,6 +150,7 @@ def apply_migrations(conn, migrations):
         if version in applied:
             continue
         try:
+            conn.execute("BEGIN")
             for stmt in mig["statements"]:
                 conn.execute(stmt)
             conn.execute(

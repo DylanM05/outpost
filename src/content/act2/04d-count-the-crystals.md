@@ -13,7 +13,7 @@ The surveyors are cataloguing ice crystals. The cave branches unpredictably: a c
 
 ## Objective
 
-Write `count_crystals(chamber)`. A chamber is a list. Each item in it is either a number, the crystals found at one spot, or another list: a side chamber, laid out the same way. Return the total number of crystals in the chamber and everything inside it.
+Write `count_crystals(chamber)` and have it call itself on each side chamber. A chamber is a list. Each item in it is either a number, the crystals found at one spot, or another list: a side chamber, laid out the same way. Return the total number of crystals in the chamber and everything inside it.
 
 ```python
 count_crystals([3, [2, 1], 4])      # 10

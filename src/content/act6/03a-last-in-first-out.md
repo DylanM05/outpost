@@ -18,7 +18,7 @@ Read the program below and type **exactly** what it prints, line by line.
 
 ## Concept
 
-A **stack** is a last-in, first-out (LIFO) data structure with two main operations:
+A **stack** is a last-in, first-out (LIFO) data structure with three common operations:
 
 - **`push`**: put an item on top of the stack (`O(1)`).
 - **`pop`**: remove and return the top item (`O(1)`).

@@ -32,7 +32,7 @@ Finding a boundary, rather than an exact value, takes a small change to binary s
 - If it's at or above the limit, the answer is `mid` or somewhere before it. So move `high` **to** `mid`, not past it: `mid` might be the answer.
 - When `low` and `high` meet, that's the answer.
 
-This version reads one item per step, which is why the budget is tighter than in exact search.
+Read the middle height once per step. Halving a million positions takes at most 20 steps, leaving five reads to spare.
 
 ## Hints
 

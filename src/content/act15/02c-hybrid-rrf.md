@@ -14,10 +14,10 @@ Vector search shines on conceptual queries (*"restore backup generator"*), while
 ## Concept
 
 Given multiple ranked lists of `doc_id`s (for instance, one from BM25 and one from vector search), each document's RRF score is:
-$$\text{RRF}(d) = \sum_{r \in \text{rankings}} \frac{1}{k + \text{rank}_r(d)}$$
-where $\text{rank}_r(d)$ is **1-based** (`1` for the top hit, `2` for the second, etc.) and $k$ is a smoothing constant (standard default `k = 60`). If a document appears in multiple lists, its contributions add up — boosting results that BOTH keyword and vector search agree on!
+`RRF(d) = sum(1 / (k + rank_r(d)) for each ranking r containing d)`
+where `rank_r(d)` is **1-based** (`1` for the top hit, `2` for the second, etc.) and `k` is a smoothing constant (standard default `k = 60`). If a document appears in multiple lists, its contributions add up — boosting results that BOTH keyword and vector search agree on!
 
-If the same `doc_id` accidentally appears twice in a single ranking list, count only its **first (best)** rank in that list.
+Keep each ID’s first occurrence in each list, then assign ranks. For example, `[a, a, b]` gives rank 1 to a and 2 to b.
 
 ## Objective
 
@@ -29,7 +29,7 @@ Write `reciprocal_rank_fusion(rankings, k=60)`:
 
 ## Hints
 
-1. For each `ranking` in `rankings`, track a `seen = set()` so duplicate `doc_id`s inside the same list don't double-count; use `for rank, doc_id in enumerate(ranking, start=1):` (or only increment rank on unique items — wait: standard 1-based position in the deduplicated list or raw position; deduplicating `ranking` first preserves clean 1-based ranks!).
+1. Drop repeated IDs before numbering the hits. A duplicate uses no rank.
 2. Accumulate `scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)`, then sort `scores.items()` by `(-score, doc_id)`.
 
 ## Starter: guided

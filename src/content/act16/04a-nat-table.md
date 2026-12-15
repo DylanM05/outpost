@@ -28,6 +28,8 @@ On `translate_inbound(ext_port, now)`:
 
 ## Objective
 
+Assume the starting port and all subsequent allocations fit in the range 1 through 65535. This simulation omits port exhaustion and recycling.
+
 Implement `NatTable(public_ip, start_port=40000, idle_timeout=60)` with `translate_outbound(internal_ip, internal_port, now)` and `translate_inbound(ext_port, now)`.
 
 ## Hints

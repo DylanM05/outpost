@@ -14,7 +14,14 @@ Tie the entire ledger house together into a single `ClearingHouse`: integer-cent
 
 ## Concept
 
+Trace a partial fill. Part of the reserved balance pays for the trade, part may be released, and the remainder backs the still-open quantity. Cancelling can release only what remains reserved.
+
+## Objective
+
+Implement `ClearingHouse` with `deposit_cash`, `deposit_asset`, `place_order`, `cancel_order`, `cash_balance`, `asset_balance`, and `trial_balances`.
+
 Each user has a cash balance in integer cents (strictly `>= 0`!) and an asset unit balance (strictly `>= 0`!), backed by a `"treasury"` cash account and `"inventory"` asset account so BOTH cash and asset books ALWAYS sum to `0`:
+- Both deposits require positive integers. Reject booleans, fractions and nonpositive amounts with `ValueError` before changing balances or recording the key.
 - `deposit_cash(idem_key, user, cents)`: idempotent deposit (`treasury -= cents`, `cash[user] += cents`). Replaying the exact same `(idem_key, user, cents)` is a no-op returning `True`; reusing `idem_key` with different `(user, cents)` raises `ValueError`!
 - `deposit_asset(idem_key, user, units)`: same idempotency semantics on the asset book (`inventory -= units`, `asset[user] += units`).
 - `place_order(order_id, user, side, price_cents, qty)`:
@@ -24,13 +31,9 @@ Each user has a cash balance in integer cents (strictly `>= 0`!) and an asset un
   - Guard affordability up front:
     - Before placing a `"buy"` order, verify `available_cash(user) >= price_cents * qty` (and reserve `price_cents * qty` while resting, releasing any price-improvement savings `(order_price - trade_price) * fill_qty` on each fill!).
     - Before placing a `"sell"` order, verify `available_asset(user) >= qty` (and reserve `qty` while resting!).
-    - If insufficient available funds/assets, raise `ValueError("insufficient funds")` without modifying book or balances!
+    - If insufficient available funds/assets, raise `ValueError` without modifying book or balances!
 - `cancel_order(order_id)`: cancels a resting order and releases its remaining reserved cash or asset!
 - `cash_balance(user)` / `asset_balance(user)` / `trial_balances()` returning `(sum_all_cash_including_treasury, sum_all_assets_including_inventory)` — ALWAYS `(0, 0)`!
-
-## Objective
-
-Implement `ClearingHouse` with `deposit_cash`, `deposit_asset`, `place_order`, `cancel_order`, `cash_balance`, `asset_balance`, and `trial_balances`.
 
 ## Hints
 
@@ -120,18 +123,6 @@ class ClearingHouse:
 ## Checks
 
 ```python
-def _clearing():
-    ch = get("ClearingHouse")()
-    ch.deposit_cash("dep-1", "alice", 1000)
-    ch.deposit_cash("dep-1", "alice", 1000)  # idempotent retry!
-    ch.deposit_asset("dep-2", "bob", 10)
-
-    # Bob sells 4 units at 200 cents; Alice bids 5 units at 220 cents -> 4 fill at 200, 1 rests at 220!
-    t1 = ch.place_order("s1", "bob", "sell", 200, 4)
-    t2 = ch.place_order("b1", "alice", "buy", 220, 5)
-    # Alice now has 1000 - 800 = 200 cash (all 200? Wait: 1 resting at 220 needs 220! Let's check affordability!)
-    return (t1, t2)
-
 def _clearing_clean():
     ch = get("ClearingHouse")()
     ch.deposit_cash("dep-1", "alice", 1200)
@@ -190,6 +181,18 @@ def _idem_conflict_and_oversell():
         oversell = True
     return (conflict, oversell, ch.trial_balances())
 expect("rejects idempotency conflict and unbacked short sells", _idem_conflict_and_oversell, (True, True, (0, 0)))
+def _invalid_deposit(amount):
+    ch = get("ClearingHouse")()
+    try:
+        ch.deposit_cash("d", "alice", amount)
+    except ValueError:
+        if ch.cash_balance("alice") != 0:
+            return False
+        ch.deposit_cash("d", "alice", 10)
+        return ch.cash_balance("alice") == 10 and ch.trial_balances() == (0, 0)
+    return False
+for amount in [0, -1, 1.5, True]:
+    check(f"invalid deposit {amount} leaves key and balances unchanged", lambda: _invalid_deposit(amount))
 ```
 
 ## Solution

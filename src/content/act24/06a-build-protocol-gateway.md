@@ -14,7 +14,12 @@ Bring the protocol spire fully online in `ProtocolGateway(user_batch_fn, posts_d
 
 ## Concept
 
-Implement `ProtocolGateway(user_batch_fn, posts_data)`:
+Follow one request through decoding, application logic and encoding. Keep the protocol-specific envelope separate from the underlying record so each interface reports the same data.
+
+## Objective
+
+Implement `ProtocolGateway(user_batch_fn, posts_data)`.
+
 - `posts_data`: list of dicts `{"id": int, "title": str, "author_id": int}`.
 - `user_batch_fn(ids)`: takes a list of unique author IDs and returns a matching list of user dicts `{"id": int, "name": str}` (aligned 1-to-1).
 - **1. WebSocket Upgrade & Frame Relay:**
@@ -27,10 +32,6 @@ Implement `ProtocolGateway(user_batch_fn, posts_data)`:
 - **3. Batched GraphQL Query Endpoint:**
   - `graphql(query_str, max_depth=4)` -> parses `query_str` (same syntax as `parse_gql_query`), enforces `max_depth`, and executes against a fresh per-request `DataLoader(user_batch_fn)` supporting root field `posts` returning each post with `"id"`, `"title"`, and nested `"author"` resolved in a **single batched `user_batch_fn` call** for all posts in the query!
   - Returns `{"data": ..., "errors": [...]}`.
-
-## Objective
-
-Implement `ProtocolGateway` with `ws_upgrade`, `ws_handle_frame`, `grpc_ingest`, and `graphql`.
 
 ## Hints
 

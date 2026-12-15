@@ -13,6 +13,12 @@ Once upgraded, WebSockets talk in lightweight binary frames: a 2-byte header car
 
 ## Concept
 
+Frame length counts bytes. A character outside ASCII may need several bytes. Try testing a payload just below a length boundary and one exactly on it.
+
+## Objective
+
+Implement `encode_ws_frame(opcode, payload, fin=True, mask_key=None)` and `decode_ws_frame(data)`.
+
 1. **`encode_ws_frame(opcode, payload, fin=True, mask_key=None)`:**
    - `byte0 = (0x80 if fin else 0) | (opcode & 0x0F)`.
    - `mask_bit = 0x80 if mask_key is not None else 0`. (If `mask_key is not None` and `len(mask_key) != 4`, raise `ValueError`.)
@@ -25,10 +31,6 @@ Once upgraded, WebSockets talk in lightweight binary frames: a 2-byte header car
 2. **`decode_ws_frame(data)`:**
    - Parse one frame from `data` (raise `ValueError` if truncated!).
    - Return `{"fin": bool, "opcode": int, "masked": bool, "payload": bytes, "consumed": int}` with the payload **unmasked** if `masked` was `True`!
-
-## Objective
-
-Implement `encode_ws_frame(opcode, payload, fin=True, mask_key=None)` and `decode_ws_frame(data)`.
 
 ## Hints
 
