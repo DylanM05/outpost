@@ -75,7 +75,7 @@ function* take(items, n) {
 await expect("Keep only matching items", () => [...get("filter")([1, 2, 3, 4], n => n % 2 === 0)], [2, 4]);
 await expect("Take the first items", () => [...get("take")(["a", "b", "c"], 2)], ["a", "b"]);
 await expect("Chain on an endless source", () => {
-  function* depths() { for (let d = 1; ; d++) yield d; }
+  function* depths() { for (let d = 1; ; d++) { if (d > 1000) throw new Error("read too far ahead"); yield d; } }
   return [...get("take")(get("filter")(depths(), d => d % 3 === 0), 3)];
 }, [3, 6, 9]);
 await expect("Stop reading after the nth item (counts sensor reads)", () => {
@@ -91,7 +91,7 @@ await expect("Stop reading after the nth item (counts sensor reads)", () => {
 ```javascript
 await expect("Read nothing for take 0", () => {
   let reads = 0;
-  function* sensor() { while (true) { reads++; yield reads; } }
+  function* sensor() { while (true) { reads++; if (reads > 1000) throw new Error("read too far ahead"); yield reads; } }
   return [[...get("take")(sensor(), 0)], reads];
 }, [[], 0]);
 await expect("Return a short source in full", () => [...get("take")(new Set(["x", "y"]), 5)], ["x", "y"]);
