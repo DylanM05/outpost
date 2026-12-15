@@ -260,10 +260,12 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-label={`${track.name} ${doneCount}/${stats.length} ${stats.length === 1 ? "act" : "acts"}`}
                   className={`atlas-track-tab${active ? " active" : ""}`}
                   onClick={() => selectTrack(track.id)}
                 >
                   <span className="atlas-track-name">{track.name}</span>
+                  <span className="atlas-track-short">{track.shortName}</span>
                   <span className="atlas-track-count">
                     {doneCount}/{stats.length} {stats.length === 1 ? "act" : "acts"}
                   </span>
