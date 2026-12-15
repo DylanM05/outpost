@@ -212,3 +212,13 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
 });
+
+test.each(missions.filter(m => ["act34", "act35"].includes(m.region) && m.kind === "code" && !m.assessment))(
+  "$id gives Guided learners a runnable example with one visible failure",
+  async mission => {
+    const result = await run(mission.language, mission.starters.guided, mission.checks, "", mission.setup);
+    expect(result.error).toBeNull();
+    expect(result.checks.some(check => check.passed)).toBe(true);
+    expect(result.checks.filter(check => !check.passed)).toHaveLength(1);
+  },
+);
