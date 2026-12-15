@@ -156,6 +156,9 @@ test.each([
   ["sql-data-cleaning", "sql-clean-callsigns"],
   ["sql-dates", "sql-shift-hours"],
   ["sql-history", "sql-switch-frequency"],
+  ["js-iterators", "js-page-archive"],
+  ["js-regex", "js-parse-position"],
+  ["js-history", "js-merge-keystrokes"],
 ] as const)("the %s pool starts a day after its prerequisite and rotates through three repairs", (skill, id) => {
   let save = emptySave();
   save.completions[id] = [completion()];

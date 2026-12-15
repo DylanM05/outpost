@@ -139,3 +139,14 @@ test("the records office opens after the SQL III warehouse for returning players
   expect(office).toHaveLength(10);
   expect(office.at(-1)?.id).toBe("sql-fuel-bill");
 });
+
+test("the chart room opens after the JS III runtime for returning players", () => {
+  const prior = missions.filter(m => ["act25", "act26", "act27"].includes(m.region));
+  const room = missions.filter(m => m.region === "act35");
+  expect(regionEntry(missions, "act35", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
+  const returning = player("new", prior.map(m => m.id));
+  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(room[0]);
+  expect(trackEntry(missions, "javascript", returning)).toBe(room[0]);
+  expect(room).toHaveLength(8);
+  expect(room.at(-1)?.id).toBe("js-route-plotter");
+});
