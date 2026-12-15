@@ -104,6 +104,9 @@ export class RelayMachine {
     await new Promise<void>((resolve) => machine.emulator.add_listener("emulator-ready", () => resolve()));
     machine.guardFilesystem();
     await machine.call(LIBRARY_PY, true);
+    await machine.call("_prepare_home()");
+    // The original login shell still has its working directory on 9p.
+    await machine.restartShell();
     machine.pristine = await machine.emulator.save_state();
     await machine.setClock();
     return machine;

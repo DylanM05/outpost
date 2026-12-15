@@ -473,6 +473,20 @@ git --no-optional-locks status --porcelain=v1 --untracked-files=all
     }
 
 
+def _prepare_home():
+    # On the shared 9p disk, same-size edits after checkout can keep the
+    # timestamps cached in Git's index. Keep both the index and working tree
+    # on the guest clock, including edits made in the interactive shell.
+    # The pristine VM snapshot retains this mount across mission resets.
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w") as archive:
+        archive.add(HOME, arcname="ranger")
+    subprocess.run(["mount", "-t", "tmpfs", "-o", "nosuid,nodev", "tmpfs", "/home"], check=True)
+    data.seek(0)
+    with tarfile.open(fileobj=data, mode="r:") as archive:
+        archive.extractall("/home", filter="fully_trusted")
+
+
 def _start(epoch):
     # Called after every restore: the saved machine's clock stopped when it
     # was saved, so set it to now.

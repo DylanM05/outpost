@@ -64,6 +64,25 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
     ]);
   }, 60_000);
 
+  it("sees same-size edits after a checkout, including unstaged changes and commit -a", async () => {
+    await machine.reset();
+    await machine.call(setupCode(`player_git
+mkdir meter && cd meter
+git init -q
+echo A=12 > reading
+echo B=12 > notes
+git add .
+git commit -qm initial
+git switch -qc branch
+echo A=24 > reading
+git commit -qam second
+git switch -q main`));
+    await machine.restartShell();
+    await typeLine(machine, "cd meter && echo A=14 > reading && echo B=14 > notes && git add reading");
+    expect(await machine.call(`result = [git("show :reading", "meter"), git("show :notes", "meter"), git("diff --name-only", "meter"), git("show branch:reading", "meter")]`))
+      .toEqual(["A=14", "B=12", "notes", "A=24"]);
+  }, 60_000);
+
   // v86 answers some filesystem requests late; a late answer used to land in
   // the restored machine and hang it.
   it("survives a reset straight after reading files", async () => {

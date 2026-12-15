@@ -11,7 +11,7 @@ skills: git-history
 
 ## Briefing
 
-`~/meter` contains a small power-meter module (`meter.py`) and a self-test (`python3 test_meter.py`). Twelve commits landed this week. At the very first commit (tagged `v0.1`), `python3 test_meter.py` passed. Right now on `main`, it fails.
+`~/meter` contains a small power-meter module (`meter.py`) and a self-test (`python3 test_meter.py`). Twelve commits landed after the v0.1 release. At the very first commit (tagged `v0.1`), `python3 test_meter.py` passed. Right now on `main`, it fails.
 
 Rather than checking every commit one by one, use **binary search on Git history** (`git bisect`) to pinpoint the exact first commit that broke `test_meter.py`.
 
@@ -87,7 +87,7 @@ for i in 1 2 3 4 5 6; do
     git add notes.txt
     commit_as "Tomas Reid" "2026-11-18 08:0$i" "Log calibration reading $i"
 done
-sed -i 's/SCALE = 1.0/SCALE = 0.9/' meter.py
+sed -i 's/SCALE = 1.0/SCALE = 0.90/' meter.py
 git add meter.py
 commit_as "Pell Hansen" "2026-11-18 09:00" "Adjust thermal damping factor"
 for i in 7 8 9 10 11; do
@@ -102,7 +102,7 @@ done
 What's the hash of the first commit that broke `test_meter.py`?
 
 ```text
-de6f91f
+59551d0
 ```
 
 ## Checks
