@@ -180,6 +180,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Phantom Fuel Bill",
     subtitle: "Resent readings, misspelled callsigns and an old price are all inflating the month's bill.",
   },
+  act35: {
+    title: "Chart room scramble",
+    threatName: "Runaway Redo",
+    subtitle: "Garbled radio lines and stale redo steps are pushing the survey route off the map.",
+  },
 };
 
 export const BOSSES: Record<string, BossDef> = Object.fromEntries(

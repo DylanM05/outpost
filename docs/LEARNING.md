@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost runs four independent tracks — **Python & Systems** (Acts I–XXIV, 511 campaign missions), **JavaScript** (JS I–JS III, 36 campaign missions), **TypeScript** (TS I–TS III, 36 campaign missions), and **SQL & Databases** (SQL I–SQL IV, 46 campaign missions) — for 629 campaign missions total across thirty-four acts. The 313 maintenance tasks cover 103 browser-code skills (73 Python + 9 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost runs four independent tracks — **Python & Systems** (Acts I–XXIV, 511 campaign missions), **JavaScript** (JS I–JS IV, 44 campaign missions), **TypeScript** (TS I–TS III, 36 campaign missions), and **SQL & Databases** (SQL I–SQL IV, 46 campaign missions) — for 637 campaign missions total across thirty-five acts. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
