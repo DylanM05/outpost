@@ -11,7 +11,7 @@ skills: js-history
 
 ## Briefing
 
-The field notes editor saves an undo step for every key press, so undoing a sentence takes forty clicks. A fix grouped key presses by time, but now a fast typist loses a whole paragraph with one undo.
+The field notes editor saves an undo step for every key press, so undoing a sentence takes forty clicks. A fix grouped key presses by time, but a surveyor who types steadily for a few seconds still needs several undos to remove one sentence.
 
 ## Objective
 

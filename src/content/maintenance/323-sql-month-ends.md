@@ -12,7 +12,7 @@ prerequisite: sql-shift-hours
 
 ## Briefing
 
-The ledger closes each month 30 days after it opens. February closed in March, and January closed a day early.
+The ledger closes each month 30 days after it opens. February closed in March, and April closed in May.
 
 ## Objective
 

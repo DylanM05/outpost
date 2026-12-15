@@ -158,4 +158,4 @@ ORDER BY d.day;
 
 ## Restored
 
-The bill matches the depot's own meter: 70 liters and 12,750 cents for the four days.
+The bill matches the depot's own meter: 80 liters and 12,750 cents for the four days.
