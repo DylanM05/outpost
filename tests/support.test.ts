@@ -269,8 +269,7 @@ test("reference solution unlocks only after retries and hints, excludes assessme
   expect(solvedCleanly(completion)).toBe(false);
 
   const prereqCall = maintenanceCalls(missions, reviewMissions, {
-    ...emptySave(),
-    profile: { experience: "new", background: [], support: "standard" },
+    reviews: {},
     completions: {
       "restore-power": [{ support: "standard", hintsUsed: 0, submits: 1, at: completion.at, viaAssessment: false, solutionViewed: true }],
     },

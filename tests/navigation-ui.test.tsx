@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { AtlasDialog } from "../src/components/AtlasDialog";
+import { AtlasDialog, searchAtlas } from "../src/components/AtlasDialog";
 import { Brief } from "../src/components/Brief";
 import { CrisisBossCard } from "../src/components/CrisisBossCard";
 import { DepotDialog } from "../src/components/DepotDialog";
@@ -10,6 +10,7 @@ import { bossForRegion } from "../src/content/bosses";
 import { systemOf } from "../src/content";
 import { emptyRpgState, localDateKey } from "../src/game/rpg";
 import { ControlRoomTour, TOUR_STEPS, tourStepsFor } from "../src/components/ControlRoomTour";
+import { Onboarding } from "../src/components/Onboarding";
 import { Game } from "../src/components/Game";
 import { Plant } from "../src/components/Plant";
 import { Output, Tests } from "../src/components/Results";
@@ -329,7 +330,7 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
     expect(html).toMatch(/width="\d+"\s+height="\d+"/);
   });
 
-  test("DepotDialog renders crates, loot reveal, all 4 buyables, neural ration seam, and ready daily order claim", () => {
+  test("DepotDialog renders crates, loot reveal, all 4 supplies, the locker, and a ready daily order claim", () => {
     const rpg = {
       ...emptyRpgState(true, "2026-11-26T10:00:00.000Z"),
       salvage: 150,
@@ -350,8 +351,10 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
       overflowSalvage: 0,
     };
 
-    const html = renderToStaticMarkup(
+    const html = (["orders", "crates", "supplies", "locker"] as const).map((section) => renderToStaticMarkup(
       <DepotDialog
+        initialSection={section}
+        onLocker={() => {}}
         open
         rpg={rpg}
         dueMaintenanceCount={0}
@@ -361,9 +364,9 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
         onBuyItem={() => {}}
         onClaimOrder={() => {}}
       />,
-    );
+    )).join("");
 
-    expect(html).toContain("Supply depot &amp; orders");
+    expect(html).toContain("Supply depot");
     expect(html).toContain("Crack crate");
     expect(html).toContain("+25");
     expect(html).toContain("+1 Diagnostic Scan");
@@ -375,17 +378,18 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
     expect(html).toContain("45");
     expect(html).toContain("Diagnostic Scan");
     expect(html).toContain("35");
-    expect(html).toContain("UNIT-04 Neural Ration");
+    expect(html).toContain("Portrait finish");
+    expect(html).toContain("Salvage magnet");
     expect(html).toContain("Shift Check-In");
     expect(html).toContain(">Claim<");
   });
 
-test("AtlasDialog defaults to FrontierMap across Python (24), JS (3), SQL (3), and TS (1)", () => {
+test("AtlasDialog defaults to FrontierMap across Python (24), JS (3), SQL (3), and TS (3)", () => {
   const cases = [
     { region: "act1", expectedNodes: 24 },
     { region: "act25", expectedNodes: 3 },
     { region: "act28", expectedNodes: 3 },
-    { region: "act31", expectedNodes: 1 },
+    { region: "act31", expectedNodes: 3 },
   ];
 
   for (const { region, expectedNodes } of cases) {
@@ -488,10 +492,9 @@ test("Game renders RPG topbar triggers and ProgressMenu RPG toggles by default",
   expect(html).toContain("LVL 1");
   expect(html).toContain("depot-trigger");
   expect(html).toContain("◆");
-  expect(html).toContain("🛡");
-  expect(html).toContain("⚡");
-  expect(html).toContain("🔥");
-  expect(html).toContain("RPG HUD: Full");
+  expect(html).toContain("locker-trigger");
+  expect(html).toContain("level-line");
+  expect(html).toContain("Focus mode: Off");
   expect(html).toContain("Sound effects: On");
 });
 
@@ -505,6 +508,10 @@ test("Game with initialQuietHud hides RPG triggers and CrisisBossCard while keep
   const html = renderToStaticMarkup(
     <Game save={save} profile={save.profile} dispatch={() => {}} initialDebugMode initialQuietHud />,
   );
+  expect(html).toContain("Exit focus");
+  expect(html).toContain("Engineer dossier");
+  expect(html).toContain("Orders and supply depot");
+  expect(html).toContain("Sound effects: On (muted)");
   expect(html).not.toContain("dossier-trigger");
   expect(html).not.toContain("depot-trigger");
   expect(html).not.toContain("crisis-boss-card");
@@ -599,4 +606,71 @@ test("Brief renders Diagnostic Scan button on active maintenance calls when stoc
     />,
   );
   expect(html).toContain("Run diagnostic scan");
+});
+
+test("passing examples calls for submission and never marks a boss contained", () => {
+  const card = (hiddenFailure: boolean) => renderToStaticMarkup(
+    <CrisisBossCard regionId="act1" missionId="restart-outpost" restored={false} submits={hiddenFailure ? 1 : 0}
+      run={{
+        missionId: "restart-outpost", mode: hiddenFailure ? "submit" : "run", key: 1,
+        outcome: { kind: "finished", result: {
+          stdout: "", stdoutTruncated: false, error: null, events: [],
+          checks: [
+            { label: "example", passed: true, detail: "", hidden: false },
+            ...(hiddenFailure ? [{ label: "private case", passed: false, detail: "", hidden: true }] : []),
+          ],
+        } },
+      }}
+    />,
+  );
+  expect(card(false)).toContain("Ready to submit");
+  expect(card(false)).not.toContain("0%");
+  expect(card(false)).not.toContain("CONTAINED");
+  expect(card(true)).toContain("50%");
+  expect(card(true)).toContain("1 more submission");
+  expect(card(true)).not.toContain("private case");
+});
+
+test("the tour describes the controls available for each mission", () => {
+  expect(tourStepsFor("javascript", "predict")[1].tip).toContain("Check prediction");
+  expect(tourStepsFor("python", "terminal")[1].body).toContain("Linux terminal");
+  expect(tourStepsFor("sql", "code", true).at(-1)?.body).not.toContain("Orders");
+  expect(tourStepsFor("python", "code", false, true)[0].body).toContain("maintenance call");
+});
+
+test("the Atlas lights restored routes and shows the region's final report only after repairs", () => {
+  const act = missions.filter((mission) => mission.region === "act1");
+  const atlas = (count: number) => {
+    const save = emptySave();
+    for (const mission of act.slice(0, count)) {
+      save.completions[mission.id] = [{
+        at: "2026-01-01T00:00:00Z", viaAssessment: false, hintsUsed: 0, submits: 1, support: "standard",
+      }];
+    }
+    return renderToStaticMarkup(
+      <AtlasDialog open missions={missions} save={save} currentMissionId={act[0].id} currentRegion="act1"
+        unlockAll onClose={() => {}} onOpen={() => {}} />,
+    );
+  };
+  expect(atlas(0)).toContain(bossForRegion("act1").title);
+  expect(atlas(0)).not.toContain("frontier-edge active");
+  expect(atlas(1)).toContain(`Last repair · ${act[0].title}`);
+  expect(atlas(act.length)).toContain("Region online · Kestrel Ridge");
+  expect(atlas(act.length)).toContain("frontier-edge active");
+});
+
+test("first-time engineers can personalize their portrait without repeating setup on profile changes", () => {
+  const render = (save: ReturnType<typeof emptySave>) => renderToStaticMarkup(
+    <Onboarding missions={missions} save={save} onStart={() => {}} />,
+  );
+  const first = render(emptySave());
+  expect(first).toContain("Your engineer");
+  expect(first.match(/class="avatar-option(?: selected)?"/g)).toHaveLength(6);
+  expect(render({ ...emptySave(), rpg: emptyRpgState() })).not.toContain("Your engineer");
+});
+
+test("Atlas ranks the exact freight project title ahead of partial region matches", () => {
+  const results = searchAtlas(missions, emptySave(), "Build a replayable freight ledger", false, true);
+  expect(results.map(result => result.mission.id)).toContain("ts-replay-load");
+  expect(results[0].mission.id).toBe("ts-freight-ledger");
 });

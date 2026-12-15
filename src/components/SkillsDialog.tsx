@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission } from "../content/parse";
 import { regionMeta, TRACKS, type TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
+import { pathProgress } from "../game/projects";
 import { calibrationSummary } from "../game/confidence";
 import { isUnlocked, skillReport, skillSupport, SUPPORT_LABEL, type Evidence } from "../game/rules";
 import type { SaveData } from "../game/save";
@@ -66,7 +67,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
 
   const catalog = useMemo(() => [...missions, ...reviews], [missions, reviews]);
   const report = useMemo(() => skillReport(catalog, save), [catalog, save]);
-  const calibration = calibrationSummary(save.confidenceLog);
+
 
   const tracksOf = (skill: (typeof report)[number]): TrackId[] => [
     ...new Set(skill.missions.filter((m) => !m.reviewSkill).map((m) => regionMeta(m.region).track)),
@@ -80,10 +81,12 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
     return c;
   }, [report]);
 
-  const trackScoped = useMemo(
-    () => (trackFilter === "all" ? report : report.filter((skill) => tracksOf(skill).includes(trackFilter))),
-    [report, trackFilter],
+  const progress = useMemo(
+    () => pathProgress(catalog, save, trackFilter, unlockAll),
+    [catalog, save, trackFilter, unlockAll],
   );
+  const trackScoped = progress.report;
+  const suggested = progress.practice ?? progress.next;
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: trackScoped.length, retained: 0, demonstrated: 0, practiced: 0, untried: 0 };
@@ -91,6 +94,8 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
     return c;
   }, [trackScoped]);
 
+  const inScope = trackFilter === "all" ? null : new Set(progress.scoped.map((m) => m.id));
+  const calibration = calibrationSummary(inScope ? save.confidenceLog.filter((entry) => inScope.has(entry.missionId)) : save.confidenceLog);
   const trimmed = query.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -132,8 +137,8 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
       <div className="dialog-body">
         <p className="dialog-intro">
           Demonstrated means you solved a related mission without hints at Standard or Challenge support.
-          Retained adds an independent maintenance success at least a week after earlier independent evidence.
-          Guided work and hints count as practice. Retention is evidence of a past success, not a guarantee that you will never forget.
+          Retained means you passed an independent review at least a week later.
+          Choose a path to see its own repairs and skill evidence.
         </p>
         {calibration.total > 0 && (
           <section className="calibration" aria-labelledby="calibration-title">
@@ -179,6 +184,20 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
               </button>
             ))}
           </div>
+          <div className="path-progress">
+            <p>
+              {progress.repairsLeft} {progress.repairsLeft === 1 ? "repair" : "repairs"} remaining · {progress.totalProjects - progress.projectsLeft}/{progress.totalProjects} projects complete
+            </p>
+            <p>{counts.practiced} {counts.practiced === 1 ? "skill needs" : "skills need"} independent practice</p>
+            {suggested && (
+              <button className="link" onClick={() => {
+                onOpen(suggested.id);
+                onClose();
+              }}>
+                {progress.practice ? "Practice" : "Continue"} · {suggested.title}
+              </button>
+            )}
+          </div>
           <div className="skills-filters" role="group" aria-label="Filter skills by status">
             {FILTER_LABELS.map(({ id, label }) => (
               <button
@@ -222,7 +241,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
                     <span className="evidence">{EVIDENCE_TEXT[skill.evidence]}</span>
                   </div>
                   <p>{skill.summary}</p>
-                  <AdaptedLevel catalog={catalog} save={save} skill={skill.id} />
+                  <AdaptedLevel catalog={progress.scoped} save={save} skill={skill.id} />
                   <p className="skill-missions">
                     {campaignMissions.map((mission, i) => {
                       const index = missions.indexOf(mission);

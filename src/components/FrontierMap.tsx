@@ -60,6 +60,9 @@ export function FrontierMap({
 }: FrontierMapProps) {
   const coords = layoutNodes(track, regions.length);
   const defeatedSet = new Set(bossesDefeated);
+  const online = regions.reduce((sum, entry) => sum + entry.systemsOnline, 0);
+  const total = regions.reduce((sum, entry) => sum + entry.systemsTotal, 0);
+  const power = online / Math.max(1, total);
 
   return (
     <div
@@ -73,6 +76,7 @@ export function FrontierMap({
         width={960}
         height={540}
         className="frontier-map-terrain"
+        style={{ filter: `brightness(${0.68 + power * 0.48}) saturate(${0.45 + power * 0.75})` }}
         aria-hidden="true"
       />
       <svg
@@ -84,7 +88,7 @@ export function FrontierMap({
         {coords.slice(1).map((pt, idx) => {
           const prev = coords[idx];
           const entry = regions[idx + 1];
-          const edgeOnline = entry && entry.state !== "locked";
+          const edgeOnline = regions[idx].state === "online";
           return (
             <line
               key={entry.region.id}
@@ -114,18 +118,22 @@ export function FrontierMap({
                 type="button"
                 className={`frontier-node ${state}${selected ? " selected" : ""}${isCurrent ? " current" : ""}${bossCleared ? " boss-cleared" : ""}`}
                 aria-pressed={selected}
+                aria-label={`${region.act} · ${region.name}, ${state}, ${systemsOnline} of ${systemsTotal} systems online${bossCleared ? ", crisis contained" : ""}${isCurrent ? ", current region" : ""}`}
                 title={`${region.act} — ${region.name}: ${region.summary}`}
                 onClick={() => onSelectRegion(region.id)}
               >
-                <span className={`dot ${state}`} aria-hidden="true" />
-                <span className="frontier-node-act">{region.act}</span>
+                <span className="frontier-power" aria-hidden="true">
+                  <span style={{ width: `${100 * systemsOnline / Math.max(1, systemsTotal)}%` }} />
+                </span>
+                <span className="frontier-node-act">
+                  {region.act.startsWith("Act ") && <span className="frontier-act-prefix">Act </span>}
+                  {region.act.replace(/^Act /, "")}
+                </span>
                 <span className="frontier-node-name">{region.name}</span>
                 <span className="frontier-node-count">
                   {systemsOnline}/{systemsTotal}
                 </span>
                 {bossCleared && <span className="frontier-boss-pip" title="Crisis Boss contained" aria-hidden="true" />}
-                {bossCleared && <span className="sr-only">, crisis contained</span>}
-                <span className="sr-only">{region.summary}</span>
               </button>
             </div>
           );

@@ -1,3 +1,4 @@
+import { crateFinish, earnedTool, lockerOf, toolPayout, TOOLS, validLocker, type FinishId, type Locker } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { COMMENDATIONS, isCommendationId, titleForCommendation } from "../content/commendations";
 import type { Mission, MissionKind, SupportLevel } from "../content/parse";
@@ -52,7 +53,18 @@ export interface DailyOrderProgress {
   claimed: Record<OrderId, boolean>;
 }
 
+export interface LegacyCredit {
+  campaignXp: number;
+  maintenanceXp: number;
+  restorationXp: number;
+  salvage: number;
+  crates: number;
+  dismissed: boolean;
+}
+
 export interface RpgState {
+  legacyCredit?: LegacyCredit;
+  locker?: Locker;
   retroHydrated: boolean;
   callsign: string;
   avatarId: AvatarId;
@@ -73,6 +85,7 @@ export interface RpgState {
   cratesOpened: number;
   streakDays: number;
   bestStreak: number;
+  weeklyGoal?: number;
   lastActiveDate: string | null;
   activityDays: Record<string, number>;
   daily: DailyOrderProgress | null;
@@ -97,8 +110,13 @@ export interface RpgSubmitContext {
   allCampaignRestored: boolean;
 }
 
+export type RewardPanel = "depot" | "dossier" | "locker" | "crates" | "supplies";
+
 export interface RpgEvent {
   kind:
+    | "tool-bonus"
+    | "tool-unlocked"
+    | "orders-ready"
     | "level-up"
     | "crate-dropped"
     | "shield-cracked"
@@ -108,7 +126,7 @@ export interface RpgEvent {
     | "boss-contained";
   title: string;
   detail?: string;
-  action?: "depot" | "dossier";
+  action?: RewardPanel;
 }
 
 export interface RpgRewardSummary {
@@ -126,6 +144,7 @@ export interface RpgRewardSummary {
 }
 
 export interface CrateOpenResult {
+  finish?: FinishId;
   crate: SupplyCrate;
   salvage: number;
   items: string[];
@@ -355,6 +374,12 @@ function handleFailedSubmit(rpg: RpgState, support: SupportLevel, alreadyRestore
   return rpg;
 }
 
+export function hasCleanCredit(rpg: RpgState, missionId: string, prior: Completion[]): boolean {
+  return prior.some((c) => !c.viaAssessment && !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0) ||
+    rpg.masteryUpgraded.includes(missionId) ||
+    rpg.scannedClears.includes(missionId);
+}
+
 export function applyCampaignSubmitRpg(
   prevSave: SaveWithRpg,
   payload: {
@@ -392,10 +417,7 @@ export function applyCampaignSubmitRpg(
   const hintsUsed = prevSave.hintsRevealed[payload.missionId] ?? 0;
   const solutionViewed = Boolean(payload.solutionViewed || prevSave.solutionsViewed?.[payload.missionId]);
   const isClean = payload.support !== "guided" && ((hintsUsed === 0 && !solutionViewed) || scanProtected);
-  const hadCleanCredit =
-    prior.some((c) => !c.viaAssessment && !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0) ||
-    rpg.masteryUpgraded.includes(payload.missionId) ||
-    rpg.scannedClears.includes(payload.missionId);
+  const hadCleanCredit = hasCleanCredit(rpg, payload.missionId, prior);
   const hadViaAssessmentOnly = prior.length > 0 && !hadGenuine;
 
   let baseXp = 0;
@@ -478,8 +500,9 @@ export function applyCampaignSubmitRpg(
     rpg.overclockCharges -= 1;
   }
 
-  rpg.xp += baseXp;
-  rpg.salvage += baseSalvage;
+  const tool = earnedTool(rpg, false, !hadGenuine, advancesSpree);
+  rpg.xp += baseXp + (tool?.xp ?? 0);
+  rpg.salvage += baseSalvage + (tool?.salvage ?? 0);
 
   if (advancesSpree) {
     rpg.spree += 1;
@@ -552,7 +575,8 @@ export function applyReviewSubmitRpg(
     rpg.overclockCharges -= 1;
   }
 
-  rpg.xp += xpGain;
+  const tool = earnedTool(rpg, true, false, isClean);
+  rpg.xp += xpGain + (tool?.xp ?? 0);
   rpg.salvage += salvageGain;
 
   if (isClean) {
@@ -672,6 +696,19 @@ export function openSupplyCrate(
     grantShield(30);
   }
 
+  const awardsFinish = crate.tier === "epic" || crate.tier === "mythic";
+  const finish = awardsFinish ? crateFinish(next) : undefined;
+  if (awardsFinish) {
+    if (finish) {
+      const locker = lockerOf(next);
+      next.locker = { ...locker, owned: [...locker.owned, finish.id] };
+      items.push(`${finish.name} finish unlocked`);
+    } else {
+      overflowSalvage += 50;
+      items.push("Finish collection complete (+50 ◆)");
+    }
+  }
+
   next.salvage += salvage + overflowSalvage;
   next.cratesOpened += 1;
   if (next.cratesOpened >= 5 && !next.badges["crate-cracker"]) {
@@ -680,7 +717,7 @@ export function openSupplyCrate(
 
   return {
     nextRpg: next,
-    loot: { crate, salvage, items, overflowSalvage },
+    loot: { crate, salvage, items, overflowSalvage, finish: finish?.id },
   };
 }
 
@@ -717,9 +754,11 @@ export function dailyOrderStatuses(
   rpg: RpgState,
   dueMaintenanceCount: number,
   nowIso?: string,
-): Array<{ id: OrderId; label: string; progress: number; target: number; rewardText: string; complete: boolean; claimed: boolean }> {
-  const dateKey = localDateKey(nowIso);
-  const daily = ensureDaily(rpg, dateKey, dueMaintenanceCount);
+) {
+  return orderStatuses(ensureDaily(rpg, localDateKey(nowIso), dueMaintenanceCount));
+}
+
+function orderStatuses(daily: DailyOrderProgress): Array<{ id: OrderId; label: string; progress: number; target: number; rewardText: string; complete: boolean; claimed: boolean }> {
   const endTarget = daily.enduranceUsesMaintenance ? 1 : 3;
   const endProg = daily.enduranceUsesMaintenance ? daily.maintenanceCompleted : daily.missionsCompleted;
 
@@ -735,7 +774,7 @@ export function dailyOrderStatuses(
     },
     {
       id: "clean",
-      label: "Clean Deploy: Solve 2 missions cleanly without hints today",
+      label: "Clean Deploy: Earn 2 clean clears on Standard, Challenge or maintenance calls",
       progress: Math.min(2, daily.cleanMissions),
       target: 2,
       rewardText: "+60 XP · +30 ◆",
@@ -787,6 +826,9 @@ export function claimDailyOrder(
       earnedAt: nowIso,
     });
   }
+  if (levelFromXp(next.xp).level >= 10 && !next.badges["level-10"]) {
+    next.badges["level-10"] = nowIso;
+  }
   return next;
 }
 
@@ -801,6 +843,7 @@ export function hydrateRpg(
   const rpg = emptyRpgState(false, nowIso);
   if (save.rpg) {
     rpg.callsign = save.rpg.callsign;
+    rpg.weeklyGoal = save.rpg.weeklyGoal;
     rpg.avatarId = save.rpg.avatarId;
     rpg.activeTitle = save.rpg.activeTitle;
     rpg.overclockCharges = save.rpg.overclockCharges;
@@ -811,7 +854,8 @@ export function hydrateRpg(
     rpg.scannedClears = [...save.rpg.scannedClears];
   }
   const byId = new Map<string, Mission>([...catalog, ...reviews].map((m) => [m.id, m]));
-  const totalCompletions = Object.keys(save.completions).length;
+  const totalCompletions = Object.entries(save.completions).filter(([id, entries]) => byId.has(id) && entries.length > 0).length;
+  let maintenanceXp = 0;
 
   // Build system and region mission lists from campaign catalog
   const systemMissions = new Map<string, string[]>();
@@ -833,7 +877,7 @@ export function hydrateRpg(
   const genuineSeen = new Set<string>();
   const cleanSeen = new Set<string>();
   const viaAssessmentSeen = new Set<string>();
-  const genuinelyDone = new Set<string>();
+  const skippedRegions = new Set<string>();
   const tracksTouched = new Set<string>();
   let latestCompletionAt = nowIso;
 
@@ -843,9 +887,12 @@ export function hydrateRpg(
     latestCompletionAt = c.at;
 
     if (c.maintenance || m.reviewSkill) {
-      tracksTouched.add(trackOfRegion(m.region || "act1"));
+      const prerequisite = m.prerequisite && byId.get(m.prerequisite);
+      if (prerequisite) tracksTouched.add(trackOfRegion(prerequisite.region));
       const isClean = !c.solutionViewed && c.hintsUsed === 0 && c.submits <= 2;
-      rpg.xp += isClean ? 85 : 45;
+      const reward = isClean ? 85 : 45;
+      maintenanceXp += reward;
+      rpg.xp += reward;
       rpg.salvage += isClean ? 30 : 15;
       const dKey = localDateKey(c.at);
       rpg.activityDays[dKey] = (rpg.activityDays[dKey] ?? 0) + 1;
@@ -857,6 +904,7 @@ export function hydrateRpg(
     if (c.viaAssessment) {
       if (!genuineSeen.has(missionId) && !viaAssessmentSeen.has(missionId)) {
         viaAssessmentSeen.add(missionId);
+        skippedRegions.add(m.region);
         rpg.xp += 15;
         rpg.salvage += 5;
       }
@@ -888,18 +936,21 @@ export function hydrateRpg(
     }
 
     genuineSeen.add(missionId);
-    genuinelyDone.add(missionId);
     if (isClean) cleanSeen.add(missionId);
   }
 
+  const missionXp = rpg.xp;
   // System & Act bonuses for systems/regions genuinely completed (or mark skipped ones)
   let regionsOnlineCount = 0;
   for (const [sk, ids] of systemMissions.entries()) {
     const allRestored = ids.length > 0 && ids.every((id) => (save.completions[id]?.length ?? 0) > 0);
     if (!allRestored) continue;
-    const allGenuine = ids.every((id) => genuinelyDone.has(id));
+    const skipped = ids.some((id) => {
+      const mission = byId.get(id);
+      return viaAssessmentSeen.has(id) || (mission?.assessment && skippedRegions.has(mission.region));
+    });
     if (!rpg.systemsBonusAwarded.includes(sk)) rpg.systemsBonusAwarded.push(sk);
-    if (allGenuine) {
+    if (!skipped) {
       rpg.xp += 40;
       rpg.salvage += 15;
     }
@@ -908,9 +959,8 @@ export function hydrateRpg(
     const allRestored = ids.length > 0 && ids.every((id) => (save.completions[id]?.length ?? 0) > 0);
     if (!allRestored) continue;
     regionsOnlineCount += 1;
-    const allGenuine = ids.every((id) => genuinelyDone.has(id));
     if (!rpg.regionsBonusAwarded.includes(reg)) rpg.regionsBonusAwarded.push(reg);
-    if (allGenuine) {
+    if (!skippedRegions.has(reg)) {
       rpg.xp += 150;
       rpg.salvage += 50;
     }
@@ -936,25 +986,27 @@ export function hydrateRpg(
   rpg.shields = 2;
   rpg.maxShields = MAX_SHIELDS;
 
-  // Milestone crates (1 Welcome Common for new save; up to 3 milestone crates for returning saves)
-  rpg.crates = [];
-  if (totalCompletions === 0) {
-    rpg.crates.push({
-      id: "welcome-crate",
-      tier: "common",
-      source: "Outpost onboarding supply cache",
-      earnedAt: nowIso,
-    });
-  } else {
-    if (totalCompletions >= 5) {
-      rpg.crates.push({ id: "milestone-5", tier: "rare", source: "Returning engineer milestone", earnedAt: nowIso });
-    }
-    if (regionsOnlineCount >= 1) {
-      rpg.crates.push({ id: "milestone-act", tier: "epic", source: "Sector restoration milestone", earnedAt: nowIso });
-    }
-    if (rpg.bossesDefeated.length >= 1) {
-      rpg.crates.push({ id: "milestone-boss", tier: "mythic", source: "Crisis containment milestone", earnedAt: nowIso });
-    }
+  if (totalCompletions >= 5) {
+    rpg.crates.push({ id: "milestone-5", tier: "rare", source: "Returning engineer milestone", earnedAt: nowIso });
+  }
+  if (regionsOnlineCount >= 1) {
+    rpg.crates.push({ id: "milestone-act", tier: "epic", source: "Sector restoration milestone", earnedAt: nowIso });
+  }
+  if (rpg.bossesDefeated.length >= 1) {
+    rpg.crates.push({ id: "milestone-boss", tier: "mythic", source: "Crisis containment milestone", earnedAt: nowIso });
+  }
+  if (!rpg.crates.length && !rpg.cratesOpened) {
+    rpg.crates.push({ id: "welcome-crate", tier: "common", source: "Outpost onboarding supply cache", earnedAt: nowIso });
+  }
+  if (missionXp > 0) {
+    rpg.legacyCredit = {
+      campaignXp: missionXp - maintenanceXp,
+      maintenanceXp,
+      restorationXp: rpg.xp - missionXp,
+      salvage: rpg.salvage,
+      crates: rpg.crates.length,
+      dismissed: false,
+    };
   }
 
   const hasRetainedSkill = Object.values(save.reviews).some((r) => Boolean(r?.retainedAt));
@@ -974,7 +1026,7 @@ export function hydrateRpg(
   return rpg;
 }
 
-export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg): RpgRewardSummary | null {
+export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg, missionId?: string): RpgRewardSummary | null {
   const prev = prevSave.rpg;
   const next = nextSave.rpg;
   if (!next) return null;
@@ -996,7 +1048,7 @@ export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg): Rpg
 
   const events: RpgEvent[] = [];
   if (bossContained) {
-    events.push({ kind: "boss-contained", title: "Crisis Contained!", detail: "Epic Boss Crate dropped." });
+    events.push({ kind: "boss-contained", title: "Crisis Contained!", detail: "Open your Epic crate.", action: "crates" });
   }
   if (leveledUp) {
     events.push({
@@ -1006,12 +1058,31 @@ export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg): Rpg
       action: "dossier",
     });
   }
+  for (const tool of TOOLS) {
+    if (badgesUnlocked.includes(tool.badge)) {
+      events.push({ kind: "tool-unlocked", title: `${tool.name} unlocked`, detail: "Equip it in the locker.", action: "locker" });
+    }
+  }
+  if (next.daily && next.daily !== base.daily) {
+    const today = next.daily;
+    const previous = base.daily?.date === today.date ? base.daily : null;
+    const before = previous ? orderStatuses(previous) : [];
+    const newlyReady = orderStatuses(today).filter((order) =>
+      order.complete && !order.claimed && !before.some((old) => old.id === order.id && old.complete),
+    ).length;
+    if (newlyReady) events.push({
+      kind: "orders-ready",
+      title: newlyReady === 1 ? "Daily order complete" : `${newlyReady} daily orders complete`,
+      detail: "Daily rewards are available until local midnight.",
+      action: "depot",
+    });
+  }
   if (cratesDropped.length > 0 && !bossContained) {
     events.push({
       kind: "crate-dropped",
       title: "Supply Crate Earned",
       detail: cratesDropped.map((c) => `${c.tier.toUpperCase()} · ${c.source}`).join(", "),
-      action: "depot",
+      action: "crates",
     });
   }
   if (shieldCracked) {
@@ -1019,15 +1090,15 @@ export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg): Rpg
       kind: "shield-cracked",
       title: "Surge Shield Cracked",
       detail: next.spree > 0 ? `Clean Spree (${next.spree}) preserved.` : "Absorbed failed deploy.",
-      action: "depot",
+      action: "supplies",
     });
   }
   if (spreeReset) {
     events.push({
       kind: "spree-broken",
       title: "Clean Spree Reset",
-      detail: "Equip a Surge Shield in the Supply Depot to protect your next spree.",
-      action: "depot",
+      detail: "Buy a Surge Shield to protect your next spree.",
+      action: "supplies",
     });
   }
   if (cryoSavedStreak) {
@@ -1046,6 +1117,15 @@ export function diffRpgReward(prevSave: SaveWithRpg, nextSave: SaveWithRpg): Rpg
       detail: def?.name ?? badgeId,
       action: "dossier",
     });
+  }
+
+  if (missionId && xpGained > 0) {
+    const completion = nextSave.completions[missionId]?.at(-1);
+    const firstClear = !prevSave.completions[missionId]?.some((entry) => !entry.viaAssessment);
+    const tool = earnedTool(base, !!completion?.maintenance, firstClear, next.spree > base.spree);
+    if (completion && !completion.viaAssessment && tool) {
+      events.push({ kind: "tool-bonus", title: tool.name, detail: `${toolPayout(tool)} included in this reward.` });
+    }
   }
 
   return {
@@ -1099,6 +1179,11 @@ export function validateRpgState(value: unknown): RpgState | null {
   const r = value as Partial<RpgState>;
 
   if (typeof r.retroHydrated !== "boolean") return null;
+  if (r.legacyCredit !== undefined) {
+    const credit = r.legacyCredit;
+    if (!credit || typeof credit.dismissed !== "boolean" ||
+        ![credit.campaignXp, credit.maintenanceXp, credit.restorationXp, credit.salvage, credit.crates].every(isFiniteNonNegInt)) return null;
+  }
   if (typeof r.callsign !== "string" || r.callsign.trim().length === 0 || r.callsign.length > 24) return null;
   if (!isAvatarId(r.avatarId)) return null;
   if (r.activeTitle !== null && r.activeTitle !== undefined && (typeof r.activeTitle !== "string" || !isCommendationId(r.activeTitle))) {
@@ -1146,6 +1231,7 @@ export function validateRpgState(value: unknown): RpgState | null {
     return null;
   }
 
+  if (r.weeklyGoal !== undefined && (!isFiniteNonNegInt(r.weeklyGoal) || r.weeklyGoal > 7)) return null;
   if (!r.activityDays || typeof r.activityDays !== "object" || Array.isArray(r.activityDays)) return null;
   for (const [k, v] of Object.entries(r.activityDays)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isFiniteNonNegInt(v)) return null;
@@ -1187,5 +1273,6 @@ export function validateRpgState(value: unknown): RpgState | null {
     if (!isStringArray(arr)) return null;
   }
 
+  if (r.locker !== undefined && !validLocker(r.locker, r.badges)) return null;
   return r as RpgState;
 }

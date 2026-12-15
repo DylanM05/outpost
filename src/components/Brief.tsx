@@ -18,6 +18,7 @@ import {
   type SupportChoice,
 } from "../game/rules";
 import type { Action, SaveData } from "../game/save";
+import { hasCleanCredit } from "../game/rpg";
 import { dueIn } from "../game/time";
 import type { RunRecord } from "./Bench";
 import { CrisisBossCard } from "./CrisisBossCard";
@@ -83,8 +84,10 @@ export function Brief({
       />
     );
   }
+  const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
   const restored = isRestored(save, mission.id);
+  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const submits = save.submits[mission.id] ?? 0;
@@ -140,12 +143,36 @@ export function Brief({
             : `${system.name} is offline`}
       </p>
 
+      <div className="field-tools">
+        <button
+          type="button"
+          className="quiet"
+          aria-pressed={fieldNote.pinned}
+          onClick={() => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, pinned: !fieldNote.pinned } })}
+        >
+          {fieldNote.pinned ? "Pinned" : "Pin repair"}
+        </button>
+        <details>
+          <summary>{fieldNote.text ? "My note" : "Add a note"}</summary>
+          <textarea
+            aria-label="Field note"
+            placeholder="What would you check first next time?"
+            rows={4}
+            value={fieldNote.text}
+            onChange={(event) => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, text: event.target.value } })}
+          />
+          <p className="note">Find your notes and pins in Atlas → Notebook. Progress backups include your notes.</p>
+        </details>
+      </div>
+
       {mission.assessment && (
         <CrisisBossCard
           regionId={mission.region}
           missionId={mission.id}
           run={run}
           restored={restored}
+          submits={submits}
+          terminal={mission.kind === "terminal"}
           quiet={quietHud}
         />
       )}
@@ -179,8 +206,7 @@ export function Brief({
       {offerSkip && (
         <div className="skip-ahead">
           <p>
-            You said you can already program. You can go straight to the final mission. Passing it brings every system online
-            at once.
+            You said you can already program. You can go straight to the final mission. Passing it restores this act. Other acts keep their own progress.
           </p>
           <button onClick={() => onOpen(assessment.id)}>Open {assessment.title}</button>
         </div>
@@ -190,7 +216,21 @@ export function Brief({
 
       {restored && (
         <div className="restored-note">
-          <p>You've finished this repair. Replay it to solve it again from the start, with your hints cleared.</p>
+          <p>Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.</p>
+          {canImprove && (
+            <>
+              <p>Earn clean credit by solving it without hints, scans or the reference solution.</p>
+              <button
+                className="primary"
+                onClick={() => {
+                  onReplay();
+                  dispatch({ type: "pin-support", missionId: mission.id, support: "challenge" });
+                }}
+              >
+                Replay on Challenge
+              </button>
+            </>
+          )}
           <button className="quiet" onClick={onReplay}>
             Replay this mission
           </button>
@@ -335,7 +375,7 @@ function MaintenanceBrief({
   const campaign = trackEntry(missions, track, save) ?? missions[0];
 
   return (
-    <section className="brief" aria-labelledby="mission-title">
+    <section className="brief" data-tour="brief" aria-labelledby="mission-title">
       <h1 id="mission-title">{mission.title}</h1>
       <p className="system-state">
         <span className={`dot ${state?.active ? "underway" : "online"}`} aria-hidden="true" />

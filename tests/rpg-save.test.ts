@@ -165,3 +165,19 @@ test("rpgPrefs and rpgAudio are safe in Node SSR without window or AudioContext"
   expect(() => playRpgCue("levelUp", true)).not.toThrow();
   expect(() => playRpgCue("pass", false)).not.toThrow();
 });
+
+test("a project snapshot records submitted code and survives edits, failed replays and backup restore", () => {
+  const missionId = "restart-outpost";
+  const code = "def diagnose(log): return {}";
+  const submit = {
+    type: "submitted", missionId, passed: true, support: "challenge", alsoRestores: [],
+    rpgContext: { ...CTX, isAssessment: true }, projectCode: code, now: DAY1,
+  } satisfies Parameters<typeof reducer>[1];
+  const played = reducer(reducer(emptySave(), { type: "edit", missionId, code: "new draft" }), submit);
+  const replay = reducer(played, { type: "replay", missionId });
+  const failed = reducer(replay, { ...submit, passed: false, projectCode: "incomplete" });
+  expect(parseSave(JSON.stringify(failed))?.projectSubmissions?.[missionId]).toEqual({ code, at: DAY1 });
+  expect(reducer(emptySave(), { ...submit, rpgContext: CTX }).projectSubmissions).toBeUndefined();
+  expect(reducer(emptySave(), { ...submit, projectCode: undefined }).projectSubmissions).toBeUndefined();
+  expect(parseSave(JSON.stringify({ ...played, projectSubmissions: { [missionId]: { code: 4, at: DAY1 } } }))).toBeNull();
+});

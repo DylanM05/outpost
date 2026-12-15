@@ -99,6 +99,46 @@ class AsyncJobRunner {
 ## Checks
 
 ```javascript
+await expect("Return one result for each job in input order", async () => {
+  const runner = new (get("AsyncJobRunner"))();
+  const jobs = [
+    { id: "slow", task: async () => { await Promise.resolve(); return 7; } },
+    { id: "fast", task: async () => 9 },
+  ];
+  return (await runner.runAll(jobs)).map(({ id, value }) => [id, value]);
+}, [["slow", 7], ["fast", 9]]);
+
+await expect("Limit active jobs to the configured worker count", async () => {
+  const runner = new (get("AsyncJobRunner"))({ concurrency: 2 });
+  let active = 0;
+  let peak = 0;
+  await runner.runAll(["a", "b", "c", "d"].map(id => ({ id, task: async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await Promise.resolve();
+    active--;
+  } })));
+  return peak;
+}, 2);
+
+await expect("Retry a failed job without losing the rest of the batch", async () => {
+  const runner = new (get("AsyncJobRunner"))({ maxAttempts: 2 });
+  const results = await runner.runAll([
+    { id: "retry", task: n => { if (n === 1) throw new Error("busy"); return "ok"; } },
+    { id: "offline", task: async () => { throw new Error("offline"); } },
+  ]);
+  return results.map(({ status, attempts }) => [status, attempts]);
+}, [["fulfilled", 2], ["rejected", 2]]);
+
+await expect("Reuse a cached result even when its value is zero", async () => {
+  const runner = new (get("AsyncJobRunner"))();
+  let calls = 0;
+  const job = { id: "meter", cacheKey: "reading", task: async () => calls++ };
+  await runner.runAll([job]);
+  const [hit] = await runner.runAll([job]);
+  return [calls, hit.value, hit.cached, hit.attempts];
+}, [1, 0, true, 0]);
+
 await expect("bounds concurrency, retries flaky jobs, caches keys, and isolates failures", async () => {
   const Runner = get("AsyncJobRunner");
   const runner = new Runner({ concurrency: 2, maxAttempts: 3 });

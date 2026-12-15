@@ -51,17 +51,28 @@ interface Beacon {
 type Coord = readonly [number, number];
 
 function formatBeacon(beacon: Beacon, pos: Coord): string {
-  // Format "[id@sector (x,y)] kwkW" plus " - note" when note is non-empty
-  return "";
+  const [x, y] = pos;
+  const base = `[${beacon.id}@${beacon.sector} (${x},${y})] ${beacon.kw}kW`;
+  // Run this with both beacons. When should the suffix disappear?
+  return `${base} - ${beacon.note}`;
 }
 ```
 
 ## Starter: standard
 
 ```typescript
-// Define interface Beacon, type Coord = readonly [number, number], and formatBeacon(beacon, pos)
-function formatBeacon(beacon: any, pos: any): string {
-  return "";
+interface Beacon {
+  id: string;
+  sector: string;
+  kw: number;
+  note?: string;
+}
+
+type Coord = [number, number];
+
+function formatBeacon(beacon: Beacon, pos: Coord): string {
+  const [x, y] = pos;
+  return `[${beacon.id}@${beacon.sector} (${x},${y})] ${beacon.kw}kW`;
 }
 ```
 

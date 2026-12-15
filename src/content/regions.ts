@@ -27,7 +27,7 @@ export const TRACKS: readonly Track[] = [
     id: "typescript",
     name: "TypeScript",
     shortName: "TS",
-    summary: "Strict TypeScript: type annotations, narrowing, discriminated unions, type guards, generics, and utility types.",
+    summary: "Strict TypeScript: type annotations, narrowing, discriminated unions, type guards, generics, async APIs, state machines, and typed event logs.",
   },
   {
     id: "sql",
@@ -80,6 +80,8 @@ export const REGIONS: readonly Region[] = [
   { id: "act29", track: "sql", act: "SQL II", name: "The ledger schema", summary: "Window functions, recursive CTEs, constraints, triggers, and indexes" },
   { id: "act30", track: "sql", act: "SQL III", name: "The transaction hall", summary: "Savepoints, FTS5 search, time-series windows, migrations, and pivots" },
   { id: "act31", track: "typescript", act: "TS I", name: "The type foundry", summary: "Strict annotations, narrowing, discriminated unions, generics, and utility types" },
+  { id: "act32", track: "typescript", act: "TS II", name: "The dispatch station", summary: "Mapped and conditional types, async requests, and state machines" },
+  { id: "act33", track: "typescript", act: "TS III", name: "The freight yard", summary: "Template literal types, typed events, and replayable ledgers" },
 ];
 
 export function regionMeta(id: string): Region {

@@ -1,4 +1,7 @@
+import { regionOf } from "../content";
+import { trackMeta, trackOfRegion } from "../content/regions";
 import type { Mission } from "../content/parse";
+import type { RpgEvent } from "../game/rpg";
 import { explainError } from "../game/errors";
 import type { RunError, RunResult, TelemetryEvent } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
@@ -14,6 +17,8 @@ export interface RpgBannerReward {
   leveledUp?: boolean;
   newLevel?: number;
   bossContained?: boolean;
+  events?: RpgEvent[];
+  onAction?(action: NonNullable<RpgEvent["action"]>): void;
 }
 
 export function RestoredBanner({
@@ -31,6 +36,9 @@ export function RestoredBanner({
   rpgReward?: RpgBannerReward | null;
   quietHud?: boolean;
 }) {
+  const currentTrack = trackOfRegion(regionOf(mission));
+  const nextTrack = next && trackOfRegion(next.region);
+  const switching = nextTrack && nextTrack !== currentTrack;
   const showReward = !quietHud && rpgReward && (rpgReward.xpGained > 0 || rpgReward.salvageGained > 0);
   return (
     <div className="restored-box" role="status">
@@ -45,11 +53,43 @@ export function RestoredBanner({
           {rpgReward.bossContained && <span className="rpg-boss-chip">Crisis Contained</span>}
         </p>
       )}
+      {showReward && rpgReward.events && rpgReward.events.length > 0 && (
+        <details className="reward-receipt">
+          <summary>Mission rewards ({rpgReward.events.length})</summary>
+          <ul>
+            {rpgReward.events.map((event, index) => (
+              <li key={index}>
+                <strong>{event.title}</strong>
+                {event.detail && <span>{event.detail}</span>}
+              </li>
+            ))}
+          </ul>
+          {rpgReward.onAction && (
+            <div className="receipt-actions">
+              {rpgReward.events.some((event) => event.action === "depot") && (
+                <button className="primary" onClick={() => rpgReward.onAction?.("depot")}>Open depot</button>
+              )}
+              {rpgReward.events.some((event) => event.action === "crates") && (
+                <button className="primary" onClick={() => rpgReward.onAction?.("crates")}>View crates</button>
+              )}
+              {rpgReward.events.some((event) => event.action === "locker") && (
+                <button className="primary" onClick={() => rpgReward.onAction?.("locker")}>Open locker</button>
+              )}
+              {rpgReward.events.some((event) => event.action === "dossier") && (
+                <button className="primary" onClick={() => rpgReward.onAction?.("dossier")}>View dossier</button>
+              )}
+            </div>
+          )}
+        </details>
+      )}
       <Markdown source={mission.restored} />
       {next ? (
-        <button className="primary" onClick={() => onOpen(next.id)}>
-          Next mission: {next.title}
-        </button>
+        <>
+          {switching && <p>All repairs in {trackMeta(currentTrack).name} are complete.</p>}
+          <button className="primary" onClick={() => onOpen(next.id)}>
+            {switching ? `Switch to ${trackMeta(nextTrack).name}` : mission.reviewSkill ? "Back to campaign" : "Next mission"} · {next.title}
+          </button>
+        </>
       ) : mission.reviewSkill ? (
         <p>Choose another ready maintenance call, or return to the campaign.</p>
       ) : (

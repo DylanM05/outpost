@@ -4,7 +4,8 @@ import { loadPyodide, type PyodideInterface } from "pyodide";
 import { beforeAll, describe, expect, test } from "vitest";
 import { allMissions, missions, reviewMissions, systems, systemsIn } from "../src/content";
 import { SUPPORT_LEVELS, type Language } from "../src/content/parse";
-import { REGIONS } from "../src/content/regions";
+import { placement, suggestedSupport } from "../src/content/placement";
+import { REGIONS, TRACKS } from "../src/content/regions";
 import { comparePrediction, outputLines } from "../src/game/predict";
 import { runJsMission } from "../src/js/harness";
 import { runTsMission } from "../src/ts/harness";
@@ -139,4 +140,62 @@ test("maintenance pools contain distinct tasks with valid, consistent prerequisi
       expect(m.skills).toEqual([skill]);
     }
   }
+});
+
+describe.each(TRACKS)("optional $name placement", ({ id }) => {
+  test("the runtime agrees with the answer key", async () => {
+    for (const { code, answer } of placement[id]) {
+      const result = await run(id, code, "");
+      expect(result.error).toBeNull();
+      expect(outputLines(result.stdout).at(-1)).toBe(answer);
+    }
+  });
+
+  test("the recommendation reflects correct answers on this path", () => {
+    const answers = placement[id].map((prompt) => prompt.answer);
+    expect(suggestedSupport(id, answers)).toBe("challenge");
+    expect(suggestedSupport(id, answers.slice(0, 2))).toBe("standard");
+    expect(suggestedSupport(id, answers.slice(0, 1))).toBe("guided");
+  });
+});
+
+test.each(["recalibrate", "let-const-templates", "sql-select-and-order", "ts-strict-interfaces-readonly"])(
+  "%s starts Guided learners with one failing visible check and working examples",
+  async (id) => {
+    const mission = missions.find((m) => m.id === id)!;
+    const result = await run(mission.language, mission.starters.guided, mission.checks, "", mission.setup);
+    expect(result.error).toBeNull();
+    expect(result.checks.some((check) => check.passed)).toBe(true);
+    expect(result.checks.filter((check) => !check.passed)).toHaveLength(1);
+  },
+);
+
+test("dispatch practice exposes a stale reply before submission", async () => {
+  const project = missions.find(m => m.id === "ts-dispatch-console")!;
+  const broken = project.solution.replace("display.ticket === ticket", "true");
+  const result = await runTsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([
+    "An old success cannot end a newer wait",
+  ]);
+});
+
+test.each(missions.filter(m => ["act32", "act33"].includes(m.region) && m.kind === "code" && !m.assessment))(
+  "$id gives Guided learners a runnable example with one visible failure",
+  async mission => {
+    const result = await runTsMission(mission.starters.guided, mission.checks);
+    expect(result.error).toBeNull();
+    expect(result.checks.some(check => check.passed)).toBe(true);
+    expect(result.checks.filter(check => !check.passed)).toHaveLength(1);
+  },
+);
+
+test("the freight ledger exposes duplicate deliveries before submission", async () => {
+  const project = missions.find(m => m.id === "ts-freight-ledger")!;
+  const broken = project.solution.replace("seen.add(id);", "");
+  const result = await runTsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([
+    "Count each receipt once across live posts and batches",
+  ]);
 });

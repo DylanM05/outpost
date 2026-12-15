@@ -71,6 +71,8 @@ EOF
 git add relay.conf
 commit_as Ranger "2026-11-18 09:00" "Add squelch setting"
 git switch -q main
+# Force Git to read the same-size rewrite even on a coarse VM clock.
+git rm -q --cached relay.conf
 cat > relay.conf <<'EOF'
 CHANNEL=4
 GAIN=8

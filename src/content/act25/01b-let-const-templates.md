@@ -10,41 +10,50 @@ skills: js-fundamentals
 
 ## Briefing
 
-Modern JavaScript avoids `var` completely in favor of block-scoped `const` (default choice) and `let` (only when reassigning), pairs them with backtick **template literals** (`` `${expr}` ``), and uses `??` for safe numeric defaults where `0` is a valid reading!
+The ridge just reported a temperature of zero. Dispatch sees `N/A` and sends a crew to replace a working sensor. Repair the display so it distinguishes zero from a missing reading.
 
 ## Concept
 
-Write two functions in JavaScript:
-1. `formatAlert(site, reading, unit = "C")`:
-   - If `reading` is `null` or `undefined`, substitute `"N/A"` using `??` (IMPORTANT: `0` MUST format as `"0C"`, NOT `"N/A"`!).
-   - Otherwise format as `` `${reading}${unit}` ``.
-   - Return `` `[${site.toUpperCase()}] ${value}` ``.
-2. `clampReading(value, min = 0, max = 100)`:
-   - If `typeof value !== "number" || Number.isNaN(value)`, throw `new TypeError("value must be a number")`.
-   - Return `Math.min(max, Math.max(min, value))`.
+JavaScript treats `0` as false in a condition. A test like `if (reading)` takes the same branch for zero and a missing reading. Check which values mean “missing” before choosing a fallback.
+
+A template literal uses backticks and inserts expressions inside a dollar sign and braces. A default parameter supplies a value when the caller leaves an argument out or passes `undefined`.
+
+```javascript
+function label(room, count = 1) {
+  const tag = room.toUpperCase();
+  return `[${tag}] ${count}`;
+}
+```
+
+Use `const` for a name you won't reassign. To bound a number, apply `Math.max` to enforce the lower limit, then `Math.min` to enforce the upper limit.
 
 ## Objective
 
-Implement `formatAlert(site, reading, unit = "C")` and `clampReading(value, min = 0, max = 100)` in JavaScript.
+Implement two functions.
+
+1. `formatAlert(site, reading, unit = "C")` returns the uppercase site in brackets, a space, and the reading with its unit. For example, `formatAlert("ridge", 0)` returns `"[RIDGE] 0C"`. For `null` or `undefined`, the result should be `"[RIDGE] N/A"` for that site.
+2. `clampReading(value, min = 0, max = 100)` returns the nearest bound when a number falls outside the range. Keep numbers inside the range unchanged. Throw `new TypeError("value must be a number")` for `NaN` and non-numbers.
 
 ## Hints
 
-1. Use `const value = reading == null ? "N/A" : `${reading}${unit}`;` (note `reading == null` matches both `null` and `undefined` without catching `0`!).
-2. Use `Number.isNaN(value)` rather than global `isNaN(value)` so non-numbers don't silently coerce.
+1. Compare the results for `0` and `null`. The first needs its unit. The second should show only `N/A`.
+2. The condition `reading === null || reading === undefined` covers both missing cases.
+3. Check `typeof value` and `Number.isNaN(value)` before applying the bounds.
 
 ## Starter: guided
 
 ```javascript
 function formatAlert(site, reading, unit = "C") {
-  const tag = site.toUpperCase();
-  // Use nullish check so 0 is preserved, while null/undefined become "N/A".
+  // Run this, then repair the condition that drops the zero reading.
+  const value = reading ? `${reading}${unit}` : "N/A";
+  return `[${site.toUpperCase()}] ${value}`;
 }
 
 function clampReading(value, min = 0, max = 100) {
   if (typeof value !== "number" || Number.isNaN(value)) {
     throw new TypeError("value must be a number");
   }
-  // Clamp value between min and max.
+  return Math.min(max, Math.max(min, value));
 }
 ```
 
@@ -52,6 +61,8 @@ function clampReading(value, min = 0, max = 100) {
 
 ```javascript
 function formatAlert(site, reading, unit = "C") {
+  const value = reading ? `${reading}${unit}` : "N/A";
+  return `[${site.toUpperCase()}] ${value}`;
 }
 
 function clampReading(value, min = 0, max = 100) {

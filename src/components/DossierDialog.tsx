@@ -1,5 +1,11 @@
+import { finishStyle } from "./Locker";
+import { FINISHES, TOOLS, lockerOf } from "../game/locker";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AVATARS, avatarById, type AvatarId } from "../content/avatars";
+import { ProjectSubmission } from "./ProjectSubmission";
+import { PracticeWeek } from "./PracticeWeek";
+import { streakStatus } from "../game/activity";
+import { PortraitPicker } from "./PortraitPicker";
+import { avatarById, type AvatarId } from "../content/avatars";
 import { COMMENDATIONS } from "../content/commendations";
 import type { Mission } from "../content/parse";
 import { skillReport } from "../game/rules";
@@ -24,6 +30,8 @@ export interface DossierProps {
   save: SaveData;
   missions: Mission[];
   reviews: Mission[];
+  onLocker?(): void;
+  onWeeklyGoal?(days: number): void;
   onClose(): void;
   onSaveIdentity(identity: DossierIdentityPatch): void;
 }
@@ -61,6 +69,8 @@ export function DossierDialog({
   save,
   missions,
   reviews,
+  onLocker,
+  onWeeklyGoal,
   onClose,
   onSaveIdentity,
 }: DossierProps) {
@@ -79,8 +89,12 @@ export function DossierDialog({
     if (!open && element.open) element.close();
   }, [open, rpg.callsign]);
 
+  const locker = lockerOf(rpg);
+  const finish = FINISHES.find((item) => item.id === locker.finish);
+  const tool = TOOLS.find((item) => item.id === locker.tool);
   const avatar = avatarById(rpg.avatarId);
   const levelInfo = levelFromXp(rpg.xp);
+  const credit = rpg.legacyCredit;
   const rank = rankForLevel(levelInfo.level);
   const equippedTitle = activeTitleFor(rpg);
   const xpPct = Math.min(100, Math.round((levelInfo.xpIntoLevel / Math.max(1, levelInfo.xpToNextLevel)) * 100));
@@ -92,7 +106,9 @@ export function DossierDialog({
     return counts;
   }, [missions, reviews, save]);
 
-  const heatmap = useMemo(() => buildHeatmap(rpg.activityDays, localDateKey()), [rpg.activityDays]);
+  const today = localDateKey();
+  const heatmap = useMemo(() => buildHeatmap(rpg.activityDays, today), [rpg.activityDays, today]);
+  const projects = missions.filter((m) => m.assessment && save.projectSubmissions?.[m.id]);
   const unlockedCount = Object.keys(rpg.badges).length;
 
   function commitCallsign() {
@@ -118,7 +134,7 @@ export function DossierDialog({
         </button>
       </div>
       <div className="dialog-body dossier-body">
-        <section className="dossier-card">
+        <section className="dossier-card" style={finishStyle(rpg)}>
           <div className="dossier-portrait-frame">
             <img
               src={avatar.src}
@@ -150,11 +166,43 @@ export function DossierDialog({
                 Clean Spree {rpg.spree} (best {rpg.bestSpree})
               </span>
               <span>
-                Streak {rpg.streakDays}d (best {rpg.bestStreak}d)
+                Streak {streakStatus(rpg).days}d (best {rpg.bestStreak}d)
               </span>
             </div>
           </div>
         </section>
+
+        {onLocker && (
+          <div className="dossier-loadout">
+            <span>{finish?.name} finish</span>
+            <span>{tool?.name ?? "No tool equipped"}</span>
+            <button className="quiet" onClick={onLocker}>Open locker</button>
+          </div>
+        )}
+
+        {credit && (
+          <section className="dossier-section" aria-labelledby="credit-heading">
+            <h3 id="credit-heading">Returning engineer rewards</h3>
+            <p>Already credited from your original save. Replays only add XP when you improve a clear.</p>
+            <dl className="credit-breakdown">
+              <dt>Campaign and projects</dt><dd>{credit.campaignXp.toLocaleString()} XP</dd>
+              <dt>Maintenance calls</dt><dd>{credit.maintenanceXp.toLocaleString()} XP</dd>
+              <dt>System and act bonuses</dt><dd>{credit.restorationXp.toLocaleString()} XP</dd>
+              <dt>Total credited</dt><dd>{(credit.campaignXp + credit.maintenanceXp + credit.restorationXp).toLocaleString()} XP</dd>
+              <dt>Depot rewards</dt><dd>{credit.salvage.toLocaleString()} salvage · {credit.crates} {credit.crates === 1 ? "crate" : "crates"}</dd>
+            </dl>
+          </section>
+        )}
+
+        {onWeeklyGoal && <PracticeWeek rpg={rpg} onChange={onWeeklyGoal} />}
+
+        {projects.length > 0 && (
+          <section className="dossier-section" aria-labelledby="portfolio-heading">
+            <h3 id="portfolio-heading">Project portfolio ({projects.length})</h3>
+            <p className="muted">Each project keeps its latest passing submission. Replaying leaves this copy intact.</p>
+            {projects.map((mission) => <ProjectSubmission key={mission.id} mission={mission} save={save} />)}
+          </section>
+        )}
 
         <section className="dossier-section" aria-labelledby="dossier-identity-heading">
           <h3 id="dossier-identity-heading">Callsign & portrait</h3>
@@ -178,34 +226,14 @@ export function DossierDialog({
             </button>
           </form>
 
-          <div className="avatar-picker" role="group" aria-label="Select engineer portrait">
-            {AVATARS.map((choice) => {
-              const selected = rpg.avatarId === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  className={`avatar-option${selected ? " selected" : ""}`}
-                  aria-pressed={selected}
-                  onClick={() =>
-                    onSaveIdentity({
-                      callsign: callsignDraft.trim().slice(0, 24) || rpg.callsign,
-                      avatarId: choice.id,
-                      activeTitle: rpg.activeTitle,
-                    })
-                  }
-                >
-                  <span className="avatar-thumb-wrap">
-                    <img src={choice.src} alt={choice.name} width={56} height={56} className="avatar-thumb" />
-                  </span>
-                  <span className="avatar-option-text">
-                    <strong>{choice.name}</strong>
-                    <span className="muted">{choice.role}</span>
-                  </span>
-                </button>
-              );
+          <PortraitPicker
+            value={rpg.avatarId}
+            onChange={(avatarId) => onSaveIdentity({
+              callsign: callsignDraft.trim().slice(0, 24) || rpg.callsign,
+              avatarId,
+              activeTitle: rpg.activeTitle,
             })}
-          </div>
+          />
         </section>
 
         <section className="dossier-section" aria-labelledby="dossier-mastery-heading">

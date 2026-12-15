@@ -73,6 +73,17 @@ export function trackEntry(missions: Mission[], track: TrackId, save: SaveData, 
   return inTrack.find((m) => !isRestored(save, m.id) && open(m)) ?? inTrack[0];
 }
 
+export function resumeTrack(missions: Mission[], track: TrackId, save: SaveData, unlockAll = false): Mission | null {
+  for (const id of [save.currentMission, save.lastMissionByTrack?.[track]]) {
+    if (!id) continue;
+    const index = missions.findIndex((mission) => mission.id === id);
+    if (index >= 0 && trackOfRegion(missions[index].region) === track && isUnlocked(missions, save, index, unlockAll)) {
+      return missions[index];
+    }
+  }
+  return trackEntry(missions, track, save, unlockAll);
+}
+
 // Where selecting a system takes you: its first open, unfinished mission, or
 // its first mission once everything is done.
 export function entryMission(missions: Mission[], system: System, save: SaveData, unlockAll = false): Mission {
@@ -226,6 +237,18 @@ export function nextMission(missions: Mission[], save: SaveData, from: number, u
   return null;
 }
 
+export function campaignContinuation(
+  missions: Mission[], save: SaveData, current: Mission, unlockAll = false,
+): Mission | null {
+  const from = current.reviewSkill
+    ? missions.findIndex((m) => m.id === current.prerequisite)
+    : missions.indexOf(current);
+  if (from < 0) return nextMission(missions, save, -1, unlockAll);
+  const track = trackOfRegion(missions[from].region);
+  const anchor = current.reviewSkill ? missions.findLastIndex((m) => trackOfRegion(m.region) === track) : from;
+  return nextMission(missions, save, anchor, unlockAll) ?? nextMission(missions, save, -1, unlockAll);
+}
+
 export type Evidence = "retained" | "demonstrated" | "practiced" | "untried";
 
 // Independent means the player solved it without step-by-step code, hints, or opening the reference solution.
@@ -247,7 +270,7 @@ export interface SkillReport {
   missions: Mission[];
 }
 
-export function skillReport(missions: Mission[], save: SaveData): SkillReport[] {
+export function skillReport(missions: Mission[], save: Pick<SaveData, "completions" | "reviews">): SkillReport[] {
   return (Object.keys(SKILLS) as SkillId[]).map((id) => {
     const related = missions.filter((m) => m.skills.includes(id));
     const played = related.flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment));

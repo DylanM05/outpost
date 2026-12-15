@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { missions, reviewMissions } from "../src/content";
-import { emptySave } from "../src/game/save";
+import { emptySave, parseSave, reducer } from "../src/game/save";
 import {
   activateDiagnosticScan,
   applyCampaignSubmitRpg,
@@ -560,4 +560,84 @@ test("hydrateRpg resets derived totals if save.rpg exists with retroHydrated fal
   expect(partialHydrated.salvage).toBe(cleanHydrated.salvage);
   expect(partialHydrated.callsign).toBe("RE-HYDRATE");
   expect(partialHydrated.retroHydrated).toBe(true);
+});
+
+test("daily order XP awards the level 10 title immediately", () => {
+  const rpg = emptyRpgState();
+  for (let level = 1; level < 10; level++) rpg.xp += xpNeededForLevel(level);
+  rpg.xp -= 40;
+  rpg.daily = {
+    date: localDateKey(DAY1), missionsCompleted: 1, cleanMissions: 0,
+    maintenanceCompleted: 0, enduranceUsesMaintenance: false,
+    claimed: { checkin: false, clean: false, endurance: false },
+  };
+  expect(claimDailyOrder(rpg, "checkin", DAY1)?.badges["level-10"]).toBe(DAY1);
+  expect(rpg.badges["level-10"]).toBeUndefined();
+});
+
+test("legacy review history follows the language of its prerequisite", () => {
+  const review = reviewMissions.find((m) => m.reviewSkill === "js-async")!;
+  const completion: Completion = { support: "challenge", hintsUsed: 0, submits: 1, at: DAY1, viaAssessment: false };
+  const save = makeSave({ completions: {
+    [review.prerequisite!]: [completion],
+    [review.id]: [{ ...completion, maintenance: true }],
+  } });
+  const rpg = hydrateRpg(save, missions, reviewMissions, DAY1);
+  expect(rpg.badges["multi-track"]).toBeUndefined();
+});
+
+test("legacy boss skips keep the live payout even after skipped repairs are replayed", () => {
+  const act = missions.filter((m) => m.region === "act1");
+  const boss = act.find((m) => m.assessment)!;
+  const completion: Completion = { support: "challenge", hintsUsed: 0, submits: 1, at: DAY1, viaAssessment: false };
+  const skipped = act.filter((m) => m !== boss);
+  const save = makeSave({ completions: Object.fromEntries(act.map((m) => [
+    m.id, [{ ...completion, viaAssessment: m !== boss }],
+  ])) });
+  const live = applyCampaignSubmitRpg(emptySave(), {
+    missionId: boss.id, passed: true, support: "challenge", alsoRestores: skipped.map((m) => m.id),
+    now: DAY1, context: {
+      missionKind: "code", region: boss.region, system: boss.system,
+      isAssessment: true, completesRegion: true, completesSystem: true,
+      dueMaintenanceCount: 0, completedTracksCount: 1, hasRetainedSkill: false, allCampaignRestored: false,
+    },
+  });
+  expect(hydrateRpg(save, missions, reviewMissions, DAY1)).toMatchObject({ xp: live.xp, salvage: live.salvage });
+  for (const m of skipped) save.completions[m.id].push({ ...completion, at: "2026-03-08T14:00:00Z" });
+  expect(hydrateRpg(save, missions, reviewMissions, DAY1).xp).toBe(live.xp + skipped.length * 45);
+});
+
+test("legacy credit is a one-time receipt that survives spending, dismissal and restore", () => {
+  const clear: Completion = { support: "standard", hintsUsed: 0, submits: 1, at: DAY1, viaAssessment: false };
+  const original = makeSave({ completions: {
+    "wake-terminal": [clear, clear],
+    "read-before-you-run": [clear],
+    [reviewMissions[0].id]: [{ ...clear, maintenance: true }],
+  } });
+  const rpg = hydrateRpg(original, missions, reviewMissions, DAY1);
+  expect(rpg.legacyCredit).toEqual({
+    campaignXp: 115, maintenanceXp: 85, restorationXp: 40, salvage: 83, crates: 1, dismissed: false,
+  });
+  expect(rpg.xp).toBe(240);
+  expect(rpg.salvage).toBe(83);
+  const spent = reducer({ ...original, rpg }, { type: "rpg-open-crate", crateId: "welcome-crate", roll: [0, 0] });
+  const dismissed = reducer(spent, { type: "dismiss-legacy-credit" });
+  const restored = parseSave(JSON.stringify(dismissed))!;
+  expect(restored.rpg?.crates).toEqual([]);
+  expect(restored.rpg?.legacyCredit).toEqual({ ...rpg.legacyCredit, dismissed: true });
+  expect(hydrateRpg(restored, missions, reviewMissions)).toEqual(restored.rpg);
+  expect(reducer(restored, { type: "rpg-hydrate", rpg })).toBe(restored);
+  expect(validateRpgState({ ...rpg, legacyCredit: { ...rpg.legacyCredit, campaignXp: -1 } })).toBeNull();
+});
+
+test("new players and empty or obsolete records do not trigger returning rewards", () => {
+  const empty = makeSave({ completions: { "wake-terminal": [], obsolete: [
+    { support: "guided", hintsUsed: 0, submits: 1, at: DAY1, viaAssessment: false },
+  ] } });
+  for (const save of [empty, emptySave()]) {
+    const rpg = hydrateRpg(save, missions, reviewMissions, DAY1);
+    expect(rpg.legacyCredit).toBeUndefined();
+    expect(rpg.xp).toBe(0);
+    expect(rpg.crates.map((crate) => crate.id)).toEqual(["welcome-crate"]);
+  }
 });

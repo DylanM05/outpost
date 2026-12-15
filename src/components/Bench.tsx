@@ -212,7 +212,7 @@ function PredictBench(props: BenchProps) {
       </div>
 
       <div className="controls" data-tour="bench-controls">
-        <button className="submit" onClick={check} disabled={busy !== null || props.completed}>
+        <button className="submit" onClick={check} disabled={busy !== null || props.completed || !props.code.trim()}>
           Check prediction <kbd>{MOD_KEY}+Enter</kbd>
         </button>
         {shouldShowConfidence(mission, props.support, props.completed) && (

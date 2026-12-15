@@ -165,6 +165,16 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Exhaustiveness Breach",
     subtitle: "Unhandled union variants slip past strict compile guards at command dispatch.",
   },
+  act32: {
+    title: "Dispatch out of sequence",
+    threatName: "Stale Reply Cascade",
+    subtitle: "A delayed meter report keeps replacing the latest reading on the dispatch board.",
+  },
+  act33: {
+    title: "Freight yard blackout",
+    threatName: "Duplicate Delivery",
+    subtitle: "Both bays are replaying their receipts. A repeated delivery could double the recorded load.",
+  },
 };
 
 export const BOSSES: Record<string, BossDef> = Object.fromEntries(

@@ -60,19 +60,20 @@ INSERT INTO relays (relay_id, sector, priority, signal_dbm, status) VALUES
 ## Starter: guided
 
 ```sql
--- Select relay_id, sector, priority, and signal_dbm AS dbm
--- from active relays, ordered by priority ASC, signal_dbm DESC, relay_id ASC.
-SELECT
-  relay_id,
-  sector
-FROM relays;
+-- Run the query. R-13 has a stronger signal than R-11.
+-- Which sort direction puts -50 ahead of -55?
+SELECT relay_id, sector, priority, signal_dbm AS dbm
+FROM relays
+WHERE status = 'active'
+ORDER BY priority ASC, signal_dbm ASC, relay_id ASC;
 ```
 
 ## Starter: standard
 
 ```sql
--- Query active relays ordered by priority ASC, signal_dbm DESC, relay_id ASC
-SELECT * FROM relays;
+SELECT relay_id, sector, priority, signal_dbm
+FROM relays
+ORDER BY priority ASC;
 ```
 
 ## Starter: challenge
@@ -87,6 +88,12 @@ expect(
     "projects expected column headers",
     lambda: columns,
     ["relay_id", "sector", "priority", "dbm"],
+)
+
+expect(
+    "filters out offline and maintenance relays",
+    lambda: sorted(row[0] for row in rows),
+    ["R-10", "R-11", "R-13", "R-14", "R-15"],
 )
 
 expect(

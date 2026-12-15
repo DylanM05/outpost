@@ -128,6 +128,12 @@ expect(
     ],
 )
 
+expect("Keep only active depots with shipments", lambda: sorted(row[0] for row in rows), ["D-01", "D-02", "D-03"])
+expect("Count only delivered units and value", lambda: sorted((row[0], row[3], row[4]) for row in rows),
+       [("D-01", 9, 1200), ("D-02", 5, 500), ("D-03", 0, 0)])
+expect("Assign readiness from each depot target", lambda: sorted((row[0], row[5]) for row in rows),
+       [("D-01", "READY"), ("D-02", "LOW"), ("D-03", "EMPTY")])
+
 expect(
     "computes delivered units, delivered value, and readiness for active depots with shipments",
     lambda: rows,

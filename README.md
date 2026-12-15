@@ -35,16 +35,55 @@ It's playable entirely in the browser:
 - **The ledger schema (`SQL II`, SQL path)**: 12 native SQLite SQL missions across six systems covering advanced relational engineering: `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals and `LAG` windows, multi-stage `WITH` pipelines, `WITH RECURSIVE` graph traversal, normalized DDL constraints (`PRIMARY KEY`, `UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE CASCADE`), views & `AFTER UPDATE` audit triggers, idempotent `ON CONFLICT DO UPDATE` upserts, correlated archival mutations, `EXPLAIN QUERY PLAN` composite/partial covering indexes, `json_extract`/`json_each`, and an independent double-entry SQL ledger finale.
 - **The transaction hall (`SQL III`, SQL path)**: 12 native SQLite SQL missions across six systems covering production database engineering: `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`RELEASE`/`COMMIT` transactions, `UPDATE ... RETURNING`, `FTS5` full-text search with BM25 ranking & trigger sync, sliding 3-day moving averages, Gaps-and-Islands streak collapsing, half-open temporal overlap detection, `STRICT` tables & `GENERATED ALWAYS AS (...) STORED` columns, atomic zero-loss table-rebuild migrations, `FILTER (WHERE ...)` pivots, pure-SQL cohort retention matrices, and an independent `STRICT` + `FTS5` operations warehouse finale.
 - **The type foundry (`TS I`, TypeScript path)**: 12 native TypeScript missions across six systems compiled & typechecked live in the browser with TypeScript 5.9 (`strict: true`, compile-time `expectType`/`expectTypeError` checks, and `TSxxxx` diagnostics): type erasure & `readonly` tuples, strict interfaces & optional narrowing, literal unions, discriminated unions with `never` exhaustiveness, `unknown` user-defined type guards (`val is T`), `asserts` narrowing functions, generic `extends keyof T` collections, `Result<T, E>` error handling, `as const` / `keyof typeof`, `Pick`/`Omit`/`Partial`/`Readonly`/`Record` transforms, generic `TypedBus<Events>`, and an independent `CommandEngine` finale. All four paths (**Python & Systems**, **JavaScript**, **TypeScript**, and **SQL & Databases**) start unlocked from day one.
-- **282 spaced maintenance calls** across 94 skills that bring back earlier concepts across all thirty-one acts (73 Python skills, 9 JavaScript skills, 9 SQL skills, and 3 TypeScript skills).
+- **The dispatch station (TS II)** adds 12 missions across six systems. Players build typed snapshots, poll sensors concurrently, and protect a live dispatch console from late replies. Nine maintenance calls revisit the three new skills.
+- **The freight yard (TS III)** adds 12 missions on template literal types, typed events and replaying records. Players build a two-bay ledger that counts each receipt once. Nine maintenance calls revisit the three skills.
+- **304 spaced maintenance calls** across 100 skills that bring back earlier concepts across all thirty-three acts (73 Python skills, 9 JavaScript skills, 9 SQL skills, and 9 TypeScript skills).
+
+## Set up your engineer
+
+Choose a callsign and portrait when you start, or keep the defaults and edit them later in your dossier. The Station Atlas shows how many systems are online in each region. Restore a region to light the route out of it. Select a region to read its latest repair report.
+
+Choose **Progress → Focus mode** for a wider editor on desktop. Focus mode mutes sound effects and hides reward alerts. XP, streaks, and orders still count. Open **Progress** to visit your dossier or collect rewards. Choose **Exit focus** to bring the board and reward controls back.
+
+## Equip tools and customize your portrait
+
+Open **Locker** to equip one field tool. Changing tools is free. Your existing commendations unlock the same tools when you restore a backup.
+
+| Tool | Unlock | Bonus while equipped |
+| --- | --- | --- |
+| Salvage magnet | Complete a repair | 4 extra salvage on each new campaign repair |
+| Relay tuner | Restore a system | 20 extra XP per completed maintenance call |
+| Induction coil | Contain a crisis boss | 10 extra XP on each clean campaign clear that earns XP |
+
+Overclock doubles base XP before the tool bonus. Repeating an identical clear earns no extra XP or salvage.
+
+Select a finish to preview it on your engineer pass. **Buy & equip** spends salvage once. Switch between owned finishes for free. Epic and Mythic crates include the next unowned finish, or 50 extra salvage after you collect all five. The **Supplies** tab sells consumables separately.
+
+## Returning with an older save
+
+Open Outpost in the browser where you played, or restore your progress backup. The first time Outpost reads a pre-RPG save, it awards XP and salvage for recorded repairs, projects, maintenance calls, and restoration bonuses. It also rebuilds your activity history and commendations. You can earn up to three milestone crates. Players below the first milestone get a starter crate.
+
+Open your portrait to see **Returning engineer rewards**. Dismissing the welcome message keeps the breakdown in your dossier. Your save records the transfer so reloading or importing the upgraded backup keeps your balance and opened crates intact.
+
+## Plan a practice session
+
+During onboarding, you can try three short examples for the selected language. Apply the suggested level to change the starter code for that path. The check awards no XP or skill evidence.
+
+Pin a campaign repair or add a note in its briefing. Open **Station Atlas → Notebook** to search your saved repairs. Download all entries or just the search results as plain text. Progress backups include the notebook and the last campaign mission you opened in each language.
+
+1. Open **Orders** to resume a repair, take a due maintenance call, or revisit a repair on Challenge. Claim completed orders before local midnight.
+2. Open **Station Atlas** and choose **Projects** to see the final project for an act. Choose a skill to practice or open the next repair on the path.
+3. Use **Run** to check examples. **Submit** runs the full checks and records your attempt. Terminal missions use **Check** for practice.
+4. Open your portrait to set a weekly goal or download your latest passing code projects. The portfolio stores submissions in your local save and progress backups. Terminal projects do not create source files.
 
 ## What's in it
 
-- **Onboarding that asks your experience** and sets your starting support level: Guided (most of the code is there for you to finish), Standard (a starting point and the lesson on request), or Challenge (an empty file and the requirements). Experienced players can open any mission, or go straight to the final one, which restores every system at once if they pass.
+- **Onboarding that asks your experience** and sets your starting support level: Guided (most of the code is there for you to finish), Standard (a starting point and the lesson on request), or Challenge (an empty file and the requirements). Experienced players can open any mission, or go straight to the final one, which restores that act if they pass.
 - **Support that adapts per skill.** Solve a mission cleanly and the next one for that skill gives you less to start from; struggle and it gives you more. The briefing says when and why the level changed. After three failed submissions, a mission offers a more complete starting point, and undo brings your own code back. You can fix one level for everything from the Support menu.
 - **39 missions in thirteen systems**, in roughly the order Boot.dev teaches Python: output and comments, syntax and runtime errors, variables and arithmetic, types, functions and scope, decisions and boolean logic, `for` and `while` loops, `break` and `continue`, lists, looping by position with `range`, changing lists in place, slicing, nested loops and grids, strings, dictionaries, sets, debugging, and handling errors with `try`/`except`. A final independent mission combines them. Each system on the schematic needs two to four repairs before its lamp lights.
 - **Three kinds of mission.** Code missions have Run and Submit, as in Boot.dev: Run checks the examples, and Submit adds hidden tests for edge cases. Predict missions give you a program you can't run: you type exactly what it prints, and the game compares your prediction line by line without revealing the answer. Terminal missions give you a shell on a small Linux machine: you work with real commands, and Check looks at what you've done to the machine. A side panel maps your files and marks where the terminal is, or, in the archive, draws the Git repository you're working in, and your files survive a reload.
 - **Skill evidence that's kept separate from progress.** A skill counts as *demonstrated* only when you solve a mission without step-by-step code or hints, or demonstrate that skill in the final mission without hints. Guided play and hints count as practice. The Skills panel shows which is which.
-- **Spaced maintenance calls** revisit 94 skills across all thirty-one acts (73 Python skills, 9 JavaScript skills, 9 SQL skills, and 3 TypeScript skills) with three distinct tasks per skill. Calls start a day after their prerequisite, return at wider intervals after independent successes, and return sooner after supported practice. They never block the campaign.
+- **Spaced maintenance calls** revisit 100 skills across all thirty-three acts (73 Python skills, 9 JavaScript skills, 9 SQL skills, and 9 TypeScript skills) with three or four distinct tasks per skill. Calls start a day after their prerequisite, return at wider intervals after independent successes, and return sooner after supported practice. They never block the campaign.
 - **Retention evidence** records independent maintenance success at least a week after earlier independent evidence. Scheduling and attempts survive reloads and backup restores; old saves remain compatible.
 - **Errors explained in plain language**, with the failing line highlighted in the editor. Runaway loops are stopped after 5 seconds.
 - **Progress saved in the browser**, with backup download and restore.
@@ -83,7 +122,7 @@ The image is a static site served by nginx, and it builds the relay machine too.
 
 - **Learner code never runs on the server.** Python runs in the player's browser through [Pyodide](https://pyodide.org) (Python 3.14 compiled to WebAssembly), inside a Web Worker. The worker is terminated and replaced if a run goes past its time limit. The Python runtime ships with the game, so nothing is loaded from a CDN, and a self-hosted copy works offline.
 - **The relay terminal is a real Linux machine running in the page.** [v86](https://github.com/copy/v86) emulates a 32-bit PC in WebAssembly, running a small Alpine Linux with bash, coreutils, nano, less, man pages, Python 3.14, pytest, and Git. The game downloads about 15 MB once: a saved state taken just after boot, so the terminal is ready in a few seconds. Each file of the system is then fetched only when something reads it. A check agent on the machine's second serial port, out of the player's sight, sets up each mission and checks it. The player's files are saved in the browser (IndexedDB) after every command. See [vm/](vm/) and [src/relay/](src/relay/).
-- **Missions are Markdown files** in region folders (`src/content/act1/` to `act31/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).
+- **Missions are Markdown files** in region folders (`src/content/act1/` to `act33/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).
 - **Progress lives in the browser's local storage.** There are no accounts yet, so a different browser or device starts fresh unless you restore a backup.
 
 ```

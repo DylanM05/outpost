@@ -1,4 +1,8 @@
-import type { RpgEvent } from "../game/rpg";
+import type { RewardPanel, RpgEvent } from "../game/rpg";
+
+const panelLabels: Record<RewardPanel, string> = {
+  depot: "Orders", dossier: "Dossier", locker: "Locker", crates: "Crates", supplies: "Supplies",
+};
 
 export interface RpgToastItem {
   id: string;
@@ -9,7 +13,7 @@ export interface RpgToastsProps {
   toasts: RpgToastItem[];
   quiet?: boolean;
   onDismiss(id: string): void;
-  onAction(action: "depot" | "dossier"): void;
+  onAction(action: NonNullable<RpgEvent["action"]>): void;
 }
 
 export function RpgToasts({ toasts, quiet = false, onDismiss, onAction }: RpgToastsProps) {
@@ -33,7 +37,7 @@ export function RpgToasts({ toasts, quiet = false, onDismiss, onAction }: RpgToa
                   onDismiss(id);
                 }}
               >
-                {event.action === "depot" ? "Depot" : "Dossier"}
+                {panelLabels[event.action]}
               </button>
             )}
             <button

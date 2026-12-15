@@ -432,6 +432,30 @@ export const SKILLS = {
     name: "TypeScript generics, keyof constraints, and utility types",
     summary: "Write reusable generic functions and Result<T, E> containers constrained with extends and keyof, and transform object shapes with Partial, Pick, Omit, Record, and Readonly.",
   },
+  "ts-shapes": {
+    name: "Mapped and conditional types",
+    summary: "Transform record fields, preserve value types and extract payloads with infer.",
+  },
+  "ts-async": {
+    name: "Typed asynchronous requests",
+    summary: "Convert promises, handle rejection and preserve input order across concurrent reads.",
+  },
+  "ts-transitions": {
+    name: "Typed state machines",
+    summary: "Model legal states and transitions with discriminated unions and reject stale replies.",
+  },
+  "ts-labels": {
+    name: "Template literal types",
+    summary: "Construct and parse structured labels while preserving literal types.",
+  },
+  "ts-events": {
+    name: "Typed event tuples",
+    summary: "Pair tags with payloads, validate incoming tuples and apply a typed event.",
+  },
+  "ts-replay": {
+    name: "Event replay",
+    summary: "Rebuild state in order and handle duplicate receipts across batches.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

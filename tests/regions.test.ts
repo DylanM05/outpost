@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { missions } from "../src/content";
-import { REGIONS, regionsInTrack } from "../src/content/regions";
-import { isUnlocked, nextMission, regionEntry, trackEntry } from "../src/game/rules";
-import { emptySave, reducer, type Completion, type SaveData } from "../src/game/save";
+import { missions, regionOf, reviewMissions } from "../src/content";
+import { REGIONS, regionsInTrack, trackOfRegion } from "../src/content/regions";
+import { campaignContinuation, isUnlocked, nextMission, regionEntry, resumeTrack, trackEntry } from "../src/game/rules";
+import { emptySave, parseSave, reducer, type Completion, type SaveData } from "../src/game/save";
 
 const [ridge, survey] = REGIONS.map((r) => r.id);
 const done = (): Completion[] => [{ support: "standard", hintsUsed: 0, submits: 1, at: "2026-01-01T00:00:00Z", viaAssessment: false }];
@@ -76,4 +76,55 @@ test("nextMission stays within the current track instead of jumping across langu
   const allPythonDone = player("new", pythonMissions.map((m) => m.id));
   const lastPythonIdx = missions.indexOf(pythonMissions.at(-1)!);
   expect(nextMission(missions, allPythonDone, lastPythonIdx)).toBeNull();
+});
+
+test.each(["javascript", "typescript", "sql"] as const)("maintenance returns to unfinished %s work", (track) => {
+  const first = trackEntry(missions, track, player("new"))!;
+  const review = reviewMissions.find((m) => trackOfRegion(regionOf(m)) === track)!;
+  const save = player("new", [first.id, review.prerequisite!]);
+  expect(campaignContinuation(missions, save, review)).toBe(trackEntry(missions, track, save));
+});
+
+test("a complete track offers another path until the entire campaign is done", () => {
+  const ts = missions.filter((m) => trackOfRegion(m.region) === "typescript");
+  const last = ts.at(-1)!;
+  expect(campaignContinuation(missions, player("new", ts.map((m) => m.id)), last)).toBe(missions[0]);
+  expect(campaignContinuation(missions, player("new", missions.map((m) => m.id)), last)).toBeNull();
+});
+
+test("path positions survive backups and respect a change in experience", () => {
+  const later = missions.find((m) => m.region === survey)!;
+  const sql = trackEntry(missions, "sql", player("new"))!;
+  const saved = reducer(player("experienced"), { type: "remember-mission", track: "python", missionId: later.id });
+  const restored = parseSave(JSON.stringify({ ...saved, currentMission: sql.id }))!;
+  expect(resumeTrack(missions, "python", restored)).toBe(later);
+  expect(resumeTrack(missions, "sql", restored)).toBe(sql);
+  expect(resumeTrack(missions, "python", { ...restored, profile: player("new").profile })).toBe(missions[0]);
+  expect(resumeTrack(missions, "python", { ...restored, lastMissionByTrack: { python: sql.id } })).toBe(missions[0]);
+  expect(reducer(restored, { type: "start", profile: restored.profile!, missionId: later.id }).currentMission).toBe(later.id);
+  expect(parseSave(JSON.stringify({ ...saved, lastMissionByTrack: { python: 1 } }))).toBeNull();
+});
+
+test("the dispatch station follows the original TypeScript project without changing earlier progress", () => {
+  const first = missions.filter(m => m.region === "act31");
+  const second = missions.filter(m => m.region === "act32");
+  const before = player("new", first.slice(0, -1).map(m => m.id));
+  expect(regionEntry(missions, "act32", before)).toBeNull();
+  const returning = player("new", first.map(m => m.id));
+  expect(campaignContinuation(missions, returning, first.at(-1)!)).toBe(second[0]);
+  expect(trackEntry(missions, "typescript", returning)).toBe(second[0]);
+  expect(second).toHaveLength(12);
+  expect(second.at(-1)?.assessment).toBe(true);
+  expect(second.at(-1)?.skills).toEqual(["ts-shapes", "ts-async", "ts-transitions"]);
+});
+
+test("the freight yard opens after the dispatch console for returning players", () => {
+  const prior = missions.filter(m => ["act31", "act32"].includes(m.region));
+  const yard = missions.filter(m => m.region === "act33");
+  expect(regionEntry(missions, "act33", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
+  const returning = player("new", prior.map(m => m.id));
+  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(yard[0]);
+  expect(trackEntry(missions, "typescript", returning)).toBe(yard[0]);
+  expect(yard).toHaveLength(12);
+  expect(yard.at(-1)?.assessment).toBe(true);
 });

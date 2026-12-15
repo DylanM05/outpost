@@ -103,6 +103,23 @@ class CommandEngine {
 ## Checks
 
 ```javascript
+expect("Validate incoming commands before changing state", () => {
+  const valid = get("isStationCommand");
+  return [null, { kind: "power", online: 1 }, { kind: "adjust", deltaKw: Infinity },
+    { kind: "alert", message: "" }, { kind: "clearAlerts" }, { kind: "adjust", deltaKw: -5 }].map(valid);
+}, [false, false, false, false, true, true]);
+
+expect("Append alerts without mutating the previous state", () => {
+  const reduce = get("reduceState");
+  const prev = { online: true, kw: 5, alerts: ["ice"] };
+  const next = reduce(prev, { kind: "alert", message: "wind" });
+  return [prev.alerts, next.value.alerts];
+}, [["ice"], ["ice", "wind"]]);
+
+expect("Reject a power adjustment below zero", () => {
+  return get("reduceState")({ online: true, kw: 5, alerts: [] }, { kind: "adjust", deltaKw: -6 });
+}, { ok: false, error: "kw cannot be negative" });
+
 expectType(
   "CommandEngine, isStationCommand, and reduceState expose strict typed APIs",
   `const _eng = new CommandEngine({ kw: 50 });
