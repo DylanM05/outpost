@@ -251,6 +251,17 @@ PROJECT = "~/fleet-control"
 CHECKS = 'from fleetctl.drones import CargoDrone, Drone, RescueDrone\nfrom fleetctl.fleet import Fleet\n\n\ndef test_outpost_kind():\n    assert issubclass(RescueDrone, Drone), "RescueDrone isn\'t a child of Drone."\n    assert RescueDrone("Lark").speed == 60, f"Its speed is {RescueDrone(\'Lark\').speed}."\n    assert RescueDrone("Lark", 70).speed == 70, "A speed that\'s given isn\'t used."\n\n\ndef test_outpost_plate():\n    plate = str(RescueDrone("Lark"))\n    assert plate == "Lark (60 km/h, 90 min) [rescue]", f"Its plate is {plate!r}."\n\n\ndef test_outpost_dispatch():\n    fleet = Fleet()\n    fleet.add(Drone("Kite"))\n    lark = RescueDrone("Lark")\n    fleet.add(lark)\n    sent = fleet.dispatch(20)\n    assert sent is not None and sent.name == "Kite", f"dispatch(20) sent {sent}."\n    assert lark.battery_left() == 90, "The rescue drone\'s battery changed."\n    alone = Fleet()\n    alone.add(RescueDrone("Swift"))\n    assert alone.dispatch(5) is None, "With only a rescue drone, dispatch sent it."\n\n\ndef test_outpost_rescue():\n    fleet = Fleet()\n    fleet.add(Drone("Kite"))\n    fleet.add(RescueDrone("Swift", 60, 30))\n    fleet.add(RescueDrone("Lark"))\n    sent = fleet.rescue(20)\n    assert sent is not None and sent.name == "Lark", f"rescue(20) sent {sent}."\n    assert str(sent) == "Lark (60 km/h, 50 min) [rescue]", f"After the trip, Lark is {sent}."\n    assert fleet.rescue(30) is None, "rescue(30) sent a drone that couldn\'t make the round trip."\n    assert fleet.find("Kite").battery_left() == 90, "rescue sent or flew an ordinary drone."\n\n\ndef test_outpost_rescue_empty():\n    fleet = Fleet()\n    fleet.add(Drone("Kite"))\n    assert fleet.rescue(5) is None, "With no rescue drones, rescue sent something."\n'
 
 
+CHECKS += """
+def test_outpost_longest():
+    for order in (("Swift", "Lark"), ("Lark", "Swift")):
+        fleet = Fleet()
+        for name in order:
+            fleet.add(RescueDrone(name, 60, 30 if name == "Swift" else 90))
+        sent = fleet.rescue(5)
+        assert sent is not None and sent.name == "Lark", "Choose the longest range even when both drones can fly."
+        assert fleet.find("Swift").battery_left() == 30, "Only the selected drone should fly."
+"""
+
 FOUND = {}
 
 
@@ -270,7 +281,8 @@ def verdict(label, name, hint=""):
 verdict("RescueDrone is a kind of Drone, at 60 km/h by default", "test_outpost_kind", "Add it to fleetctl/drones.py.")
 verdict("A rescue drone's name plate ends with [rescue]", "test_outpost_plate")
 verdict("dispatch never sends a rescue drone", "test_outpost_dispatch")
-verdict("rescue sends the rescue drone with the longest range", "test_outpost_rescue")
+verdict("rescue checks the round trip and flies only rescue drones", "test_outpost_rescue")
+verdict("rescue picks the longest range regardless of insertion order", "test_outpost_longest")
 check(
     "test_dispatch_skips_rescue_drones passes",
     lambda: tests_in(PROJECT).get("test_dispatch_skips_rescue_drones") == "passed",

@@ -15,7 +15,7 @@ The louder beacon on `retune-beacon` worked: the valley heard the ridge clearly 
 
 ## Objective
 
-Merge `retune-beacon` into `main` in `~/tools`.
+Fast-forward `main` to `retune-beacon` in `~/tools` without creating a merge commit.
 
 ## Concept
 

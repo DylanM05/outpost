@@ -77,7 +77,11 @@ B-14
 ```python
 check(
     "You read the settings with git config",
-    lambda: any(args.split()[:1] in (["get"], ["list"], ["--list"], ["-l"], ["--get"]) for args in git_calls("config")),
+    lambda: any(
+        any(word in ("get", "list", "--list", "-l", "--get", "--get-all", "--get-regexp") for word in args.split())
+        or [arg for arg in args.split() if not arg.startswith("-")] == ["archive.shelf"]
+        for args in git_calls("config")
+    ),
     "Run git config list inside ~/stations.",
 )
 expect(

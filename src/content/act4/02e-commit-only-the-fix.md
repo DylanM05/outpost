@@ -75,7 +75,7 @@ expect(
 check("It sets the frequency to 147.330", lambda: 'FREQUENCY = "147.330"' in (show("~/tools", "HEAD", "beacon.py") or ""))
 check(
     "The checklist change is still in your files, uncommitted",
-    lambda: "checklist.txt" in changed("~/tools") and "antenna current" in (read("~/tools/checklist.txt") or ""),
+    lambda: "checklist.txt" in (changed("~/tools") + staged("~/tools")) and "antenna current" in (read("~/tools/checklist.txt") or ""),
     "Leave checklist.txt as it is: don't stage it, and don't undo it.",
 )
 ```

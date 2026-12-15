@@ -92,6 +92,11 @@ check(
     "diag.py is still uncommitted work on main",
     lambda: "diag.py" in changed("~/tools") and "low-temp compensation" not in (show("~/tools", "main", "diag.py") or ""),
 )
+check(
+    "You shelved the draft with git stash",
+    lambda: any(not args or args.startswith("-") or args.split()[0] in ("push", "save") for args in git_calls("stash")),
+    "Use git stash to save the draft before switching branches.",
+)
 expect("The stash stack is empty", lambda: git("stash list", "~/tools"), "", "Use git stash pop (not apply) so the entry is cleared.")
 ```
 

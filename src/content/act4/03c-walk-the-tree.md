@@ -22,17 +22,18 @@ Starting from the first commit in `~/stations`, follow its tree to the `ridge.co
 A commit doesn't hold the files itself. Its `tree` line points to a **tree** object, which lists the files like a folder does:
 
 ```bash
-git cat-file -p 2e1f0c4
+git cat-file -p 8fe50cb
 ```
 
 ```text
-100644 blob 9f3b2a71...	heartbeat.conf
-100644 blob c04d8e52...	ridge.conf
+100644 blob 287d26e1...	heartbeat.conf
+100644 blob 412c5ef5...	ridge.conf
+100644 blob 52b954cf...	valley.conf
 ```
 
 Each line is a file's permissions, its type, a hash, and its name. Folders inside the repository show up as more trees. `blob` means the contents of a file, and `git cat-file -p` on a blob's hash prints them.
 
-Git stores whole files, not just the changes. When a commit leaves a file unchanged, its tree points to the same blob as the commit before, so an unchanged file costs nothing to store again. That's why every commit can be a full snapshot.
+Each blob represents a complete file, even when Git compresses objects together on disk. When a commit leaves a file unchanged, its tree points to the same blob as the commit before, so an unchanged file costs nothing to store again. That's why every commit can be a full snapshot.
 
 Once you know how it works, there's a porcelain shortcut: `git show <commit>:<file>` prints a file as it was in any commit.
 

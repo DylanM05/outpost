@@ -25,14 +25,14 @@ Use `git diff` to see what changed in `~/tools` since the last commit, and repor
 diff --git a/beacon.py b/beacon.py
 --- a/beacon.py
 +++ b/beacon.py
-@@ -1,5 +1,5 @@
+@@ -1,3 +1,3 @@
  # beacon.py: sets the ridge beacon's frequency and power.
 -FREQUENCY = "147.360"
 +FREQUENCY = "147.390"
  POWER = 40
 ```
 
-Read it line by line. A line starting with `-` was removed, and a line starting with `+` was added, so a changed line shows up as one of each: the old version, then the new one. Lines with neither are unchanged, shown for context. `@@ -1,5 +1,5 @@` says which lines of the file this part covers.
+Read it line by line. A line starting with `-` was removed, and a line starting with `+` was added, so a changed line shows up as one of each: the old version, then the new one. Lines with neither are unchanged, shown for context. `@@ -1,3 +1,3 @@` says which lines of the file this part covers.
 
 `git diff` compares your files with what's staged, so it shows the changes you haven't staged yet. A long diff opens in `less`; press `q` to quit.
 

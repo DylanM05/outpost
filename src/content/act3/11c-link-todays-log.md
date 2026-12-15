@@ -29,7 +29,7 @@ ln -s TARGET LINKNAME
 `ls -l` shows where a link points:
 
 ```text
-lrwxrwxrwx 1 ranger ranger 26 Nov 15 06:00 today.log -> daily/2026-11-15.log
+lrwxrwxrwx 1 ranger ranger 20 Nov 15 06:00 today.log -> daily/2026-11-15.log
 ```
 
 The `l` at the start marks a link. A relative target is resolved from the link's own folder, not from where you ran `ln`, so the safest target is an absolute path. Deleting the link leaves the target alone. Deleting the target leaves a broken link behind.
@@ -60,7 +60,7 @@ expect(
     "~/logs/daily/2026-11-15.log",
     "Give ln -s the target first, then the link's name. An absolute target is safest.",
 )
-check("You read the log through the link", lambda: any("today.log" in arguments for arguments in calls("cat") + calls("less") + calls("tail") + calls("head")), "cat logs/today.log.")
+check("You read the log through the link", lambda: any("today.log" in arguments for arguments in calls("cat") + calls("less") + calls("tail") + calls("head") + calls("grep") + calls("more") + calls("sed") + calls("awk")), "cat logs/today.log.")
 ```
 
 ## Solution

@@ -70,8 +70,14 @@ expect(
     "Rename note.txt to inventory.txt, and move the parts out.",
 )
 check(
+    "The part records still have their original contents",
+    lambda: [read(f"~/locker/parts/{part}.part") for part in ("bracket", "cable", "fuse", "lead")]
+    == ["bracket, qty 6\n", "cable, 10m, qty 2\n", "fuse, 5A, qty 4\n", "antenna lead, qty 1\n"],
+    "Move the original files with mv so the quantities stay intact.",
+)
+check(
     "The inventory still has the delivery note's contents",
-    lambda: (read("~/locker/inbox/inventory.txt") or "").startswith("Delivery for the Kestrel Ridge"),
+    lambda: read("~/locker/inbox/inventory.txt") == "Delivery for the Kestrel Ridge relay line\nfuse x4, cable x2, antenna lead x1\n",
     "Rename the file with mv rather than making a new one.",
 )
 ```

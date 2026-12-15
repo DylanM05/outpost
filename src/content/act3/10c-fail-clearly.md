@@ -25,7 +25,7 @@ With `--level`, it keeps exiting with `0`.
 
 ## Concept
 
-This is the same convention `grep` follows: `0` when it found something, `1` when it found nothing, and `2` when something went wrong, like a missing file. Programs that follow a convention like this can be chained with `&&`, which runs the next command only if the previous one exited with `0`:
+Here a fault means the scan failed its health check. For `grep`, finding a match counts as success. It returns `0` when it found something, `1` when it found nothing, and `2` when something went wrong, like a missing file. Programs that follow a convention like this can be chained with `&&`, which runs the next command only if the previous one exited with `0`:
 
 ```bash
 python3 logscan/logscan.py logs/relay.log && echo "no faults"

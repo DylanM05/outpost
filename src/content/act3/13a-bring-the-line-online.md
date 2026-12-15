@@ -32,7 +32,7 @@ This mission brings together the whole relay line:
 | Change a file | `nano` |
 | Run a program file | `chmod +x`, then its path |
 | Save a command's output | `>` |
-| Count lines | `| wc -l` |
+| Count lines | `wc -l` |
 
 `grep` puts the file name in front of each match when it searches several files. The report should hold the log lines themselves. `grep --help` lists an option that leaves the names out.
 
@@ -99,8 +99,12 @@ def setting_lines(name):
 
 
 check(
-    "Every config file sets frequency=147.330",
-    lambda: all(line == "frequency=147.330" for name in CONFIG for line in setting_lines(name) if line.startswith("frequency")),
+    "The radio, beacon and backup each set frequency=147.330",
+    lambda: all(
+        [line for line in setting_lines(name) if line.startswith("frequency")]
+        == ([] if name == "heartbeat.conf" else ["frequency=147.330"])
+        for name in CONFIG
+    ),
     "Search the config folder for frequency, and fix the file that differs.",
 )
 check(
@@ -116,14 +120,12 @@ check(
     "Run start-relay once the settings are right. Read what it prints if it refuses.",
 )
 faults = sorted(
-    line
-    for day in (13, 14, 15)
-    for line in (read(f"~/relay6/logs/2026-11-{day}.log") or "").splitlines()
-    if " FAULT " in line
+    f"2026-11-{day} {6 + i // 10:02d}:{i % 10 * 6:02d} KR-RELAY-6 FAULT link to valley lost"
+    for day in (13, 14, 15) for i in range(120) if (i * 11 + day) % 41 == 0
 )
 expect(
     "The report holds every FAULT line, and nothing else",
-    lambda: sorted(re.sub(r"^[^ ]*\.log:", "", line) for line in (read("~/reports/relay6.txt") or "").splitlines()),
+    lambda: sorted((read("~/reports/relay6.txt") or "").splitlines()),
     faults,
     "Search every log for FAULT, and save the output to ~/reports/relay6.txt with >.",
     reveal=False,

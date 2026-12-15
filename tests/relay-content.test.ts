@@ -68,4 +68,30 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const solved = await checks(mission, mission.report?.answer ?? "");
     expect(solved.filter((c) => !c.passed)).toEqual([]);
   }, 300_000);
+
+  it("count-the-faults accepts a longer pipeline", async () => {
+    const mission = terminalMissions.find(m => m.id === "count-the-faults")!;
+    await prepare(mission);
+    const prompt = machine.nextPrompt();
+    machine.type("cat logs/week.log | grep -i fault | wc -l\r");
+    await prompt;
+    const result = await checks(mission, mission.report!.answer);
+    expect(result.filter(check => !check.passed)).toEqual([]);
+  }, 120_000);
+
+  it.each([
+    ["bring-the-line-online", "sed -i '/frequency/d' relay6/config/beacon.conf", "each set frequency"],
+    ["version-logscan", "cd logscan && git init -q && touch .gitignore && git add .gitignore README.md logscan.py && git commit -qm 'Add logscan'", "Git ignores logs"],
+    ["which-setting-wins", "cd tools && git config set --local user.email ranger@kestrel.ridge", "local email override"],
+    ["hold-the-callsign", "callsign=KR-RELAY-1; echo 'Calling from $callsign'", "echo printed"],
+    ["count-the-faults", "cat logs/week.log | wc -l", "counted with a pipe"],
+  ])("%s rejects a shortcut that misses the objective", async (id, command, label) => {
+    const mission = terminalMissions.find(m => m.id === id)!;
+    await prepare(mission);
+    const prompt = machine.nextPrompt();
+    machine.type(command + "\r");
+    await prompt;
+    const result = await checks(mission, mission.report?.answer ?? "");
+    expect(result.find(check => check.label.includes(label))?.passed).toBe(false);
+  }, 120_000);
 });

@@ -122,6 +122,12 @@ expect(
     [".gitignore", "README.md", "logscan.py"],
     "Ignore __pycache__/ and *.log before staging. Before the first commit, git rm --cached unstages a file.",
 )
+check(
+    "Git ignores logs and Python cache files",
+    lambda: all(_ok(_git("check-ignore -q -- " + path, "~/logscan"))
+                for path in ("sample.log", "next.log", "__pycache__/sample.pyc")),
+    "Check both *.log and __pycache__/ in .gitignore. Staging just the source files leaves future logs unprotected.",
+)
 expect("Its message", lambda: latest("~/logscan")["message"], "Add logscan")
 check(
     "The archive has your main",

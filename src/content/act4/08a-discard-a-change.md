@@ -19,7 +19,7 @@ Throw away your changes to `beacon.py`, so it's back as it was in the last commi
 
 ## Concept
 
-`git restore` puts a file back the way it was in the last commit, throwing away the changes you've made to it since:
+By default, `git restore` replaces the working copy with the version in the staging area. Here you haven't staged anything, so that version matches the last commit. If you stage an edit and then edit again, this command keeps the staged version and discards only the later changes.
 
 ```bash
 git restore beacon.py

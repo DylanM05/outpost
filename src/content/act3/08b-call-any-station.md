@@ -46,7 +46,7 @@ Run as `python3 show.py KR-RELAY-5 now`, that prints:
 
 1. Open the program with `nano scripts/call.py`. It needs `import sys` at the top.
 2. Replace the fixed station with `sys.argv[1]`.
-3. Save, then test it with two different stations: `python3 scripts/call.py KR-RELAY-5`.
+3. Save, then test it with two different stations. Run `python3 scripts/call.py KR-RELAY-5`, then try `KR-RELAY-2`.
 
 ## Setup
 

@@ -48,7 +48,7 @@ git check-ignore -v logs/2026-11-16.log
 
 1. Start with two lines, `*.log` and `/build/`, and look at `git status`.
 2. Add `!logs/first-light.log` after the `*.log` line.
-3. Check with `git check-ignore -v`, and with `git status`: first-light, the logs README, and `docs/` should still be listed.
+3. Check with `git check-ignore -v`, then run `git status -uall` to see the individual files, including first-light, the logs README and the files under `docs/`.
 
 ## Setup
 
