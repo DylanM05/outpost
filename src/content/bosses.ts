@@ -175,6 +175,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Duplicate Delivery",
     subtitle: "Both bays are replaying their receipts. A repeated delivery could double the recorded load.",
   },
+  act34: {
+    title: "Records office backlog",
+    threatName: "Phantom Fuel Bill",
+    subtitle: "Resent readings, misspelled callsigns and an old price are all inflating the month's bill.",
+  },
 };
 
 export const BOSSES: Record<string, BossDef> = Object.fromEntries(
