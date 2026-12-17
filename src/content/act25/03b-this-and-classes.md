@@ -42,7 +42,9 @@ class BatteryBank {
   #charge = 0;
 
   constructor(capacity) {
-    if (capacity <= 0) throw new RangeError("capacity must be positive");
+    if (typeof capacity !== "number" || capacity <= 0) {
+      throw new RangeError("capacity must be positive");
+    }
     this.#capacity = capacity;
   }
 
@@ -51,16 +53,25 @@ class BatteryBank {
   }
 
   get percent() {
-    // Return Math.round((this.#charge / this.#capacity) * 100).
+    return Math.round((this.#charge / this.#capacity) * 100);
   }
 
   charge = (amount) => {
-    // Validate amount >= 0, add clamped to #capacity, return #charge.
+    if (typeof amount !== "number" || amount < 0) {
+      throw new RangeError("amount must be non-negative");
+    }
+    this.#charge = Math.min(this.#capacity, this.#charge + amount);
+    return this.#charge;
   };
 
-  drain = (amount) => {
-    // Validate amount >= 0, subtract clamped at 0, return #charge.
-  };
+  // Compare how charge and drain get their receiver when called separately.
+  drain(amount) {
+    if (typeof amount !== "number" || amount < 0) {
+      throw new RangeError("amount must be non-negative");
+    }
+    this.#charge = Math.max(0, this.#charge - amount);
+    return this.#charge;
+  }
 }
 ```
 
@@ -81,7 +92,14 @@ class BatteryBank {
 ## Checks
 
 ```javascript
-expect("charges, drains, clamps, and survives detached callback invocation", () => {
+expect("calling the methods on the bank updates the percentage", () => {
+  const bank = new (get("BatteryBank"))(80);
+  bank.charge(60);
+  bank.drain(20);
+  return [bank.level, bank.percent];
+}, [40, 50]);
+
+expect("detached callbacks keep their bank and clamp the charge", () => {
   const Bank = get("BatteryBank");
   const b = new Bank(100);
   const chargeFn = b.charge;

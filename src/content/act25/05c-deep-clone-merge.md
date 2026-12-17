@@ -21,11 +21,11 @@ Spread copies only the outer object. Copy nested data as you descend so editing 
 Write `deepMerge(target, source)`:
 - Helper `isPlainObject(v)`: `v !== null && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype`.
 - Returns a **brand-new** object without mutating `target` or `source`!
-- First deep-clone plain objects/arrays from `target`.
+- First deep-clone plain objects and arrays from `target`. Skip the forbidden keys below in both inputs, including nested objects.
 - For each own key `k` of `source`:
   - **Security guard:** skip `"__proto__"`, `"constructor"`, and `"prototype"` completely!
   - If BOTH `result[k]` and `source[k]` are plain objects: recursively set `result[k] = deepMerge(result[k], source[k])`.
-  - Else if `Array.isArray(source[k])`: replace with a shallow-cloned/deep-cloned array copy (arrays replace, they don't merge element-by-element).
+  - If the source value is an array, replace the old array. Recursively copy its contents so editing a nested object in the result leaves the input unchanged.
   - Else if `isPlainObject(source[k])`: deep-clone `source[k]` (`deepMerge({}, source[k])`).
   - Else: assign primitive `source[k]`.
 
@@ -39,11 +39,41 @@ Write `deepMerge(target, source)`:
 const FORBIDDEN = new Set(["__proto__", "constructor", "prototype"]);
 
 function isPlainObject(val) {
-  return val !== null && typeof val === "object" && !Array.isArray(val) && Object.getPrototypeOf(val) === Object.prototype;
+  return (
+    val !== null &&
+    typeof val === "object" &&
+    !Array.isArray(val) &&
+    Object.getPrototypeOf(val) === Object.prototype
+  );
+}
+
+function cloneValue(val) {
+  // Check which array changes when the merged tags are edited.
+  if (Array.isArray(val)) return val;
+  if (isPlainObject(val)) return deepMerge({}, val);
+  return val;
 }
 
 function deepMerge(target, source) {
-  // Deeply merge target and source into a fresh object, skipping FORBIDDEN keys.
+  const result = {};
+  if (isPlainObject(target)) {
+    for (const key of Object.keys(target)) {
+      if (FORBIDDEN.has(key)) continue;
+      result[key] = cloneValue(target[key]);
+    }
+  }
+  if (isPlainObject(source)) {
+    for (const key of Object.keys(source)) {
+      if (FORBIDDEN.has(key)) continue;
+      const incoming = source[key];
+      if (isPlainObject(result[key]) && isPlainObject(incoming)) {
+        result[key] = deepMerge(result[key], incoming);
+      } else {
+        result[key] = cloneValue(incoming);
+      }
+    }
+  }
+  return result;
 }
 ```
 
@@ -86,6 +116,14 @@ expect("blocks prototype pollution keys cleanly", () => {
 ## Hidden checks
 
 ```javascript
+expect("copies objects nested inside arrays from both inputs", () => {
+  const base = { a: [{ n: 1 }] };
+  const patch = { b: [{ n: 2 }] };
+  const merged = get("deepMerge")(base, patch);
+  merged.a[0].n++;
+  merged.b[0].n++;
+  return [base.a[0].n, patch.b[0].n];
+}, [1, 2]);
 expect("replaces primitive with nested object cleanly", () => get("deepMerge")({ a: 1 }, { a: { x: 2 } }), { a: { x: 2 } });
 expect("skips constructor and prototype keys", () => Object.keys(get("deepMerge")({}, { constructor: "bad", prototype: "bad", ok: 1 })), ["ok"]);
 ```

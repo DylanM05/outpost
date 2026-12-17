@@ -39,13 +39,28 @@ async function retryAsync(fn, maxAttempts = 3) {
   if (maxAttempts < 1) throw new RangeError("maxAttempts must be >= 1");
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    // Try awaiting fn(attempt); catch and save lastError.
+    try {
+      // When does a rejected promise reach this catch block?
+      return fn(attempt);
+    } catch (err) {
+      lastError = err;
+    }
   }
   throw lastError;
 }
 
 async function fetchAllSettled(tasks) {
-  // Run with Promise.allSettled and partition into { ok, errors }.
+  const settled = await Promise.allSettled(tasks.map((t) => Promise.resolve().then(t)));
+  const ok = [];
+  const errors = [];
+  for (const item of settled) {
+    if (item.status === "fulfilled") {
+      ok.push(item.value);
+    } else {
+      errors.push(item.reason instanceof Error ? item.reason.message : String(item.reason));
+    }
+  }
+  return { ok, errors };
 }
 ```
 

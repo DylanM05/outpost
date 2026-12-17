@@ -19,12 +19,11 @@ Each worker claims an index before it yields control. While that worker waits, a
 ## Objective
 
 Implement `async function mapWithLimit(items, limit, workerFn)`:
-- Validate `limit >= 1` (else throw `new RangeError("limit must be >= 1")`).
+- Require a positive integer `limit`. Throw a `RangeError` for any other value.
 - If `items.length === 0`, return `[]`.
-- Launch `Math.min(limit, items.length)` concurrent worker loops pulling the next index `i = nextIndex++`:
-  - `results[i] = await workerFn(items[i], i)`.
-- Wait for all workers with `Promise.all(workers)` and return `results`!
-- Because `nextIndex++` executes synchronously before the `await`, no two workers ever pick the same index, and active concurrency NEVER exceeds `limit`!
+- Start as many workers as there are items, up to `limit`. Whenever a worker finishes, let it take the next unclaimed item.
+- Call `workerFn(items[i], i)` once for each item. Store its result at index `i`, even if a later job finishes first.
+- Wait for the workers with `Promise.all` and return the results in input order.
 
 ## Hints
 
@@ -40,7 +39,17 @@ async function mapWithLimit(items, limit, workerFn) {
   }
   const results = new Array(items.length);
   let nextIndex = 0;
-  // Spawn Math.min(limit, items.length) async workers that pull nextIndex and fill results[idx].
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++;
+      results[idx] = await workerFn(items[idx], idx);
+    }
+  }
+
+  // This starts one worker per item. Where should the limit apply?
+  const count = items.length;
+  await Promise.all(Array.from({ length: count }, () => worker()));
   return results;
 }
 ```
@@ -60,7 +69,13 @@ async function mapWithLimit(items, limit, workerFn) {
 ## Checks
 
 ```javascript
-await expect("preserves input order while never exceeding concurrency limit", async () => {
+await expect("keeps input order even when the second job finishes first", async () =>
+  get("mapWithLimit")(["a", "b"], 2, async (value, index) => {
+    if (index === 0) await Promise.resolve();
+    return value + index;
+  }), ["a0", "b1"]);
+
+await expect("runs two jobs at a time when the limit is two", async () => {
   let active = 0;
   let peak = 0;
   const out = await get("mapWithLimit")([4, 1, 3, 2, 5], 2, async (x) => {
@@ -79,6 +94,16 @@ await expect("preserves input order while never exceeding concurrency limit", as
 
 ```javascript
 await expect("handles empty items array", async () => await get("mapWithLimit")([], 3, async (x) => x), []);
+await expect("a limit of one runs each job after the previous job finishes", async () => {
+  const events = [];
+  await get("mapWithLimit")([1, 2, 3], 1, async (item) => {
+    events.push(item);
+    await Promise.resolve();
+    events.push(-item);
+  });
+  return events;
+}, [1, -1, 2, -2, 3, -3]);
+await expectThrows("rejects fractional limits", async () => get("mapWithLimit")([1], 1.5, async (x) => x), "RangeError");
 await expectThrows("rejects limit < 1", async () => await get("mapWithLimit")([1], 0, async (x) => x), "RangeError");
 ```
 

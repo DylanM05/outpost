@@ -42,10 +42,12 @@ function createCounter(start = 0, step = 1) {
   let count = start;
   return {
     next() {
-      // Increment count by step and return it.
+      count += step;
+      return count;
     },
     reset() {
-      // Reset count to start and return it.
+      count = start;
+      return count;
     },
     value() {
       return count;
@@ -56,7 +58,12 @@ function createCounter(start = 0, step = 1) {
 function memoize(fn) {
   const cache = new Map();
   function wrapped(...args) {
-    // Key by JSON.stringify(args), check cache.has(key), compute & store on miss.
+    const key = JSON.stringify(args);
+    // How does this condition treat a cached result of zero?
+    if (cache.get(key)) return cache.get(key);
+    const val = fn(...args);
+    cache.set(key, val);
+    return val;
   }
   wrapped.size = () => cache.size;
   return wrapped;

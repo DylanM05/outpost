@@ -37,7 +37,15 @@ Write `summarizeReadings(records)` where `records` is an array of `{ id, site, w
 function summarizeReadings(records) {
   const valid = records.filter((r) => r.active === true && typeof r.watts === "number" && r.watts > 0);
   const totalWatts = valid.reduce((sum, r) => sum + r.watts, 0);
-  // Build topIds (sorted by watts desc, id asc) and bySite object.
+  const topIds = [...valid]
+    // Equal readings currently keep their input order. Which ID goes first?
+    .sort((a, b) => b.watts - a.watts)
+    .map((r) => r.id);
+  const bySite = valid.reduce((acc, r) => {
+    acc[r.site] = (acc[r.site] ?? 0) + r.watts;
+    return acc;
+  }, {});
+  return { totalWatts, topIds, bySite };
 }
 ```
 
@@ -56,6 +64,11 @@ function summarizeReadings(records) {
 ## Checks
 
 ```javascript
+expect("breaks ties in watts by ascending ID", () => get("summarizeReadings")([
+  { id: "s3", site: "south", watts: 100, active: true },
+  { id: "s2", site: "north", watts: 100, active: true },
+]).topIds, ["s2", "s3"]);
+
 const sample = [
   { id: "s2", site: "north", watts: 100, active: true },
   { id: "s1", site: "north", watts: 20, active: true },
