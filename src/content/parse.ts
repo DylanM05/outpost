@@ -76,6 +76,27 @@ function oneOf<T extends string>(options: readonly T[], value: string): value is
   return (options as readonly string[]).includes(value);
 }
 
+// A Guided diff replaces one contiguous group of whole lines. Ambiguous or
+// stale edits must fail at load time instead of handing out a solved starter.
+function guidedRepair(solution: string, diff: string, fail: (message: string) => never): string {
+  const lines = diff.replace(/\n$/, "").split("\n");
+  const split = lines.findIndex(line => line.startsWith("+"));
+  if (split < 1 || !lines.slice(0, split).every(line => line.startsWith("-")) ||
+      !lines.slice(split).every(line => line.startsWith("+"))) {
+    fail("Guided diff needs removed lines (-) followed by replacement lines (+)");
+  }
+  // Include both line boundaries so a short edit cannot match part of a line.
+  const block = (part: string[]) => "\n" + part.map(line => line.slice(1)).join("\n") + "\n";
+  const before = block(lines.slice(0, split));
+  const after = block(lines.slice(split));
+  const source = "\n" + solution;
+  const start = source.indexOf(before);
+  if (start < 0 || start !== source.lastIndexOf(before) || before === after) {
+    fail("Guided diff must change one unique block of the solution");
+  }
+  return (source.slice(0, start) + after + source.slice(start + before.length)).slice(1);
+}
+
 export function parseMission(source: string, file: string, region = ""): Mission {
   const fail = (message: string): never => {
     throw new Error(`${file}: ${message}`);
@@ -182,8 +203,12 @@ export function parseMission(source: string, file: string, region = ""): Mission
     };
   }
 
+  const solution = code("solution");
   const shared = optionalCode("starter");
-  const guided = optionalCode("starter: guided") ?? shared ?? fail(`needs "## Starter" or "## Starter: guided"`);
+  const sourceCode = optionalCode("starter: guided") ?? shared ?? fail(`needs "## Starter" or "## Starter: guided"`);
+  const guided = sections.get("starter: guided")?.startsWith("```diff\n")
+    ? guidedRepair(solution, sourceCode, fail)
+    : sourceCode;
   return {
     ...common,
     starters: {
@@ -193,7 +218,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
     },
     checks: code("checks"),
     hiddenChecks: optionalCode("hidden checks") ?? "",
-    solution: code("solution"),
+    solution,
     program: "",
     expectedOutput: "",
     ...noTerminal,

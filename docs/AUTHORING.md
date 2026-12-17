@@ -49,6 +49,24 @@ Code sections hold one fenced code block. A `## ` heading can't appear inside a 
 
 If a support level's starter is missing, Standard falls back to Guided, and Challenge falls back to an empty file.
 
+### Guided repairs
+
+A dedicated Guided starter can be a complete program or a single edit to the reference solution. Use a `diff` fence for an edit. For example, if the solution includes `return total / count` inside a function, give the learner a rounding bug to investigate.
+
+````markdown
+## Starter: guided
+
+```diff
+-    return total / count
++    # What happens when the readings have a fractional average?
++    return total // count
+```
+````
+
+Copy one or more consecutive solution lines after `-`, including their indentation. Follow them with the replacement lines after `+`. The editor shows the resulting program, including the question. The loader rejects missing, repeated or unchanged blocks. If the original line appears twice, include a neighboring line on both sides of the edit to identify the right occurrence.
+
+Keep any separate Standard and Challenge starters in their usual language. Run and Submit use the same checks at every support level. Test a working example and a failing example on Run, then fix the bug with the question still in place and try Submit.
+
 ## Predict mission format
 
 ```markdown
@@ -259,7 +277,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 
 - **Test the boundaries in hidden checks.** Equal-to cases, empty lists, single items, and inputs that catch a `return` inside a loop.
 - **Make each starter fail.** The content tests enforce this, so a starter can't accidentally solve the mission.
-- **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one working check and one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
+- **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one passing check and exactly one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
 - **Teach one new idea per mission**, and reuse earlier ones. An assessment can introduce a small tool (as `split()` does) if the Concept section explains it.
 - **Write the Restored text as a consequence in the world**, not as praise.
 - **Content is trusted.** Mission Markdown is rendered as HTML without sanitizing, which is fine for files shipped with the game. Community-written missions would need sanitizing first.
