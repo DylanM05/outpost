@@ -230,17 +230,16 @@ const tiered = new Set(Object.values(import.meta.glob<string>("../src/content/ac
   query: "?raw", import: "default", eager: true,
 })).filter(text => /^## Starter: guided$/im.test(text)).map(text => text.match(/^id: (.+)$/m)?.[1]));
 
-// These regions give every regular coding lesson its own Guided starter.
-// Early Python also has shared debugging exercises with intentional errors.
-const guidedRegions = new Set(["act25", "act28", "act31", "act32", "act33", "act34", "act35"]);
-const guidedLessons = codeMissions.filter(m => tiered.has(m.id) || (!m.assessment && guidedRegions.has(m.region)));
-
+// Shared debugging starters can deliberately contain syntax errors. Bosses
+// can ask for several independent repairs in a single submission.
+const guidedLessons = codeMissions.filter(m => tiered.has(m.id) ||
+  (!m.assessment && !m.reviewSkill && m.language !== "python"));
 test.each(guidedLessons)("$id gives Guided learners feedback on Run", async m => {
   const result = await run(m.language, m.starters.guided, m.checks, "", m.setup);
   expect(result.error).toBeNull();
   const failures = result.checks.filter(check => !check.passed);
   expect(failures.length).toBeGreaterThan(0);
-  if (!m.assessment && (guidedRegions.has(m.region) || ["act1", "act2", "act5"].includes(m.region))) {
+  if (!m.assessment) {
     expect(result.checks.some(check => check.passed)).toBe(true);
     expect(failures).toHaveLength(1);
   }
