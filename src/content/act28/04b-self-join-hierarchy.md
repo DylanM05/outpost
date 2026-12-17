@@ -56,12 +56,18 @@ INSERT INTO engineers (emp_id, name, role, supervisor_id) VALUES
 ## Starter: guided
 
 ```sql
--- Self-join engineers as e, sup (supervisor), and rep (direct reports).
--- Project emp_id, engineer_name, supervisor_name, and direct_reports ordered by emp_id ASC.
 SELECT
   e.emp_id,
-  e.name AS engineer_name
+  e.name AS engineer_name,
+  COALESCE(sup.name, 'COMMAND') AS supervisor_name,
+  -- A row still exists for an engineer with no reports. What should count?
+  COUNT(*) AS direct_reports
 FROM engineers e
+LEFT JOIN engineers sup
+  ON e.supervisor_id = sup.emp_id
+LEFT JOIN engineers rep
+  ON rep.supervisor_id = e.emp_id
+GROUP BY e.emp_id, e.name, sup.name
 ORDER BY e.emp_id ASC;
 ```
 

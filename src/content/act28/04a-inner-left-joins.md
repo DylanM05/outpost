@@ -78,14 +78,20 @@ INSERT INTO assignments (assign_id, crew_id, hours) VALUES
 ## Starter: guided
 
 ```sql
--- Join crews, sectors, and LEFT JOIN assignments so unassigned crew
--- appear with shift_count = 0 and total_hours = 0.
 SELECT
   c.crew_id,
   c.name,
-  s.zone
+  s.zone,
+  COUNT(a.assign_id) AS shift_count,
+  COALESCE(SUM(a.hours), 0) AS total_hours
 FROM crews c
-JOIN sectors s ON c.sector_id = s.sector_id;
+JOIN sectors s
+  ON c.sector_id = s.sector_id
+-- Where did Lin go? She has a sector but no shifts.
+JOIN assignments a
+  ON c.crew_id = a.crew_id
+GROUP BY c.crew_id, c.name, s.zone
+ORDER BY total_hours DESC, c.crew_id ASC;
 ```
 
 ## Starter: standard

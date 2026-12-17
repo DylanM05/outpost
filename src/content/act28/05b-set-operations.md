@@ -69,10 +69,23 @@ INSERT INTO quarantined_parts (part_code) VALUES
 ## Starter: guided
 
 ```sql
--- Reconcile primary_manifest and backup_manifest excluding quarantined_parts.
--- Return part_code, discrepancy ('PRIMARY_ONLY' or 'BACKUP_ONLY') ordered by part_code ASC.
 SELECT part_code, 'PRIMARY_ONLY' AS discrepancy
-FROM primary_manifest;
+FROM (
+  SELECT part_code FROM primary_manifest
+  EXCEPT
+  SELECT part_code FROM backup_manifest
+  EXCEPT
+  SELECT part_code FROM quarantined_parts
+)
+UNION ALL
+SELECT part_code, 'BACKUP_ONLY' AS discrepancy
+FROM (
+  SELECT part_code FROM backup_manifest
+  EXCEPT
+  SELECT part_code FROM primary_manifest
+  -- Check whether PT-60 belongs in the reconciliation report.
+)
+ORDER BY part_code ASC;
 ```
 
 ## Starter: standard

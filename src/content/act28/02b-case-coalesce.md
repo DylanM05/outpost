@@ -57,11 +57,16 @@ INSERT INTO cell_monitors (cell_id, location_tag, primary_mv, backup_mv) VALUES
 ## Starter: guided
 
 ```sql
--- Project cell_id, label, effective_mv, and tier from cell_monitors
--- ordered by cell_id ASC.
 SELECT
   cell_id,
-  COALESCE(location_tag, 'UNASSIGNED') AS label
+  COALESCE(location_tag, 'UNASSIGNED') AS label,
+  COALESCE(primary_mv, backup_mv, 0) AS effective_mv,
+  CASE
+    -- Check C-06 at exactly 3000 mV.
+    WHEN COALESCE(primary_mv, backup_mv, 0) <= 3000 THEN 'CRITICAL'
+    WHEN COALESCE(primary_mv, backup_mv, 0) < 3600 THEN 'WARNING'
+    ELSE 'NOMINAL'
+  END AS tier
 FROM cell_monitors
 ORDER BY cell_id ASC;
 ```

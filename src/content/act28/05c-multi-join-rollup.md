@@ -82,16 +82,21 @@ INSERT INTO incidents (inc_id, system_id, severity, resolved, downtime_min) VALU
 ## Starter: guided
 
 ```sql
--- Join stations, systems, and incidents with conditional aggregation.
--- Project station_id, station_name, total_incidents, critical_incidents, open_incidents, downtime_mins.
 SELECT
   st.station_id,
   st.name AS station_name,
-  COUNT(i.inc_id) AS total_incidents
+  COUNT(i.inc_id) AS total_incidents,
+  SUM(CASE WHEN i.severity = 'critical' THEN 1 ELSE 0 END) AS critical_incidents,
+  SUM(CASE WHEN i.resolved = 0 THEN 1 ELSE 0 END) AS open_incidents,
+  -- What does SUM return when Cryo Dock has no incidents?
+  SUM(i.downtime_min) AS downtime_mins
 FROM stations st
-LEFT JOIN systems sy ON st.station_id = sy.station_id
-LEFT JOIN incidents i ON sy.system_id = i.system_id
-GROUP BY st.station_id, st.name;
+LEFT JOIN systems sy
+  ON st.station_id = sy.station_id
+LEFT JOIN incidents i
+  ON sy.system_id = i.system_id
+GROUP BY st.station_id, st.name
+ORDER BY open_incidents DESC, st.station_id ASC;
 ```
 
 ## Starter: standard

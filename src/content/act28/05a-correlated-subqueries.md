@@ -65,13 +65,20 @@ INSERT INTO sensor_readings (sensor_id, sector, reading) VALUES
 ## Starter: guided
 
 ```sql
--- Find sensors where reading > the average reading in the same sector.
--- Project sensor_id, sector, reading, and sector_avg (rounded to 2 decimal places).
 SELECT
   s.sensor_id,
   s.sector,
-  s.reading
+  s.reading,
+  ROUND(
+    (SELECT AVG(s2.reading) FROM sensor_readings s2 WHERE s2.sector = s.sector),
+    2
+  ) AS sector_avg
 FROM sensor_readings s
+WHERE s.reading > (
+  SELECT AVG(s2.reading)
+  FROM sensor_readings s2
+  -- Which sector should supply the readings for this average?
+)
 ORDER BY s.sector ASC, s.reading DESC, s.sensor_id ASC;
 ```
 
