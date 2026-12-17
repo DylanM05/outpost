@@ -36,7 +36,7 @@ Define and implement:
 ## Hints
 
 1. Check `if (typeof val !== "object" || val === null || Array.isArray(val)) return false;`.
-2. Narrow to `const rec = val as Record<string, unknown>;` to inspect `rec.sensor`, `rec.value`, and `rec.ok` safely without `any`.
+2. Use `"sensor" in val` before reading `val.sensor`. Check its type before using string properties. Repeat for `value` and `ok`.
 3. In `parsePackets`, `return items.filter(isTelemetryPacket);` returns `TelemetryPacket[]` automatically!
 
 ## Starter: guided
@@ -50,8 +50,14 @@ interface TelemetryPacket {
 
 function isTelemetryPacket(val: unknown): val is TelemetryPacket {
   if (typeof val !== "object" || val === null || Array.isArray(val)) return false;
-  // Validate sensor, value, and ok fields
-  return false;
+  if (!("sensor" in val) || !("value" in val) || !("ok" in val)) return false;
+  return (
+    typeof val.sensor === "string" &&
+    // An empty sensor name still has type string.
+    typeof val.value === "number" &&
+    Number.isFinite(val.value) &&
+    typeof val.ok === "boolean"
+  );
 }
 
 function parsePackets(items: readonly unknown[]): TelemetryPacket[] {
@@ -83,11 +89,13 @@ expectType(
   "const _pkts: TelemetryPacket[] = parsePackets([1, 'x', { sensor: 'S-1', value: 12, ok: true }]);",
 );
 
-expect("validates valid packets and rejects malformed inputs", () => {
+expect("rejects an empty sensor name", () => get("isTelemetryPacket")({ sensor: "", value: 42, ok: true }), false);
+
+expect("checks field types, finite values and object shape", () => {
   const isPkt = get("isTelemetryPacket");
   return [
     isPkt({ sensor: "S-1", value: 42, ok: true }),
-    isPkt({ sensor: "", value: 42, ok: true }),
+    isPkt({ sensor: 1, value: 42, ok: true }),
     isPkt({ sensor: "S-1", value: NaN, ok: true }),
     isPkt({ sensor: "S-1", value: 42, ok: "yes" }),
     isPkt(null),
@@ -130,13 +138,13 @@ interface TelemetryPacket {
 
 function isTelemetryPacket(val: unknown): val is TelemetryPacket {
   if (typeof val !== "object" || val === null || Array.isArray(val)) return false;
-  const rec = val as Record<string, unknown>;
+  if (!("sensor" in val) || !("value" in val) || !("ok" in val)) return false;
   return (
-    typeof rec.sensor === "string" &&
-    rec.sensor.length > 0 &&
-    typeof rec.value === "number" &&
-    Number.isFinite(rec.value) &&
-    typeof rec.ok === "boolean"
+    typeof val.sensor === "string" &&
+    val.sensor.length > 0 &&
+    typeof val.value === "number" &&
+    Number.isFinite(val.value) &&
+    typeof val.ok === "boolean"
   );
 }
 

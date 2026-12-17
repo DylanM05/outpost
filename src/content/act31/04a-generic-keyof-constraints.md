@@ -24,22 +24,26 @@ Implement two strictly typed generic functions:
 ## Concept
 
 - `K extends keyof T` restricts `key` to be one of the actual property names of `T` (so passing `"nonexistent"` triggers `TS2345`!).
-- The indexed access type `T[K]` evaluates to the exact type of property `K` on `T` (for example, `number[]` when plucking `"kw"`, or `string[]` when plucking `"id"`).
+- For a record with `kw: number`, the indexed access type `T["kw"]` is `number`. Collecting those values with `pluck` gives you `number[]`. Using them as keys with `indexBy` gives you `Map<number, T>`.
 
 ## Hints
 
-1. `pluck`: `return items.map((item) => item[key]);` — TypeScript automatically infers `T[K][]`!
-2. `indexBy`: `const out = new Map<T[K], T>(); for (const item of items) out.set(item[key], item); return out;`.
+1. Use `map` to read the selected property from each item. The type of `item[key]` is `T[K]`.
+2. For `indexBy`, the property value is the key and the whole item is the value. What does `Map.set` do when it sees an existing key?
 
 ## Starter: guided
 
 ```typescript
 function pluck<T, K extends keyof T>(items: readonly T[], key: K): T[K][] {
-  return [];
+  return items.map((item) => item[key]);
 }
 
 function indexBy<T, K extends keyof T>(items: readonly T[], key: K): Map<T[K], T> {
-  return new Map();
+  const map = new Map<T[K], T>();
+  for (const item of items) {
+    // Use the same property lookup as pluck. What should the map store at that key?
+  }
+  return map;
 }
 ```
 
@@ -92,6 +96,11 @@ expectTypeError(
   "const _bad: number[] = pluck([{ id: 'A', kw: 10 }], 'id');",
   2322,
 );
+
+expect("indexBy preserves numeric keys", () => {
+  const m = get("indexBy")([{ id: "B", kw: 12 }], "kw");
+  return m.get(12);
+}, { id: "B", kw: 12 });
 
 expect("later duplicate keys overwrite earlier entries in indexBy", () => {
   const m = get("indexBy")([{ id: "X", v: 1 }, { id: "X", v: 2 }], "id");

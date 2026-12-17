@@ -42,11 +42,23 @@ type Severity = "info" | "warn" | "critical";
 type RawReading = number | string | null | undefined;
 
 function severityRank(level: Severity): number {
-  return 0;
+  switch (level) {
+    case "info":
+      return 1;
+    case "warn":
+      return 2;
+    case "critical":
+      return 3;
+  }
 }
 
 function normalizeReading(raw: RawReading, fallback: number): number {
-  return fallback;
+  if (raw === null || raw === undefined) return fallback;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : fallback;
+  const trimmed = raw.trim();
+  // What number does Number("") produce?
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 ```
 
@@ -83,6 +95,11 @@ expect("normalizes numeric, string, null, and undefined inputs", () => [
   get("normalizeReading")(undefined, -1),
   get("normalizeReading")("abc", -1),
 ], [15, 27.5, -1, -1, -1]);
+
+expect("blank readings use the fallback, while zero is a valid reading", () => [
+  get("normalizeReading")("   ", 99),
+  get("normalizeReading")("0", 99),
+], [99, 0]);
 ```
 
 ## Hidden checks
@@ -94,8 +111,8 @@ expectTypeError(
   2345,
 );
 
-expect("treats blank string and NaN/Infinity as fallback", () => [
-  get("normalizeReading")("   ", 99),
+expect("rejects non-finite numeric strings and numbers", () => [
+  get("normalizeReading")(" Infinity ", 99),
   get("normalizeReading")(NaN, 99),
   get("normalizeReading")(Infinity, 99),
   get("normalizeReading")(0, 99),
