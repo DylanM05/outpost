@@ -43,14 +43,10 @@ Be sure to include the trailing `STRICT` table option!
 
 ## Starter: guided
 
-```sql
-CREATE TABLE power_bills (
-  bill_id INT PRIMARY KEY,
-  sector TEXT NOT NULL,
-  kwh INT NOT NULL CHECK (kwh >= 0),
-  rate_cents INT NOT NULL CHECK (rate_cents > 0)
-  -- Add GENERATED ALWAYS AS (kwh * rate_cents) STORED column total_cents and trailing STRICT
-);
+```diff
+-  total_cents INT GENERATED ALWAYS AS (kwh * rate_cents) STORED
++  -- How do kilowatt-hours and cents per kilowatt-hour give a bill in cents?
++  total_cents INT GENERATED ALWAYS AS (kwh + rate_cents) STORED
 ```
 
 ## Starter: standard
@@ -67,6 +63,9 @@ CREATE TABLE power_bills (
 ## Checks
 
 ```python
+expect("total_cents is a stored generated column",
+       lambda: [r[6] for r in query("PRAGMA table_xinfo(power_bills)") if r[1] == "total_cents"], [3])
+
 def _test_strict_and_generated():
     conn.execute("INSERT INTO power_bills (bill_id, sector, kwh, rate_cents) VALUES (1, 'north', 40, 15)")
     conn.execute("UPDATE power_bills SET kwh = 50 WHERE bill_id = 1")

@@ -48,13 +48,10 @@ Write `CREATE TABLE` statements for two tables:
 
 ## Starter: guided
 
-```sql
--- Create tables containers and inventory_items with PRIMARY KEY, NOT NULL,
--- UNIQUE, DEFAULT, CHECK, and FOREIGN KEY ... ON DELETE CASCADE constraints.
-CREATE TABLE containers (
-  container_id TEXT PRIMARY KEY NOT NULL,
-  code TEXT NOT NULL
-);
+```diff
+-  max_capacity INTEGER NOT NULL DEFAULT 100 CHECK (max_capacity > 0)
++  -- What capacity should a container have if the insert omits it?
++  max_capacity INTEGER NOT NULL DEFAULT 10 CHECK (max_capacity > 0)
 ```
 
 ## Starter: standard

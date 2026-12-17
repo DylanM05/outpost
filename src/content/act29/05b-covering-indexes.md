@@ -61,9 +61,10 @@ INSERT INTO grid_events (event_id, sector, status, ts, mw) VALUES
 
 ## Starter: guided
 
-```sql
--- Create composite covering index idx_events_sector_ts_mw
--- and partial covering index idx_events_fault_ts_sector (WHERE status = 'fault').
+```diff
+-ON grid_events(sector, ts, mw);
++-- Can the index supply every column the query reads?
++ON grid_events(sector, ts);
 ```
 
 ## Starter: standard

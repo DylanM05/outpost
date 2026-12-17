@@ -58,14 +58,14 @@ INSERT INTO job_queue (job_id, queue_name, retries, max_retries, status) VALUES
 
 ## Starter: guided
 
-```sql
--- 1. Increment retries for failed jobs
--- 2. Copy failed jobs with retries >= max_retries into dead_letter_jobs
--- 3. Delete those exhausted jobs from job_queue
--- 4. SELECT remaining job_queue rows ordered by job_id ASC
-SELECT job_id, queue_name, retries, max_retries, status
-FROM job_queue
-ORDER BY job_id ASC;
+```diff
+-FROM job_queue
+-WHERE status = 'failed'
+-  AND retries >= max_retries;
++FROM job_queue
++WHERE status = 'failed'
++  -- Which jobs will the following DELETE remove?
++  AND retries > max_retries;
 ```
 
 ## Starter: standard

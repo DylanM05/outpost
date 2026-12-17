@@ -65,12 +65,10 @@ INSERT INTO incoming_telemetry (batch_seq, sensor_id, reading, ts) VALUES
 
 ## Starter: guided
 
-```sql
--- Upsert from incoming_telemetry into telemetry using ON CONFLICT(sensor_id) DO UPDATE,
--- updating only when excluded.ts >= telemetry.ts, then SELECT all rows ordered by sensor_id ASC.
-SELECT sensor_id, reading, ts, sample_count
-FROM telemetry
-ORDER BY sensor_id ASC;
+```diff
+-  sample_count = telemetry.sample_count + 1
++  -- How should an accepted update affect the sample count?
++  sample_count = telemetry.sample_count
 ```
 
 ## Starter: standard

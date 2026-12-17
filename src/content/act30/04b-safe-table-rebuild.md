@@ -54,15 +54,10 @@ INSERT INTO legacy_probes (probe_id, sector, temp_c) VALUES
 
 ## Starter: guided
 
-```sql
-BEGIN;
-CREATE TABLE legacy_probes_new (
-  probe_id TEXT PRIMARY KEY,
-  sector TEXT NOT NULL,
-  temp_c REAL NOT NULL CHECK (temp_c >= -273.15)
-) STRICT;
--- Copy transformed rows, DROP legacy_probes, RENAME legacy_probes_new, and COMMIT
-COMMIT;
+```diff
+-  COALESCE(sector, 'unassigned'),
++  -- Which sector label should replace missing values during migration?
++  COALESCE(sector, 'unknown'),
 ```
 
 ## Starter: standard

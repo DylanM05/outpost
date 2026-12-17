@@ -54,15 +54,10 @@ INSERT INTO grid_samples (sample_id, sector, seq, reading) VALUES
 
 ## Starter: guided
 
-```sql
--- Compute running_total and delta per sector ordered by sector ASC, seq ASC.
-SELECT
-  sample_id,
-  sector,
-  seq,
-  reading
-FROM grid_samples
-ORDER BY sector ASC, seq ASC;
+```diff
+-  reading - LAG(reading, 1, 0) OVER (
++  -- What baseline should the first reading in each sector use?
++  reading - LAG(reading, 1) OVER (
 ```
 
 ## Starter: standard

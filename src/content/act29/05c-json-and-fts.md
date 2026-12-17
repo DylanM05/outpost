@@ -51,12 +51,10 @@ INSERT INTO packet_store (packet_id, payload) VALUES
 
 ## Starter: guided
 
-```sql
--- Unpack $.tags from high-severity packets using json_extract and json_each.
--- Project tag_name, packet_count, max_temp ordered by packet_count DESC, tag_name ASC.
-SELECT
-  json_extract(p.payload, '$.device') AS device
-FROM packet_store p;
+```diff
+-  MAX(json_extract(p.payload, '$.metrics.temp')) AS max_temp
++  -- Which reading represents the peak temperature for each tag?
++  MIN(json_extract(p.payload, '$.metrics.temp')) AS max_temp
 ```
 
 ## Starter: standard

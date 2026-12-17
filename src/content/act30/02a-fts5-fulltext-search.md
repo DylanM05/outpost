@@ -50,9 +50,10 @@ INSERT INTO manuals (doc_id, title, body) VALUES
 
 ## Starter: guided
 
-```sql
-CREATE VIRTUAL TABLE manuals_fts USING fts5(doc_id UNINDEXED, title, body);
--- Populate manuals_fts from manuals, then SELECT doc_id, title matching 'coolant AND valve' ordered by bm25(manuals_fts) ASC
+```diff
+-WHERE manuals_fts MATCH 'coolant AND valve'
++-- Should a manual containing only one term qualify?
++WHERE manuals_fts MATCH 'coolant OR valve'
 ```
 
 ## Starter: standard

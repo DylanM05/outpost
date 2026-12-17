@@ -56,12 +56,10 @@ INSERT INTO accounts (account_id, credits) VALUES
 
 ## Starter: guided
 
-```sql
-BEGIN;
--- Debit SOLAR by 40, credit CRYO by 40, insert 'xfer-1' into transfers
--- Create SAVEPOINT bonus_try, insert speculative 'bonus-1', ROLLBACK TO bonus_try, RELEASE bonus_try
-COMMIT;
--- Finish with UPDATE accounts ... RETURNING account_id, credits, last_sync;
+```diff
+-RETURNING account_id, credits, last_sync;
++-- Which updated field does the caller need to confirm the sync?
++RETURNING account_id, credits;
 ```
 
 ## Starter: standard

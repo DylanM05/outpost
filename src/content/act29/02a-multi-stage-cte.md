@@ -65,18 +65,10 @@ INSERT INTO substation_loads (log_id, substation_id, day_date, load_mw) VALUES
 
 ## Starter: guided
 
-```sql
--- Use WITH daily_totals AS (...), ranked AS (...)
--- to return the top 2 peak load days per substation.
-WITH daily_totals AS (
-  SELECT
-    substation_id,
-    day_date,
-    SUM(load_mw) AS daily_mw
-  FROM substation_loads
-  GROUP BY substation_id, day_date
-)
-SELECT * FROM daily_totals;
+```diff
+-WHERE day_rank <= 2
++-- Which ranks belong in a two-day report?
++WHERE day_rank < 2
 ```
 
 ## Starter: standard
