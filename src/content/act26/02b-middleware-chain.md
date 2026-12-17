@@ -33,16 +33,10 @@ Write `composeMiddleware(middlewares)`:
 
 ## Starter: guided
 
-```javascript
-function composeMiddleware(middlewares) {
-  return async function run(ctx) {
-    let lastIndex = -1;
-    async function dispatch(i) {
-      // Guard double next(), stop when i >= middlewares.length, invoke middlewares[i](ctx, () => dispatch(i + 1)).
-    }
-    return dispatch(0);
-  };
-}
+```diff
+-      await middlewares[i](ctx, () => dispatch(i + 1));
++      // Which middleware should run when the current one calls next?
++      await middlewares[i](ctx, () => dispatch(middlewares.length));
 ```
 
 ## Starter: standard
@@ -60,6 +54,12 @@ function composeMiddleware(middlewares) {
 ## Checks
 
 ```javascript
+await expect("a single middleware receives the context", async () => {
+  const ctx = { count: 0 };
+  await get("composeMiddleware")([async c => { c.count++; }])(ctx);
+  return ctx.count;
+}, 1);
+
 await expect("executes onion before/after order and catches downstream errors", async () => {
   const trace = [];
   const app = get("composeMiddleware")([

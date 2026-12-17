@@ -35,32 +35,10 @@ Implement `planBundle(entryId, graph)` where `graph` is an adjacency map `{ [mod
 
 ## Starter: guided
 
-```javascript
-function planBundle(entryId, graph) {
-  const state = new Map(); // 1 = visiting, 2 = visited
-  const stack = [];
-  const order = [];
-
-  function dfs(node) {
-    state.set(node, 1);
-    stack.push(node);
-    for (const dep of graph[node] ?? []) {
-      // Check if dep is currently visiting (cycle!) or unvisited (recurse)
-    }
-    stack.pop();
-    state.set(node, 2);
-    order.push(node);
-    return null;
-  }
-
-  const cycle = dfs(entryId);
-  if (cycle) return { ok: false, cycle };
-
-  const deadModules = Object.keys(graph)
-    .filter((k) => state.get(k) !== 2)
-    .sort();
-  return { ok: true, order, deadModules };
-}
+```diff
+-    order.push(node);
++    // Where should a module appear relative to its dependencies?
++    order.unshift(node);
 ```
 
 ## Starter: standard

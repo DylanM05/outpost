@@ -37,27 +37,10 @@ Implement `class Router`:
 
 ## Starter: guided
 
-```javascript
-class Router {
-  #routes = [];
-
-  add(method, pattern, handler) {
-    this.#routes.push({ method: method.toUpperCase(), pattern, handler });
-    return this;
-  }
-
-  get(pattern, handler) {
-    return this.add("GET", pattern, handler);
-  }
-
-  post(pattern, handler) {
-    return this.add("POST", pattern, handler);
-  }
-
-  async dispatch(req) {
-    // Parse path + query, match :param segments, handle 200/405/404.
-  }
-}
+```diff
+-      return { status: 405, allow: [...allowed].sort(), body: { error: "Method Not Allowed" } };
++      // Does a registered path with the wrong method count as missing?
++      return { status: 404, allow: [...allowed].sort(), body: { error: "Method Not Allowed" } };
 ```
 
 ## Starter: standard
@@ -79,6 +62,11 @@ class Router {
 ## Checks
 
 ```javascript
+await expect("an unregistered path returns 404", async () => {
+  const router = new (get("Router"))();
+  return (await router.dispatch({ method: "GET", path: "/absent" })).status;
+}, 404);
+
 await expect("matches :params, parses query string, and distinguishes 405 vs 404", async () => {
   const r = new (get("Router"))();
   r.get("/drones/:id", async (req) => ({ status: 200, body: { id: req.params.id, q: req.query } }));

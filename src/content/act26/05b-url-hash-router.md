@@ -33,26 +33,10 @@ Implement `class SpaRouter`:
 
 ## Starter: guided
 
-```javascript
-class SpaRouter {
-  #routes;
-  #history;
-  #cursor = 0;
-
-  constructor(routes, initialPath = "/") {
-    this.#routes = [...routes];
-    this.#history = [initialPath];
-  }
-
-  current() {
-    // Match this.#history[this.#cursor] against #routes (supporting :params and "*" fallback).
-  }
-
-  push(path) {}
-  replace(path) {}
-  back() {}
-  forward() {}
-}
+```diff
+-    this.#history = this.#history.slice(0, this.#cursor + 1);
++    // Should the current page survive when a new page is pushed?
++    this.#history = this.#history.slice(0, this.#cursor);
 ```
 
 ## Starter: standard
@@ -76,6 +60,11 @@ class SpaRouter {
 ## Checks
 
 ```javascript
+expect("navigation starts at the initial path", () => {
+  const router = new (get("SpaRouter"))([{ path: "/home", view: "Home" }], "/home");
+  return router.current().path;
+}, "/home");
+
 expect("navigates history stack, matches params, and truncates forward stack on push", () => {
   const router = new (get("SpaRouter"))([
     { path: "/", view: "Home" },

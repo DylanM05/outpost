@@ -36,32 +36,10 @@ Implement `class QueryCache`:
 
 ## Starter: guided
 
-```javascript
-class QueryCache {
-  #maxEntries;
-  #ttlMs;
-  #getNow;
-  #cache = new Map();
-  #inFlight = new Map();
-
-  constructor({ maxEntries = 50, ttlMs = 5000, getNow = () => Date.now() } = {}) {
-    if (maxEntries < 1 || ttlMs < 0) throw new RangeError("invalid cache config");
-    this.#maxEntries = maxEntries;
-    this.#ttlMs = ttlMs;
-    this.#getNow = getNow;
-  }
-
-  async fetch(key, loader) {
-    // 1. Return fresh cached entry (refreshing LRU order).
-    // 2. Deduplicate concurrent in-flight Promise for the same key.
-    // 3. Store result with timestamp and evict LRU when exceeding #maxEntries.
-  }
-
-  invalidate(key) {
-    if (key === undefined) this.#cache.clear();
-    else this.#cache.delete(key);
-  }
-}
+```diff
+-            this.#cache.delete(oldestKey);
++            // Which key has gone the longest without a read?
++            this.#cache.delete(key);
 ```
 
 ## Starter: standard
@@ -82,6 +60,8 @@ class QueryCache {
 ## Checks
 
 ```javascript
+await expect("a fresh key loads its value", async () => new (get("QueryCache"))().fetch("a", async () => 7), 7);
+
 await expect("deduplicates concurrent loads, respects TTL, and evicts LRU", async () => {
   let now = 100;
   let calls = 0;

@@ -51,33 +51,10 @@ A compact JWT has three Base64URL segments (`header.payload.signature`):
 
 ## Starter: guided
 
-```javascript
-const enc = new TextEncoder();
-const dec = new TextDecoder();
-
-function toBase64Url(bytes) {
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(str) {
-  const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
-  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
-}
-
-async function importHmacKey(secret) {
-  return crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
-}
-
-async function signJwt(payload, secret) {
-  // Encode header & payload, sign with crypto.subtle.sign, return "h.p.s".
-}
-
-async function verifyJwt(token, secret, nowSec) {
-  // Verify 3 parts, Web Crypto HMAC signature, alg === "HS256", and exp > nowSec.
-}
+```diff
+-    if (payload.exp !== undefined && nowSec >= payload.exp) return null;
++    // Is the token valid at the exact instant it expires?
++    if (payload.exp !== undefined && nowSec > payload.exp) return null;
 ```
 
 ## Starter: standard
@@ -98,6 +75,8 @@ async function verifyJwt(token, secret, nowSec) {
 ## Checks
 
 ```javascript
+await expect("rejects an incomplete token", async () => get("verifyJwt")("incomplete", "secret", 0), null);
+
 await expect("signs and verifies valid HS256 JWT and rejects expired or tampered tokens", async () => {
   const token = await get("signJwt")({ sub: "ada", role: "ops", exp: 2000 }, "station-secret");
   const ok = await get("verifyJwt")(token, "station-secret", 1500);

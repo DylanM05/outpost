@@ -37,38 +37,10 @@ Implement `class EventEmitter` with:
 
 ## Starter: guided
 
-```javascript
-class EventEmitter {
-  constructor() {
-    this._events = new Map();
-  }
-
-  on(event, fn) {
-    // Register fn and return an unsubscribe callback
-  }
-
-  once(event, fn) {
-    // Register a one-time wrapper with wrapper.fn = fn and return unsubscribe
-  }
-
-  off(event, fn) {
-    // Remove matching listener (l === fn || l.fn === fn)
-    return this;
-  }
-
-  emit(event, ...args) {
-    // Snapshot current listeners, invoke each, and return true if any ran
-    return false;
-  }
-
-  listenerCount(event) {
-    return (this._events.get(event) ?? []).length;
-  }
-
-  waitFor(event) {
-    // Return a Promise resolved by a once(event, ...) listener
-  }
-}
+```diff
+-    for (const fn of [...list]) {
++    // What happens to the next listener when a once handler removes itself?
++    for (const fn of list) {
 ```
 
 ## Starter: standard
@@ -92,6 +64,8 @@ class EventEmitter {
 ## Checks
 
 ```javascript
+expect("events with no listeners return false", () => new (get("EventEmitter"))().emit("idle"), false);
+
 await expect("handles on, once, snapshot-safe emission, and Promise waitFor", async () => {
   const EventEmitter = get("EventEmitter");
   const bus = new EventEmitter();

@@ -47,37 +47,10 @@ Each binary frame consists of an **8-byte big-endian header** followed by `paylo
 
 ## Starter: guided
 
-```javascript
-const MAGIC = 0x4F50;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-function encodeFrame({ type, flags, seq, payload }) {
-  const body = encoder.encode(payload);
-  const out = new Uint8Array(8 + body.byteLength);
-  const view = new DataView(out.buffer, out.byteOffset, out.byteLength);
-  // Write 8-byte header (magic, type, flags, seq, body.byteLength) and copy body at offset 8
-  return out;
-}
-
-function decodeFrame(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 8) {
-    throw new Error("Frame too short");
-  }
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // Validate magic (0x4F50) and exact 8 + payloadLen length, then return { type, flags, seq, payload }
-}
-
-class FrameStreamDecoder {
-  constructor() {
-    this._buf = new Uint8Array(0);
-  }
-
-  push(chunk) {
-    // Append chunk to this._buf and extract all complete frames
-    return [];
-  }
-}
+```diff
+-    return frames;
++    // In what order should a reader receive consecutive frames?
++    return frames.reverse();
 ```
 
 ## Starter: standard
@@ -100,6 +73,14 @@ class FrameStreamDecoder {
 ## Checks
 
 ```javascript
+expect("frames in the same chunk arrive in wire order", () => {
+  const encode = get("encodeFrame");
+  const first = encode({ type: 1, flags: 0, seq: 8, payload: "A" });
+  const second = encode({ type: 1, flags: 0, seq: 9, payload: "B" });
+  const stream = new (get("FrameStreamDecoder"))();
+  return stream.push(new Uint8Array([...first, ...second])).map(frame => frame.seq);
+}, [8, 9]);
+
 expect("encodes and decodes a single binary frame with multi-byte UTF-8 payload", () => {
   const encodeFrame = get("encodeFrame");
   const decodeFrame = get("decodeFrame");

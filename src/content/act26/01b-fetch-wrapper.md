@@ -34,21 +34,10 @@ Implement `createApiClient(baseUrl, fetchImpl)`:
 
 ## Starter: guided
 
-```javascript
-function createApiClient(baseUrl, fetchImpl) {
-  async function request(method, path, { query = {}, body } = {}) {
-    const url = new URL(path, baseUrl);
-    for (const [k, v] of Object.entries(query)) {
-      if (v !== null && v !== undefined) url.searchParams.set(k, String(v));
-    }
-    // Call fetchImpl, parse res.json(), throw HttpError when !res.ok, else return data.
-  }
-
-  return {
-    get: (path, query) => request("GET", path, { query }),
-    post: (path, body) => request("POST", path, { body }),
-  };
-}
+```diff
+-      err.name = "HttpError";
++      // Which name tells callers that this was an HTTP failure?
++      err.name = "Error";
 ```
 
 ## Starter: standard

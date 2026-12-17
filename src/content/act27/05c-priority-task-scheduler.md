@@ -37,38 +37,10 @@ Implement `class PriorityScheduler`:
 
 ## Starter: guided
 
-```javascript
-class PriorityScheduler {
-  constructor(concurrency = 1) {
-    this._concurrency = concurrency;
-    this._active = 0;
-    this._seq = 0;
-    this._queue = [];
-    this._idleResolvers = [];
-  }
-
-  get activeCount() {
-    return this._active;
-  }
-
-  get pendingCount() {
-    return this._queue.length;
-  }
-
-  schedule(taskFn, { priority = 0, signal } = {}) {
-    // Reject with new Error("Aborted") if signal?.aborted
-    // Queue entry with priority & seq, wire abort listener while queued, and pump _drain()
-  }
-
-  onIdle() {
-    if (this._active === 0 && this._queue.length === 0) return Promise.resolve();
-    return new Promise((resolve) => this._idleResolvers.push(resolve));
-  }
-
-  _drain() {
-    // While _active < _concurrency and _queue not empty, shift highest-priority task and run it
-  }
-}
+```diff
+-      this._queue.sort((a, b) => b.priority - a.priority || a.seq - b.seq);
++      // Which priority should reach the front of the queue?
++      this._queue.sort((a, b) => a.priority - b.priority || a.seq - b.seq);
 ```
 
 ## Starter: standard
@@ -91,6 +63,8 @@ class PriorityScheduler {
 ## Checks
 
 ```javascript
+expect("a new scheduler starts idle", () => new (get("PriorityScheduler"))(2).activeCount, 0);
+
 await expect("orders queued tasks by priority with FIFO tie-breaking and respects concurrency limit", async () => {
   const PriorityScheduler = get("PriorityScheduler");
   const sched = new PriorityScheduler(2);

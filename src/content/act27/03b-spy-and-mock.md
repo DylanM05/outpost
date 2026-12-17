@@ -43,47 +43,10 @@ Implement `createSpy(defaultImpl)` and `spyOn(target, methodName)`.
 
 ## Starter: guided
 
-```javascript
-function createSpy(defaultImpl = () => undefined) {
-  let impl = defaultImpl;
-  let hasFixedReturn = false;
-  let fixedReturn = undefined;
-  const onceQueue = [];
-
-  function spy(...args) {
-    spy.calls.push(args);
-    // Determine return value from onceQueue, fixedReturn, or impl.apply(this, args)
-    // Record { type: "return" | "throw", value } in spy.results
-  }
-
-  spy.calls = [];
-  spy.results = [];
-  spy.mockReturnValue = (val) => {
-    hasFixedReturn = true;
-    fixedReturn = val;
-    return spy;
-  };
-  spy.mockReturnValueOnce = (val) => {
-    onceQueue.push(val);
-    return spy;
-  };
-  spy.mockImplementation = (fn) => {
-    impl = fn;
-    hasFixedReturn = false;
-    return spy;
-  };
-  spy.mockClear = () => {
-    spy.calls = [];
-    spy.results = [];
-    return spy;
-  };
-
-  return spy;
-}
-
-function spyOn(target, methodName) {
-  // Validate target[methodName] is a function, wrap with createSpy, and attach mockRestore()
-}
+```diff
+-    target[methodName] = original;
++    // After restore, which function should the next call reach?
++    target[methodName] = spy;
 ```
 
 ## Starter: standard

@@ -31,32 +31,10 @@ Implement a mini schema builder object `z` with:
 
 ## Starter: guided
 
-```javascript
-function makeSchema(validate) {
-  return {
-    safeParse(value) {
-      return validate(value);
-    },
-    optional() {
-      return makeSchema((value) => (value === undefined ? { ok: true, data: undefined } : validate(value)));
-    },
-  };
-}
-
-const z = {
-  string() {
-    // Support .min(n), .optional(), .safeParse(v).
-  },
-  number() {
-    // Support .min(n), .max(n), .optional(), .safeParse(v).
-  },
-  boolean() {
-    return makeSchema((v) => (typeof v === "boolean" ? { ok: true, data: v } : { ok: false, errors: ["expected boolean"] }));
-  },
-  object(shape) {
-    // Validate plain object, run each field schema, strip unknown keys, collect prefixed errors.
-  },
-};
+```diff
+-      const data = {};
++      // Which input fields have actually passed validation?
++      const data = { ...v };
 ```
 
 ## Starter: standard

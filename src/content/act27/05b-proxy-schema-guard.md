@@ -40,40 +40,10 @@ Implement `createGuardedState(initial, validators, { readOnly = false } = {})` a
 
 ## Starter: guided
 
-```javascript
-const HISTORY = new WeakMap();
-
-function createGuardedState(initial, validators = {}, { readOnly = false } = {}) {
-  const history = [];
-
-  function wrap(target, prefix = "") {
-    const proxy = new Proxy(target, {
-      get(obj, prop, receiver) {
-        const val = Reflect.get(obj, prop, receiver);
-        if (val !== null && typeof val === "object" && Object.getPrototypeOf(val) === Object.prototype) {
-          const nextPath = prefix ? `${prefix}.${String(prop)}` : String(prop);
-          return wrap(val, nextPath);
-        }
-        return val;
-      },
-      set(obj, prop, value, receiver) {
-        // Check readOnly, validate with validators[fullPath] ?? validators[prop], record history, and set
-      },
-      deleteProperty(obj, prop) {
-        if (readOnly) throw new TypeError("State is read-only");
-        return Reflect.deleteProperty(obj, prop);
-      },
-    });
-    HISTORY.set(proxy, history);
-    return proxy;
-  }
-
-  return wrap(structuredClone(initial), "");
-}
-
-function getHistory(proxy) {
-  return HISTORY.get(proxy) ?? [];
-}
+```diff
+-        history.push({ path: fullPath, oldValue, newValue: value });
++        // Which value was present before the assignment?
++        history.push({ path: fullPath, oldValue: value, newValue: oldValue });
 ```
 
 ## Starter: standard
@@ -92,6 +62,8 @@ function getHistory(proxy) {}
 ## Checks
 
 ```javascript
+expect("new state has no recorded writes", () => get("getHistory")(get("createGuardedState")({ x: 1 })), []);
+
 expect("validates top-level and nested mutations, tracks dotted history, and rejects invalid writes", () => {
   const createGuardedState = get("createGuardedState");
   const getHistory = get("getHistory");

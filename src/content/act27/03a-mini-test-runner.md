@@ -40,45 +40,10 @@ Implement `createTestRunner()` returning `{ describe, it, beforeEach, afterEach,
 
 ## Starter: guided
 
-```javascript
-function createTestRunner() {
-  const root = { name: null, beforeEach: [], afterEach: [], parent: null };
-  let current = root;
-  const tests = [];
-
-  function describe(name, fn) {
-    const suite = { name, beforeEach: [], afterEach: [], parent: current };
-    const prev = current;
-    current = suite;
-    try {
-      fn();
-    } finally {
-      current = prev;
-    }
-  }
-
-  function beforeEach(fn) {
-    current.beforeEach.push(fn);
-  }
-
-  function afterEach(fn) {
-    current.afterEach.push(fn);
-  }
-
-  function it(name, fn) {
-    // Capture ancestor suite chain and push to tests
-  }
-
-  function expect(actual) {
-    // Return { toBe, toEqual, toThrow, not: { toBe } }
-  }
-
-  async function run() {
-    // Execute tests sequentially with beforeEach/afterEach hooks and return summary
-  }
-
-  return { describe, it, beforeEach, afterEach, expect, run };
-}
+```diff
+-        failed++;
++        // Which counter should change when the test throws?
++        passed++;
 ```
 
 ## Starter: standard
@@ -97,6 +62,10 @@ function createTestRunner() {
 ## Checks
 
 ```javascript
+await expect("an empty suite reports zero tests", async () => get("createTestRunner")().run(), {
+  passed: 0, failed: 0, results: [],
+});
+
 await expect("runs nested suites, inherited hooks, async tests, and expect matchers", async () => {
   const createTestRunner = get("createTestRunner");
   const t = createTestRunner();

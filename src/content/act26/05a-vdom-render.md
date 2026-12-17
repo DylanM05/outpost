@@ -41,25 +41,10 @@ Implement `h(tag, props, ...children)` and `renderToString(node)`.
 
 ## Starter: guided
 
-```javascript
-const VOID_TAGS = new Set(["br", "hr", "img", "input"]);
-
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function h(tag, props, ...children) {
-  return { tag, props: props ?? {}, children: children.flat(Infinity) };
-}
-
-function renderToString(node) {
-  // Handle null/boolean, text/number, function components, sorted attrs, void tags, and children.
-}
+```diff
+-  if (Array.isArray(node)) return node.map(renderToString).join("");
++  // What belongs between adjacent HTML children?
++  if (Array.isArray(node)) return node.map(renderToString).join(",");
 ```
 
 ## Starter: standard
@@ -77,6 +62,8 @@ function renderToString(node) {}
 ## Checks
 
 ```javascript
+expect("array items render side by side", () => get("renderToString")(["North", "star"]), "Northstar");
+
 expect("renders nested elements, arrays, components, and escapes XSS", () => {
   const h = get("h");
   const Badge = ({ label }) => h("span", { class: "badge" }, label);

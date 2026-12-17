@@ -35,30 +35,10 @@ Implement `createStore(initialState)`:
 
 ## Starter: guided
 
-```javascript
-function createStore(initialState) {
-  let state = { ...initialState };
-  const listeners = new Set();
-
-  function getState() {
-    return state;
-  }
-
-  function setState(updater) {
-    // Support partial object or updater fn; skip notify if no key changed; create fresh { ...state, ...patch }.
-  }
-
-  function subscribe(listener) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }
-
-  function select(selector, onChange) {
-    // Only call onChange when selector(state) changes by Object.is.
-  }
-
-  return { getState, setState, subscribe, select };
-}
+```diff
+-        onChange(nextSlice, old);
++        // Which value does the subscriber expect first?
++        onChange(old, nextSlice);
 ```
 
 ## Starter: standard
@@ -76,6 +56,8 @@ function createStore(initialState) {
 ## Checks
 
 ```javascript
+expect("the initial state is readable", () => get("createStore")({ count: 2 }).getState().count, 2);
+
 expect("updates immutably, skips no-op notifications, and filters selector callbacks", () => {
   const store = get("createStore")({ count: 0, theme: "dark" });
   const allEvents = [];

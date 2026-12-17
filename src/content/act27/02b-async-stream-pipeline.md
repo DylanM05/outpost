@@ -43,32 +43,10 @@ Implement `class AsyncChannel` (`send`, `close`, `[Symbol.asyncIterator]`) and `
 
 ## Starter: guided
 
-```javascript
-class AsyncChannel {
-  constructor() {
-    this._queue = [];
-    this._waiters = [];
-    this._closed = false;
-  }
-
-  send(value) {
-    if (this._closed) throw new Error("Channel is closed");
-    // Deliver to waiting consumer if any, otherwise push to this._queue
-  }
-
-  close() {
-    this._closed = true;
-    // Resolve all waiting consumers with { value: undefined, done: true }
-  }
-
-  async *[Symbol.asyncIterator]() {
-    // Drain buffered items and await future sends until closed and empty
-  }
-}
-
-async function runPipeline(sourceIterable, transforms = []) {
-  // Pipe sourceIterable through each transform stage and collect results into an array
-}
+```diff
+-    results.push(item);
++    // Which end of the output array preserves arrival order?
++    results.unshift(item);
 ```
 
 ## Starter: standard
@@ -91,6 +69,8 @@ async function runPipeline(sourceIterable, transforms = []) {}
 ## Checks
 
 ```javascript
+await expect("a single item passes through unchanged", async () => get("runPipeline")([1]), [1]);
+
 await expect("streams buffered and delayed AsyncChannel items through async generator transforms", async () => {
   const AsyncChannel = get("AsyncChannel");
   const runPipeline = get("runPipeline");

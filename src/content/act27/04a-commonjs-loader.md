@@ -38,32 +38,10 @@ Implement `createModuleLoader(files)` where `files` is an object mapping normali
 
 ## Starter: guided
 
-```javascript
-function resolveModulePath(fromDir, specifier) {
-  const raw = specifier.startsWith("/") ? specifier : `${fromDir}/${specifier}`;
-  const parts = [];
-  for (const seg of raw.split("/")) {
-    if (!seg || seg === ".") continue;
-    if (seg === "..") parts.pop();
-    else parts.push(seg);
-  }
-  const normalized = "/" + parts.join("/");
-  return normalized.endsWith(".js") ? normalized : `${normalized}.js`;
-}
-
-function createModuleLoader(files) {
-  const cache = new Map();
-
-  function load(fromDir, specifier) {
-    const id = resolveModulePath(fromDir, specifier);
-    if (!Object.prototype.hasOwnProperty.call(files, id)) {
-      throw new Error(`Module not found: ${id}`);
-    }
-    // Return cached exports if present; otherwise create mod, cache BEFORE factory, run factory, and return mod.exports
-  }
-
-  return (specifier) => load("/", specifier);
-}
+```diff
+-      return cache.get(id).exports;
++      // Does a repeated import expose the module record or its public API?
++      return cache.get(id);
 ```
 
 ## Starter: standard
@@ -80,6 +58,11 @@ function createModuleLoader(files) {}
 ## Checks
 
 ```javascript
+expect("the first import exposes module.exports", () => {
+  const load = get("createModuleLoader")({ "/one.js": mod => { mod.exports = 1; } });
+  return load("./one");
+}, 1);
+
 expect("resolves relative paths, caches singleton modules, and survives circular require()", () => {
   const createModuleLoader = get("createModuleLoader");
   let mathEvalCount = 0;
@@ -110,7 +93,9 @@ expect("resolves relative paths, caches singleton modules, and survives circular
   });
 
   const first = requireRoot("/index");
-  const second = requireRoot("./lib/math")(1, 2);
+  const cachedAdd = requireRoot("./lib/math");
+  if (typeof cachedAdd !== "function") throw new Error("The second math import should return the exported function.");
+  const second = cachedAdd(1, 2);
   return { first, second, mathEvalCount };
 }, {
   first: { sum: 15, cycleA: "A->A" },

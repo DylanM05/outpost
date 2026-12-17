@@ -35,32 +35,10 @@ Implement three primitives sharing a module-level `activeSubscriber = null` stac
 
 ## Starter: guided
 
-```javascript
-let activeSubscriber = null;
-
-function signal(initialValue) {
-  let value = initialValue;
-  const subs = new Set();
-
-  function get() {
-    if (activeSubscriber) subs.add(activeSubscriber);
-    return value;
-  }
-
-  function set(next) {
-    // Skip if Object.is(value, next), else update and invoke [...subs].
-  }
-
-  return [get, set];
-}
-
-function effect(fn) {
-  // Wrap fn so activeSubscriber tracks reads, execute immediately, return dispose().
-}
-
-function computed(fn) {
-  // Derive a read-only getter using signal + effect.
-}
+```diff
+-    if (Object.is(value, next)) return;
++    // When can we safely skip notifying subscribers?
++    if (!Object.is(value, next)) return;
 ```
 
 ## Starter: standard
@@ -79,6 +57,8 @@ function computed(fn) {}
 ## Checks
 
 ```javascript
+expect("a signal exposes its initial value", () => get("signal")(7)[0](), 7);
+
 expect("tracks signal reads automatically through computed into effect", () => {
   const [price, setPrice] = get("signal")(10);
   const [qty, setQty] = get("signal")(2);
