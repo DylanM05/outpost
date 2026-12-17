@@ -34,15 +34,10 @@ Write `retry_delays(attempts, base, max_delay, rand_fn)` returning a list of `at
 
 ## Starter: guided
 
-```python
-def retry_delays(attempts, base, max_delay, rand_fn):
-    if attempts < 0 or base <= 0 or max_delay < base:
-        raise ValueError("invalid backoff parameters")
-    delays = []
-    for k in range(attempts):
-        # Compute capped ceiling and multiply by rand_fn()
-        pass
-    return delays
+```diff
+-    return [min(max_delay, base * (2 ** k)) * rand_fn() for k in range(attempts)]
++    # Which parameter limits the largest delay before jitter?
++    return [base * 2 ** k * rand_fn() for k in range(attempts)]
 ```
 
 ## Starter: standard

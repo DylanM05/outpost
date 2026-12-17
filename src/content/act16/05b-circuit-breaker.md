@@ -39,37 +39,10 @@ Parameters: `failure_threshold` (`>= 1`) and `recovery_timeout` (`> 0`).
 
 ## Starter: guided
 
-```python
-class CircuitBreaker:
-    def __init__(self, failure_threshold=3, recovery_timeout=30.0):
-        if failure_threshold < 1 or recovery_timeout <= 0:
-            raise ValueError("invalid circuit breaker parameters")
-        self.failure_threshold = failure_threshold
-        self.recovery_timeout = recovery_timeout
-        self._state = "closed"
-        self.failures = 0
-        self.opened_at = None
-        self.probe_in_flight = False
-
-    def _refresh(self, now):
-        if self._state == "open" and now - self.opened_at >= self.recovery_timeout:
-            self._state = "half_open"
-            self.probe_in_flight = False
-
-    def state(self, now):
-        self._refresh(now)
-        return self._state
-
-    def allow_request(self, now):
-        self._refresh(now)
-        # Allow when closed; allow one probe when half_open; deny when open
-        return False
-
-    def record_success(self, now):
-        pass
-
-    def record_failure(self, now):
-        pass
+```diff
+-            self.probe_in_flight = True
++            # Can a second probe start before the first finishes?
++            self.probe_in_flight = False
 ```
 
 ## Starter: standard

@@ -37,30 +37,10 @@ Because in `x != 0 and 10 / x > 1`, evaluating `10 / x` eagerly when `x == 0` cr
 
 ## Starter: guided
 
-```python
-def eval_ast(node, env):
-    tag = node[0]
-    if tag == "num":
-        return node[1]
-    if tag == "var":
-        if node[1] not in env:
-            raise NameError(f"undefined variable: {node[1]}")
-        return env[node[1]]
-    if tag == "neg":
-        return -eval_ast(node[1], env)
-    if tag == "and":
-        # TODO: evaluate node[1] first; short-circuit False if falsy
-        pass
-    if tag == "or":
-        # TODO: evaluate node[1] first; short-circuit True if truthy
-        pass
-    if tag == "bin":
-        _, op, left, right = node
-        lval = eval_ast(left, env)
-        rval = eval_ast(right, env)
-        # TODO: handle +, -, *, / (//), ==, !=, <, <=, >, >=
-        pass
-    raise ValueError(f"unknown AST node: {tag}")
+```diff
+-            return lv + rv
++            # Check the operation selected by the addition branch.
++            return lv - rv
 ```
 
 ## Starter: standard

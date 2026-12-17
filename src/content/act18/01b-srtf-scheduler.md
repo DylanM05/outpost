@@ -34,22 +34,10 @@ Simulate tick by tick (or jump between arrival/completion events):
 
 ## Starter: guided
 
-```python
-def schedule_srtf(processes):
-    if not processes:
-        return {}
-    rem = {p["pid"]: p["burst"] for p in processes}
-    by_pid = {p["pid"]: p for p in processes}
-    done = {}
-    t = 0
-    while len(done) < len(processes):
-        ready = [p for p in processes if p["arrival"] <= t and rem[p["pid"]] > 0]
-        if not ready:
-            t = min(p["arrival"] for p in processes if rem[p["pid"]] > 0)
-            continue
-        # Pick min by (rem[pid], arrival, pid), run 1 tick, record stats when rem == 0
-        break
-    return done
+```diff
+-                "waiting": turnaround - chosen["burst"],
++                # Does time spent running count as waiting?
++                "waiting": turnaround,
 ```
 
 ## Starter: standard
@@ -67,6 +55,8 @@ def schedule_srtf(processes):
 ## Checks
 
 ```python
+expect("an idle scheduler has no completions", lambda: get("schedule_srtf")([]), {})
+
 def _preempt():
     procs = [
         {"pid": "p1", "arrival": 0, "burst": 7},

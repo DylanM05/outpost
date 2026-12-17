@@ -39,30 +39,10 @@ Implement `NatTable(public_ip, start_port=40000, idle_timeout=60)` with `transla
 
 ## Starter: guided
 
-```python
-class NatTable:
-    def __init__(self, public_ip, start_port=40000, idle_timeout=60):
-        self.public_ip = public_ip
-        self.next_port = start_port
-        self.idle_timeout = idle_timeout
-        self.outbound = {}
-        self.inbound = {}
-
-    def _evict(self, now):
-        expired = [k for k, (_, ts) in self.outbound.items() if now - ts >= self.idle_timeout]
-        for k in expired:
-            ext_port, _ = self.outbound.pop(k)
-            self.inbound.pop(ext_port, None)
-
-    def translate_outbound(self, internal_ip, internal_port, now):
-        self._evict(now)
-        # Reuse existing mapping or allocate self.next_port
-        return (self.public_ip, 0)
-
-    def translate_inbound(self, ext_port, now):
-        self._evict(now)
-        # Return (internal_ip, internal_port) if present (refreshing last_seen), else None
-        return None
+```diff
+-        expired = [k for k, (_, ts) in self.outbound.items() if now - ts >= self.idle_timeout]
++        # Check when an idle mapping becomes eligible for reuse.
++        expired = [k for k, (_, ts) in self.outbound.items() if now - ts > self.idle_timeout]
 ```
 
 ## Starter: standard

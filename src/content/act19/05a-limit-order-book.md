@@ -34,23 +34,10 @@ Implement `OrderBook` with:
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-class OrderBook:
-    def __init__(self):
-        self.bids = []  # [-price, seq, order_id, qty]
-        self.asks = []  # [price, seq, order_id, qty]
-        self.seq = 0
-
-    def submit(self, order_id, side, price, qty):
-        if side not in ("buy", "sell") or price <= 0 or qty <= 0:
-            raise ValueError("invalid order")
-        self.seq += 1
-        trades = []
-        # Match against opposite heap while prices cross and qty > 0; rest remainder if qty > 0
-        return trades
+```diff
+-                trades.append({"buy_id": order_id, "sell_id": top[2], "price": top[0], "qty": fill})
++                # Which order was already resting on the book?
++                trades.append({"buy_id": order_id, "sell_id": top[2], "price": price, "qty": fill})
 ```
 
 ## Starter: standard

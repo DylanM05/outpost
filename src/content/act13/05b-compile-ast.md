@@ -40,34 +40,10 @@ Look at what constant folding achieves on `x + (60 * 60 * 24)`:
 
 ## Starter: guided
 
-```python
-BIN_OPS = {
-    "+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV",
-    "==": "EQ", "!=": "NEQ", "<": "LT", "<=": "LE", ">": "GT", ">=": "GE",
-}
-
-
-def fold_constants(node):
-    tag = node[0]
-    if tag in ("num", "var"):
-        return node
-    if tag == "neg":
-        child = fold_constants(node[1])
-        return ("num", -child[1]) if child[0] == "num" else ("neg", child)
-    if tag == "bin":
-        _, op, left, right = node
-        fl = fold_constants(left)
-        fr = fold_constants(right)
-        # TODO: if both fl and fr are ("num", ...), fold +, -, *, / (when rv != 0)
-        return ("bin", op, fl, fr)
-    return node
-
-
-def compile_expr(node):
-    folded = fold_constants(node)
-    out = []
-    # TODO: post-order emit instructions into out
-    return out
+```diff
+-    emit(folded)
++    # Which expression tree has already been simplified?
++    emit(node)
 ```
 
 ## Starter: standard

@@ -39,28 +39,10 @@ Implement `TcpReassembler(isn=0)` with:
 
 ## Starter: guided
 
-```python
-class TcpReassembler:
-    def __init__(self, isn=0):
-        self.next_seq = isn
-        self.buffer = {}
-        self.ready = bytearray()
-
-    def push(self, seq, payload):
-        for offset, b in enumerate(payload):
-            pos = seq + offset
-            if pos >= self.next_seq:
-                self.buffer.setdefault(pos, b)
-        # Drain contiguous bytes starting at self.next_seq into self.ready
-        return self.next_seq
-
-    def read(self):
-        out = bytes(self.ready)
-        self.ready.clear()
-        return out
-
-    def ack(self):
-        return self.next_seq
+```diff
+-        self.ready.clear()
++        # What should the next read see if no bytes arrive?
++        return out
 ```
 
 ## Starter: standard

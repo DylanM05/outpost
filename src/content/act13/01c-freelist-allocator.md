@@ -36,32 +36,10 @@ Without coalescing, allocating two 32-byte blocks and freeing both leaves two se
 
 ## Starter: guided
 
-```python
-class HeapAllocator:
-    def __init__(self, capacity):
-        if capacity < 1:
-            raise ValueError("capacity must be >= 1")
-        self._free = [(0, capacity)]
-        self._allocated = {}
-
-    def malloc(self, size):
-        if size < 1:
-            raise ValueError("size must be >= 1")
-        for i, (start, span_size) in enumerate(self._free):
-            if span_size >= size:
-                # TODO: split or remove span i, record self._allocated[start] = size, return start
-                pass
-        raise MemoryError("out of heap memory")
-
-    def free(self, addr):
-        if addr not in self._allocated:
-            raise ValueError("invalid or double free")
-        size = self._allocated.pop(addr)
-        # TODO: insert (addr, size) into self._free and coalesce adjacent spans
-        pass
-
-    def free_spans(self):
-        return list(self._free)
+```diff
+-        self._free = merged
++        # Which list combines neighboring spans into one allocation?
++        self._free = spans
 ```
 
 ## Starter: standard
@@ -100,7 +78,10 @@ def test_split_and_coalesce():
     mid_spans = h.free_spans()
     h.free(b)          # bridges 0..30 and 60..100 -> [(0, 100)]!
     all_coalesced = h.free_spans()
-    big = h.malloc(90) # succeeds only because all 3 spans coalesced!
+    try:
+        big = h.malloc(90)
+    except MemoryError:
+        return ("cannot allocate 90 bytes from these free spans", all_coalesced)
     return (a, b, c, mid_spans, all_coalesced, big)
 
 expect(

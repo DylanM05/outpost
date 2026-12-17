@@ -34,16 +34,10 @@ Extract bracketed citation IDs matching `r"\[([A-Za-z0-9_-]+)\]"` from `answer`:
 
 ## Starter: guided
 
-```python
-import re
-
-
-def audit_citations(answer, valid_doc_ids):
-    valid = set(valid_doc_ids)
-    raw = re.findall(r"\[([A-Za-z0-9_-]+)\]", answer)
-    cited = list(dict.fromkeys(raw))
-    # Compute hallucinated and grounded
-    return {"cited": cited, "hallucinated": [], "grounded": False}
+```diff
+-        "grounded": len(cited) > 0 and len(hallucinated) == 0,
++        # Can an answer with no citations be grounded?
++        "grounded": len(hallucinated) == 0,
 ```
 
 ## Starter: standard

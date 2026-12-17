@@ -37,25 +37,10 @@ Because if SSTable #2 (newer) contains `("freq", None)` (a deletion tombstone) a
 
 ## Starter: guided
 
-```python
-import bisect
-
-
-class SSTable:
-    def __init__(self, items, stride=4):
-        pairs = items.items() if isinstance(items, dict) else items
-        self.entries = sorted(pairs, key=lambda kv: kv[0])
-        self.stride = max(1, stride)
-        self.index = [(self.entries[i][0], i) for i in range(0, len(self.entries), self.stride)]
-        self._index_keys = [k for k, _ in self.index]
-
-    def get(self, key):
-        # TODO: locate block via bisect_right on self._index_keys, then search block [start : start + stride]
-        pass
-
-    def scan(self, low, high):
-        # TODO: return all (k, v) with low <= k <= high in sorted order
-        pass
+```diff
+-                return True, v
++                # A tombstone is a recorded entry. How is it different from a missing key?
++                return v is not None, v
 ```
 
 ## Starter: standard

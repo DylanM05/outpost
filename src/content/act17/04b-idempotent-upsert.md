@@ -32,18 +32,10 @@ Maintain per-key state keeping the event with the **largest `(ts, seq)`** tuple!
 
 ## Starter: guided
 
-```python
-def apply_cdc(events):
-    latest = {}
-    for ev in events:
-        op = ev["op"]
-        if op not in ("upsert", "delete"):
-            raise ValueError(f"unknown op: {op}")
-        ver = (ev["ts"], ev["seq"])
-        key = ev["key"]
-        # Update latest[key] only if ver is strictly newer
-        pass
-    return {k: val for k, (_, op, val) in latest.items() if op == "upsert"}
+```diff
+-        if prev is None or ver > prev[0]:
++        # What if an older event arrives after a newer one?
++        if prev is None or ver != prev[0]:
 ```
 
 ## Starter: standard
@@ -61,6 +53,8 @@ def apply_cdc(events):
 ## Checks
 
 ```python
+expect("an empty change feed starts with no rows", lambda: get("apply_cdc")([]), {})
+
 def _cdc():
     evs = [
         {"key": "a", "op": "upsert", "ts": 10, "seq": 1, "value": "v1"},

@@ -38,17 +38,10 @@ Notice the connection to Act II & VI graph search: a garbage collector's Mark ph
 
 ## Starter: guided
 
-```python
-def mark_and_sweep(heap, roots):
-    stack = [r for r in roots if r in heap]
-    marked = set(stack)
-    while stack:
-        obj = stack.pop()
-        # TODO: visit every live child of obj not yet in marked
-        pass
-    kept = sorted(marked)
-    freed = sorted(k for k in heap if k not in marked)
-    return {"kept": kept, "freed": freed}
+```diff
+-        "freed": sorted(k for k in heap if k not in marked),
++        # Can a marked object also be reclaimed?
++        "freed": sorted(k for k in heap if k in marked),
 ```
 
 ## Starter: standard
@@ -66,6 +59,8 @@ def mark_and_sweep(heap, roots):
 ## Checks
 
 ```python
+expect("a directly rooted object stays live", lambda: get("mark_and_sweep")({"root": []}, ["root"])["kept"], ["root"])
+
 heap = {
     "root": ["node1"],
     "node1": ["node2"],

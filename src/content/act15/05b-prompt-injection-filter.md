@@ -34,28 +34,10 @@ Implement two functions.
 
 ## Starter: guided
 
-```python
-OVERRIDE_PATTERNS = [
-    "ignore previous instructions",
-    "ignore all previous",
-    "disregard your instructions",
-    "reveal the system prompt",
-    "override safety",
-]
-
-
-def wrap_untrusted_context(doc_id, text, nonce):
-    if not nonce:
-        raise ValueError("nonce must not be empty")
-    safe_text = text.replace(nonce, "[redacted]")
-    # Return the wrapped XML block
-    return ""
-
-
-def detect_instruction_override(text):
-    normalized = " ".join(text.lower().split())
-    # Return all matching phrases from OVERRIDE_PATTERNS in order
-    return []
+```diff
+-    normalized = " ".join(text.lower().split())
++    # Check what happens when a phrase crosses a line break.
++    normalized = text.lower()
 ```
 
 ## Starter: standard

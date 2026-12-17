@@ -39,36 +39,10 @@ Operations:
 
 ## Starter: guided
 
-```python
-class InodeFS:
-    def __init__(self):
-        self.next_ino = 1
-        self.dir_entries = {}
-        self.inodes = {}
-
-    def create(self, name, data=""):
-        if name in self.dir_entries:
-            raise FileExistsError(name)
-        ino = self.next_ino
-        self.next_ino += 1
-        self.inodes[ino] = {"data": data, "nlink": 1}
-        self.dir_entries[name] = ino
-        return ino
-
-    def link(self, existing_name, new_name):
-        pass
-
-    def read(self, name):
-        pass
-
-    def write(self, name, data):
-        pass
-
-    def unlink(self, name):
-        pass
-
-    def stat(self, name):
-        pass
+```diff
+-        return {"ino": ino, "nlink": inode["nlink"], "size": len(inode["data"])}
++        # Can more than one directory entry name this inode?
++        return {"ino": ino, "nlink": 1, "size": len(inode["data"])}
 ```
 
 ## Starter: standard
@@ -105,6 +79,12 @@ class InodeFS:
 ## Checks
 
 ```python
+def single_file():
+    fs = get("InodeFS")()
+    fs.create("log", "first")
+    return fs.stat("log")["nlink"]
+expect("a new file has one link", single_file, 1)
+
 def _hardlinks():
     fs = get("InodeFS")()
     ino = fs.create("log.txt", "hello")

@@ -34,34 +34,10 @@ Write `ingest_batch(rows, schema)` returning `{"valid": [...], "dlq": [...]}` wh
 
 ## Starter: guided
 
-```python
-import math
-
-
-def _coerce(value, kind):
-    if value is None:
-        raise ValueError("null value")
-    if kind == "bool":
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            low = value.strip().lower()
-            if low in ("true", "1"):
-                return True
-            if low in ("false", "0"):
-                return False
-        raise ValueError("invalid bool")
-    # Handle "int", "float", and "str"
-    raise ValueError(f"unsupported kind: {kind}")
-
-
-def ingest_batch(rows, schema):
-    valid = []
-    dlq = []
-    for row in rows:
-        # Coerce all fields in schema or append {"row": row, "error": str(exc)} to dlq
-        pass
-    return {"valid": valid, "dlq": dlq}
+```diff
+-    return {"valid": valid, "dlq": dlq}
++    # Where should the rejected rows go?
++    return {"valid": valid, "dlq": []}
 ```
 
 ## Starter: standard
@@ -82,6 +58,8 @@ def ingest_batch(rows, schema):
 ## Checks
 
 ```python
+expect("an empty batch produces no rows", lambda: get("ingest_batch")([], {}), {"valid": [], "dlq": []})
+
 def _batch():
     schema = {"ts": "int", "temp": "float", "ok": "bool", "node": "str"}
     rows = [

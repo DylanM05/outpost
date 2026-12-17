@@ -31,25 +31,10 @@ Store `self.bits = [0] * num_blocks`:
 
 ## Starter: guided
 
-```python
-class BlockBitmap:
-    def __init__(self, num_blocks):
-        if num_blocks < 1:
-            raise ValueError("num_blocks must be >= 1")
-        self.bits = [0] * num_blocks
-
-    def alloc(self, count):
-        if count < 1:
-            raise ValueError("count must be >= 1")
-        # Find lowest contiguous run of `count` zeros, mark them 1, and return start (or None)
-        return None
-
-    def free(self, start, count):
-        # Validate bounds and that every block is currently allocated (1), then clear to 0
-        pass
-
-    def free_count(self):
-        return self.bits.count(0)
+```diff
+-        return self.bits.count(0)
++        # Which bit value means a block is available?
++        return self.bits.count(1)
 ```
 
 ## Starter: standard

@@ -37,20 +37,10 @@ Steps:
 
 ## Starter: guided
 
-```python
-import copy
-
-
-def hydrate_state(initial_state, snapshots, events, apply_fn):
-    if snapshots:
-        base_ver, base_state = max(snapshots, key=lambda s: s[0])
-    else:
-        base_ver, base_state = 0, initial_state
-    state = copy.deepcopy(base_state)
-    version = base_ver
-    replayed = 0
-    # Replay events with ev_ver > base_ver in ascending order
-    return {"version": version, "state": state, "replayed": replayed}
+```diff
+-    return {"version": version, "state": state, "replayed": replayed}
++    # Does the final version tell us how much work the snapshot saved?
++    return {"version": version, "state": state, "replayed": version}
 ```
 
 ## Starter: standard
@@ -71,6 +61,8 @@ def hydrate_state(initial_state, snapshots, events, apply_fn):
 ## Checks
 
 ```python
+expect("an empty history replays no events", lambda: get("hydrate_state")({}, [], [], lambda state, event: state)["replayed"], 0)
+
 def _snap():
     snaps = [(2, {"bal": 150}), (4, {"bal": 220})]
     events = [(1, 100), (2, 50), (3, 100), (4, -30), (5, 80), (6, -20)]

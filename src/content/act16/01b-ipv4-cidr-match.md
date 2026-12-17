@@ -34,25 +34,10 @@ Implement two functions (without importing `ipaddress`):
 
 ## Starter: guided
 
-```python
-def parse_ipv4(addr):
-    if not isinstance(addr, str):
-        raise ValueError("address must be a string")
-    parts = addr.split(".")
-    if len(parts) != 4:
-        raise ValueError("expected 4 octets")
-    value = 0
-    for part in parts:
-        # Validate digits and 0 <= octet <= 255, then shift into value
-        pass
-    return value
-
-
-def ip_in_cidr(addr, cidr):
-    if "/" not in cidr:
-        raise ValueError("missing prefix length")
-    # Split cidr into net_ip and prefix, validate 0 <= prefix <= 32, compare masked ints
-    return False
+```diff
+-    mask = 0 if prefix == 0 else ((1 << prefix) - 1) << (32 - prefix)
++    # How many network bits does a zero-length prefix fix?
++    mask = 0xFFFFFFFF if prefix == 0 else ((1 << prefix) - 1) << (32 - prefix)
 ```
 
 ## Starter: standard

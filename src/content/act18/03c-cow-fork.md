@@ -40,32 +40,10 @@ Operations:
 
 ## Starter: guided
 
-```python
-class CowMemory:
-    def __init__(self):
-        self.next_frame = 0
-        self.frames = {}
-        self.refcount = {}
-        self.tables = {}
-        self.cow_copies = 0
-
-    def alloc(self, pid, vpage, value):
-        fid = self.next_frame
-        self.next_frame += 1
-        self.frames[fid] = value
-        self.refcount[fid] = 1
-        self.tables.setdefault(pid, {})[vpage] = fid
-
-    def fork(self, parent_pid, child_pid):
-        # Copy parent page table entries to child without allocating frames; increment refcounts
-        pass
-
-    def read(self, pid, vpage):
-        return self.frames[self.tables[pid][vpage]]
-
-    def write(self, pid, vpage, value):
-        # Mutate in place if refcount == 1, else clone to new frame and increment cow_copies
-        pass
+```diff
+-        self.cow_copies += 1
++        # What event should increment the copy counter?
++        self.cow_copies += 0
 ```
 
 ## Starter: standard
@@ -96,6 +74,12 @@ class CowMemory:
 ## Checks
 
 ```python
+def new_page():
+    memory = get("CowMemory")()
+    memory.alloc("parent", 0, 8)
+    return memory.read("parent", 0)
+expect("a fresh page holds its initial value", new_page, 8)
+
 def _cow():
     m = get("CowMemory")()
     m.alloc("p1", 0, "alpha")

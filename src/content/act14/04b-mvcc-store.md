@@ -43,31 +43,10 @@ Notice the three ACID guarantees this ~40-line class delivers:
 
 ## Starter: guided
 
-```python
-class MVCCStore:
-    def __init__(self):
-        self._ts = 0
-        self._versions = {}
-
-    def begin(self):
-        return {"snapshot_ts": self._ts, "writes": {}, "closed": False}
-
-    def get(self, tx, key):
-        if key in tx["writes"]:
-            return tx["writes"][key]
-        # TODO: return newest committed version with ts <= tx["snapshot_ts"], else None
-        pass
-
-    def put(self, tx, key, value):
-        if tx["closed"]:
-            raise RuntimeError("transaction already closed")
-        tx["writes"][key] = value
-
-    def commit(self, tx):
-        if tx["closed"]:
-            raise RuntimeError("transaction already closed")
-        # TODO: check First-Committer-Wins on every key in tx["writes"], then atomically commit at self._ts + 1
-        pass
+```diff
+-            if ts <= tx["snapshot_ts"]:
++            # Does a snapshot include the commit at its own timestamp?
++            if ts < tx["snapshot_ts"]:
 ```
 
 ## Starter: standard
@@ -98,6 +77,8 @@ class MVCCStore:
 ## Checks
 
 ```python
+expect("the first transaction starts at timestamp zero", lambda: get("MVCCStore")().begin()["snapshot_ts"], 0)
+
 MVCC = get("MVCCStore")
 def test_snapshot_and_conflict():
     db = MVCC()

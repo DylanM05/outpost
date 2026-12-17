@@ -33,19 +33,10 @@ Write `find_anomalies(values, window, threshold=3.0)`:
 
 ## Starter: guided
 
-```python
-import math
-
-
-def find_anomalies(values, window, threshold=3.0):
-    if window < 2 or threshold <= 0:
-        raise ValueError("window must be >= 2 and threshold > 0")
-    flagged = []
-    for i in range(window, len(values)):
-        prev = values[i - window : i]
-        # Compute mean, population std, and compare abs(values[i] - mean) / std >= threshold
-        pass
-    return flagged
+```diff
+-                flagged.append(i)
++                # The baseline is flat. How should a sudden change be recorded?
++                pass
 ```
 
 ## Starter: standard

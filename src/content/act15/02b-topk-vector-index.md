@@ -35,32 +35,10 @@ Implement a `VectorIndex` class with:
 
 ## Starter: guided
 
-```python
-import math
-
-
-def _norm(vec):
-    mag = math.sqrt(sum(x * x for x in vec))
-    return [0.0 for _ in vec] if mag == 0.0 else [x / mag for x in vec]
-
-
-class VectorIndex:
-    def __init__(self):
-        self.dim = None
-        self.docs = {}
-
-    def add(self, doc_id, vector, metadata=None):
-        if not vector:
-            raise ValueError("vector must not be empty")
-        if self.dim is None:
-            self.dim = len(vector)
-        elif len(vector) != self.dim:
-            raise ValueError("dimension mismatch")
-        self.docs[doc_id] = (_norm(vector), dict(metadata or {}))
-
-    def search(self, query_vector, k=5, filters=None):
-        # Validate k and query_vector, filter by metadata, score via dot product, sort (-score, doc_id)
-        return []
+```diff
+-            if filters and any(meta.get(fk) != fv for fk, fv in filters.items()):
++            # How many metadata fields must agree?
++            if filters and all(meta.get(fk) != fv for fk, fv in filters.items()):
 ```
 
 ## Starter: standard

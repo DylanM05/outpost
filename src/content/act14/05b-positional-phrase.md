@@ -39,30 +39,10 @@ Look how cleanly positional matching reduces to candidate intersection + shifted
 
 ## Starter: guided
 
-```python
-import re
-
-
-def _terms(text):
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-class PositionalIndex:
-    def __init__(self):
-        self._postings = {}
-
-    def index_doc(self, doc_id, text):
-        for pos, term in enumerate(_terms(text)):
-            self._postings.setdefault(term, {}).setdefault(doc_id, set()).add(pos)
-
-    def search_phrase(self, phrase):
-        terms = _terms(phrase)
-        if not terms:
-            return []
-        if any(t not in self._postings for t in terms):
-            return []
-        # TODO: intersect candidate doc_ids, then check for a starting pos p matching p + offset for all terms
-        pass
+```diff
+-            if any(all((p + offset) in self._postings[terms[offset]][doc_id] for offset in range(1, len(terms))) for p in starts):
++            # A match starts with the first word. Where must the other words occur?
++            if starts:
 ```
 
 ## Starter: standard
@@ -90,6 +70,8 @@ class PositionalIndex:
 ## Checks
 
 ```python
+expect("a phrase containing an unknown word has no hits", lambda: get("PositionalIndex")().search_phrase("old ridge"), [])
+
 PI = get("PositionalIndex")
 def test_phrases():
     idx = PI()

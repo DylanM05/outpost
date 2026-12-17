@@ -36,33 +36,10 @@ Combining a hash map with a doubly linked list gives **`O(1)`** `get`, **`O(1)`*
 
 ## Starter: guided
 
-```python
-from collections import OrderedDict
-
-
-class LRUCache:
-    def __init__(self, capacity):
-        if capacity < 1:
-            raise ValueError("capacity must be >= 1")
-        self.capacity = capacity
-        self._od = OrderedDict()
-        self.hits = 0
-        self.misses = 0
-
-    def get(self, key):
-        if key not in self._od:
-            self.misses += 1
-            return None
-        self.hits += 1
-        # TODO: promote key to MRU and return value
-        pass
-
-    def put(self, key, value):
-        # TODO: update/insert key as MRU, evicting LRU with popitem(last=False) if over capacity
-        pass
-
-    def keys_mru(self):
-        return list(reversed(self._od))
+```diff
+-        return list(reversed(self._od))
++        # Which end holds the most recently used key?
++        return list(self._od)
 ```
 
 ## Starter: standard
@@ -93,6 +70,8 @@ class LRUCache:
 ## Checks
 
 ```python
+expect("an unseen key misses", lambda: get("LRUCache")(2).get("new"), None)
+
 LRU = get("LRUCache")
 def test_lru_eviction():
     c = LRU(2)

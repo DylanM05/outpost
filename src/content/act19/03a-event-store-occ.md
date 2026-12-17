@@ -33,23 +33,10 @@ Each `stream_id` stores an ordered list of events, 1-indexed by version (`1, 2, 
 
 ## Starter: guided
 
-```python
-class EventStore:
-    def __init__(self):
-        self.streams = {}
-
-    def version(self, stream_id):
-        return len(self.streams.get(stream_id, []))
-
-    def append(self, stream_id, expected_version, new_events):
-        current = self.version(stream_id)
-        if current != expected_version:
-            raise RuntimeError(f"version conflict: expected {expected_version}, actual {current}")
-        # Append versioned copies of new_events and return new version
-        return current
-
-    def read(self, stream_id, after_version=0):
-        return []
+```diff
+-        return list(stream[start:])
++        # Which events did the caller already consume?
++        return list(stream)
 ```
 
 ## Starter: standard
@@ -77,6 +64,8 @@ class EventStore:
 ## Checks
 
 ```python
+expect("a new stream begins at version zero", lambda: get("EventStore")().version("crew"), 0)
+
 def _occ():
     es = get("EventStore")()
     v1 = es.append("acct-1", 0, [{"type": "Opened", "data": {"owner": "Ada"}}, {"type": "Deposited", "data": {"cents": 500}}])

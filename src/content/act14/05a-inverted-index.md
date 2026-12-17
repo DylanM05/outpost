@@ -32,30 +32,10 @@ Inverted indexes power Elasticsearch, Lucene, SQLite FTS5, and grep-scale code s
 
 ## Starter: guided
 
-```python
-import re
-
-
-def _terms(text):
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-class InvertedIndex:
-    def __init__(self):
-        self._postings = {}
-        self._doc_terms = {}
-
-    def index_doc(self, doc_id, text):
-        # TODO: remove any old terms for doc_id, then record new terms in _postings and _doc_terms
-        pass
-
-    def search_and(self, query):
-        # TODO: intersect posting sets for all query terms and return sorted list
-        pass
-
-    def search_or(self, query):
-        # TODO: union posting sets for all query terms and return sorted list
-        pass
+```diff
+-        return sorted(set.intersection(*sets))
++        # Must a document contain every search term?
++        return sorted(set.union(*sets))
 ```
 
 ## Starter: standard
@@ -86,6 +66,13 @@ class InvertedIndex:
 ## Checks
 
 ```python
+def strict_search():
+    index = get("InvertedIndex")()
+    index.index_doc("a", "red ridge")
+    index.index_doc("b", "ridge")
+    return index.search_and("red ridge")
+expect("both words must occur in the same document", strict_search, ["a"])
+
 Idx = get("InvertedIndex")
 def test_boolean_search():
     idx = Idx()

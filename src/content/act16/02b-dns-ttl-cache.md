@@ -35,25 +35,12 @@ Store each `(name.rstrip(".").lower(), rtype.upper())` key mapped to `(value, ex
 
 ## Starter: guided
 
-```python
-class DnsCache:
-    def __init__(self):
-        self.entries = {}
-
-    def _key(self, name, rtype):
-        return (name.rstrip(".").lower(), rtype.upper())
-
-    def put(self, name, rtype, value, ttl, now):
-        key = self._key(name, rtype)
-        # If ttl <= 0 remove key; otherwise store (value, now + ttl)
-        pass
-
-    def get(self, name, rtype, now):
-        # Return (True, value) if live, else evict & return (False, None)
-        return (False, None)
-
-    def remaining_ttl(self, name, rtype, now):
-        return 0
+```diff
+-        value, expires_at = entry
+-        if now >= expires_at:
++        value, expires_at = entry
++        # Check the exact expiration time.
++        if now > expires_at:
 ```
 
 ## Starter: standard

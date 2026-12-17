@@ -41,28 +41,10 @@ Notice the exact pipeline order: **Block structure -> HTML escape -> Inline span
 
 ## Starter: guided
 
-```python
-import html
-import re
-
-
-def _inline(text):
-    safe = html.escape(text, quote=False)
-    safe = re.sub(r"`([^`]+)`", r"<code>\1</code>", safe)
-    safe = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", safe)
-    return safe
-
-
-def markdown_to_html(text):
-    if not text.strip():
-        return ""
-    blocks = re.split(r"\n\s*\n", text.strip())
-    rendered = []
-    for block in blocks:
-        lines = [line.strip() for line in block.splitlines() if line.strip()]
-        # TODO: detect heading (#/##/###), unordered list (- ), or paragraph
-        pass
-    return "\n".join(rendered)
+```diff
+-    return "\n".join(rendered)
++    # How should consecutive blocks be separated?
++    return "".join(rendered)
 ```
 
 ## Starter: standard
@@ -84,6 +66,8 @@ def markdown_to_html(text):
 ## Checks
 
 ```python
+expect("a line of plain text forms a paragraph", lambda: get("markdown_to_html")("Depot"), "<p>Depot</p>")
+
 md = """# Outpost Guide
 
 Check **power** & `status.py` for <alerts>.

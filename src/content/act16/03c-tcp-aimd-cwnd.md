@@ -37,22 +37,10 @@ Return `{"cwnd": cwnd, "ssthresh": ssthresh, "history": history}` where `history
 
 ## Starter: guided
 
-```python
-def simulate_cwnd(events, ssthresh=16):
-    cwnd = 1
-    history = []
-    for event in events:
-        if event == "ack":
-            # Slow start if cwnd < ssthresh, else congestion avoidance (+1)
-            pass
-        elif event == "fast_retransmit":
-            pass
-        elif event == "timeout":
-            pass
-        else:
-            raise ValueError(f"unknown event: {event}")
-        history.append(cwnd)
-    return {"cwnd": cwnd, "ssthresh": ssthresh, "history": history}
+```diff
+-            cwnd = 1
++            # Does a timeout have the same effect as a fast retransmit?
++            cwnd = ssthresh
 ```
 
 ## Starter: standard

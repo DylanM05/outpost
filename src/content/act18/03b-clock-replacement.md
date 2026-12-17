@@ -36,18 +36,10 @@ Maintain a circular array of `capacity` frame slots `[None, ..., None]` and a cl
 
 ## Starter: guided
 
-```python
-def simulate_clock(pages, capacity):
-    if capacity < 1:
-        raise ValueError("capacity must be >= 1")
-    slots = [None] * capacity
-    hand = 0
-    faults = 0
-    hits = 0
-    for page in pages:
-        # Check for hit; if miss, scan with clock hand clearing ref=1 until empty or ref==0
-        pass
-    return {"faults": faults, "hits": hits, "frames": [s[0] for s in slots if s is not None]}
+```diff
+-                hits += 1
++                # Should another hit replace the previous count?
++                hits = 1
 ```
 
 ## Starter: standard

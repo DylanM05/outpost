@@ -40,23 +40,10 @@ If `col` has no stats in the row group, be **conservative** and do NOT prune (it
 
 ## Starter: guided
 
-```python
-def _may_match(stats, col, op, val):
-    if op not in ("==", "<", "<=", ">", ">="):
-        raise ValueError(f"unsupported operator: {op}")
-    if col not in stats:
-        return True
-    lo, hi = stats[col]
-    # Return True if [lo, hi] can satisfy `x <op> val`
-    return True
-
-
-def select_row_groups(row_groups, predicates):
-    return [
-        rg["id"]
-        for rg in row_groups
-        if all(_may_match(rg["stats"], col, op, val) for col, op, val in predicates)
-    ]
+```diff
+-        if all(_may_match(rg["stats"], col, op, val) for col, op, val in predicates):
++        # Can a row group survive if only one condition is possible?
++        if any(_may_match(rg["stats"], col, op, val) for col, op, val in predicates):
 ```
 
 ## Starter: standard
@@ -74,6 +61,8 @@ def select_row_groups(row_groups, predicates):
 ## Checks
 
 ```python
+expect("an empty scan has no candidate groups", lambda: get("select_row_groups")([], []), [])
+
 def _prune():
     rgs = [
         {"id": "rg-0", "stats": {"temp": (10, 40), "ts": (100, 200)}},

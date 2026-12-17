@@ -33,36 +33,10 @@ Implement two functions:
 
 ## Starter: guided
 
-```python
-def encode_qname(domain):
-    text = domain[:-1] if domain.endswith(".") else domain
-    if not text:
-        return b"\x00"
-    out = bytearray()
-    for label in text.split("."):
-        # Validate label length (1..63) and ASCII, append length byte + lowercase bytes
-        pass
-    out.append(0)
-    if len(out) > 255:
-        raise ValueError("domain exceeds 255 wire bytes")
-    return bytes(out)
-
-
-def decode_qname(wire):
-    if not isinstance(wire, (bytes, bytearray)) or not wire:
-        raise ValueError("empty wire data")
-    labels = []
-    i = 0
-    while i < len(wire):
-        length = wire[i]
-        i += 1
-        if length == 0:
-            if i != len(wire):
-                raise ValueError("trailing bytes after root terminator")
-            return ".".join(labels)
-        # Validate length <= 63 and i + length <= len(wire), decode ASCII label
-        break
-    raise ValueError("unterminated QNAME")
+```diff
+-        raw = label.lower().encode("ascii")
++        # Should mixed-case input change the encoded name?
++        raw = label.encode("ascii")
 ```
 
 ## Starter: standard

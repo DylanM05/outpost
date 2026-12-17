@@ -33,20 +33,10 @@ Return a dict mapping each `key` to its chronological list of session dicts:
 
 ## Starter: guided
 
-```python
-def build_sessions(events, gap):
-    if gap < 0:
-        raise ValueError("gap must be >= 0")
-    by_key = {}
-    for key, ts in events:
-        by_key.setdefault(key, []).append(ts)
-    result = {}
-    for key, times in by_key.items():
-        times.sort()
-        sessions = []
-        # Merge timestamps separated by <= gap into {"start", "end", "count"}
-        result[key] = sessions
-    return result
+```diff
+-            if ts - end <= gap:
++            # Do events exactly one gap apart share a session?
++            if ts - end < gap:
 ```
 
 ## Starter: standard

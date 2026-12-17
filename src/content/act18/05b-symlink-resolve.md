@@ -38,28 +38,10 @@ Write `resolve_symlinks(path, symlinks, max_hops=16)` where `path` starts with `
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-def resolve_symlinks(path, symlinks, max_hops=16):
-    if not isinstance(path, str) or not path.startswith("/"):
-        raise ValueError("path must be absolute")
-    pending = deque(p for p in path.split("/") if p)
-    resolved = []
-    hops = 0
-    while pending:
-        part = pending.popleft()
-        if part == ".":
-            continue
-        if part == "..":
-            if resolved:
-                resolved.pop()
-            continue
-        resolved.append(part)
-        current = "/" + "/".join(resolved)
-        # If current in symlinks: check hops, reset/pop resolved, prepend target parts to pending
-    return "/" + "/".join(resolved)
+```diff
+-        if not part or part == ".":
++        # Which path component means the current directory?
++        if not part:
 ```
 
 ## Starter: standard

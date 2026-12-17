@@ -38,31 +38,10 @@ Because a Bloom filter only stores bits (never the actual keys!), 10 bits per ke
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class BloomFilter:
-    def __init__(self, num_bits, num_hashes):
-        if num_bits < 1 or num_hashes < 1:
-            raise ValueError("num_bits and num_hashes must be >= 1")
-        self.num_bits = num_bits
-        self.num_hashes = num_hashes
-        self._bits = 0
-
-    def _positions(self, key):
-        return [
-            int.from_bytes(hashlib.sha256(f"{i}:{key}".encode("utf-8")).digest()[:8], "big") % self.num_bits
-            for i in range(self.num_hashes)
-        ]
-
-    def add(self, key):
-        # TODO: set every bit in self._positions(key)
-        pass
-
-    def might_contain(self, key):
-        # TODO: return True iff all bits in self._positions(key) are set
-        pass
+```diff
+-        return all((self._bits >> pos) & 1 for pos in self._positions(key))
++        # How many of the hashed bits must be present?
++        return any((self._bits >> pos) & 1 for pos in self._positions(key))
 ```
 
 ## Starter: standard

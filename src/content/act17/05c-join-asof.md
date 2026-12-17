@@ -35,17 +35,10 @@ Walk with two pointers (`j` tracks the newest calibration with `cal_ts <= ts`) i
 
 ## Starter: guided
 
-```python
-def asof_join(readings, calibrations, tolerance=None):
-    out = []
-    j = -1
-    n = len(calibrations)
-    for ts, val in readings:
-        while j + 1 < n and calibrations[j + 1][0] <= ts:
-            j += 1
-        # Check j >= 0 and tolerance bound, then append (ts, val, matched_or_None)
-        out.append((ts, val, None))
-    return out
+```diff
+-        if j >= 0 and (tolerance is None or ts - calibrations[j][0] <= tolerance):
++        # When is the most recent calibration already too old?
++        if j >= 0:
 ```
 
 ## Starter: standard

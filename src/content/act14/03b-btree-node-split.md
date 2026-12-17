@@ -37,65 +37,10 @@ Why split a full child (`len(keys) == 2*t - 1`) *before* descending into it?
 
 ## Starter: guided
 
-```python
-import bisect
-
-
-class BTree:
-    def __init__(self, t=2):
-        if t < 2:
-            raise ValueError("minimum degree t must be >= 2")
-        self.t = t
-        self.root = {"keys": [], "children": [], "leaf": True}
-
-    def search(self, key, node=None):
-        node = self.root if node is None else node
-        i = bisect.bisect_left(node["keys"], key)
-        if i < len(node["keys"]) and node["keys"][i] == key:
-            return True
-        if node["leaf"]:
-            return False
-        return self.search(key, node["children"][i])
-
-    def _split_child(self, parent, i):
-        t = self.t
-        full = parent["children"][i]
-        right = {
-            "keys": full["keys"][t:],
-            "children": [] if full["leaf"] else full["children"][t:],
-            "leaf": full["leaf"],
-        }
-        mid = full["keys"][t - 1]
-        full["keys"] = full["keys"][: t - 1]
-        if not full["leaf"]:
-            full["children"] = full["children"][:t]
-        parent["keys"].insert(i, mid)
-        parent["children"].insert(i + 1, right)
-
-    def insert(self, key):
-        if self.search(key):
-            return
-        # TODO: if root is full (2*t - 1), grow a new root and split; then _insert_non_full
-        pass
-
-    def height(self):
-        h = 1
-        node = self.root
-        while not node["leaf"]:
-            h += 1
-            node = node["children"][0]
-        return h
-
-    def inorder(self, node=None):
-        node = self.root if node is None else node
-        if node["leaf"]:
-            return list(node["keys"])
-        out = []
-        for i, k in enumerate(node["keys"]):
-            out.extend(self.inorder(node["children"][i]))
-            out.append(k)
-        out.extend(self.inorder(node["children"][-1]))
-        return out
+```diff
+-        return out
++        # Compare traversal order for a leaf and a split node.
++        return sorted(out, reverse=True)
 ```
 
 ## Starter: standard
@@ -129,6 +74,8 @@ class BTree:
 ## Checks
 
 ```python
+expect("an empty tree contains no keys", lambda: get("BTree")().inorder(), [])
+
 BT = get("BTree")
 def test_sorted_inserts_stay_shallow():
     bt = BT(t=3)

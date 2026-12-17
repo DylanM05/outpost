@@ -44,32 +44,10 @@ Given `total_size` (a positive power of two):
 
 ## Starter: guided
 
-```python
-class BuddyAllocator:
-    def __init__(self, total_size):
-        if total_size < 1 or (total_size & (total_size - 1)) != 0:
-            raise ValueError("total_size must be a positive power of two")
-        self.total_size = total_size
-        self.free_lists = {}
-        s = 1
-        while s <= total_size:
-            self.free_lists[s] = set()
-            s <<= 1
-        self.free_lists[total_size].add(0)
-        self.allocated = {}
-
-    def alloc(self, size):
-        if size < 1:
-            raise ValueError("size must be >= 1")
-        # Round size up to power of two, find smallest available block, split down, return addr (or None)
-        return None
-
-    def free(self, addr):
-        # Pop allocated block, coalesce with XOR buddies while buddy is free, insert into free_lists
-        pass
-
-    def free_blocks(self):
-        return {s: sorted(addrs) for s, addrs in self.free_lists.items() if addrs}
+```diff
+-                addr = min(addr, buddy)
++                # Which address starts the combined block?
++                addr = max(addr, buddy)
 ```
 
 ## Starter: standard
@@ -97,6 +75,8 @@ class BuddyAllocator:
 ## Checks
 
 ```python
+expect("the initial block spans the arena", lambda: get("BuddyAllocator")(16).free_blocks(), {16: [0]})
+
 def _split_and_merge():
     b = get("BuddyAllocator")(64)
     a1 = b.alloc(10)  # rounds to 16 -> splits 64 -> 32+32 -> 16+16+32 -> returns 0

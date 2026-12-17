@@ -36,24 +36,10 @@ Implement `TransferService(initial_balances)` with:
 
 ## Starter: guided
 
-```python
-class TransferService:
-    def __init__(self, initial_balances):
-        self.balances = dict(initial_balances)
-        self.records = {}
-        self.next_tx = 1
-
-    def transfer(self, idem_key, src, dst, amount):
-        fingerprint = (src, dst, amount)
-        if idem_key in self.records:
-            saved_fp, receipt = self.records[idem_key]
-            # Return receipt if fingerprint matches, else raise ValueError
-            pass
-        # Validate transfer, update balances, record receipt, return receipt
-        return {}
-
-    def balance(self, account):
-        return self.balances[account]
+```diff
+-            return dict(receipt)
++            # What should an identical retry receive?
++            return {}
 ```
 
 ## Starter: standard

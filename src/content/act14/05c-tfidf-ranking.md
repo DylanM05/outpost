@@ -39,28 +39,10 @@ Notice the `+ 1` inside `ln(1 + …)`: classic Lucene BM25 guarantees `idf(q) > 
 
 ## Starter: guided
 
-```python
-from collections import Counter
-import math
-import re
-
-
-def _terms(text):
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def rank_bm25(docs, query, k1=1.5, b=0.75):
-    q_terms = set(_terms(query))
-    if not docs or not q_terms:
-        return []
-    tokenized = {doc_id: _terms(text) for doc_id, text in docs.items()}
-    n = len(docs)
-    avgdl = sum(len(t) for t in tokenized.values()) / n
-    if avgdl == 0:
-        return []
-    counts = {doc_id: Counter(t) for doc_id, t in tokenized.items()}
-    # TODO: compute IDF for each q in q_terms, score each doc, filter > 0, sort (-score, doc_id)
-    pass
+```diff
+-            score += idfs[q] * (tf * (k1 + 1.0) / denom)
++            # How should document length and repeated terms affect the score?
++            score += idfs[q] * tf
 ```
 
 ## Starter: standard

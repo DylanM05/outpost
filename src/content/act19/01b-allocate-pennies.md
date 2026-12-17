@@ -34,16 +34,10 @@ Write `allocate_cents(total_cents, weights)`:
 
 ## Starter: guided
 
-```python
-def allocate_cents(total_cents, weights):
-    if total_cents < 0 or not weights or any(w <= 0 for w in weights):
-        raise ValueError("total_cents must be >= 0 and weights must be positive")
-    total_w = sum(weights)
-    shares = [(total_cents * w) // total_w for w in weights]
-    rems = [(total_cents * w) % total_w for w in weights]
-    leftover = total_cents - sum(shares)
-    # Distribute leftover pennies to indices sorted by (-rems[i], i)
-    return shares
+```diff
+-    order = sorted(range(len(weights)), key=lambda i: (-rems[i], i))
++    # How does the allocation break a tie between equal remainders?
++    order = sorted(range(len(weights)), key=lambda i: (-rems[i], -i))
 ```
 
 ## Starter: standard

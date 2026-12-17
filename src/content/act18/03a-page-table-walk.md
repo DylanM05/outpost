@@ -41,17 +41,10 @@ Checks in order:
 
 ## Starter: guided
 
-```python
-def translate_address(page_dir, vaddr, is_write=False, is_user=True):
-    if not (0 <= vaddr <= 0xFFFF):
-        raise ValueError("virtual address out of 16-bit range")
-    dir_idx = (vaddr >> 12) & 0xF
-    tbl_idx = (vaddr >> 8) & 0xF
-    offset = vaddr & 0xFF
-    table = page_dir.get(dir_idx)
-    entry = table.get(tbl_idx) if table else None
-    # Check present, user privilege, writable permission, then return (frame << 8) | offset
-    return 0
+```diff
+-    return (entry["frame"] << 8) | offset
++    # Which bits locate a byte within the frame?
++    return entry["frame"] << 8
 ```
 
 ## Starter: standard

@@ -46,25 +46,10 @@ Look at what copying GC achieves in one sweep:
 
 ## Starter: guided
 
-```python
-def compact_heap(objects, roots):
-    stack = [r for r in roots if r in objects]
-    marked = set(stack)
-    while stack:
-        addr = stack.pop()
-        for child in objects[addr]["refs"]:
-            if child in objects and child not in marked:
-                marked.add(child)
-                stack.append(child)
-
-    forwarding = {}
-    next_free = 0
-    for old_addr in sorted(marked):
-        # TODO: map old_addr -> next_free and bump next_free by size
-        pass
-
-    # TODO: rebuild new_objects and new_roots using forwarding
-    pass
+```diff
+-        "roots": new_roots,
++        # Which addresses still refer to the old heap?
++        "roots": roots,
 ```
 
 ## Starter: standard
@@ -82,6 +67,8 @@ def compact_heap(objects, roots):
 ## Checks
 
 ```python
+expect("an empty heap starts at offset zero", lambda: get("compact_heap")({}, [])["next_free"], 0)
+
 objs = {
     0: {"size": 16, "refs": []},         # dead garbage
     16: {"size": 8, "refs": [64]},       # live root -> points to 64

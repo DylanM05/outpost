@@ -45,32 +45,10 @@ Implement `SmoothWeightedBalancer(backends)` where `backends` is a list of `(nam
 
 ## Starter: guided
 
-```python
-class SmoothWeightedBalancer:
-    def __init__(self, backends):
-        self.order = []
-        self.weights = {}
-        self.current = {}
-        self.healthy = {}
-        for name, weight in backends:
-            if weight < 1:
-                raise ValueError("weight must be >= 1")
-            self.order.append(name)
-            self.weights[name] = weight
-            self.current[name] = 0
-            self.healthy[name] = True
-
-    def set_healthy(self, name, healthy):
-        if name not in self.healthy:
-            raise KeyError(name)
-        self.healthy[name] = bool(healthy)
-
-    def next_backend(self):
-        live = [n for n in self.order if self.healthy[n]]
-        if not live:
-            return None
-        # Add weights, pick max current, subtract total weight, return chosen
-        return None
+```diff
+-        self.current[chosen] -= total
++        # How much accumulated weight did this turn consume?
++        self.current[chosen] -= self.weights[chosen]
 ```
 
 ## Starter: standard

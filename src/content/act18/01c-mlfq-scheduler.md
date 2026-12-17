@@ -36,30 +36,10 @@ Rules for `MlfqScheduler(quanta, boost_interval=None)`:
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-class MlfqScheduler:
-    def __init__(self, quanta, boost_interval=None):
-        if not quanta or any(q < 1 for q in quanta):
-            raise ValueError("quanta must be non-empty positive ints")
-        self.quanta = list(quanta)
-        self.boost_interval = boost_interval
-        self.queues = [deque() for _ in self.quanta]
-        self.rem = {}
-        self.time = 0
-        self.last_boost = 0
-
-    def add(self, pid, burst):
-        if burst < 1:
-            raise ValueError("burst must be >= 1")
-        self.rem[pid] = burst
-        self.queues[0].append(pid)
-
-    def step(self):
-        # Find highest-priority non-empty queue, run min(quantum, rem), demote if full quantum used, apply boost if due
-        return None
+```diff
+-        if self.boost_interval is not None and self.time - self.last_boost >= self.boost_interval:
++        # Consider a slice ending exactly on the boost interval.
++        if self.boost_interval is not None and self.time - self.last_boost > self.boost_interval:
 ```
 
 ## Starter: standard

@@ -48,40 +48,10 @@ Why does `expr -> term (("+" | "-") term)*` automatically give `*` higher preced
 
 ## Starter: guided
 
-```python
-class _Parser:
-    def __init__(self, tokens):
-        self.tokens = tokens
-        self.pos = 0
-
-    def peek(self):
-        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
-
-    def expr(self):
-        left = self.term()
-        while self.peek() in (("OP", "+"), ("OP", "-")):
-            op = self.tokens[self.pos][1]
-            self.pos += 1
-            right = self.term()
-            left = ("bin", op, left, right)
-        return left
-
-    def term(self):
-        # TODO: parse unary, then while ("OP", "*") or ("OP", "/") combine left-associatively
-        pass
-
-    def unary(self):
-        # TODO: if ("OP", "-") consume and return ("neg", self.unary()), else self.primary()
-        pass
-
-    def primary(self):
-        # TODO: NUM -> ("num", v), IDENT -> ("var", v), "(" expr ")" -> inner, else SyntaxError
-        pass
-
-
-def parse_expr(source):
-    # TODO: tokenize source, parse expr, ensure all tokens consumed
-    pass
+```diff
+-            return ("neg", self.unary())
++            # How will the evaluator know the operand was negated?
++            return self.unary()
 ```
 
 ## Starter: standard

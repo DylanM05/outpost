@@ -43,38 +43,10 @@ Notice the `ip += 1` *before* checking `JMP` / `JMP_IF_FALSE`: if a jump fires, 
 
 ## Starter: guided
 
-```python
-def run_vm(code, initial_env=None, max_steps=10000):
-    stack = []
-    env = dict(initial_env or {})
-    output = []
-    ip = 0
-    steps = 0
-    while 0 <= ip < len(code):
-        steps += 1
-        if steps > max_steps:
-            raise RuntimeError("step limit exceeded")
-        instr = code[ip]
-        ip += 1
-        op = instr[0]
-        if op == "PUSH":
-            stack.append(instr[1])
-        elif op == "POP":
-            stack.pop()
-        elif op == "LOAD":
-            if instr[1] not in env:
-                raise NameError(instr[1])
-            stack.append(env[instr[1]])
-        elif op == "STORE":
-            env[instr[1]] = stack.pop()
-        elif op == "PRINT":
-            output.append(stack.pop())
-        elif op == "HALT":
-            break
-        # TODO: handle NEG, ADD/SUB/MUL/DIV, EQ/NEQ/LT/LE/GT/GE (1/0), JMP, JMP_IF_FALSE
-        else:
-            raise ValueError(f"unknown op: {op}")
-    return {"env": env, "output": output, "stack": stack}
+```diff
+-            output.append(stack.pop())
++            # Should PRINT consume the value it writes?
++            output.append(stack[-1])
 ```
 
 ## Starter: standard
