@@ -47,39 +47,10 @@ For `find_matches(text)`: start at each index `i` in `text`, walk down `self.roo
 
 ## Starter: guided
 
-```python
-class Trie:
-    def __init__(self):
-        self.root = {}
-        self.end_symbol = "*"
-
-    def add(self, word):
-        current = self.root
-        for ch in word:
-            if ch not in current:
-                current[ch] = {}
-            current = current[ch]
-        current[self.end_symbol] = True
-
-    def _collect(self, node, prefix, words):
-        if self.end_symbol in node:
-            words.append(prefix)
-        # Recurse into each child character in sorted order (skipping self.end_symbol).
-
-    def words_with_prefix(self, prefix):
-        current = self.root
-        for ch in prefix:
-            if ch not in current:
-                return []
-            current = current[ch]
-        words = []
-        self._collect(current, prefix, words)
-        return words
-
-    def find_matches(self, text):
-        found = set()
-        # For each starting position i in text, walk the trie as far as characters match.
-        return found
+```diff
+-        return found
++        # Which collection type does the caller expect for unique matches?
++        return list(found)
 ```
 
 ## Starter: standard

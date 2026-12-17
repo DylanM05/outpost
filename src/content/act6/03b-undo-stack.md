@@ -50,41 +50,10 @@ Encapsulating a list inside `Stack` hides how items are stored and gives every c
 
 ## Starter: guided
 
-```python
-class Stack:
-    def __init__(self):
-        self._items = []
-
-    def push(self, item):
-        self._items.append(item)
-
-    def pop(self):
-        # Return None when empty, otherwise remove and return the top item.
-        return None
-
-    def peek(self):
-        # Return None when empty, otherwise return the top item.
-        return None
-
-    def size(self):
-        return len(self._items)
-
-    def is_empty(self):
-        return len(self._items) == 0
-
-
-class UndoLog:
-    def __init__(self):
-        self.current = ""
-        self._history = Stack()
-
-    def write(self, text):
-        # Save self.current to self._history, then update self.current.
-        self.current = text
-
-    def undo(self):
-        # If history is empty, return None. Otherwise restore and return self.current.
-        return None
+```diff
+-        return self._items[-1]
++        # Which end of the stack did push use?
++        return self._items[0]
 ```
 
 ## Starter: standard

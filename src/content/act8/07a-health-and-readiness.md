@@ -51,22 +51,10 @@ Why separate `/healthz` from `/readyz`?
 
 ## Starter: guided
 
-```python
-class HealthController:
-    def __init__(self, conn, required_tables):
-        self.conn = conn
-        self.required_tables = list(required_tables)
-        self.shutting_down = False
-
-    def begin_shutdown(self):
-        self.shutting_down = True
-
-    def liveness(self):
-        return (200, {"status": "alive"})
-
-    def readiness(self):
-        # Check shutting_down, DB connectivity, and required_tables.
-        return (503, {"status": "not_implemented"})
+```diff
+-            return (503, {"status": "shutting_down"})
++            # Should traffic still reach a process that is shutting down?
++            return (200, {"status": "shutting_down"})
 ```
 
 ## Starter: standard

@@ -47,19 +47,10 @@ Two properties make XOR indispensable in cryptography:
 
 ## Starter: guided
 
-```python
-def xor_bytes(a, b):
-    if len(a) != len(b):
-        raise ValueError("inputs must have equal length")
-    # TODO: XOR each byte pair and return bytes
-    pass
-
-
-def hamming_distance(a, b):
-    if len(a) != len(b):
-        raise ValueError("inputs must have equal length")
-    # TODO: sum the 1-bits of (x ^ y) across all byte pairs
-    pass
+```diff
+-    return sum((x ^ y).bit_count() for x, y in zip(a, b))
++    # Does the distance count differing bytes or differing bits?
++    return sum(x != y for x, y in zip(a, b))
 ```
 
 ## Starter: standard

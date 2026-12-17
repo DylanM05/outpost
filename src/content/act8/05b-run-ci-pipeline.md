@@ -59,25 +59,10 @@ Once you have `topo`, running or skipping each job in order is five lines of cod
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def run_pipeline(jobs, runner):
-    by_name = {}
-    for job in jobs:
-        if job["name"] in by_name:
-            raise ValueError(f"duplicate job: {job['name']}")
-        by_name[job["name"]] = job.get("needs", [])
-
-    for name, needs in by_name.items():
-        for dep in needs:
-            if dep not in by_name:
-                raise ValueError(f"unknown dependency: {dep}")
-
-    # Compute deterministic topological order with Kahn's algorithm + heapq.
-    # Raise ValueError if a cycle exists. Then run/skip each job in order.
-    return {"passed": False, "order": [], "results": {}}
+```diff
+-        if any(results[dep] != "passed" for dep in by_name[name]):
++        # Can a skipped dependency satisfy a downstream job?
++        if any(results[dep] == "failed" for dep in by_name[name]):
 ```
 
 ## Starter: standard

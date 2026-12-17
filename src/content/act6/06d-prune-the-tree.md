@@ -48,50 +48,10 @@ if val < self.val:
 
 ## Starter: guided
 
-```python
-class BSTNode:
-    def __init__(self, val=None):
-        self.val = val
-        self.left = None
-        self.right = None
-
-    def insert(self, val):
-        if self.val is None:
-            self.val = val
-            return
-        if val == self.val:
-            return
-        if val < self.val:
-            if self.left is None:
-                self.left = BSTNode(val)
-            else:
-                self.left.insert(val)
-        else:
-            if self.right is None:
-                self.right = BSTNode(val)
-            else:
-                self.right.insert(val)
-
-    def inorder(self):
-        if self.val is None:
-            return []
-        left = self.left.inorder() if self.left is not None else []
-        right = self.right.inorder() if self.right is not None else []
-        return left + [self.val] + right
-
-    def delete(self, val):
-        if self.val is None:
-            return None
-        if val < self.val:
-            if self.left is not None:
-                self.left = self.left.delete(val)
-            return self
-        if val > self.val:
-            if self.right is not None:
-                self.right = self.right.delete(val)
-            return self
-        # val == self.val: handle 0, 1, or 2 children.
-        return self
+```diff
+-        self.right = self.right.delete(successor.val)
++        # After copying the successor, how many nodes contain its value?
++        return self
 ```
 
 ## Starter: standard

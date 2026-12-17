@@ -49,21 +49,10 @@ ON CONFLICT(sku) DO UPDATE SET quantity = quantity + excluded.quantity
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-import json
-
-
-def handle_webhook(conn, request, secret):
-    headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-    sig = headers.get("x-signature", "")
-    raw_body = request.get("body", "")
-    expected = hmac.new(secret.encode("utf-8"), raw_body.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
-        return (401, {"error": "invalid signature"})
-    # Parse JSON, check processed_events for idempotency, upsert inventory, commit.
-    return (400, {"error": "not implemented"})
+```diff
+-        return (200, {"status": "duplicate"})
++        # How should a sender recognize a retried event?
++        return (200, {"status": "applied"})
 ```
 
 ## Starter: standard

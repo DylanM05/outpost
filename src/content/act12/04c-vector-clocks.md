@@ -43,22 +43,10 @@ When two disconnected outposts both edit the same supply record without seeing e
 
 ## Starter: guided
 
-```python
-def vc_tick(clock, node):
-    out = dict(clock)
-    out[node] = out.get(node, 0) + 1
-    return out
-
-
-def vc_merge(c1, c2):
-    keys = set(c1) | set(c2)
-    return {k: max(c1.get(k, 0), c2.get(k, 0)) for k in keys}
-
-
-def vc_compare(c1, c2):
-    keys = set(c1) | set(c2)
-    # TODO: check less and greater across keys -> equal / before / after / concurrent
-    pass
+```diff
+-    return {k: max(c1.get(k, 0), c2.get(k, 0)) for k in keys}
++    # Which timestamp represents the newest event?
++    return {k: min(c1.get(k, 0), c2.get(k, 0)) for k in keys}
 ```
 
 ## Starter: standard

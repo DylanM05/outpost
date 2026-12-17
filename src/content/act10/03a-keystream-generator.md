@@ -39,23 +39,10 @@ Notice how clean a counter-mode stream cipher is:
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-def keystream(key, nonce, length):
-    buf = bytearray()
-    counter = 0
-    while len(buf) < length:
-        # TODO: hash key + nonce + 4-byte big-endian counter and extend buf
-        counter += 1
-        break
-    return bytes(buf[:length])
-
-
-def stream_xor(key, nonce, data):
-    # TODO: XOR data with keystream(key, nonce, len(data))
-    pass
+```diff
+-    return bytes(buf[:length])
++    # How many bytes did the caller request from the last block?
++    return bytes(buf)
 ```
 
 ## Starter: standard
@@ -80,6 +67,8 @@ def stream_xor(key, nonce, data):
 ## Checks
 
 ```python
+expect("a partial block stops at the requested length", lambda: len(get("keystream")(b"k", b"n", 5)), 5)
+
 key = b"kestrel-ridge-32-byte-secret-key"
 n1 = b"\x00" * 12
 n2 = b"\x00" * 11 + b"\x01"

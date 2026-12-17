@@ -46,37 +46,10 @@ This browser exercise uses one HMAC followed by 1,000 SHA-256 rounds. For produc
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-import secrets
-
-ROUNDS = 1000
-
-
-def _derive(password, salt):
-    salt_bytes = salt.encode("utf-8")
-    digest = hmac.new(salt_bytes, password.encode("utf-8"), hashlib.sha256).digest()
-    for _ in range(ROUNDS):
-        digest = hashlib.sha256(digest + salt_bytes).digest()
-    return digest.hex()
-
-
-def hash_password(password):
-    salt = secrets.token_hex(16)
-    # Return f"{salt}${digest}".
-    return ""
-
-
-def verify_password(password, stored):
-    if not isinstance(stored, str) or not stored.isascii() or "$" not in stored:
-        return False
-    parts = stored.split("$")
-    if len(parts) != 2 or not parts[0] or not parts[1]:
-        return False
-    salt, expected = parts
-    # Recompute digest and compare using hmac.compare_digest.
-    return False
+```diff
+-    salt = secrets.token_hex(16)
++    # Count the bytes of randomness before hex encoding.
++    salt = secrets.token_hex(8)
 ```
 
 ## Starter: standard
@@ -103,6 +76,8 @@ def verify_password(password, stored):
 ## Checks
 
 ```python
+expect("the salt represents 16 random bytes", lambda: len(bytes.fromhex(get("hash_password")("ridge").split("$")[0])), 16)
+
 check(
     "Uses hmac.compare_digest for constant-time comparison",
     lambda: uses("compare_digest"),

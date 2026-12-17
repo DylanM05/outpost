@@ -41,15 +41,10 @@ Notice the format specifier `f"{len(part):x}"`: `:x` formats an integer in lower
 
 ## Starter: guided
 
-```python
-def encode_chunked(body, chunk_size=16):
-    if chunk_size < 1:
-        raise ValueError("chunk_size must be >= 1")
-    raw = body.encode("utf-8") if isinstance(body, str) else body
-    parts = []
-    # TODO: slice raw into chunk_size blocks, prefix each with lowercase hex len + b"\r\n"
-    parts.append(b"0\r\n\r\n")
-    return b"".join(parts)
+```diff
+-        parts.append(f"{len(chunk):x}\r\n".encode("ascii") + chunk + b"\r\n")
++        # Compare the letter case when the size reaches ten bytes.
++        parts.append(f"{len(chunk):X}\r\n".encode("ascii") + chunk + b"\r\n")
 ```
 
 ## Starter: standard

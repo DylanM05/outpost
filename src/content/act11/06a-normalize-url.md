@@ -40,19 +40,10 @@ Only merge these forms when you know the site treats them as equivalent. On anot
 
 ## Starter: guided
 
-```python
-from urllib.parse import urlsplit
-
-
-def normalize_url(url):
-    parts = urlsplit(url.strip())
-    scheme = parts.scheme.lower()
-    if scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError(f"invalid HTTP URL: {url}")
-    host = parts.hostname.lower()
-    # TODO: include port unless it is default (80 for http, 443 for https)
-    # TODO: strip trailing '/' from parts.path and append ?query if non-empty
-    pass
+```diff
+-    query = f"?{parts.query}" if parts.query else ""
++    # Can two searches share a path but have different results?
++    query = ""
 ```
 
 ## Starter: standard

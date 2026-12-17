@@ -42,27 +42,10 @@ Because if Proxy A picks the *first* `Content-Length` and Server B picks the *la
 
 ## Starter: guided
 
-```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-def _parse_line(line):
-    text = line.decode("latin-1") if isinstance(line, bytes) else line
-    if ":" not in text:
-        raise ValueError("missing colon")
-    name, value = text.split(":", 1)
-    if not name or not all(ch in TOKEN_CHARS for ch in name):
-        raise ValueError("invalid header name")
-    return name.lower(), value.strip(" \t")
-
-
-def parse_headers(lines):
-    headers = {}
-    for line in lines:
-        name, value = _parse_line(line)
-        # TODO: handle repeated content-length vs general comma-joining
-        headers[name] = value
-    return headers
+```diff
+-                headers[name] = f"{headers[name]}, {value}"
++                # What separates two values of the same header?
++                headers[name] = f"{headers[name]} {value}"
 ```
 
 ## Starter: standard

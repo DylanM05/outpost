@@ -39,16 +39,10 @@ HTTP/1.1 (RFC 9112) mandates CRLF (`\r\n`) line endings. Notice that `\r` and `\
 
 ## Starter: guided
 
-```python
-class LineFramer:
-    def __init__(self):
-        self.buffer = b""
-
-    def feed(self, chunk):
-        self.buffer += chunk
-        lines = []
-        # TODO: while b"\r\n" is in self.buffer, split once and append line
-        return lines
+```diff
+-        self.buffer += chunk
++        # What happens to a partial line from the previous call?
++        self.buffer = chunk
 ```
 
 ## Starter: standard
@@ -70,6 +64,8 @@ class LineFramer:
 ## Checks
 
 ```python
+expect("one complete line is ready immediately", lambda: get("LineFramer")().feed(b"ok\r\n"), [b"ok"])
+
 F = get("LineFramer")
 def split_crlf():
     f = F()

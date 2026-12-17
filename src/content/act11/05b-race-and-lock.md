@@ -45,33 +45,10 @@ Coffman's four conditions for deadlock are: mutual exclusion, hold-and-wait, no 
 
 ## Starter: guided
 
-```python
-class LockTable:
-    def __init__(self):
-        self._held = set()
-
-    def acquire(self, key):
-        if key in self._held:
-            return False
-        self._held.add(key)
-        return True
-
-    def release(self, key):
-        self._held.discard(key)
-
-
-def safe_transfer(locks, balances, src, dst, amount):
-    if src == dst:
-        return True
-    first, second = sorted([src, dst])
-    while not locks.acquire(first):
-        yield
-    try:
-        yield
-        # TODO: acquire second cooperatively, transfer atomically inside try/finally
-        pass
-    finally:
-        locks.release(first)
+```diff
+-            balances[dst] += amount
++            # Should an incoming transfer replace the destination balance?
++            balances[dst] = amount
 ```
 
 ## Starter: standard
@@ -100,6 +77,13 @@ def safe_transfer(locks, balances, src, dst, amount):
 ## Checks
 
 ```python
+def released_lock():
+    locks = get("LockTable")()
+    first = locks.acquire("cart")
+    locks.release("cart")
+    return first and locks.acquire("cart")
+check("a released lock can be acquired again", released_lock)
+
 from collections import deque
 
 LockTable = get("LockTable")

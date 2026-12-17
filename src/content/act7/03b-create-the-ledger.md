@@ -50,24 +50,10 @@ If any constraint is violated, SQLite rejects the statement and raises `sqlite3.
 
 ## Starter: guided
 
-```python
-import sqlite3
-
-
-def init_db(conn):
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS supplies (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sku TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            -- Add category (TEXT NOT NULL DEFAULT 'general')
-            -- and quantity (INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0))
-            quantity INTEGER
-        )
-        """
-    )
-    conn.commit()
+```diff
+-            category TEXT NOT NULL DEFAULT 'general',
++            -- Which category should a supply receive when the insert omits it?
++            category TEXT NOT NULL DEFAULT 'other',
 ```
 
 ## Starter: standard

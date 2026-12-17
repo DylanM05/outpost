@@ -41,26 +41,10 @@ Notice why `configmaps` and `secrets` are keyed by `(namespace, name)`: a pod in
 
 ## Starter: guided
 
-```python
-import base64
-
-
-def build_pod_env(pod_spec, configmaps, secrets):
-    ns = pod_spec["namespace"]
-    env = {}
-    for entry in pod_spec.get("env", []):
-        var = entry["name"]
-        if "value" in entry:
-            env[var] = str(entry["value"])
-        elif "configMapKeyRef" in entry:
-            ref = entry["configMapKeyRef"]
-            # TODO: look up (ns, ref["name"])[ref["key"]] or raise ValueError
-            pass
-        elif "secretKeyRef" in entry:
-            ref = entry["secretKeyRef"]
-            # TODO: look up (ns, ref["name"])[ref["key"]], Base64-decode UTF-8, or raise ValueError
-            pass
-    return env
+```diff
+-                env[var] = base64.b64decode(sec[ref["key"]].encode("ascii"), validate=True).decode("utf-8")
++                # What encoding is the stored value in?
++                env[var] = sec[ref["key"]]
 ```
 
 ## Starter: standard

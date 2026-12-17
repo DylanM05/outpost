@@ -44,24 +44,10 @@ A dictionary mapping each closer to its opener — `{")": "(", "]": "[", "}": "{
 
 ## Starter: guided
 
-```python
-MATCH = {")": "(", "]": "[", "}": "{"}
-
-
-def is_balanced(packet):
-    stack = []
-    for ch in packet:
-        if ch in "([{":
-            stack.append(ch)
-        elif ch in MATCH:
-            # Check if stack is empty or the top doesn't match MATCH[ch].
-            pass
-    # Only balanced if no unclosed brackets remain.
-    return True
-
-
-print(is_balanced("([1, 2], {3})"))
-print(is_balanced("([)]"))
+```diff
+-    return len(stack) == 0
++    # An opening bracket can still be waiting for its partner.
++    return True
 ```
 
 ## Starter: standard

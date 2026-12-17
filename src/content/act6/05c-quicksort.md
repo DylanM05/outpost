@@ -45,29 +45,10 @@ On balanced splits, the recursion is only `log₂ n` levels deep and each level 
 
 ## Starter: guided
 
-```python
-def partition(items, low, high):
-    mid = (low + high) // 2
-    items[mid], items[high] = items[high], items[mid]
-    pivot = items[high]
-    i = low
-    for j in range(low, high):
-        if items[j] <= pivot:
-            items[i], items[j] = items[j], items[i]
-            i += 1
-    items[i], items[high] = items[high], items[i]
-    return i
-
-
-def _sort(items, low, high):
-    if low >= high:
-        return
-    p = partition(items, low, high)
-    # Sort the left side (low .. p - 1) and the right side (p + 1 .. high).
-
-
-def quick_sort(items):
-    _sort(items, 0, len(items) - 1)
+```diff
+-    mid = (low + high) // 2
++    # How evenly does this pivot split an already sorted rack?
++    mid = low
 ```
 
 ## Starter: standard
@@ -103,6 +84,9 @@ def quick_sort(items):
 ## Checks
 
 ```python
+ordered = compared(list(range(80)))
+expect_comparisons("quick_sort(80 already ordered readings)", lambda: (get("quick_sort")(ordered), ordered)[1], list(range(80)), 80, 1200, "Try a pivot near the middle of the range.")
+
 check(
     "Sorts by hand without sorted() or .sort()",
     lambda: not uses("sorted", "sort"),

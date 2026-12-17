@@ -51,21 +51,10 @@ Safe **database migrations** are how CI/CD pipelines evolve live databases witho
 
 ## Starter: guided
 
-```python
-def apply_migrations(conn, migrations):
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS schema_migrations (
-            version INTEGER PRIMARY KEY,
-            name TEXT NOT NULL
-        )
-        """
-    )
-    conn.commit()
-    applied = {r[0] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
-    newly_applied = []
-    # Sort migrations by version, skip applied ones, execute statements + record version atomically.
-    return newly_applied
+```diff
+-    return newly_applied
++    # Read the version numbers in the order the migrations ran.
++    return list(reversed(newly_applied))
 ```
 
 ## Starter: standard

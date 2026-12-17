@@ -45,26 +45,10 @@ Every one of these five rules prevents a real production incident:
 
 ## Starter: guided
 
-```python
-def audit_dockerfile(text):
-    issues = set()
-    copied_all = False
-    last_user = None
-    has_healthcheck = False
-
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split()
-        cmd = parts[0].upper()
-        # Check FROM, COPY, RUN, ENV/ARG, USER, and HEALTHCHECK.
-
-    if last_user in (None, "root", "0"):
-        issues.add("runs-as-root")
-    if not has_healthcheck:
-        issues.add("no-healthcheck")
-    return sorted(issues)
+```diff
+-    return sorted(issues)
++    # Does the report have a predictable order?
++    return sorted(issues, reverse=True)
 ```
 
 ## Starter: standard

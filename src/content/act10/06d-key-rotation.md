@@ -38,48 +38,10 @@ Assume callers supply a fresh, nonempty nonce for each message under a key. Use 
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-
-
-def _stream_xor(key, nonce, data):
-    buf = bytearray()
-    counter = 0
-    while len(buf) < len(data):
-        buf.extend(hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest())
-        counter += 1
-    return bytes(d ^ k for d, k in zip(data, buf))
-
-
-class KeyRing:
-    def __init__(self, initial_kid, initial_key):
-        self._keys = {}
-        self._revoked = set()
-        self._add_key(initial_kid, initial_key)
-        self.active_kid = initial_kid
-
-    def _add_key(self, kid, master):
-        self._keys[kid] = (
-            hmac.new(master, b"enc", hashlib.sha256).digest(),
-            hmac.new(master, b"mac", hashlib.sha256).digest(),
-        )
-
-    def rotate(self, new_kid, new_key):
-        # TODO: reject duplicate/revoked kid, add key, update self.active_kid
-        pass
-
-    def revoke(self, kid):
-        # TODO: forbid revoking active_kid; remove from _keys and record in _revoked
-        pass
-
-    def seal(self, nonce, plaintext):
-        # TODO: seal under self.active_kid with kid bound into HMAC
-        pass
-
-    def open(self, envelope):
-        # TODO: look up kid, verify HMAC with kid bound, decrypt
-        pass
+```diff
+-        self._keys.pop(kid, None)
++        # Does a lookup change the collection of available keys?
++        self._keys.get(kid)
 ```
 
 ## Starter: standard
@@ -130,7 +92,8 @@ def k1_revoked():
         return False
     except ValueError:
         return True
-check("revoked key can no longer open old envelopes", k1_revoked)
+check("revoked key can no longer open old envelopes", k1_revoked,
+      "The old envelope still opened after revoking k1. Check which keys the ring retains.")
 expect("active key still opens new envelopes", lambda: ring.open(env2), b"new dispatch")
 ```
 

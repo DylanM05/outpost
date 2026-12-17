@@ -47,21 +47,10 @@ Comprehensions do the same job as `map` and `filter` together, and in Python the
 
 ## Starter: guided
 
-```python
-def process_readings(readings, keep, convert):
-    # Return a new list of convert(x) for each x in readings where keep(x) is True.
-    return []
-
-
-def clean_gusts(readings):
-    return process_readings(
-        readings,
-        lambda x: True,     # keep only 0 < x < 150
-        lambda x: x,        # convert km/h to m/s: round(x / 3.6, 1)
-    )
-
-
-print(clean_gusts([0, 36, 180, 72, -5]))
+```diff
+-        lambda x: 0 < x < 150,
++        # Should a reading of zero reach the converter?
++        lambda x: 0 <= x < 150,
 ```
 
 ## Starter: standard

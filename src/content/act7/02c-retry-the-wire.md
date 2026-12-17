@@ -48,28 +48,10 @@ This simulator assumes retrying is safe. A real order might already have been pl
 
 ## Starter: guided
 
-```python
-import json
-
-
-def request_json(transport, method, url, payload=None, headers=None, max_attempts=3):
-    out_headers = dict(headers) if headers else {}
-    body = None
-    if payload is not None:
-        body = json.dumps(payload)
-        out_headers["Content-Type"] = "application/json"
-
-    resp = None
-    for _ in range(max_attempts):
-        resp = transport(method, url, headers=out_headers, body=body)
-        status = resp["status"]
-        # Break unless status is 429 or 5xx.
-        break
-
-    status = resp["status"]
-    if status == 204 or not resp["body"]:
-        return (status, None)
-    return (status, json.loads(resp["body"]))
+```diff
+-        out_headers["Content-Type"] = "application/json"
++        # Compare the header with the encoding of the body.
++        out_headers["Content-Type"] = "text/plain"
 ```
 
 ## Starter: standard

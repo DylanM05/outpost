@@ -37,23 +37,10 @@ When the keyspace (total number of possible keys) is tiny â€” `26` for Caesar â€
 
 ## Starter: guided
 
-```python
-def caesar_shift(text, shift):
-    out = []
-    for ch in text:
-        if "A" <= ch <= "Z":
-            out.append(chr((ord(ch) - ord("A") + shift) % 26 + ord("A")))
-        elif "a" <= ch <= "z":
-            # TODO: shift lowercase letters the same way
-            out.append(ch)
-        else:
-            out.append(ch)
-    return "".join(out)
-
-
-def crack_caesar(ciphertext, known_word):
-    # TODO: try shift 0..25, decrypt with -shift, check known_word case-insensitively
-    pass
+```diff
+-        if needle in plain.lower():
++        # Will a mixed-case clue match here?
++        if needle in plain:
 ```
 
 ## Starter: standard

@@ -37,26 +37,10 @@ A holds token 1 and pauses. Its lease expires at time 10. B acquires token 2 at 
 
 ## Starter: guided
 
-```python
-class LeaseManager:
-    def __init__(self, ttl):
-        if ttl <= 0:
-            raise ValueError("ttl must be positive")
-        self.ttl = ttl
-        self.holder = None
-        self.token = 0
-        self.expires_at = 0
-
-    def acquire(self, candidate, now):
-        # TODO: handle unexpired lease vs expired/empty lease (increment token!)
-        pass
-
-    def renew(self, holder, token, now):
-        # TODO: extend expires_at only if active, holder matches, and token matches
-        pass
-
-    def is_valid(self, holder, token, now):
-        return self.holder == holder and self.token == token and now < self.expires_at
+```diff
+-        if self.holder is not None and now < self.expires_at:
++        # Check the instant when the lease expires.
++        if self.holder is not None and now <= self.expires_at:
 ```
 
 ## Starter: standard
@@ -84,6 +68,8 @@ class LeaseManager:
 ## Checks
 
 ```python
+expect("the first lease starts at token one", lambda: get("LeaseManager")(10).acquire("north", 0), 1)
+
 LM = get("LeaseManager")
 def test_lease_and_fencing():
     lm = LM(ttl=10)

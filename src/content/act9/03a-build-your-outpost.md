@@ -50,57 +50,10 @@ This capstone pulls together five acts of skills into one cohesive, self-contain
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-import sqlite3
-
-
-def _matches(pattern, topic):
-    if pattern.endswith(".*"):
-        return topic.startswith(pattern[:-1])
-    return pattern == topic
-
-
-class OutpostBroker:
-    def __init__(self, conn, secret, deliver_fn, now_fn=lambda: 1000):
-        self.conn = conn
-        self.secret = secret
-        self.deliver_fn = deliver_fn
-        self.now_fn = now_fn
-        # Create subscriptions, deliveries, and dead_letters tables and commit.
-
-    def _resp(self, status, data):
-        return {"status": status, "headers": {"Content-Type": "application/json"}, "body": json.dumps(data)}
-
-    def _auth(self, request):
-        headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-        auth = headers.get("authorization", "")
-        if not auth.startswith("Bearer "):
-            return None
-        token = auth[7:]
-        if not token.isascii() or token.count(".") != 1:
-            return None
-        p, sig = token.split(".")
-        expected = hmac.new(self.secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(sig, expected):
-            return None
-        try:
-            claims = json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)).decode("utf-8"))
-        except Exception:
-            return None
-        if not isinstance(claims, dict) or claims.get("exp", 0) <= self.now_fn() or not isinstance(claims.get("sub"), str):
-            return None
-        return claims
-
-    def handle(self, request):
-        claims = self._auth(request)
-        if claims is None:
-            return self._resp(401, {"error": "unauthorized"})
-        # Implement POST /subscriptions, GET /subscriptions, POST /publish, and 404.
-        return self._resp(404, {"error": "not found"})
+```diff
+-                return self._resp(409, {"error": "duplicate subscription"})
++                # Which response describes a conflict with an existing subscription?
++                return self._resp(400, {"error": "duplicate subscription"})
 ```
 
 ## Starter: standard

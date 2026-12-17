@@ -35,31 +35,10 @@ Write `ProductionGateway(handler, rate_limiter, logger, allowed_origins=(), now_
 
 ## Starter: guided
 
-```python
-import json
-
-
-class ProductionGateway:
-    def __init__(self, handler, rate_limiter, logger, allowed_origins=(), now_fn=lambda: 1000):
-        self.handler = handler
-        self.rate_limiter = rate_limiter
-        self.logger = logger
-        self.allowed_origins = set(allowed_origins)
-        self.now_fn = now_fn
-        self._seq = 0
-
-    def handle(self, request):
-        in_headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-        req_id = in_headers.get("x-request-id") or ""
-        if not req_id:
-            self._seq += 1
-            req_id = f"req-{self._seq}"
-
-        # 1. Check rate_limiter.allow(client_id, self.now_fn()) -> 429 + Retry-After if blocked.
-        # 2. Otherwise call self.handler(request) inside try/except -> safe 500 on crash.
-        # 3. Apply security headers + CORS allowlist + X-Request-Id.
-        # 4. Emit structured log and return response.
-        return {"status": 500, "headers": {}, "body": ""}
+```diff
+-        level = "ERROR" if resp["status"] >= 500 else "INFO"
++        # Check the log level at the first server error code.
++        level = "ERROR" if resp["status"] > 500 else "INFO"
 ```
 
 ## Starter: standard

@@ -41,39 +41,10 @@ Use a fresh unpredictable IV for each message. The IV changes the first input to
 
 ## Starter: guided
 
-```python
-def _xor(a, b):
-    return bytes(x ^ y for x, y in zip(a, b))
-
-
-def _pad(data, block_size):
-    pad_len = block_size - (len(data) % block_size)
-    return data + bytes([pad_len]) * pad_len
-
-
-def _unpad(padded, block_size):
-    if not padded or len(padded) % block_size != 0:
-        raise ValueError("bad length")
-    pad_len = padded[-1]
-    if pad_len < 1 or pad_len > block_size or padded[-pad_len:] != bytes([pad_len]) * pad_len:
-        raise ValueError("bad padding")
-    return padded[:-pad_len]
-
-
-def cbc_encrypt(enc_block, key, iv, plaintext):
-    bs = len(iv)
-    padded = _pad(plaintext, bs)
-    out = bytearray()
-    prev = iv
-    for i in range(0, len(padded), bs):
-        # TODO: XOR block with prev, encrypt with enc_block, update prev, extend out
-        pass
-    return bytes(out)
-
-
-def cbc_decrypt(dec_block, key, iv, ciphertext):
-    # TODO: reverse each block using dec_block and prev, then _unpad
-    pass
+```diff
+-    return _unpad(bytes(out), bs)
++    # What remains at the end of the final block?
++    return bytes(out)
 ```
 
 ## Starter: standard

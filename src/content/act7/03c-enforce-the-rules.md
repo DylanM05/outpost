@@ -52,17 +52,10 @@ Notice the `?` placeholders: the values are passed separately as a tuple, never 
 
 ## Starter: guided
 
-```python
-import sqlite3
-
-
-def add_supply(conn, sku, name, category="general", quantity=0):
-    try:
-        # Execute a parameterized INSERT, commit, and return (True, cur.lastrowid).
-        return (False, "not implemented")
-    except sqlite3.IntegrityError as exc:
-        conn.rollback()
-        return (False, str(exc))
+```diff
+-        return (True, cur.lastrowid)
++        # Does every insertion receive the same ID?
++        return (True, 1)
 ```
 
 ## Starter: standard

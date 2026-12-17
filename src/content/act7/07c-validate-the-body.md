@@ -49,22 +49,10 @@ Consistent error handling is what separates a trustworthy API from a frustrating
 
 ## Starter: guided
 
-```python
-import json
-
-
-def parse_json_body(request, schema):
-    headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-    if "application/json" not in headers.get("content-type", "").lower():
-        return (415, {"error": "content-type must be application/json"})
-    try:
-        data = json.loads(request.get("body", ""))
-    except (json.JSONDecodeError, TypeError):
-        return (400, {"error": "invalid json object"})
-    if not isinstance(data, dict):
-        return (400, {"error": "invalid json object"})
-    # Validate every required field and type in schema.
-    return (200, data)
+```diff
+-            return (400, {"error": f"missing field: {field}"})
++            # A missing field is an error in the request body.
++            return (404, {"error": f"missing field: {field}"})
 ```
 
 ## Starter: standard

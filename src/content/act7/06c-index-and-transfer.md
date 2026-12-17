@@ -50,25 +50,10 @@ A **transaction** makes multiple statements all-or-nothing (**atomic**): changes
 
 ## Starter: guided
 
-```python
-def add_shipment_index(conn):
-    # Create index idx_shipments_depot_time on shipments (depot_id, created_at) and commit.
-    pass
-
-
-def transfer_stock(conn, from_sku, to_sku, amount):
-    if amount <= 0 or from_sku == to_sku:
-        return False
-    cur1 = conn.execute(
-        "UPDATE accounts SET quantity = quantity - ? WHERE sku = ? AND quantity >= ?",
-        (amount, from_sku, amount),
-    )
-    if cur1.rowcount != 1:
-        conn.rollback()
-        return False
-    # Update to_sku; if cur2.rowcount != 1, rollback and return False! Otherwise commit and return True.
-    conn.commit()
-    return True
+```diff
+-        "CREATE INDEX IF NOT EXISTS idx_shipments_depot_time ON shipments (depot_id, created_at)"
++        # Which column does the lookup constrain by equality?
++        "CREATE INDEX IF NOT EXISTS idx_shipments_depot_time ON shipments (created_at, depot_id)"
 ```
 
 ## Starter: standard
@@ -99,6 +84,7 @@ conn.executemany("INSERT INTO accounts VALUES (?, ?)", [("A", 20), ("B", 5)])
 conn.commit()
 
 get("add_shipment_index")(conn)
+expect("index columns in query order", lambda: [row[2] for row in conn.execute("PRAGMA index_info(idx_shipments_depot_time)")], ["depot_id", "created_at"])
 plan = " ".join(str(r[-1]) for r in conn.execute("EXPLAIN QUERY PLAN SELECT * FROM shipments WHERE depot_id = 1 ORDER BY created_at").fetchall())
 check(
     "query plan uses idx_shipments_depot_time",
@@ -123,7 +109,6 @@ expect("non-positive amount returns False", lambda: get("transfer_stock")(conn, 
 expect("negative amount returns False", lambda: get("transfer_stock")(conn, "A", "B", -3), False)
 expect("transfer to self returns False", lambda: get("transfer_stock")(conn, "A", "A", 1), False)
 check("add_shipment_index is idempotent", lambda: (get("add_shipment_index")(conn), True)[1], "Use CREATE INDEX IF NOT EXISTS.")
-expect("index columns in query order", lambda: [row[2] for row in conn.execute("PRAGMA index_info(idx_shipments_depot_time)")], ["depot_id", "created_at"])
 ```
 
 ## Solution

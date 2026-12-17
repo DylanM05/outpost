@@ -61,25 +61,10 @@ scheme      host     port   path           query
 
 ## Starter: guided
 
-```python
-from urllib.parse import parse_qs, urlencode, urlparse
-
-
-def inspect_url(url):
-    p = urlparse(url)
-    # Determine default port, path (fallback "/"), and decoded params dict.
-    return {
-        "scheme": p.scheme,
-        "host": p.hostname,
-        "port": p.port,
-        "path": p.path,
-        "params": {},
-    }
-
-
-def build_url(base, path, params=None):
-    # Join base and path cleanly, then append sorted encoded params (skipping None values).
-    return base
+```diff
+-            port = 443
++            # Which default port belongs to this scheme?
++            port = 80
 ```
 
 ## Starter: standard

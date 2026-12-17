@@ -49,37 +49,10 @@ Encode the byte lengths of the associated data and nonce before their respective
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-
-
-def _stream_xor(key, nonce, data):
-    buf = bytearray()
-    counter = 0
-    while len(buf) < len(data):
-        buf.extend(hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest())
-        counter += 1
-    return bytes(d ^ k for d, k in zip(data, buf))
-
-
-class AuthenticatedChannel:
-    def __init__(self, master_key):
-        self._enc_key = hmac.new(master_key, b"enc", hashlib.sha256).digest()
-        self._mac_key = hmac.new(master_key, b"mac", hashlib.sha256).digest()
-        self._used_nonces = set()
-
-    def _tag(self, nonce, ciphertext, aad):
-        body = len(aad).to_bytes(4, "big") + aad + len(nonce).to_bytes(4, "big") + nonce + ciphertext
-        return hmac.new(self._mac_key, body, hashlib.sha256).digest()
-
-    def seal(self, nonce, plaintext, aad=b""):
-        # TODO: reject empty or reused nonce, encrypt plaintext, compute tag, return dict
-        pass
-
-    def open(self, packet, aad=b""):
-        # TODO: verify tag with hmac.compare_digest before decrypting
-        pass
+```diff
+-        return _stream_xor(self._enc_key, nonce, ciphertext)
++        # After verification, which bytes should the receiver read?
++        return ciphertext
 ```
 
 ## Starter: standard

@@ -43,18 +43,10 @@ Because if a front-end proxy strips that space and honors `Transfer-Encoding`, w
 
 ## Starter: guided
 
-```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-def parse_header_line(line):
-    text = line.decode("latin-1") if isinstance(line, bytes) else line
-    if ":" not in text:
-        raise ValueError("missing colon in header")
-    name, value = text.split(":", 1)
-    # TODO: validate name is non-empty and all chars are in TOKEN_CHARS
-    # TODO: return (name.lower(), value.strip(" \t"))
-    pass
+```diff
+-    name, value = text.split(":", 1)
++    # Can another colon belong to the header value?
++    name, value = text.split(":")
 ```
 
 ## Starter: standard

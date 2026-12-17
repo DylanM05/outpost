@@ -45,29 +45,10 @@ So binary chunks (which may contain `\r\n` inside the payload!) are framed stric
 
 ## Starter: guided
 
-```python
-def decode_chunked(raw):
-    out = bytearray()
-    pos = 0
-    while True:
-        crlf = raw.find(b"\r\n", pos)
-        if crlf == -1:
-            raise ValueError("unterminated chunk size line")
-        size_part = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_part or any(c not in b"0123456789abcdefABCDEF" for c in size_part):
-            raise ValueError("invalid chunk size")
-        try:
-            size = int(size_part, 16)
-        except ValueError as exc:
-            raise ValueError("invalid hex chunk size") from exc
-        if size < 0:
-            raise ValueError("negative chunk size")
-        pos = crlf + 2
-        if size == 0:
-            # TODO: verify trailing b"\r\n" and return bytes(out)
-            pass
-        # TODO: check chunk bytes + trailing b"\r\n", extend out, advance pos
-        break
+```diff
+-        size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
++        # Does the optional extension belong to the hexadecimal length?
++        size_bytes = raw[pos:crlf].strip()
 ```
 
 ## Starter: standard

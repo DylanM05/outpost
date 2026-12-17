@@ -45,31 +45,10 @@ Trace what happens when `N=3, W=2, R=2`:
 
 ## Starter: guided
 
-```python
-class QuorumStore:
-    def __init__(self, node_names, w, r):
-        names = list(node_names)
-        if not names or not (1 <= w <= len(names)) or not (1 <= r <= len(names)):
-            raise ValueError("invalid quorum settings")
-        self.w = w
-        self.r = r
-        self._data = {n: {} for n in names}
-        self._online = set(names)
-        self._version = 0
-
-    def set_online(self, node, online):
-        if online:
-            self._online.add(node)
-        else:
-            self._online.discard(node)
-
-    def put(self, key, value):
-        # TODO: check len(self._online) >= self.w, bump version, write to online nodes
-        pass
-
-    def get(self, key):
-        # TODO: check len(self._online) >= self.r, pick highest version, read-repair stale online nodes
-        pass
+```diff
+-        if len(self._online) < self.w:
++        # How many replicas must acknowledge a write?
++        if len(self._online) < self.w - 1:
 ```
 
 ## Starter: standard
@@ -122,7 +101,8 @@ def test_quorum_failure():
         return False
     except RuntimeError:
         return True
-check("put raises RuntimeError when fewer than W nodes are online", test_quorum_failure)
+check("put raises RuntimeError when fewer than W nodes are online", test_quorum_failure,
+      "Only one of three nodes is online. This write requires two acknowledgments.")
 ```
 
 ## Hidden checks

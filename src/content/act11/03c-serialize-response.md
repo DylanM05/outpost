@@ -40,30 +40,10 @@ Two real-world wire bugs this function prevents:
 
 ## Starter: guided
 
-```python
-REASONS = {
-    200: "OK",
-    201: "Created",
-    204: "No Content",
-    400: "Bad Request",
-    401: "Unauthorized",
-    403: "Forbidden",
-    404: "Not Found",
-    405: "Method Not Allowed",
-    500: "Internal Server Error",
-}
-
-
-def build_response(status_code, body=b"", headers=None):
-    raw_body = body.encode("utf-8") if isinstance(body, str) else body
-    reason = REASONS.get(status_code, "Unknown")
-    clean = {}
-    for k, v in (headers or {}).items():
-        # TODO: reject \r or \n in k or v, skip caller Content-Length
-        clean[k] = str(v)
-    clean["Content-Length"] = str(len(raw_body))
-    # TODO: assemble status line + sorted headers + \r\n + raw_body as bytes
-    pass
+```diff
+-    clean["Content-Length"] = str(len(raw_body))
++    # Does a character always occupy one byte?
++    clean["Content-Length"] = str(len(body))
 ```
 
 ## Starter: standard

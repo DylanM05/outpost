@@ -47,17 +47,10 @@ Because JSON object key order can vary, sorting keys (`sort_keys=True`) ensures 
 
 ## Starter: guided
 
-```python
-import hashlib
-import json
-
-
-def serve_cached_json(request, data):
-    body = json.dumps(data, sort_keys=True, separators=(",", ":"))
-    etag = f'"{hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]}"'
-    headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-    # Return 304 with empty body if If-None-Match matches etag, else 200 with body.
-    return {"status": 200, "headers": {"Content-Type": "application/json"}, "body": body}
+```diff
+-        return {"status": 304, "headers": {"ETag": etag}, "body": ""}
++        # The client already has this representation.
++        return {"status": 200, "headers": {"ETag": etag}, "body": ""}
 ```
 
 ## Starter: standard

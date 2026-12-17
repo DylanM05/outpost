@@ -42,16 +42,10 @@ Why keep tombstones (`drop_tombstones=False`) during normal compaction? Because 
 
 ## Starter: guided
 
-```python
-def compact_log(entries, drop_tombstones=False):
-    latest = {}
-    for entry in entries:
-        # TODO: keep the entry with the highest offset per key
-        pass
-    kept = list(latest.values())
-    if drop_tombstones:
-        kept = [e for e in kept if e["value"] is not None]
-    return sorted(kept, key=lambda e: e["offset"])
+```diff
+-    kept = [e for e in latest.values() if not (drop_tombstones and e["value"] is None)]
++    # Does the caller always want deletion markers removed?
++    kept = [e for e in latest.values() if not ( e["value"] is None)]
 ```
 
 ## Starter: standard

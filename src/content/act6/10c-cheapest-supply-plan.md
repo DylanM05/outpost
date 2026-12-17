@@ -46,20 +46,10 @@ Each volume `v` checks each canister size once, so total work is `O(target × le
 
 ## Starter: guided
 
-```python
-def min_canisters(target, sizes):
-    INF = target + 1
-    best = [INF] * (target + 1)
-    best[0] = 0
-    for v in range(1, target + 1):
-        for size in sizes:
-            if size <= v:
-                # Update best[v] if using this canister improves on it.
-                pass
-    return -1 if best[target] == INF else best[target]
-
-
-print(min_canisters(6, [1, 3, 4]))
+```diff
+-    return -1 if best[target] == INF else best[target]
++    # What should the caller see when a total is impossible?
++    return best[target]
 ```
 
 ## Starter: standard

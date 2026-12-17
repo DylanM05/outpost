@@ -39,53 +39,10 @@ Notice the crucial **check-and-mark-before-enqueue** pattern:
 
 ## Starter: guided
 
-```python
-from collections import deque
-from html.parser import HTMLParser
-from urllib.parse import urldefrag, urljoin, urlsplit
-
-
-def _normalize(url):
-    p = urlsplit(url.strip())
-    scheme = p.scheme.lower()
-    host = p.hostname.lower()
-    if p.port is not None and not (scheme == "http" and p.port == 80) and not (scheme == "https" and p.port == 443):
-        host = f"{host}:{p.port}"
-    return f"{host}{p.path.rstrip('/')}" + (f"?{p.query}" if p.query else "")
-
-
-class _Links(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "a":
-            for k, v in attrs:
-                if k == "href" and v:
-                    self.hrefs.append(v.strip())
-
-
-def _extract(html_text, base_url):
-    p = _Links()
-    p.feed(html_text)
-    out = []
-    for href in p.hrefs:
-        if href and not href.startswith("#"):
-            res = urldefrag(urljoin(base_url, href)).url
-            if urlsplit(res).scheme.lower() in ("http", "https"):
-                out.append(res)
-    return out
-
-
-def crawl_site(start_url, fetch_gen, max_pages=10, max_concurrent=3):
-    start_host = urlsplit(start_url).hostname.lower()
-    pages = {_normalize(start_url): 1}
-    pending = deque([start_url])
-    active = deque()
-    peak_active = 0
-    # TODO: run bounded cooperative pool, count inbound links, obey same-origin and max_pages
-    return {"pages": pages, "peak_active": peak_active}
+```diff
+-        peak_active = max(peak_active, len(active))
++        # The final group can be smaller than an earlier group.
++        peak_active = len(active)
 ```
 
 ## Starter: standard
@@ -108,6 +65,11 @@ def crawl_site(start_url, fetch_gen, max_pages=10, max_concurrent=3):
 ## Checks
 
 ```python
+def single_page(url):
+    yield
+    return ""
+expect("a single page requires one worker", lambda: get("crawl_site")("https://ridge.local/", single_page)["peak_active"], 1)
+
 SITE = {
     "https://ridge.local/": '<a href="/a">A</a><a href="/b">B</a><a href="https://valley.local/ext">Ext</a>',
     "https://ridge.local/a": '<a href="/">Home</a><a href="/c">C</a><a href="/b">B</a>',

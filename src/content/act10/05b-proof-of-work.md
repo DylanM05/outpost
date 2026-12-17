@@ -35,24 +35,10 @@ This asymmetry — **hard to find, instant to verify** — powers Hashcash anti-
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-def find_nonce(prefix, zero_hex_digits):
-    target = "0" * zero_hex_digits
-    nonce = 0
-    while True:
-        # TODO: hash f"{prefix}:{nonce}" and return nonce once digest starts with target
-        nonce += 1
-        break
-
-
-def verify_nonce(prefix, nonce, zero_hex_digits):
-    if isinstance(nonce, bool) or not isinstance(nonce, int) or nonce < 0:
-        return False
-    # TODO: compute one SHA-256 hash and check startswith("0" * zero_hex_digits)
-    pass
+```diff
+-    return digest.startswith("0" * zero_hex_digits)
++    # At which end of a digest is difficulty measured?
++    return digest.endswith("0" * zero_hex_digits)
 ```
 
 ## Starter: standard

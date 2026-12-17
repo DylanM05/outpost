@@ -50,33 +50,10 @@ Notice it's the exact same idea as counting ice sheets on a grid in the survey o
 
 ## Starter: guided
 
-```python
-class Graph:
-    def __init__(self):
-        self.adj = {}
-
-    def add_station(self, name):
-        if name not in self.adj:
-            self.adj[name] = set()
-
-    def add_link(self, a, b):
-        self.add_station(a)
-        self.add_station(b)
-        # Add both directions: a -> b and b -> a.
-
-    def reachable_from(self, start):
-        if start not in self.adj:
-            return []
-        visited = set()
-        stack = [start]
-        # Explore with DFS, then return sorted(visited).
-        return []
-
-    def count_clusters(self):
-        visited = set()
-        clusters = 0
-        # For each unvisited station in self.adj, explore its cluster and count it.
-        return clusters
+```diff
+-        return clusters
++        # Several stations can belong to the same cluster.
++        return len(visited)
 ```
 
 ## Starter: standard

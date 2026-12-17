@@ -43,21 +43,10 @@ Each timestamp enters the queue once and leaves at most once, so the whole pass 
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-def recent_arrivals(times, window):
-    q = deque()
-    counts = []
-    for t in times:
-        q.append(t)
-        # Remove timestamps from the front of q that are < t - window.
-        counts.append(len(q))
-    return counts
-
-
-print(recent_arrivals([1, 2, 10, 11, 12], 3))
+```diff
+-        while q[0] < t - window:
++        # Check the age of the oldest arrival at the edge of the window.
++        while q[0] < t - window - 1:
 ```
 
 ## Starter: standard

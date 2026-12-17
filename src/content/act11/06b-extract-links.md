@@ -41,31 +41,10 @@ extract_links('<a href="/logs/1">Day 1</a><a href="day2.html#s">Day 2</a>', "htt
 
 ## Starter: guided
 
-```python
-from html.parser import HTMLParser
-from urllib.parse import urldefrag, urljoin, urlsplit
-
-
-class _LinkCollector(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.hrefs = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "a":
-            for name, val in attrs:
-                if name == "href" and val:
-                    self.hrefs.append(val.strip())
-
-
-def extract_links(html_text, base_url):
-    parser = _LinkCollector()
-    parser.feed(html_text)
-    out = []
-    for href in parser.hrefs:
-        # TODO: skip '#' links, resolve with urljoin, strip fragment, keep http/https
-        pass
-    return out
+```diff
+-            out.append(resolved)
++            # Should a relative reference leave the parser unchanged?
++            out.append(href)
 ```
 
 ## Starter: standard
@@ -87,6 +66,8 @@ def extract_links(html_text, base_url):
 ## Checks
 
 ```python
+expect("an absolute link keeps its destination", lambda: get("extract_links")('<a href="https://ridge.local/log">log</a>', "https://ridge.local/"), ["https://ridge.local/log"])
+
 html = """
 <html><body>
   <link rel="stylesheet" href="/theme.css">

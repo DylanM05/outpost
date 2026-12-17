@@ -44,48 +44,10 @@ Checking `height()` also tells you how well-balanced the tree is: 1,000 nodes in
 
 ## Starter: guided
 
-```python
-class BSTNode:
-    def __init__(self, val=None):
-        self.val = val
-        self.left = None
-        self.right = None
-
-    def insert(self, val):
-        if self.val is None:
-            self.val = val
-            return
-        if val == self.val:
-            return
-        if val < self.val:
-            if self.left is None:
-                self.left = BSTNode(val)
-            else:
-                self.left.insert(val)
-        else:
-            if self.right is None:
-                self.right = BSTNode(val)
-            else:
-                self.right.insert(val)
-
-    def inorder(self):
-        if self.val is None:
-            return []
-        # Return left inorder + [self.val] + right inorder.
-        return []
-
-    def range_query(self, low, high):
-        if self.val is None:
-            return []
-        result = []
-        # Visit left only if self.val > low, append self.val if in range, visit right only if self.val < high.
-        return result
-
-    def height(self):
-        if self.val is None:
-            return 0
-        # Return 1 + max(left height, right height).
-        return 0
+```diff
+-        return 1 + max(left_h, right_h)
++        # Does the height include the current node?
++        return max(left_h, right_h)
 ```
 
 ## Starter: standard

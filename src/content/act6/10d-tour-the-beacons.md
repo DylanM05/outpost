@@ -44,32 +44,10 @@ When an exact search blows up factorially, engineers combine two tools: exact se
 
 ## Starter: guided
 
-```python
-from itertools import permutations
-
-
-def exact_tour(dist):
-    n = len(dist)
-    if n <= 1:
-        return 0
-    best = float("inf")
-    for order in permutations(range(1, n)):
-        # Compute round-trip distance 0 -> order[0] -> ... -> order[-1] -> 0.
-        pass
-    return best
-
-
-def greedy_tour(dist):
-    n = len(dist)
-    if n <= 1:
-        return 0
-    unvisited = set(range(1, n))
-    current = 0
-    total = 0
-    while unvisited:
-        # Pick the closest unvisited beacon (lowest index on tie), fly there, remove it.
-        break
-    return total + dist[current][0]
+```diff
+-        nxt = min(unvisited, key=lambda b: (dist[current][b], b))
++        # Where is the crew when it chooses the next leg?
++        nxt = min(unvisited, key=lambda b: (dist[0][b], b))
 ```
 
 ## Starter: standard

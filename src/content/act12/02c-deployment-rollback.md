@@ -35,25 +35,10 @@ Append-only revision numbers make rollbacks auditable and reversible — if roll
 
 ## Starter: guided
 
-```python
-class DeploymentHistory:
-    def __init__(self):
-        self._revisions = []
-
-    def apply(self, image, replicas):
-        rev = len(self._revisions) + 1
-        self._revisions.append({"revision": rev, "image": image, "replicas": replicas})
-        return rev
-
-    def current(self):
-        return dict(self._revisions[-1]) if self._revisions else None
-
-    def rollback(self, to_revision=None):
-        # TODO: locate target revision (previous by default), append copy as new revision number
-        pass
-
-    def history(self):
-        return [dict(r) for r in self._revisions]
+```diff
+-            target = self._revisions[-2]
++            # Which revision immediately preceded the current one?
++            target = self._revisions[-1]
 ```
 
 ## Starter: standard
@@ -84,6 +69,14 @@ class DeploymentHistory:
 ## Checks
 
 ```python
+def previous_image():
+    history = get("DeploymentHistory")()
+    history.apply("relay:1", 1)
+    history.apply("relay:2", 3)
+    history.rollback()
+    return history.current()
+expect("undo restores the previous image and replica count", previous_image, {"revision": 3, "image": "relay:1", "replicas": 1})
+
 DH = get("DeploymentHistory")
 def test_rollout_undo():
     h = DH()

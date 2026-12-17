@@ -37,24 +37,10 @@ Hashing gives the shared integer a fixed 32-byte representation for this exercis
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-def dh_public(g, private, p):
-    # TODO: modular exponentiation g^private mod p
-    pass
-
-
-def dh_shared(other_public, private, p):
-    # TODO: modular exponentiation other_public^private mod p
-    pass
-
-
-def derive_session_key(shared_int):
-    length = max(1, (shared_int.bit_length() + 7) // 8)
-    raw = shared_int.to_bytes(length, "big")
-    return hashlib.sha256(raw).digest()
+```diff
+-    return hashlib.sha256(shared_int.to_bytes(length, "big")).digest()
++    # Does the caller expect raw bytes or printable digits?
++    return hashlib.sha256(shared_int.to_bytes(length, "big")).hexdigest()
 ```
 
 ## Starter: standard
@@ -99,7 +85,12 @@ B = get("dh_public")(5, b, big_p)
 sa = get("dh_shared")(B, a, big_p)
 sb = get("dh_shared")(A, b, big_p)
 check("256-bit DH matches instantaneously", lambda: sa == sb and sa > 0)
-check("derive_session_key returns matching 32-byte keys", lambda: get("derive_session_key")(sa) == get("derive_session_key")(sb) and len(get("derive_session_key")(sa)) == 32)
+def key_properties():
+    left = get("derive_session_key")(sa)
+    right = get("derive_session_key")(sb)
+    return (left == right, type(left).__name__, len(left))
+
+expect("the keys match and contain 32 raw bytes", key_properties, (True, "bytes", 32))
 ```
 
 ## Hidden checks

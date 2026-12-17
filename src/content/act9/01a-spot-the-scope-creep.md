@@ -48,26 +48,10 @@ Scoping is an architecture decision, not a wish list:
 
 ## Starter: guided
 
-```python
-def plan_mvp(features, budget_days):
-    by_id = {f["id"]: f for f in features}
-    for f in features:
-        for dep in f.get("needs", []):
-            if dep not in by_id:
-                raise ValueError(f"unknown dependency: {dep}")
-
-    selected = set()
-    stack = [f["id"] for f in features if f.get("required")]
-    while stack:
-        fid = stack.pop()
-        if fid in selected:
-            continue
-        selected.add(fid)
-        for dep in by_id[fid].get("needs", []):
-            stack.append(dep)
-
-    # Check if required set exceeds budget_days, then add best fitting optional features.
-    return {"selected": sorted(selected), "total_days": 0, "total_value": 0}
+```diff
+-        "selected": sorted(selected),
++        # Check the order of the selected feature IDs.
++        "selected": sorted(selected, reverse=True),
 ```
 
 ## Starter: standard

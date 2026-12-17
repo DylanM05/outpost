@@ -43,45 +43,10 @@ Putting **redaction inside the logger itself** is defense in depth: even when a 
 
 ## Starter: guided
 
-```python
-import json
-
-LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-SENSITIVE = ("password", "secret", "token", "authorization", "api_key", "cookie")
-
-
-def _redact(value):
-    if isinstance(value, dict):
-        return {
-            k: ("[REDACTED]" if any(w in str(k).lower() for w in SENSITIVE) else _redact(v))
-            for k, v in value.items()
-        }
-    if isinstance(value, list):
-        return [_redact(item) for item in value]
-    return value
-
-
-class StructuredLogger:
-    def __init__(self, min_level="INFO", clock=lambda: "2026-11-20T00:00:00Z"):
-        self.min_rank = LEVELS[min_level.upper()]
-        self.clock = clock
-        self.lines = []
-
-    def log(self, level, event, **fields):
-        # Skip below min_rank; redact fields; serialize compact sorted JSON; append and return.
-        return None
-
-    def debug(self, event, **fields):
-        return self.log("DEBUG", event, **fields)
-
-    def info(self, event, **fields):
-        return self.log("INFO", event, **fields)
-
-    def warn(self, event, **fields):
-        return self.log("WARN", event, **fields)
-
-    def error(self, event, **fields):
-        return self.log("ERROR", event, **fields)
+```diff
+-        if LEVELS[norm] < self.min_rank:
++        # Is the configured minimum itself included?
++        if LEVELS[norm] <= self.min_rank:
 ```
 
 ## Starter: standard
@@ -118,6 +83,13 @@ class StructuredLogger:
 ## Checks
 
 ```python
+def minimum_level():
+    logger = get("StructuredLogger")("INFO")
+    logger.info("online")
+    return len(logger.lines)
+
+expect("a message at the minimum level reaches the log", minimum_level, 1)
+
 import json as _json
 
 lg = get("StructuredLogger")(min_level="INFO", clock=lambda: "2026-11-20T12:00:00Z")

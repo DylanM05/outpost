@@ -52,35 +52,10 @@ Both operations touch a constant number of pointers — `O(1)` time regardless o
 
 ## Starter: guided
 
-```python
-class Node:
-    def __init__(self, val):
-        self.val = val
-        self.next = None
-
-
-class LinkedQueue:
-    def __init__(self):
-        self.head = None
-        self.tail = None
-        self._size = 0
-
-    def enqueue(self, val):
-        node = Node(val)
-        # Handle empty queue vs non-empty queue, and update self._size.
-        pass
-
-    def dequeue(self):
-        if self.head is None:
-            return None
-        # Save head.val, move head forward, clear tail if now empty, update _size.
-        return None
-
-    def peek(self):
-        return None if self.head is None else self.head.val
-
-    def size(self):
-        return self._size
+```diff
+-        return self.head.val
++        # Which parcel will leave the queue next?
++        return self.tail.val
 ```
 
 ## Starter: standard

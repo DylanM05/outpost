@@ -35,20 +35,10 @@ Hysteresis is one of the highest-leverage stability tricks in systems engineerin
 
 ## Starter: guided
 
-```python
-class ProbeMonitor:
-    def __init__(self, failure_threshold=3, success_threshold=2, initial_ready=False):
-        if failure_threshold < 1 or success_threshold < 1:
-            raise ValueError("thresholds must be >= 1")
-        self.failure_threshold = failure_threshold
-        self.success_threshold = success_threshold
-        self.ready = initial_ready
-        self._ok_streak = 0
-        self._fail_streak = 0
-
-    def record(self, ok):
-        # TODO: update streaks and flip self.ready only when thresholds are met
-        return self.ready
+```diff
+-            if not self.ready and self._ok_streak >= self.success_threshold:
++            # Does the probe that reaches the threshold count?
++            if not self.ready and self._ok_streak > self.success_threshold:
 ```
 
 ## Starter: standard
@@ -70,6 +60,8 @@ class ProbeMonitor:
 ## Checks
 
 ```python
+expect("one good probe starts a streak", lambda: get("ProbeMonitor")().record(True), False)
+
 PM = get("ProbeMonitor")
 def trace_probe():
     p = PM(failure_threshold=3, success_threshold=2, initial_ready=False)

@@ -44,29 +44,10 @@ Never trust data coming off a network wire:
 
 ## Starter: guided
 
-```python
-import json
-
-
-def parse_manifest(raw):
-    try:
-        data = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return (False, "invalid json")
-    if not isinstance(data, dict):
-        return (False, "manifest must be an object")
-    # Validate "station" (non-empty str) and "items" (list of valid {"sku", "qty"} dicts).
-    return (True, data)
-
-
-def encode_summary(station, items):
-    summary = {
-        "station": station,
-        "count": len(items),
-        "total_qty": sum(item["qty"] for item in items),
-    }
-    # Return compact JSON with sorted keys.
-    return ""
+```diff
+-    return json.dumps(summary, sort_keys=True, separators=(",", ":"))
++    # The summary must have a stable key order.
++    return json.dumps(summary, sort_keys=False, separators=(",", ":"))
 ```
 
 ## Starter: standard

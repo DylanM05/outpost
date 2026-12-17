@@ -37,23 +37,10 @@ Why not just run `sha256(passphrase)` once?
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-
-
-def derive_key(passphrase, salt, rounds=2000):
-    if rounds < 1:
-        raise ValueError("rounds must be >= 1")
-    secret = passphrase.encode("utf-8") if isinstance(passphrase, str) else passphrase
-    key = hmac.new(salt, secret, hashlib.sha256).digest()
-    # TODO: iterate rounds - 1 more times mixing key with secret + salt
-    return key
-
-
-def verify_passphrase(passphrase, salt, expected_key, rounds=2000):
-    # TODO: derive and compare with hmac.compare_digest
-    pass
+```diff
+-    candidate = derive_key(passphrase, salt, rounds=rounds)
++    # Should verification always use the default round count?
++    candidate = derive_key(passphrase, salt, rounds=2000)
 ```
 
 ## Starter: standard

@@ -46,12 +46,10 @@ Trace what happens with `desired=4, max_surge=1, max_unavailable=0`:
 
 ## Starter: guided
 
-```python
-def next_rollout_step(desired, old_ready, new_ready, max_surge=1, max_unavailable=0):
-    min_avail = max(0, desired - max_unavailable)
-    terminate_old = min(old_ready, max(0, (old_ready + new_ready) - min_avail))
-    # TODO: compute remaining total and create_new within both desired and desired + max_surge
-    pass
+```diff
+-    terminate_old = min(old_ready, max(0, (old_ready + new_ready) - min_avail))
++    # Can more than one old replica be retired in this step?
++    terminate_old = min(1, old_ready, max(0, (old_ready + new_ready) - min_avail))
 ```
 
 ## Starter: standard
@@ -69,6 +67,8 @@ def next_rollout_step(desired, old_ready, new_ready, max_surge=1, max_unavailabl
 ## Checks
 
 ```python
+expect("retire both surplus replicas when all replacements are ready", lambda: get("next_rollout_step")(3, 2, 3, max_surge=2), (0, 2))
+
 # Zero-downtime rollout: desired=4, max_surge=1, max_unavailable=0
 expect("start of zero-downtime rollout surges 1 new, kills 0 old", lambda: get("next_rollout_step")(4, 4, 0, 1, 0), (1, 0))
 expect("once 1 new is ready, terminates 1 old and surges next new", lambda: get("next_rollout_step")(4, 4, 1, 1, 0), (1, 1))

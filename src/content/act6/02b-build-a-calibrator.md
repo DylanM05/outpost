@@ -56,23 +56,10 @@ def compose(first, second):
 
 ## Starter: guided
 
-```python
-def make_clamper(low, high):
-    def clamp(value):
-        # Return low if value < low, high if value > high, else value.
-        return value
-    return clamp
-
-
-def compose(first, second):
-    def combined(x):
-        # Run first(x), then pass that result to second.
-        return x
-    return combined
-
-
-clamp_v = make_clamper(0, 24)
-print(clamp_v(30), clamp_v(-2), clamp_v(12))
+```diff
+-        return second(first(x))
++        # Trace the order of the two calls when a reading exceeds the limit.
++        return first(second(x))
 ```
 
 ## Starter: standard

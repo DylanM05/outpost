@@ -53,33 +53,10 @@ A signed token is **tamper-evident**, not encrypted:
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-
-
-def _sign(payload_b64, secret):
-    return hmac.new(
-        secret.encode("utf-8"),
-        payload_b64.encode("ascii"),
-        hashlib.sha256,
-    ).hexdigest()
-
-
-def make_token(claims, secret, ttl_seconds, now):
-    body = dict(claims)
-    body["exp"] = now + ttl_seconds
-    raw = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    payload_b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    # Return f"{payload_b64}.{signature}".
-    return ""
-
-
-def verify_token(token, secret, now):
-    # Split on ".", verify signature with hmac.compare_digest, decode JSON, check exp > now.
-    return None
+```diff
+-    if not isinstance(claims, dict) or claims.get("exp", 0) <= now:
++    # Is the instant of expiry still inside the validity window?
++    if not isinstance(claims, dict) or claims.get("exp", 0) < now:
 ```
 
 ## Starter: standard

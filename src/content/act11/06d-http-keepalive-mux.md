@@ -37,54 +37,10 @@ Keep incomplete bytes until the rest arrive. Reject malformed requests instead o
 
 ## Starter: guided
 
-```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-class _Incomplete(Exception):
-    pass
-
-
-def _decode_chunked_at(raw, start):
-    out = bytearray()
-    pos = start
-    while True:
-        crlf = raw.find(b"\r\n", pos)
-        if crlf == -1:
-            raise _Incomplete()
-        size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
-            raise ValueError("invalid chunk size")
-        try:
-            size = int(size_bytes, 16)
-        except ValueError as exc:
-            raise ValueError("invalid hex chunk size") from exc
-        pos = crlf + 2
-        if size == 0:
-            if len(raw) - pos < 2:
-                raise _Incomplete()
-            if raw[pos : pos + 2] != b"\r\n":
-                raise ValueError("missing final CRLF")
-            return bytes(out), pos + 2
-        end = pos + size
-        if len(raw) < end + 2:
-            raise _Incomplete()
-        if raw[end : end + 2] != b"\r\n":
-            raise ValueError("missing chunk CRLF")
-        out.extend(raw[pos:end])
-        pos = end + 2
-
-
-def parse_pipeline(stream):
-    requests = []
-    pos = 0
-    while pos < len(stream):
-        end_head = stream.find(b"\r\n\r\n", pos)
-        if end_head == -1:
-            break
-        # TODO: parse request line, headers, reject CL+TE together, handle chunked vs Content-Length, stop on _Incomplete
-        break
-    return requests, stream[pos:]
+```diff
+-    return requests, stream[pos:]
++    # Who will need the incomplete bytes when the next chunk arrives?
++    return requests, b""
 ```
 
 ## Starter: standard
