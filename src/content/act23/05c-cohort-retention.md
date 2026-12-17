@@ -36,15 +36,10 @@ Implement `cohort_retention(events)` returning `{cohort_period: {"size": int, "r
 
 ## Starter: guided
 
-```python
-def cohort_retention(events):
-    if not events:
-        return {}
-    user_periods = {}
-    for user, period in events:
-        user_periods.setdefault(user, set()).add(period)
-    # Assign each user to min(periods), then compute retention rates per offset 0..max_off.
-    pass
+```diff
+-            rates.append(round(retained / size, 4))
++            # What rate represents half the original cohort?
++            rates.append(round(retained // size, 4))
 ```
 
 ## Starter: standard
@@ -62,6 +57,8 @@ def cohort_retention(events):
 ## Checks
 
 ```python
+expect("no users means no cohorts", lambda: get("cohort_retention")([]), {})
+
 _EVENTS = [
     ("u1", 1), ("u1", 1), ("u1", 2), ("u1", 3),
     ("u2", 1), ("u2", 3),  # skipped period 2, returned period 3!

@@ -35,26 +35,10 @@ Implement:
 
 ## Starter: guided
 
-```python
-def _cross(ax, ay, bx, by):
-    return ax * by - ay * bx
-
-
-def ray_segment_intersect(origin, direction, a, b):
-    ox, oy = origin
-    rx, ry = direction
-    ax, ay = a
-    bx, by = b
-    sx, sy = bx - ax, by - ay
-    denom = _cross(rx, ry, sx, sy)
-    if abs(denom) < 1e-12:
-        return None
-    # Solve for t and u; return (t, (hx, hy)) if t >= 0 and 0 <= u <= 1.
-    pass
-
-
-def cast_ray(origin, direction, segments):
-    pass
+```diff
+-            if best is None or t < best[0]:
++            # Which intersection reaches the observer first?
++            if best is None or t > best[0]:
 ```
 
 ## Starter: standard

@@ -40,27 +40,10 @@ Implement `SecurityGroup(ingress_rules, egress_rules)` with `allow_packet(direct
 
 ## Starter: guided
 
-```python
-import ipaddress
-
-
-class SecurityGroup:
-    def __init__(self, ingress_rules, egress_rules):
-        self.ingress_rules = list(ingress_rules)
-        self.egress_rules = list(egress_rules)
-        self.conntrack = set()
-
-    def _matches(self, rules, protocol, peer_ip, dst_port):
-        addr = ipaddress.IPv4Address(peer_ip)
-        for r in rules:
-            lo, hi = r["port_range"]
-            if r["protocol"] in ("any", protocol) and lo <= dst_port <= hi:
-                if addr in ipaddress.IPv4Network(r["cidr"], strict=False):
-                    return True
-        return False
-
-    def allow_packet(self, direction, protocol, peer_ip, peer_port, local_port):
-        pass
+```diff
+-            return True
++            # The connection is already tracked. How should return traffic be handled?
++            return False
 ```
 
 ## Starter: standard
@@ -85,6 +68,8 @@ class SecurityGroup:
 ## Checks
 
 ```python
+expect("a new connection needs a matching rule", lambda: get("SecurityGroup")([], []).allow_packet("ingress", "tcp", "192.0.2.5", 1234, 80), False)
+
 def _stateful():
     sg = get("SecurityGroup")(
         ingress_rules=[{"protocol": "tcp", "port_range": (443, 443), "cidr": "10.0.0.0/16"}],

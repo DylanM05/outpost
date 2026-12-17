@@ -34,33 +34,10 @@ Implement `MultipartManager` with `create_upload`, `upload_part`, `complete_uplo
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class MultipartManager:
-    def __init__(self):
-        self._seq = 0
-        self.uploads = {}   # upload_id -> {"key": key, "parts": {num: (data, etag)}}
-        self.objects = {}   # key -> bytes
-
-    def create_upload(self, key):
-        self._seq += 1
-        uid = f"u{self._seq}"
-        self.uploads[uid] = {"key": key, "parts": {}}
-        return uid
-
-    def upload_part(self, upload_id, part_number, data):
-        pass
-
-    def complete_upload(self, upload_id, manifest):
-        pass
-
-    def abort_upload(self, upload_id):
-        return self.uploads.pop(upload_id, None) is not None
-
-    def get_object(self, key):
-        return self.objects.get(key)
+```diff
+-            "size": len(assembled),
++            # Is the size measured in parts or bytes?
++            "size": len(manifest),
 ```
 
 ## Starter: standard
@@ -97,6 +74,8 @@ class MultipartManager:
 ## Checks
 
 ```python
+expect("an unfinished upload is invisible", lambda: get("MultipartManager")().get_object("missing"), None)
+
 def _multipart_ok():
     m = get("MultipartManager")()
     uid = m.create_upload("videos/clip.mp4")

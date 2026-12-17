@@ -44,27 +44,10 @@ Implement `DataLoader(batch_fn)` with `load`, `load_many`, `prime`, and `clear`.
 
 ## Starter: guided
 
-```python
-class DataLoader:
-    def __init__(self, batch_fn):
-        self.batch_fn = batch_fn
-        self.cache = {}
-
-    def load_many(self, keys):
-        pass
-
-    def load(self, key):
-        return self.load_many([key])[0]
-
-    def prime(self, key, value):
-        if key not in self.cache:
-            self.cache[key] = value
-
-    def clear(self, key=None):
-        if key is None:
-            self.cache.clear()
-        else:
-            self.cache.pop(key, None)
+```diff
+-            self.cache.pop(key, None)
++            # Which cached keys should survive a single-key invalidation?
++            self.cache.clear()
 ```
 
 ## Starter: standard
@@ -95,6 +78,14 @@ class DataLoader:
 ## Checks
 
 ```python
+def clear_one():
+    loader = get("DataLoader")(lambda keys: list(keys))
+    loader.prime(1, "kept")
+    loader.clear(2)
+    return loader.load(1)
+
+expect("clearing one key preserves other cached values", clear_one, "kept")
+
 def _batch_dedup():
     calls = []
     db = {1: "Ada", 2: "Lin", 3: "Sam"}

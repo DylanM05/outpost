@@ -35,21 +35,10 @@ Implement `pearson_r(xs, ys)` and `correlation_matrix(columns)`.
 
 ## Starter: guided
 
-```python
-import math
-
-
-def pearson_r(xs, ys):
-    if len(xs) != len(ys) or len(xs) < 2:
-        raise ValueError("need equal-length sequences of length >= 2")
-    mx = sum(xs) / len(xs)
-    my = sum(ys) / len(ys)
-    # Compute covariance numerator and sqrt(ssx * ssy) denominator.
-    pass
-
-
-def correlation_matrix(columns):
-    pass
+```diff
+-        return 0.0
++        # What value does the exercise use when one series has no variation?
++        return 1.0
 ```
 
 ## Starter: standard

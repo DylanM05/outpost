@@ -35,22 +35,10 @@ Implement `allocate_subnets(vpc_cidr, requests)` returning `{name: cidr_str}` wi
 
 ## Starter: guided
 
-```python
-import ipaddress
-
-
-def allocate_subnets(vpc_cidr, requests):
-    vpc = ipaddress.IPv4Network(vpc_cidr, strict=True)
-    cursor = int(vpc.network_address)
-    vpc_end = int(vpc.broadcast_address) + 1
-    out = {}
-    for name, prefix in requests:
-        if prefix < vpc.prefixlen or prefix > 32:
-            raise ValueError("invalid prefix")
-        size = 1 << (32 - prefix)
-        # Align cursor up to a multiple of size, verify fit inside vpc_end, record CIDR.
-        pass
-    return out
+```diff
+-        cursor = aligned + size
++        # Where does the next available address begin?
++        cursor = aligned
 ```
 
 ## Starter: standard
@@ -71,6 +59,8 @@ def allocate_subnets(vpc_cidr, requests):
 ## Checks
 
 ```python
+expect("an empty plan consumes no subnets", lambda: get("allocate_subnets")("10.1.0.0/16", []), {})
+
 expect("carves aligned sequential subnets", lambda: get("allocate_subnets")("10.0.0.0/22", [("pub", 25), ("app", 24), ("db", 26)]), {
     "pub": "10.0.0.0/25",
     "app": "10.0.1.0/24",

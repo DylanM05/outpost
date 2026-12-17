@@ -35,30 +35,10 @@ Implement `CloudQueue(visibility_timeout, max_receives)` with `send`, `receive`,
 
 ## Starter: guided
 
-```python
-class CloudQueue:
-    def __init__(self, visibility_timeout, max_receives):
-        if visibility_timeout <= 0 or max_receives < 1:
-            raise ValueError("invalid queue config")
-        self.visibility_timeout = visibility_timeout
-        self.max_receives = max_receives
-        self.messages = []
-        self.dlq = []
-
-    def send(self, msg_id, payload):
-        self.messages.append({
-            "id": msg_id,
-            "payload": payload,
-            "receives": 0,
-            "visible_at": 0,
-            "receipt": None,
-        })
-
-    def receive(self, now):
-        pass
-
-    def ack(self, receipt, now):
-        pass
+```diff
+-            if msg["receives"] >= self.max_receives:
++            # How many deliveries are allowed before a message moves to the dead-letter queue?
++            if msg["receives"] > self.max_receives:
 ```
 
 ## Starter: standard
@@ -86,6 +66,8 @@ class CloudQueue:
 ## Checks
 
 ```python
+expect("an empty queue has nothing to deliver", lambda: get("CloudQueue")(5, 3).receive(0), None)
+
 def _sqs():
     q = get("CloudQueue")(visibility_timeout=30, max_receives=2)
     q.send("m1", "poison")

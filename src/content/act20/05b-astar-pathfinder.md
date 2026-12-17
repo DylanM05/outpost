@@ -35,30 +35,10 @@ On a 4-directional grid (`list[str]`):
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def astar_path(grid, start, goal):
-    if not grid or not grid[0]:
-        return None
-    rows, cols = len(grid), len(grid[0])
-    sr, sc = start
-    gr, gc = goal
-    if not (0 <= sr < rows and 0 <= sc < cols and 0 <= gr < rows and 0 <= gc < cols):
-        return None
-    if grid[sr][sc] == "#" or grid[gr][gc] == "#":
-        return None
-
-    def h(cell):
-        return abs(cell[0] - gr) + abs(cell[1] - gc)
-
-    pq = [(h(start), 0, start)]
-    best_g = {start: 0}
-    came_from = {}
-    expanded = 0
-    # Pop lowest f-score, expand 4-way neighbors ('.'=1, '~'=3), return dict or None.
-    return None
+```diff
+-        return abs(cell[0] - gr) + abs(cell[1] - gc)
++        # Which estimate would guide the search toward the goal?
++        return 0
 ```
 
 ## Starter: standard

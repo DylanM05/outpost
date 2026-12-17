@@ -34,38 +34,10 @@ Implement `RoomBroker(heartbeat_timeout)` with `connect`, `join`, `leave`, `broa
 
 ## Starter: guided
 
-```python
-class RoomBroker:
-    def __init__(self, heartbeat_timeout):
-        self.heartbeat_timeout = heartbeat_timeout
-        self.last_pong = {}
-        self.inboxes = {}
-        self.rooms = {}
-        self.client_rooms = {}
-
-    def connect(self, client_id, now):
-        pass
-
-    def join(self, client_id, room):
-        pass
-
-    def leave(self, client_id, room):
-        pass
-
-    def broadcast(self, room, sender_id, message, include_sender=False):
-        pass
-
-    def pong(self, client_id, now):
-        pass
-
-    def reap_stale(self, now):
-        pass
-
-    def drain_inbox(self, client_id):
-        pass
-
-    def room_members(self, room):
-        return sorted(self.rooms.get(room, ()))
+```diff
+-        return sorted(self.rooms.get(room, ()))
++        # Are all connected clients members of this room?
++        return sorted(self.last_pong)
 ```
 
 ## Starter: standard
@@ -108,6 +80,13 @@ class RoomBroker:
 ## Checks
 
 ```python
+def connected_outsider():
+    broker = get("RoomBroker")(10)
+    broker.connect("guest", 0)
+    return broker.room_members("ridge")
+
+expect("connecting alone does not join a room", connected_outsider, [])
+
 def _broker():
     b = get("RoomBroker")(heartbeat_timeout=30)
     b.connect("ada", now=100)

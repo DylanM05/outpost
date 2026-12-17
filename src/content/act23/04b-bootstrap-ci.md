@@ -35,24 +35,10 @@ Implement `bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42)`.
 
 ## Starter: guided
 
-```python
-import math
-import random
-
-
-def _quantile(sorted_vals, q):
-    pos = q * (len(sorted_vals) - 1)
-    lo = math.floor(pos)
-    hi = math.ceil(pos)
-    return sorted_vals[lo] + (pos - lo) * (sorted_vals[hi] - sorted_vals[lo])
-
-
-def bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42):
-    if not values or n_resamples < 1 or not (0.0 < ci < 1.0):
-        raise ValueError("invalid bootstrap parameters")
-    rng = random.Random(seed)
-    # Resample len(values) items with replacement n_resamples times, sort, compute CI bounds.
-    pass
+```diff
+-    high = _quantile(estimates, 1.0 - alpha)
++    # Which tail should supply the upper endpoint?
++    high = _quantile(estimates, alpha)
 ```
 
 ## Starter: standard
@@ -74,6 +60,8 @@ def bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42):
 ## Checks
 
 ```python
+expect("a constant distribution has a single endpoint", lambda: get("bootstrap_ci")([4, 4], min, n_resamples=10)["high"], 4.0)
+
 def _boot():
     data = [10, 12, 11, 13, 12, 14, 15, 11, 12, 13]
     mean_fn = lambda xs: sum(xs) / len(xs)

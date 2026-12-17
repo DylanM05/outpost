@@ -34,35 +34,10 @@ Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeErr
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class BlobStore:
-    def __init__(self):
-        self.key_to_digest = {}
-        self.blobs = {}
-        self.refs = {}
-
-    def put(self, key, data):
-        if not isinstance(data, bytes):
-            raise TypeError("data must be bytes")
-        digest = hashlib.sha256(data).hexdigest()
-        # Handle overwriting an existing key, store blob, update refcounts.
-        pass
-
-    def get(self, key):
-        pass
-
-    def delete(self, key):
-        pass
-
-    def stats(self):
-        return {
-            "keys": len(self.key_to_digest),
-            "unique_blobs": len(self.blobs),
-            "stored_bytes": sum(len(b) for b in self.blobs.values()),
-        }
+```diff
+-            "unique_blobs": len(self.blobs),
++            # Do two names always occupy two storage slots?
++            "unique_blobs": len(self.key_to_digest),
 ```
 
 ## Starter: standard
@@ -96,6 +71,8 @@ class BlobStore:
 ## Checks
 
 ```python
+expect("an unknown key has no content", lambda: get("BlobStore")().get("lost"), None)
+
 def _dedup():
     s = get("BlobStore")()
     d1 = s.put("a.bin", b"firmware-v1")

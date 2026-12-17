@@ -39,21 +39,10 @@ Given `pos = (px, py)`, `target = (tx, ty)`, `obstacles = [(ox, oy), ...]`, `max
 
 ## Starter: guided
 
-```python
-import math
-
-
-def steer_velocity(pos, target, obstacles, max_speed, avoid_radius):
-    if max_speed < 0 or avoid_radius <= 0:
-        raise ValueError("invalid steering limits")
-    px, py = pos
-    tx, ty = target
-    dx, dy = tx - px, ty - py
-    dist_t = math.hypot(dx, dy)
-    vx = (dx / dist_t) * max_speed if dist_t > 0 else 0.0
-    vy = (dy / dist_t) * max_speed if dist_t > 0 else 0.0
-    # Add repulsion from each obstacle inside avoid_radius, then clamp to max_speed.
-    pass
+```diff
+-            vy += (ry / dist) * strength
++            # Does the vertical force point away from the obstacle?
++            vy -= (ry / dist) * strength
 ```
 
 ## Starter: standard

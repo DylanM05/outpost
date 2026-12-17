@@ -46,26 +46,10 @@ Implement `build_media_playlist(segments, media_sequence=0, ended=True)` and `bu
 
 ## Starter: guided
 
-```python
-import math
-
-
-def build_media_playlist(segments, media_sequence=0, ended=True):
-    if not segments or any(d <= 0 for d, _ in segments):
-        raise ValueError("segments must be non-empty with positive durations")
-    target = math.ceil(max(d for d, _ in segments))
-    lines = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        f"#EXT-X-TARGETDURATION:{target}",
-        f"#EXT-X-MEDIA-SEQUENCE:{media_sequence}",
-    ]
-    # Append #EXTINF + uri for each segment, and #EXT-X-ENDLIST when ended=True.
-    pass
-
-
-def build_master_playlist(variants):
-    pass
+```diff
+-    if ended:
++    # When should a player stop polling for new segments?
++    if not ended:
 ```
 
 ## Starter: standard

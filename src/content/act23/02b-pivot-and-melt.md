@@ -37,16 +37,10 @@ Implement `pivot_table(rows, index_col, pivot_col, value_col, agg="sum", fill_va
 
 ## Starter: guided
 
-```python
-def pivot_table(rows, index_col, pivot_col, value_col, agg="sum", fill_value=0):
-    if agg not in ("sum", "mean", "count"):
-        raise ValueError("agg must be 'sum', 'mean', or 'count'")
-    # Collect sorted index values & pivot columns, aggregate cells, return wide rows.
-    pass
-
-
-def melt_table(rows, id_col, value_cols, var_name="variable", value_name="value"):
-    pass
+```diff
+-        for col in value_cols:
++        # Does the caller specify an order for the output variables?
++        for col in reversed(value_cols):
 ```
 
 ## Starter: standard

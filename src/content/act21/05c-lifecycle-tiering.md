@@ -39,23 +39,10 @@ Return a dict `{"keep": sorted_keys, "transition": {key: target_tier}, "expire":
 
 ## Starter: guided
 
-```python
-TIER_RANK = {"STANDARD": 0, "INFREQUENT": 1, "GLACIER": 2}
-
-
-def plan_lifecycle(objects, rules):
-    keep = []
-    transition = {}
-    expire = []
-    for obj in objects:
-        key = obj["key"]
-        age = obj["age_days"]
-        cur = obj["tier"]
-        # Evaluate all matching rules: expire wins, else pick coldest tier > cur.
-        pass
-    keep.sort()
-    expire.sort()
-    return {"keep": keep, "transition": transition, "expire": expire}
+```diff
+-                if age >= days and TIER_RANK[target] > TIER_RANK[best_tier]:
++                # Which direction moves an object into colder storage?
++                if age >= days and TIER_RANK[target] < TIER_RANK[best_tier]:
 ```
 
 ## Starter: standard
@@ -73,6 +60,8 @@ def plan_lifecycle(objects, rules):
 ## Checks
 
 ```python
+expect("no objects require any lifecycle action", lambda: get("plan_lifecycle")([], []), {"keep": [], "transition": {}, "expire": []})
+
 def _plan():
     objs = [
         {"key": "tmp/a.bin", "age_days": 8, "tier": "STANDARD"},

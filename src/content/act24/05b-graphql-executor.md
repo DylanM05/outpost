@@ -38,19 +38,10 @@ Implement `execute_gql(selection_ast, root_resolvers, max_depth=5)`.
 
 ## Starter: guided
 
-```python
-def _ast_depth(fields):
-    if not fields:
-        return 0
-    return 1 + max((_ast_depth(f["fields"]) if f["fields"] else 0) for f in fields)
-
-
-def execute_gql(selection_ast, root_resolvers, max_depth=5):
-    if _ast_depth(selection_ast) > max_depth:
-        return {"data": None, "errors": ["query depth exceeded"]}
-    errors = []
-    # Recursively resolve root and nested fields, projecting only requested keys and capturing resolver errors.
-    pass
+```diff
+-    return {"data": data, "errors": errors}
++    # Where should the caller see resolver failures?
++    return {"data": data, "errors": []}
 ```
 
 ## Starter: standard
@@ -68,6 +59,8 @@ def execute_gql(selection_ast, root_resolvers, max_depth=5):
 ## Checks
 
 ```python
+expect("an empty selection asks for no data", lambda: get("execute_gql")([], {})["data"], {})
+
 def _exec_and_partial():
     ast = [
         {

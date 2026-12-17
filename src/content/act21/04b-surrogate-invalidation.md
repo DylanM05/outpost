@@ -31,27 +31,10 @@ Implement `SurrogateCache` with `set`, `get`, `purge_tag`, and `purge_prefix`.
 
 ## Starter: guided
 
-```python
-class SurrogateCache:
-    def __init__(self):
-        self.values = {}
-        self.url_tags = {}
-        self.tag_urls = {}
-
-    def _remove_url(self, url):
-        pass
-
-    def set(self, url, value, tags=()):
-        pass
-
-    def get(self, url):
-        return self.values.get(url)
-
-    def purge_tag(self, tag):
-        pass
-
-    def purge_prefix(self, prefix):
-        pass
+```diff
+-        targets = sorted(self.tag_urls.get(tag, ()))
++        # How should purged addresses be ordered?
++        targets = sorted(self.tag_urls.get(tag, ()), reverse=True)
 ```
 
 ## Starter: standard
@@ -82,6 +65,8 @@ class SurrogateCache:
 ## Checks
 
 ```python
+expect("purging a missing tag changes nothing", lambda: get("SurrogateCache")().purge_tag("unknown"), [])
+
 def _surrogate():
     c = get("SurrogateCache")()
     c.set("/v/42/index.m3u8", "m3u8", ["video:42", "feed"])

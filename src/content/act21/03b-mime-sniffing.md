@@ -38,18 +38,10 @@ And `validate_upload(data, allowed_types)`:
 
 ## Starter: guided
 
-```python
-def sniff_mime(data):
-    if not isinstance(data, bytes):
-        raise TypeError("data must be bytes")
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    # Check JPEG, GIF, WebP, PDF, MP4, or fallback to application/octet-stream.
-    pass
-
-
-def validate_upload(data, allowed_types):
-    pass
+```diff
+-        return "image/webp"
++        # Check the format carried inside the RIFF container.
++        return "image/png"
 ```
 
 ## Starter: standard

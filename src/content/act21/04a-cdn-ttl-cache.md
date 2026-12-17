@@ -37,22 +37,10 @@ Implement `EdgeCache(capacity)` with `put(key, value, now, max_age, swr=0)` and 
 
 ## Starter: guided
 
-```python
-from collections import OrderedDict
-
-
-class EdgeCache:
-    def __init__(self, capacity):
-        if capacity < 1:
-            raise ValueError("capacity must be >= 1")
-        self.capacity = capacity
-        self._store = OrderedDict()
-
-    def put(self, key, value, now, max_age, swr=0):
-        pass
-
-    def get(self, key, now):
-        pass
+```diff
+-        if age < max_age + swr:
++        # Does the grace period start at insertion or after freshness ends?
++        if age < swr:
 ```
 
 ## Starter: standard
@@ -80,6 +68,8 @@ class EdgeCache:
 ## Checks
 
 ```python
+expect("an unseen URL is a cache miss", lambda: get("EdgeCache")(2).get("/news", 0), ("MISS", None))
+
 def _edge_flow():
     c = get("EdgeCache")(2)
     c.put("/a.js", b"A", now=100, max_age=60, swr=20)

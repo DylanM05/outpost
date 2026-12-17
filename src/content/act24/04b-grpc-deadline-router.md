@@ -38,16 +38,10 @@ Implement `GrpcRouter` with `register` and `call`.
 
 ## Starter: guided
 
-```python
-class GrpcRouter:
-    def __init__(self):
-        self.handlers = {}
-
-    def register(self, full_method, handler):
-        self.handlers[full_method] = handler
-
-    def call(self, full_method, req, now_ms, deadline_ms, simulated_cost_ms=0):
-        pass
+```diff
+-            return {"code": "UNIMPLEMENTED", "body": None}
++            # Which status means the service has no handler for this method?
++            return {"code": "NOT_FOUND", "body": None}
 ```
 
 ## Starter: standard
@@ -72,6 +66,8 @@ class GrpcRouter:
 ## Checks
 
 ```python
+expect("an expired request fails before routing", lambda: get("GrpcRouter")().call("/unknown", {}, 20, 10)["code"], "DEADLINE_EXCEEDED")
+
 def _grpc():
     r = get("GrpcRouter")()
     calls = []

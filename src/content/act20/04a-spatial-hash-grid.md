@@ -39,30 +39,10 @@ For a grid with `cell_size > 0`:
 
 ## Starter: guided
 
-```python
-import math
-
-
-class SpatialHashGrid:
-    def __init__(self, cell_size):
-        if cell_size <= 0:
-            raise ValueError("cell_size must be positive")
-        self.cell_size = cell_size
-        self.cells = {}
-        self.positions = {}
-        self.entity_cell = {}
-
-    def _cell(self, x, y):
-        return (math.floor(x / self.cell_size), math.floor(y / self.cell_size))
-
-    def insert(self, entity_id, x, y):
-        pass
-
-    def remove(self, entity_id):
-        pass
-
-    def query_radius(self, qx, qy, radius):
-        pass
+```diff
+-        found.sort()
++        # In which order should IDs be reported?
++        found.sort(reverse=True)
 ```
 
 ## Starter: standard
@@ -93,6 +73,8 @@ class SpatialHashGrid:
 ## Checks
 
 ```python
+expect("no nearby entities in an empty grid", lambda: get("SpatialHashGrid")(2).query_radius(0, 0, 3), [])
+
 def _basic_grid():
     g = get("SpatialHashGrid")(10.0)
     g.insert("d1", 2, 2)

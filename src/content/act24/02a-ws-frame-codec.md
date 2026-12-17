@@ -39,20 +39,10 @@ Implement `encode_ws_frame(opcode, payload, fin=True, mask_key=None)` and `decod
 
 ## Starter: guided
 
-```python
-import struct
-
-
-def encode_ws_frame(opcode, payload, fin=True, mask_key=None):
-    if mask_key is not None and len(mask_key) != 4:
-        raise ValueError("mask_key must be 4 bytes")
-    b0 = (0x80 if fin else 0) | (opcode & 0x0F)
-    # Encode length (0..125, 126+uint16, 127+uint64), optional 4-byte mask, and payload.
-    pass
-
-
-def decode_ws_frame(data):
-    pass
+```diff
+-        "masked": masked,
++        # Where does the decoder record whether a mask was present?
++        "masked": False,
 ```
 
 ## Starter: standard

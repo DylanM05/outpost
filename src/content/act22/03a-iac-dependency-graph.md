@@ -35,27 +35,10 @@ Given `deps: dict[str, list[str]]` mapping each `resource_id` to the list of res
 
 ## Starter: guided
 
-```python
-def _waves(graph):
-    for node, reqs in graph.items():
-        for r in reqs:
-            if r not in graph:
-                raise ValueError(f"unknown dependency: {r}")
-    in_deg = {n: len(set(reqs)) for n, reqs in graph.items()}
-    dependents = {n: [] for n in graph}
-    for n, reqs in graph.items():
-        for r in set(reqs):
-            dependents[r].append(n)
-    # Run level-by-level Kahn's algorithm, sorting each wave alphabetically.
-    pass
-
-
-def plan_apply_waves(deps):
-    return _waves(deps)
-
-
-def plan_destroy_waves(deps):
-    pass
+```diff
+-    return _waves(rev)
++    # Which dependency graph describes teardown?
++    return _waves(deps)
 ```
 
 ## Starter: standard

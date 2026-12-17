@@ -46,36 +46,10 @@ Support the two core Protobuf wire types:
 
 ## Starter: guided
 
-```python
-def _enc_varint(n):
-    out = bytearray()
-    while True:
-        c = n & 0x7F
-        n >>= 7
-        out.append(c | 0x80 if n else c)
-        if not n:
-            break
-    return bytes(out)
-
-
-def _dec_varint(data, pos):
-    val, shift = 0, 0
-    while pos < len(data):
-        b = data[pos]
-        pos += 1
-        val |= (b & 0x7F) << shift
-        if (b & 0x80) == 0:
-            return val, pos
-        shift += 7
-    raise ValueError("truncated varint")
-
-
-def encode_proto(fields):
-    pass
-
-
-def decode_proto(data, schema):
-    pass
+```diff
+-            out[fnum] = val.decode("utf-8")
++            # Which schema type should become text?
++            out[fnum] = val
 ```
 
 ## Starter: standard
@@ -97,6 +71,8 @@ def decode_proto(data, schema):
 ## Checks
 
 ```python
+expect("a single integer field uses a tag and a varint", lambda: get("encode_proto")({1: 5}), bytes([8, 5]))
+
 def _roundtrip_and_unknown():
     # Producer sends v2 schema with extra field 3; older v1 reader only knows fields 1 & 2!
     wire = get("encode_proto")({1: 150, 2: "kestrel", 3: b"\xde\xad"})

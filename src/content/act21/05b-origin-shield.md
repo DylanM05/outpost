@@ -38,21 +38,10 @@ Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload 
 
 ## Starter: guided
 
-```python
-class OriginShield:
-    def __init__(self, fetcher, ttl):
-        if ttl < 0:
-            raise ValueError("ttl must be non-negative")
-        self.fetcher = fetcher
-        self.ttl = ttl
-        self.cache = {}       # key -> (value, stored_at)
-        self.origin_calls = 0
-
-    def fetch_batch(self, requests, now):
-        in_flight = {}
-        results = []
-        # For each (req_id, key): check in_flight -> COALESCED, else fresh cache -> CACHE, else fetch once -> ORIGIN.
-        return results
+```diff
+-                source = "COALESCED"
++                # Was this result cached before the batch started?
++                source = "CACHE"
 ```
 
 ## Starter: standard
@@ -74,6 +63,8 @@ class OriginShield:
 ## Checks
 
 ```python
+expect("an empty batch needs no origin fetch", lambda: get("OriginShield")(str, 10).fetch_batch([], 0), [])
+
 def _coalesce():
     calls = []
     def origin(k):

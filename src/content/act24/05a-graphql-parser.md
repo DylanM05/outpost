@@ -39,15 +39,10 @@ Implement `parse_gql_query(query_str)` returning the top-level list of field AST
 
 ## Starter: guided
 
-```python
-import re
-
-_TOKEN_RE = re.compile(r'\s*(?:,|(\{|\}|\(|\)|:)|"([^"]*)"|(-?\d+)|([A-Za-z_][A-Za-z0-9_]*)|(\S))')
-
-
-def parse_gql_query(query_str):
-    # Tokenize and recursively parse { field(arg: val) { ... } } into AST dicts.
-    pass
+```diff
+-            tokens.append(("INT", int(num)))
++            # What type should a numeric argument have?
++            tokens.append(("INT", num))
 ```
 
 ## Starter: standard
@@ -68,6 +63,8 @@ def parse_gql_query(query_str):
 ## Checks
 
 ```python
+expect("a single field has no nested selection", lambda: get("parse_gql_query")("{ status }")[0]["name"], "status")
+
 def _nested():
     q = 'query { user(id: 7, active: true) { name, posts(limit: 2) { title } } }'
     return get("parse_gql_query")(q)

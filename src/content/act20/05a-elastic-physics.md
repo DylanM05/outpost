@@ -36,18 +36,10 @@ Given a circular body `(x, y)` with velocity `(vx, vy)`, constant acceleration `
 
 ## Starter: guided
 
-```python
-def step_body(x, y, vx, vy, ax, ay, dt, bounds, radius=0.0, restitution=1.0):
-    if dt <= 0 or radius < 0:
-        raise ValueError("dt must be positive and radius non-negative")
-    min_x, min_y, max_x, max_y = bounds
-    lo_x, hi_x = min_x + radius, max_x - radius
-    lo_y, hi_y = min_y + radius, max_y - radius
-    if lo_x > hi_x or lo_y > hi_y:
-        raise ValueError("body does not fit in bounds")
-    # 1. Update vx, vy then x, y (semi-implicit Euler).
-    # 2. Reflect x, y off [lo_x, hi_x] and [lo_y, hi_y] with restitution.
-    pass
+```diff
+-        vx = -abs(vx) * restitution
++        # Which way should the body move after hitting the right wall?
++        vx = abs(vx) * restitution
 ```
 
 ## Starter: standard

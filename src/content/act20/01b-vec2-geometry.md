@@ -35,18 +35,10 @@ Given point `P = (p_x, p_y)` and segment from `A = (a_x, a_y)` to `B = (b_x, b_y
 
 ## Starter: guided
 
-```python
-import math
-
-
-def point_to_segment_distance(px, py, ax, ay, bx, by):
-    abx = bx - ax
-    aby = by - ay
-    len_sq = abx * abx + aby * aby
-    if len_sq == 0:
-        return math.hypot(px - ax, py - ay)
-    # Project AP onto AB, clamp t to [0.0, 1.0], and return distance to closest point.
-    pass
+```diff
+-    t = max(0.0, min(1.0, t))
++    # Where does the segment end?
++    t = max(0.0, t)
 ```
 
 ## Starter: standard

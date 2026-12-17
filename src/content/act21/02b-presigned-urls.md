@@ -37,27 +37,10 @@ Given a `secret: str`:
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-from urllib.parse import parse_qs, urlsplit
-
-
-def _sign(method, path, expires, secret):
-    msg = f"{method.upper()}\n{path}\n{expires}".encode("utf-8")
-    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-
-
-def presign_url(base_url, method, path, expires, secret):
-    base = base_url.rstrip("/")
-    norm_path = path if path.startswith("/") else "/" + path
-    sig = _sign(method, norm_path, int(expires), secret)
-    return f"{base}{norm_path}?expires={int(expires)}&sig={sig}"
-
-
-def verify_presigned_url(url, method, now, secret):
-    # Parse path + query params, check expiry (now <= expires), and verify HMAC with compare_digest.
-    pass
+```diff
+-    if now > expires:
++    # Check whether the final second belongs to the validity window.
++    if now >= expires:
 ```
 
 ## Starter: standard
@@ -84,6 +67,8 @@ def verify_presigned_url(url, method, now, secret):
 ## Checks
 
 ```python
+expect("a URL is still valid at its stated expiry", lambda: get("verify_presigned_url")(get("presign_url")("https://ridge.local", "GET", "/log", 10, "key"), "GET", 10, "key"), True)
+
 def _roundtrip():
     u = get("presign_url")("https://cdn.outpost.local/", "get", "clips/a.mp4", 2000, "top-secret")
     ok = get("verify_presigned_url")(u, "GET", 1500, "top-secret")

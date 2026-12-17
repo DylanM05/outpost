@@ -39,20 +39,10 @@ Implement `encode_grpc_message(payload, compress=False)` and `decode_grpc_stream
 
 ## Starter: guided
 
-```python
-import gzip
-import struct
-
-
-def encode_grpc_message(payload, compress=False):
-    if not isinstance(payload, bytes):
-        raise TypeError("payload must be bytes")
-    body = gzip.compress(payload) if compress else payload
-    return struct.pack("!BI", 1 if compress else 0, len(body)) + body
-
-
-def decode_grpc_stream(stream_bytes, max_message_bytes=1048576):
-    pass
+```diff
+-        out.append(body)
++        # Compare message order on the wire and in the result.
++        out.insert(0, body)
 ```
 
 ## Starter: standard
@@ -78,6 +68,8 @@ def decode_grpc_stream(stream_bytes, max_message_bytes=1048576):
 ## Checks
 
 ```python
+expect("one plain frame preserves its payload", lambda: get("decode_grpc_stream")(get("encode_grpc_message")(b"hi")), [b"hi"])
+
 def _stream():
     m1 = get("encode_grpc_message")(b"ping", compress=False)
     m2 = get("encode_grpc_message")(b"telemetry-" * 20, compress=True)

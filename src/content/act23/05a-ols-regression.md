@@ -35,21 +35,10 @@ Given equal-length numeric lists `xs` and `ys` with `n >= 2` (raise `ValueError`
 
 ## Starter: guided
 
-```python
-def fit_linear_regression(xs, ys):
-    if len(xs) != len(ys) or len(xs) < 2:
-        raise ValueError("need equal-length xs and ys with length >= 2")
-    mx = sum(xs) / len(xs)
-    my = sum(ys) / len(ys)
-    ssx = sum((x - mx) ** 2 for x in xs)
-    if ssx == 0:
-        raise ValueError("x values cannot all be identical")
-    # Compute slope, intercept, ss_res, ss_tot, and r2.
-    pass
-
-
-def predict_linear(model, x):
-    return model["slope"] * x + model["intercept"]
+```diff
+-    return model["slope"] * x + model["intercept"]
++    # What prediction should the model make at x = 0?
++    return model["slope"] * x
 ```
 
 ## Starter: standard

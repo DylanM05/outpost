@@ -36,19 +36,10 @@ Implement `group_aggregate(rows, group_col, value_col, where=None)`.
 
 ## Starter: guided
 
-```python
-def group_aggregate(rows, group_col, value_col, where=None):
-    buckets = {}
-    for row in rows:
-        if where is not None and not where(row):
-            continue
-        key = row[group_col]
-        buckets.setdefault(key, []).append(row.get(value_col))
-    result = {}
-    for key in sorted(buckets):
-        # Compute rows, count, sum, mean, min, max ignoring None values.
-        pass
-    return result
+```diff
+-                "count": len(nums),
++                # Should a missing reading contribute to the numeric count?
++                "count": len(all_vals),
 ```
 
 ## Starter: standard
@@ -66,6 +57,8 @@ def group_aggregate(rows, group_col, value_col, where=None):
 ## Checks
 
 ```python
+expect("no rows produce no groups", lambda: get("group_aggregate")([], "station", "temp"), {})
+
 _ROWS = [
     {"site": "north", "kw": 10, "ok": True},
     {"site": "north", "kw": None, "ok": True},

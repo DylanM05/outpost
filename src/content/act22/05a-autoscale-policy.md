@@ -39,24 +39,10 @@ Implement `AutoScaler(min_replicas, max_replicas, target_util, scale_out_cd, sca
 
 ## Starter: guided
 
-```python
-import math
-
-
-class AutoScaler:
-    def __init__(self, min_replicas, max_replicas, target_util, scale_out_cd, scale_in_cd):
-        if min_replicas < 1 or max_replicas < min_replicas or target_util <= 0:
-            raise ValueError("invalid autoscaler config")
-        self.min_replicas = min_replicas
-        self.max_replicas = max_replicas
-        self.target_util = target_util
-        self.scale_out_cd = scale_out_cd
-        self.scale_in_cd = scale_in_cd
-        self.replicas = min_replicas
-        self.last_scale_at = None
-
-    def evaluate(self, current_util, now):
-        pass
+```diff
+-            if self.last_scale_at is not None and (now - self.last_scale_at) < self.scale_out_cd:
++            # Which side of the cooldown boundary permits a new adjustment?
++            if self.last_scale_at is not None and (now - self.last_scale_at) <= self.scale_out_cd:
 ```
 
 ## Starter: standard
@@ -81,6 +67,13 @@ class AutoScaler:
 ## Checks
 
 ```python
+def at_boundary():
+    scaler = get("AutoScaler")(1, 8, 50, 30, 120)
+    scaler.evaluate(100, 0)
+    return scaler.evaluate(100, 30)
+
+expect("scale-out resumes at the end of cooldown", at_boundary, (4, "SCALE_OUT"))
+
 def _scale():
     a = get("AutoScaler")(min_replicas=2, max_replicas=10, target_util=50.0, scale_out_cd=30, scale_in_cd=120)
     r1 = a.evaluate(100.0, now=100)  # 2 * (100/50) = 4 -> SCALE_OUT

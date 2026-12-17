@@ -36,18 +36,10 @@ Implement `ewma(series, alpha)` and `forecast_mae(actual, predicted)`.
 
 ## Starter: guided
 
-```python
-def ewma(series, alpha):
-    if not (0.0 < alpha <= 1.0):
-        raise ValueError("alpha must be in (0, 1]")
-    if not series:
-        return []
-    # Start s = float(series[0]), then update s = alpha * x + (1 - alpha) * s.
-    pass
-
-
-def forecast_mae(actual, predicted):
-    pass
+```diff
+-    return round(sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual), 4)
++    # Should opposite forecast errors cancel?
++    return round(sum((a - p) for a, p in zip(actual, predicted)) / len(actual), 4)
 ```
 
 ## Starter: standard

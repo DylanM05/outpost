@@ -34,19 +34,10 @@ Given a rectangular `grid` (list of equal-length strings where `'#'` is a wall a
 
 ## Starter: guided
 
-```python
-def has_line_of_sight(grid, start, end):
-    if not grid or not grid[0]:
-        return False
-    rows, cols = len(grid), len(grid[0])
-    r0, c0 = start
-    r1, c1 = end
-    if not (0 <= r0 < rows and 0 <= c0 < cols and 0 <= r1 < rows and 0 <= c1 < cols):
-        return False
-    if grid[r0][c0] == "#" or grid[r1][c1] == "#":
-        return False
-    # Trace Bresenham cells from (r0, c0) to (r1, c1), blocking on walls or diagonal pinches.
-    pass
+```diff
+-            if grid[pr][c] == "#" and grid[r][pc] == "#":
++            # Is one blocked side enough to close a diagonal gap?
++            if grid[pr][c] == "#" or grid[r][pc] == "#":
 ```
 
 ## Starter: standard
@@ -64,6 +55,8 @@ def has_line_of_sight(grid, start, end):
 ## Checks
 
 ```python
+expect("a single blocked side leaves room for a diagonal", lambda: get("has_line_of_sight")([".#", ".."], (0, 0), (1, 1)), True)
+
 _MAP = [
     ".....",
     "..#..",

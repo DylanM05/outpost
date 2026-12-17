@@ -34,17 +34,10 @@ Given control `(wins_a, n_a)` and treatment `(wins_b, n_b)` (require `n_a > 0`, 
 
 ## Starter: guided
 
-```python
-import math
-
-
-def ab_proportion_test(wins_a, n_a, wins_b, n_b, alpha=0.05):
-    if n_a <= 0 or n_b <= 0 or not (0 <= wins_a <= n_a) or not (0 <= wins_b <= n_b):
-        raise ValueError("invalid trial or win counts")
-    pa = wins_a / n_a
-    pb = wins_b / n_b
-    # Compute pooled p_hat, standard error, z-score, two-sided p-value via math.erfc.
-    pass
+```diff
+-        "lift": round(lift, 4),
++        # Which variant is the baseline when measuring lift?
++        "lift": round(-lift, 4),
 ```
 
 ## Starter: standard

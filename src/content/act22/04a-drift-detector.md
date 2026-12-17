@@ -33,22 +33,10 @@ Implement `detect_drift(state, live, ignore_keys=())`.
 
 ## Starter: guided
 
-```python
-_MISSING = object()
-
-
-def detect_drift(state, live, ignore_keys=()):
-    ignored = set(ignore_keys)
-    missing = sorted(rid for rid in state if rid not in live)
-    unmanaged = sorted(rid for rid in live if rid not in state)
-    modified = {}
-    # Compare shared resources across non-ignored keys.
-    return {
-        "missing": missing,
-        "unmanaged": unmanaged,
-        "modified": modified,
-        "drifted": bool(missing or unmanaged or modified),
-    }
+```diff
+-        "unmanaged": unmanaged,
++        # Which resources exist only in the live environment?
++        "unmanaged": missing,
 ```
 
 ## Starter: standard
@@ -66,6 +54,8 @@ def detect_drift(state, live, ignore_keys=()):
 ## Checks
 
 ```python
+expect("matching empty inventories have no drift", lambda: get("detect_drift")({}, {})["drifted"], False)
+
 def _drift():
     state = {
         "sg-web": {"port": 443, "open": False, "updated_at": 100},

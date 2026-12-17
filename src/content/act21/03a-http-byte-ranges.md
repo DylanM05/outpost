@@ -38,16 +38,10 @@ Given `payload: bytes` (total length `N = len(payload)`) and an optional `range_
 
 ## Starter: guided
 
-```python
-def serve_range(payload, range_header=None):
-    total = len(payload)
-    if range_header is None:
-        return (200, {"Content-Length": str(total)}, payload)
-    if not range_header.startswith("bytes="):
-        return (416, {"Content-Range": f"bytes */{total}"}, b"")
-    spec = range_header[len("bytes="):].strip()
-    # Parse start-end, start-, or -suffix; return 206 with Content-Range or 416.
-    pass
+```diff
+-        return (200, {"Content-Length": str(total)}, payload)
++        # Which status describes a complete response?
++        return (206, {"Content-Length": str(total)}, payload)
 ```
 
 ## Starter: standard

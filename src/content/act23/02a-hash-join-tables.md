@@ -41,21 +41,10 @@ Implement `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`
 
 ## Starter: guided
 
-```python
-def hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r"):
-    if how not in ("inner", "left"):
-        raise ValueError("how must be 'inner' or 'left'")
-    right_index = {}
-    right_cols = []
-    seen_rcols = set()
-    for r in right_rows:
-        right_index.setdefault(r[on], []).append(r)
-        for k in r:
-            if k != on and k not in seen_rcols:
-                seen_rcols.add(k)
-                right_cols.append(k)
-    # Probe right_index for each left row; handle inner vs left and suffix colliding keys.
-    pass
+```diff
+-        elif how == "left":
++        # Which join keeps unmatched rows from the first input?
++        elif how == "right":
 ```
 
 ## Starter: standard

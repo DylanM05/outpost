@@ -36,25 +36,10 @@ Implement `StateBackend()` with four methods.
 
 ## Starter: guided
 
-```python
-class StateBackend:
-    def __init__(self):
-        self.state = {}
-        self.version = 0
-        self._next_token = 0
-        self._lock = None  # None or {"owner": str, "token": int, "expires": int}
-
-    def acquire_lock(self, owner, now, ttl):
-        pass
-
-    def write_state(self, token, new_state, now):
-        pass
-
-    def release_lock(self, token):
-        pass
-
-    def read_state(self):
-        return (self.version, dict(self.state))
+```diff
+-        if self._lock is not None and now < self._lock["expires"]:
++        # At the expiry instant, can a new writer acquire the lock?
++        if self._lock is not None and now <= self._lock["expires"]:
 ```
 
 ## Starter: standard
@@ -85,6 +70,8 @@ class StateBackend:
 ## Checks
 
 ```python
+expect("a new backend starts at version zero", lambda: get("StateBackend")().read_state(), (0, {}))
+
 def _lock_flow():
     b = get("StateBackend")()
     t1 = b.acquire_lock("alice", now=100, ttl=30)
@@ -92,6 +79,8 @@ def _lock_flow():
     b.write_state(t1, {"vpc": "v1"}, now=115)
     # Lock expires at 130 -> bob takes over with token 2!
     t2 = b.acquire_lock("bob", now=130, ttl=30)
+    if t2 is None:
+        return "bob was blocked at time 130 when alice's lock expired"
     # Alice's stale token must be rejected!
     stale_blocked = False
     try:

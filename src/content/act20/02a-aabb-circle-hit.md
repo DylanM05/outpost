@@ -35,20 +35,10 @@ Implement:
 
 ## Starter: guided
 
-```python
-def aabb_overlap(a, b):
-    ax, ay, aw, ah = a
-    bx, by, bw, bh = b
-    pass
-
-
-def circle_aabb_hit(cx, cy, r, box):
-    if r < 0:
-        raise ValueError("radius must be non-negative")
-    x, y, w, h = box
-    qx = max(x, min(cx, x + w))
-    qy = max(y, min(cy, y + h))
-    pass
+```diff
+-    return dx * dx + dy * dy <= r * r
++    # Is contact at a single point a hit?
++    return dx * dx + dy * dy < r * r
 ```
 
 ## Starter: standard
@@ -70,6 +60,8 @@ def circle_aabb_hit(cx, cy, r, box):
 ## Checks
 
 ```python
+expect("a circle touching an edge counts as a hit", lambda: get("circle_aabb_hit")(11, 5, 1, (0, 0, 10, 10)), True)
+
 expect("overlapping AABBs", lambda: get("aabb_overlap")((0, 0, 10, 10), (5, 5, 10, 10)), True)
 expect("separated AABBs", lambda: get("aabb_overlap")((0, 0, 4, 4), (5, 0, 4, 4)), False)
 expect("circle misses corner outside radius", lambda: get("circle_aabb_hit")(11, 11, 1.0, (0, 0, 10, 10)), False)

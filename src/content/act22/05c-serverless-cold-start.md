@@ -39,18 +39,10 @@ Implement `ServerlessPool(max_concurrency, cold_start_ms, idle_ttl_ms)` with `in
 
 ## Starter: guided
 
-```python
-class ServerlessPool:
-    def __init__(self, max_concurrency, cold_start_ms, idle_ttl_ms):
-        if max_concurrency < 1 or cold_start_ms < 0 or idle_ttl_ms < 0:
-            raise ValueError("invalid pool config")
-        self.max_concurrency = max_concurrency
-        self.cold_start_ms = cold_start_ms
-        self.idle_ttl_ms = idle_ttl_ms
-        self.sandboxes = []  # list of busy_until timestamps
-
-    def invoke(self, now_ms, exec_ms):
-        pass
+```diff
+-            return {"status": 200, "cold_start": True, "latency_ms": self.cold_start_ms + exec_ms}
++            # Which cost is paid only by a new worker?
++            return {"status": 200, "cold_start": True, "latency_ms": exec_ms}
 ```
 
 ## Starter: standard
@@ -72,6 +64,13 @@ class ServerlessPool:
 ## Checks
 
 ```python
+def warm_latency():
+    pool = get("ServerlessPool")(1, 15, 100)
+    pool.invoke(0, 5)
+    return pool.invoke(25, 5)["latency_ms"]
+
+expect("a warm worker pays only for execution", warm_latency, 5)
+
 def _serverless():
     p = get("ServerlessPool")(max_concurrency=2, cold_start_ms=100, idle_ttl_ms=500)
     r1 = p.invoke(now_ms=0, exec_ms=50)     # cold start -> busy until 150

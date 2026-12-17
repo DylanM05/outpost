@@ -39,19 +39,10 @@ With these exact-match conditions, an omitted `mfa` field does not match a condi
 
 ## Starter: guided
 
-```python
-from fnmatch import fnmatchcase
-
-
-def evaluate_iam(policies, action, resource, context=None):
-    ctx = context or {}
-    allowed = False
-    for policy in policies:
-        for stmt in policy.get("statements", ()):
-            # Check action match, resource match, and all condition matches.
-            # Return "DENY" immediately on matching Deny; track allowed = True on matching Allow.
-            pass
-    return "ALLOW" if allowed else "DENY"
+```diff
+-            if not all(ctx.get(k) == v for k, v in conds.items()):
++            # Do all statements with conditions need to be skipped?
++            if conds:
 ```
 
 ## Starter: standard

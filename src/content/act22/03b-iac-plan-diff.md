@@ -40,16 +40,10 @@ Implement `compute_plan(current_state, desired_config, immutable_fields)` return
 
 ## Starter: guided
 
-```python
-_MISSING = object()
-
-
-def compute_plan(current_state, desired_config, immutable_fields):
-    plan = []
-    for rid in sorted(set(current_state) | set(desired_config)):
-        # Classify create, destroy, replace, update, or no-op.
-        pass
-    return plan
+```diff
+-                action = "replace"
++                # What happens when an immutable field changes?
++                action = "update"
 ```
 
 ## Starter: standard
@@ -67,6 +61,8 @@ def compute_plan(current_state, desired_config, immutable_fields):
 ## Checks
 
 ```python
+expect("two empty configurations require no changes", lambda: get("compute_plan")({}, {}, {}), [])
+
 def _plan():
     cur = {
         "net": {"type": "vpc", "attrs": {"cidr": "10.0.0.0/16", "tag": "v1"}},
