@@ -259,6 +259,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 
 - **Test the boundaries in hidden checks.** Equal-to cases, empty lists, single items, and inputs that catch a `return` inside a loop.
 - **Make each starter fail.** The content tests enforce this, so a starter can't accidentally solve the mission.
+- **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one working check and one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
 - **Teach one new idea per mission**, and reuse earlier ones. An assessment can introduce a small tool (as `split()` does) if the Concept section explains it.
 - **Write the Restored text as a consequence in the world**, not as praise.
 - **Content is trusted.** Mission Markdown is rendered as HTML without sanitizing, which is fine for files shipped with the game. Community-written missions would need sanitizing first.

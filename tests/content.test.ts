@@ -159,20 +159,6 @@ describe.each(TRACKS)("optional $name placement", ({ id }) => {
   });
 });
 
-test.each([
-  "recalibrate", "let-const-templates", "sql-select-and-order", "ts-strict-interfaces-readonly",
-  "balance-the-lift", "handle-bad-readings", "scrambled-labels", "build-to-order", "optional-parts", "start-the-fleet",
-])(
-  "%s starts Guided learners with one failing visible check and working examples",
-  async (id) => {
-    const mission = missions.find((m) => m.id === id)!;
-    const result = await run(mission.language, mission.starters.guided, mission.checks, "", mission.setup);
-    expect(result.error).toBeNull();
-    expect(result.checks.some((check) => check.passed)).toBe(true);
-    expect(result.checks.filter((check) => !check.passed)).toHaveLength(1);
-  },
-);
-
 test("dispatch practice exposes a stale reply before submission", async () => {
   const project = missions.find(m => m.id === "ts-dispatch-console")!;
   const broken = project.solution.replace("display.ticket === ticket", "true");
@@ -182,16 +168,6 @@ test("dispatch practice exposes a stale reply before submission", async () => {
     "An old success cannot end a newer wait",
   ]);
 });
-
-test.each(missions.filter(m => ["act32", "act33"].includes(m.region) && m.kind === "code" && !m.assessment))(
-  "$id gives Guided learners a runnable example with one visible failure",
-  async mission => {
-    const result = await runTsMission(mission.starters.guided, mission.checks);
-    expect(result.error).toBeNull();
-    expect(result.checks.some(check => check.passed)).toBe(true);
-    expect(result.checks.filter(check => !check.passed)).toHaveLength(1);
-  },
-);
 
 test("the freight ledger exposes duplicate deliveries before submission", async () => {
   const project = missions.find(m => m.id === "ts-freight-ledger")!;
@@ -215,16 +191,6 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
 });
-
-test.each(missions.filter(m => ["act34", "act35"].includes(m.region) && m.kind === "code" && !m.assessment))(
-  "$id gives Guided learners a runnable example with one visible failure",
-  async mission => {
-    const result = await run(mission.language, mission.starters.guided, mission.checks, "", mission.setup);
-    expect(result.error).toBeNull();
-    expect(result.checks.some(check => check.passed)).toBe(true);
-    expect(result.checks.filter(check => !check.passed)).toHaveLength(1);
-  },
-);
 
 test.each([
   ["undone.length = 0;", "", "Clear redo after a new move"],
@@ -264,8 +230,18 @@ const tiered = new Set(Object.values(import.meta.glob<string>("../src/content/ac
   query: "?raw", import: "default", eager: true,
 })).filter(text => /^## Starter: guided$/im.test(text)).map(text => text.match(/^id: (.+)$/m)?.[1]));
 
-test.each(codeMissions.filter(m => tiered.has(m.id)))("$id gives Guided learners feedback on Run", async m => {
+// These regions give every regular coding lesson its own Guided starter.
+// Early Python also has shared debugging exercises with intentional errors.
+const guidedRegions = new Set(["act25", "act28", "act31", "act32", "act33", "act34", "act35"]);
+const guidedLessons = codeMissions.filter(m => tiered.has(m.id) || (!m.assessment && guidedRegions.has(m.region)));
+
+test.each(guidedLessons)("$id gives Guided learners feedback on Run", async m => {
   const result = await run(m.language, m.starters.guided, m.checks, "", m.setup);
   expect(result.error).toBeNull();
-  expect(result.checks.some(check => !check.passed)).toBe(true);
+  const failures = result.checks.filter(check => !check.passed);
+  expect(failures.length).toBeGreaterThan(0);
+  if (!m.assessment && (guidedRegions.has(m.region) || ["act1", "act2", "act5"].includes(m.region))) {
+    expect(result.checks.some(check => check.passed)).toBe(true);
+    expect(failures).toHaveLength(1);
+  }
 });
