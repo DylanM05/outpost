@@ -100,9 +100,27 @@ def _same(got, expected):
     return type(got) == type(expected) and got == expected
 
 
-def _short(value, limit=120):
-    text = repr(value)
+def _clip(text, limit):
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _short(value, limit=120):
+    return _clip(repr(value), limit)
+
+
+def _comparison(expected, got):
+    limit = 120
+    left, right = repr(expected), repr(got)
+    # Keep some context before the first difference when both previews would be identical.
+    if left != right and left[:limit - 1] == right[:limit - 1]:
+        i = limit - 1
+        end = min(len(left), len(right))
+        while i < end and left[i] == right[i]:
+            i += 1
+        start = i - 40
+        left = "…" + left[start:start + limit]
+        right = "…" + right[start:start + limit]
+    return _clip(left, limit), _clip(right, limit)
 
 
 class _TrackedText(str):
@@ -343,7 +361,9 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         # With accept, any value it approves is right, and expected is a short
         # description of a right answer for the failure message.
         if accept is None:
-            return _same(got, expected), _mismatch(got, expected)
+            if _same(got, expected):
+                return True, ""
+            return False, _mismatch(got, expected)
         return bool(accept(got)), f"Got {_short(got)}, which isn't {expected}."
 
     def expect(label, fn, expected, hint="", accept=None, **extra):
@@ -360,7 +380,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         return record(label, passed, detail)
 
     def _mismatch(got, expected):
-        detail = f"Expected {_short(expected)}, got {_short(got)}."
+        left, right = _comparison(expected, got)
+        detail = f"Expected {left}, got {right}."
         if got is None and expected is not None:
             detail += " Nothing came back. Check that the function uses return, not print."
         return detail
@@ -499,7 +520,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
             passed, detail = False, outcome.error
         elif not _same(after, expected):
             passed = False
-            detail = f"Afterwards the list was {_short(after)}. Expected {_short(expected)}."
+            left, right = _comparison(expected, after)
+            detail = f"Afterwards the list was {right}. Expected {left}."
             if outcome.value is not None:
                 detail += " The function returned something, but this sort has to change the list it was given."
             if hint:

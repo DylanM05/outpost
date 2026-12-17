@@ -105,6 +105,17 @@ test("long values are shortened in failure messages", () => {
   expect(result.checks[0].detail).toContain("…");
 });
 
+test("long answers show the first difference even when both ends match", () => {
+  const result = run("", `
+prefix = "north " * 40
+suffix = " ridge" * 40
+expect("route", lambda: prefix + "east" + suffix, prefix + "west" + suffix)
+`);
+  const detail = result.checks[0].detail;
+  expect(detail).toMatch(/Expected ….*west.*…, got ….*east.*…/);
+  expect(detail.length).toBeLessThan(260);
+});
+
 test("caps runaway output", () => {
   const result = run('for i in range(100000):\n    print("spam")\n');
   expect(result.stdoutTruncated).toBe(true);

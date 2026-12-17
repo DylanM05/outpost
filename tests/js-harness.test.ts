@@ -43,6 +43,17 @@ describe("JavaScript harness", () => {
     expect(passedAll(res)).toBe(true);
   });
 
+  test("long answers show the first difference even when both ends match", async () => {
+    const result = await runJsMission("", `
+      const prefix = "north ".repeat(40);
+      const suffix = " ridge".repeat(40);
+      expect("route", () => prefix + "east" + suffix, prefix + "west" + suffix);
+    `);
+    const detail = result.checks[0].detail;
+    expect(detail).toMatch(/expected ….*west.*…, got ….*east.*…/);
+    expect(detail.length).toBeLessThan(260);
+  });
+
   test("reports syntax errors cleanly", async () => {
     const res = await runJsMission("function broken( {", 'expect("x", () => 1, 1);');
     expect(res.error?.phase).toBe("syntax");

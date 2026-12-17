@@ -90,9 +90,22 @@ function formatRepr(value: unknown, seen = new WeakSet<object>()): string {
   return formatValue(value, seen);
 }
 
-function shortRepr(value: unknown, limit = 120): string {
-  const text = formatRepr(value);
-  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+function mismatch(expected: unknown, got: unknown): string {
+  const limit = 120;
+  const left = formatRepr(expected);
+  const right = formatRepr(got);
+  // Keep some context before the first difference when both previews would be identical.
+  let start = 0;
+  if (left !== right && left.slice(0, limit - 1) === right.slice(0, limit - 1)) {
+    let i = limit - 1;
+    while (i < left.length && left[i] === right[i]) i++;
+    start = i - 40;
+  }
+  function preview(value: string) {
+    const text = start ? "…" + value.slice(start, start + limit) : value;
+    return text.length <= limit ? text : text.slice(0, limit - 1) + "…";
+  }
+  return `expected ${preview(left)}, got ${preview(right)}`;
 }
 
 export function deepEqual(a: unknown, b: unknown): boolean {
@@ -539,7 +552,7 @@ export async function runJsMission(
           if (deepEqual(got, expected)) {
             record(label, true);
           } else {
-            record(label, false, `expected ${shortRepr(expected)}, got ${shortRepr(got)}`);
+            record(label, false, mismatch(expected, got));
           }
         } catch (err) {
           record(label, false, explainCheckError(err, userLines, headerLines));
