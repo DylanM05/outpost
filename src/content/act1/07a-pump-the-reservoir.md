@@ -46,10 +46,11 @@ def pump_cycles(level, target, per_cycle):
     cycles = 0
     while level < target:
         level += per_cycle
-        # Count this cycle.
+        # The water level changed. What else should change each time?
     return cycles
 
 
+print(pump_cycles(40, 40, 10))
 print(pump_cycles(10, 40, 12))
 ```
 
@@ -70,14 +71,14 @@ def pump_cycles(level, target, per_cycle):
 
 ```python
 expect("pump_cycles(10, 40, 12)", lambda: get("pump_cycles")(10, 40, 12), 3)
-expect("pump_cycles(0, 100, 25)", lambda: get("pump_cycles")(0, 100, 25), 4)
+expect("pump_cycles(40, 40, 10)", lambda: get("pump_cycles")(40, 40, 10), 0)
 ```
 
 ## Hidden checks
 
 ```python
 expect("pump_cycles(50, 40, 10)", lambda: get("pump_cycles")(50, 40, 10), 0)
-expect("pump_cycles(40, 40, 10)", lambda: get("pump_cycles")(40, 40, 10), 0)
+expect("pump_cycles(0, 100, 25)", lambda: get("pump_cycles")(0, 100, 25), 4)
 expect("pump_cycles(39, 40, 10)", lambda: get("pump_cycles")(39, 40, 10), 1)
 expect("pump_cycles(0, 1000, 7)", lambda: get("pump_cycles")(0, 1000, 7), 143)
 ```

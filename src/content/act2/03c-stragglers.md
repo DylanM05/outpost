@@ -52,8 +52,9 @@ def insert_samples(samples):
     for i in range(1, len(samples)):
         item = samples[i]
         j = i - 1
-        while j >= 0 and samples[j] > item:
-            # Shift samples[j] one place right, then move j one step left.
+        # Can a straggler move all the way to the front?
+        while j > 0 and samples[j] > item:
+            samples[j + 1] = samples[j]
             j -= 1
         samples[j + 1] = item
 
@@ -91,10 +92,10 @@ check(
     lambda: not uses("sorted", "sort"),
     "This mission is about writing the sort yourself.",
 )
-rack = tracked([41, 7, 23, 88, 15, 62, 3, 54, 30, 76], record=True)
-expect_sorted("insert_samples(10 samples)", lambda: get("insert_samples")(rack), rack, [3, 7, 15, 23, 30, 41, 54, 62, 76, 88])
+rack = tracked([12, 30, 41, 55, 20], record=True)
+expect_sorted("insert_samples([12, 30, 41, 55, 20])", lambda: get("insert_samples")(rack), rack, [12, 20, 30, 41, 55])
 late = [12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 6, 50, 9]
-arrivals = tracked(late)
+arrivals = tracked(late, record=True)
 expect_sorted(
     "insert_samples(20 sorted, then 3 stragglers)",
     lambda: get("insert_samples")(arrivals),
@@ -108,6 +109,8 @@ expect_sorted(
 ## Hidden checks
 
 ```python
+rack = tracked([41, 7, 23, 88, 15, 62, 3, 54, 30, 76], record=True)
+expect_sorted("insert_samples(10 samples)", lambda: get("insert_samples")(rack), rack, [3, 7, 15, 23, 30, 41, 54, 62, 76, 88])
 for items in ([], [5], [2, 1], [3, 1, 3, 2, 1], [-4, 10, -20, 0], [9, 8, 7, 6, 5]):
     data = tracked(items)
     expect_sorted(f"insert_samples({items!r})", lambda: get("insert_samples")(data), data, sorted(items))

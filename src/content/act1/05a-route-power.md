@@ -60,12 +60,14 @@ Watch the boundaries. Is a battery at exactly 70 "full" or "saver"? The objectiv
 def power_mode(battery):
     if battery >= 70:
         return "full"
-    # Add an elif that returns "saver" for 20 or more,
-    # then an else that returns "off".
+    # Where should a battery at 45% go?
+    else:
+        return "off"
 
 
 print(power_mode(95))
 print(power_mode(45))
+print(power_mode(5))
 ```
 
 ## Starter: standard

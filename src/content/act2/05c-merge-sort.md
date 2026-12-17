@@ -63,10 +63,9 @@ def merge_sort(items):
     if len(items) <= 1:
         return items[:]
     mid = len(items) // 2
-    left = items[:mid]
+    left = merge_sort(items[:mid])
+    # What does merge assume about the order of the right half?
     right = items[mid:]
-    # The halves aren't sorted yet. Sort each one with merge_sort
-    # before merging them.
     return merge(left, right)
 
 
@@ -137,7 +136,13 @@ check(
     lambda: not uses("sorted", "sort"),
     "Split, sort each half with merge_sort, and merge.",
 )
+expect_recursive("merge_sort([8, 3, 5, 7])", "merge_sort", ([8, 3, 5, 7],), [3, 5, 7, 8])
 expect_recursive("merge_sort([38, 27, 43, 3, 9, 82, 10, 5])", "merge_sort", ([38, 27, 43, 3, 9, 82, 10, 5],), [3, 5, 9, 10, 27, 38, 43, 82])
+```
+
+## Hidden checks
+
+```python
 readings = compared([(i * 37) % 200 for i in range(200)])
 expect_comparisons(
     "merge_sort(200 readings)",
@@ -147,11 +152,6 @@ expect_comparisons(
     3000,
     "Split the list in half and sort each half with merge_sort.",
 )
-```
-
-## Hidden checks
-
-```python
 expect_recursive("merge_sort([])", "merge_sort", ([],), [], recurse=False)
 expect_recursive("merge_sort([4])", "merge_sort", ([4],), [4], recurse=False)
 expect_recursive("merge_sort([2, 1])", "merge_sort", ([2, 1],), [1, 2], recurse=False)

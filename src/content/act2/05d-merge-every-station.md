@@ -13,7 +13,7 @@ The weather stations along the ridge each send a sorted log of readings every ho
 
 ## Objective
 
-Write `merge_all(logs)`. `logs` is a list of sorted lists. Return one sorted list of every reading, using `merge`, without `sorted()` or `.sort()`. If there are no logs, return an empty list. Your `merge` is included.
+Write `merge_all(logs)`. `logs` is a list of sorted lists. Recursively combine smaller groups of logs with `merge_all` and join their results with `merge`. Return one sorted list of every reading, without `sorted()` or `.sort()`. If there are no logs, return an empty list. Your `merge` is included.
 
 ```python
 merge_all([[4, 9], [1, 7], [3, 8], [2]])  # [1, 2, 3, 4, 7, 8, 9]
@@ -64,10 +64,10 @@ def merge_all(logs):
         return []
     if len(logs) == 1:
         return logs[0][:]
-    mid = len(logs) // 2
-    # Merge each half of the logs into one log with merge_all, then
-    # merge those two logs together.
-    return merge(logs[0], logs[1])
+    # The two groups are very uneven. How can you split the work in half?
+    first = logs[0]
+    rest = merge_all(logs[1:])
+    return merge(first, rest)
 
 
 print(merge_all([[4, 9], [1, 7], [3, 8], [2]]))
@@ -150,7 +150,7 @@ expect_comparisons(
 expect_recursive("merge_all([])", "merge_all", ([],), [], recurse=False)
 expect_recursive("merge_all([[5, 6]])", "merge_all", ([[5, 6]],), [5, 6], recurse=False)
 expect_recursive("merge_all([[], [3], []])", "merge_all", ([[], [3], []],), [3])
-expect_recursive("merge_all([[2, 2], [1, 2]])", "merge_all", ([[2, 2], [1, 2]],), [1, 2, 2, 2])
+expect_recursive("merge_all([[2, 2], [1, 2]])", "merge_all", ([[2, 2], [1, 2]],), [1, 2, 2, 2], recurse=False)
 stations = [compared(sorted((i * 131 + k * 977) % 100000 for k in range(10))) for i in range(256)]
 expect_comparisons(
     "merge_all(256 logs of 10)",

@@ -57,9 +57,8 @@ def sort_samples(samples):
         swapped = False
         for i in range(len(samples) - 1):
             if samples[i] > samples[i + 1]:
-                # Swap the two neighbors, and set swapped = True
-                # so the while loop runs another pass.
-                print("out of order:", samples[i], samples[i + 1])
+                samples[i], samples[i + 1] = samples[i + 1], samples[i]
+                # Which flag tells the loop another pass is needed?
 
 
 rack = [42, 17, 35, 8]
@@ -91,15 +90,17 @@ check(
     lambda: not uses("sorted", "sort"),
     "This mission is about writing the sort yourself. In real code, sorted() is the right tool, and you'll use it soon.",
 )
-rack = tracked([41, 7, 23, 88, 15, 62, 3, 54, 30, 76], record=True)
-expect_sorted("sort_samples(10 samples)", lambda: get("sort_samples")(rack), rack, [3, 7, 15, 23, 30, 41, 54, 62, 76, 88])
-small = tracked([42, 17, 35, 8])
+pair = tracked([17, 8])
+expect_sorted("sort_samples([17, 8])", lambda: get("sort_samples")(pair), pair, [8, 17])
+small = tracked([42, 17, 35, 8], record=True)
 expect_sorted("sort_samples([42, 17, 35, 8])", lambda: get("sort_samples")(small), small, [8, 17, 35, 42])
 ```
 
 ## Hidden checks
 
 ```python
+rack = tracked([41, 7, 23, 88, 15, 62, 3, 54, 30, 76], record=True)
+expect_sorted("sort_samples(10 samples)", lambda: get("sort_samples")(rack), rack, [3, 7, 15, 23, 30, 41, 54, 62, 76, 88])
 for items in ([], [5], [2, 1], [3, 1, 3, 2, 1], [-4, 10, -20, 0]):
     data = tracked(items)
     expect_sorted(f"sort_samples({items!r})", lambda: get("sort_samples")(data), data, sorted(items))

@@ -53,11 +53,15 @@ def route_home(x, y):
     elif x < 0:
         for _ in range(abs(x)):
             moves.append("E")
-    # Now do the same for y, using "S" and "N".
+    if y < 0:
+        for _ in range(abs(y)):
+            moves.append("N")
+    # What if the drone starts north of the pad?
     return moves
 
 
 print(route_home(2, -1))
+print(route_home(-1, 3))
 ```
 
 ## Starter: standard

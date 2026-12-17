@@ -49,14 +49,13 @@ When one function calls another, the values are matched by **position**, not by 
 
 ```python
 def missing_charge(capacity, charge):
-    # Return how much charge the cell still needs.
-    return 0
+    return capacity - charge
 
 
 def hours_to_full(capacity, charge, rate):
     missing = missing_charge(capacity, charge)
-    # Return how long the missing charge takes at this rate.
-    return 0
+    # This is a charge amount. Convert it to hours using the rate.
+    return missing
 
 
 print(missing_charge(100, 40))

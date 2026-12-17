@@ -61,8 +61,13 @@ print("Hello from Kestrel Ridge")
 
 ```python
 check(
+    "Prints one line",
+    lambda: len(lines) == 1,
+    "Replace the greeting in the existing print call. The terminal expects one line.",
+)
+check(
     "Prints KR-7 terminal online",
-    lambda: lines == ["KR-7 terminal online"],
+    lambda: "KR-7 terminal online" in lines,
     "Print only the requested line. Replace the greeting and check the capitals and hyphen.",
 )
 ```

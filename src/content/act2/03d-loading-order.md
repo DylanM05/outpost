@@ -16,7 +16,7 @@ The sorted cores are packed into crates for the flight down to the lab. The heav
 Write `loading_order(crates)`. Each crate is a tuple `(label, weight)`. Return a **new** list of the crates, heaviest first. Crates of equal weight go in alphabetical order of label. Leave the original list unchanged.
 
 ```python
-loading_order([("seed", 20), ("fuel", 45), ("tools", 20), ("ice", 60)])
+loading_order([("tools", 20), ("fuel", 45), ("seed", 20), ("ice", 60)])
 # [("ice", 60), ("fuel", 45), ("seed", 20), ("tools", 20)]
 ```
 
@@ -54,15 +54,15 @@ One catch: `reverse=True` reverses **everything**, labels included. To sort heav
 def loading_key(crate):
     label = crate[0]
     weight = crate[1]
-    # Return a tuple: heaviest first, then labels from A to Z.
-    return weight
+    # The minus sign puts heavy crates first. What breaks a tie?
+    return -weight
 
 
 def loading_order(crates):
     return sorted(crates, key=loading_key)
 
 
-print(loading_order([("seed", 20), ("fuel", 45), ("tools", 20), ("ice", 60)]))
+print(loading_order([("tools", 20), ("fuel", 45), ("seed", 20), ("ice", 60)]))
 ```
 
 ## Starter: standard
@@ -82,8 +82,8 @@ def loading_order(crates):
 
 ```python
 expect(
-    'loading_order([("seed", 20), ("fuel", 45), ("tools", 20), ("ice", 60)])',
-    lambda: get("loading_order")([("seed", 20), ("fuel", 45), ("tools", 20), ("ice", 60)]),
+    'loading_order([("tools", 20), ("fuel", 45), ("seed", 20), ("ice", 60)])',
+    lambda: get("loading_order")([("tools", 20), ("fuel", 45), ("seed", 20), ("ice", 60)]),
     [("ice", 60), ("fuel", 45), ("seed", 20), ("tools", 20)],
 )
 expect(

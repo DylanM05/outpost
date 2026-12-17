@@ -60,13 +60,14 @@ def flood(grid, r, c, found):
 
 
 def count_sheets(grid):
-    found = set()
     sheets = 0
     for r in range(len(grid)):
+        # Should a sheet that crosses into the next row be counted again?
+        found = set()
         for c in range(len(grid[r])):
-            # If this square is thin ice that no flood has found yet,
-            # it starts a new sheet: count it, and flood from it.
-            print(r, c)
+            if grid[r][c] == "~" and (r, c) not in found:
+                sheets += 1
+                flood(grid, r, c, found)
     return sheets
 
 
@@ -115,8 +116,15 @@ def count_sheets(grid):
 ## Checks
 
 ```python
+strip = tracked_grid(["~~.~"])
+expect_grid("count_sheets(one row)", lambda: get("count_sheets")(strip), 2, strip)
 small = tracked_grid(["~~.~", "...~", "~..~"])
 expect_grid("count_sheets(3 by 4 map)", lambda: get("count_sheets")(small), 3, small)
+```
+
+## Hidden checks
+
+```python
 ridge = tracked_grid([
     "~~..~~~.",
     "~...~.~.",
@@ -126,11 +134,6 @@ ridge = tracked_grid([
     "...~~.~.",
 ])
 expect_grid("count_sheets(6 by 8 map)", lambda: get("count_sheets")(ridge), 5, ridge, budget=6 * 48)
-```
-
-## Hidden checks
-
-```python
 dry = tracked_grid(["..", ".."])
 expect_grid("count_sheets(no ice)", lambda: get("count_sheets")(dry), 0, dry)
 frozen = tracked_grid(["~~", "~~"])

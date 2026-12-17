@@ -46,11 +46,11 @@ print(f"Each person gets {per_person} rations")
 charge = 840  # kilowatt-hours left in the batteries
 draw = 35     # kilowatts the outpost uses each hour
 
-# Replace the 0 with charge divided by draw:
-hours_left = 0
+# The reserve is correct, but the display below still shows the raw reading.
+hours_left = charge / draw
 
-# This f-string puts the value of hours_left into the text:
-print(f"Reserve: {hours_left} hours")
+# Which variable holds hours instead of kilowatt-hours?
+print(f"Reserve: {charge} hours")
 ```
 
 ## Starter: standard
