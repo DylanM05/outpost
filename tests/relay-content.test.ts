@@ -4,7 +4,8 @@
 // included. Skipped until `npm run vm` has built the machine.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allMissions } from "../src/content";
-import { checkCode, loadWorkspaceCode, saveWorkspaceCode, setupCode, type CheckReply } from "../src/relay/checks";
+import { projectFiles } from "../src/content/fixtures";
+import { checkCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -43,6 +44,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     await machine.reset();
     await machine.resize(100, 30);
     if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+    if (mission.project) await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
     if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
     await machine.restartShell();
   }
