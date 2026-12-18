@@ -49,3 +49,11 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks).toContainEqual(expect.objectContaining({ label, passed: false }));
 });
+
+test("a companion package can be imported only in the lesson that provided it", async () => {
+  const setup = "package tally\nfunc Total(n int) int { return n*2 }";
+  const code = 'package main\nimport "ridge/tally"\nfunc double(n int) int { return tally.Total(n) }';
+  const checks = 'expect("two coils", double(3), 6)';
+  expect(passedAll(await runGoMission(module, code, checks, "", setup))).toBe(true);
+  expect((await runGoMission(module, code, checks)).error).not.toBeNull();
+});

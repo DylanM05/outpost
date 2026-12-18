@@ -393,7 +393,7 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
             predicting ? target.program : code,
             predicting ? "" : target.checks,
             !predicting && mode === "submit" ? target.hiddenChecks : "",
-            target.language === "sql" ? { mode: "sql", setup: target.setup } : undefined,
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
           );
     setBusy(null);
     setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction });

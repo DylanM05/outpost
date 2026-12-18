@@ -107,9 +107,9 @@ function CodeBench(props: BenchProps) {
         </button>
       </div>
 
-      {mission.language === "sql" && mission.setup.trim() && (
+      {["sql", "go"].includes(mission.language) && mission.setup.trim() && (
         <details className="sql-schema">
-          <summary>Database schema &amp; seed data</summary>
+          <summary>{mission.language === "go" ? "Provided Go package" : "Database schema & seed data"}</summary>
           <pre>{mission.setup.trim()}</pre>
         </details>
       )}
@@ -163,7 +163,9 @@ function PredictBench(props: BenchProps) {
   const displayProgram =
     mission.language === "sql" && mission.setup.trim()
       ? `${mission.setup.trim()}\n\n-- Query\n${mission.program}`
-      : mission.program;
+      : mission.language === "go" && mission.setup.trim()
+        ? `// Provided package\n${mission.setup.trim()}\n\n// main.go\n${mission.program}`
+        : mission.program;
 
   return (
     <section className="bench" aria-label="Program and prediction">

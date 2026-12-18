@@ -78,6 +78,8 @@ a, b := allocate(7, 3)
 expect("three board and four wait", []int{a, b}, []int{3, 4})
 ```
 
+A Go mission can supply a companion package in a fenced `## Setup` section. Use a lowercase declaration such as `package tally`. Import it as `"ridge/tally"` in the editor. The runner mounts the file under an in-memory GOPATH. It does not run the Go module toolchain or download external dependencies.
+
 Each run uses a fresh interpreter. Keep inputs deterministic, bound any work in goroutines and avoid external services. Use the actual runner in the content tests to verify language features and imports.
 
 ## Predict mission format

@@ -1,4 +1,4 @@
-import { ConsoleStdout, File, OpenFile, PreopenDirectory, WASI } from "@bjorn3/browser_wasi_shim";
+import { ConsoleStdout, Directory, File, type Inode, OpenFile, PreopenDirectory, WASI } from "@bjorn3/browser_wasi_shim";
 import type { CheckResult, RunError, RunResult } from "../python/harness";
 
 const OUTPUT_LIMIT = 20_000;
@@ -47,18 +47,31 @@ function diagnostic(stderr: string, code: string): RunError {
   };
 }
 
-// One fresh WASI instance per run. Its only filesystem is an in-memory directory
-// containing main.go. No host folders, environment, or network are provided.
-export async function runGoMission(module: WebAssembly.Module, code: string, checks = "", hidden = ""): Promise<RunResult> {
+// A lesson may ship one read-only companion package. Yaegi resolves imports
+// from GOPATH, so ridge/tally lives at /work/src/ridge/tally.
+function workspace(source: string, setup: string) {
+  const readOnly = (text: string) => new File(new TextEncoder().encode(text), { readonly: true });
+  const root = new Map<string, Inode>([["main.go", readOnly(source)]]);
+  if (setup) {
+    const name = setup.match(/^package ([a-z][a-z0-9_]*)\s*$/m)?.[1];
+    if (!name) throw new Error("A Go setup file must declare its package.");
+    const folder = new Directory([[`${name}.go`, readOnly(setup)]]);
+    const module = new Directory([[name, folder]]);
+    root.set("work", new Directory([["src", new Directory([["ridge", module]])]]));
+  }
+  return new PreopenDirectory("/", root);
+}
+
+// Each invocation starts with fresh memory, no host directories and no host environment.
+export async function runGoMission(module: WebAssembly.Module, code: string, checks = "", hidden = "", setup = ""): Promise<RunResult> {
   const marker = "outpost-" + crypto.getRandomValues(new Uint32Array(4)).join("-") + ":";
   const source = checks ? instrument(code, checks, hidden, marker) : code;
-  const file = new File(new TextEncoder().encode(source), { readonly: true });
   const output = new TextDecoder();
   const errors = new TextDecoder();
   let stdout = "";
   let stderr = "";
   let overflow = false;
-  const wasi = new WASI(["yaegi", "/main.go"], [], [
+  const wasi = new WASI(["yaegi", "/main.go"], ["GOPATH=/work"], [
     new OpenFile(new File([])),
     new ConsoleStdout(chunk => {
       stdout += output.decode(chunk, { stream: true });
@@ -70,7 +83,7 @@ export async function runGoMission(module: WebAssembly.Module, code: string, che
     new ConsoleStdout(chunk => {
       if (stderr.length < OUTPUT_LIMIT) stderr += errors.decode(chunk, { stream: true });
     }),
-    new PreopenDirectory("/", new Map([["main.go", file]])),
+    workspace(source, setup),
   ], { debug: false });
   const instance = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.wasiImport });
   const exit = wasi.start(instance as Parameters<WASI["start"]>[0]);

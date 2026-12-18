@@ -29,10 +29,10 @@ export class WorkerRunner {
     };
   }
 
-  run(code: string, checks: string, hidden = ""): Promise<RunOutcome> {
+  run(code: string, checks: string, hidden = "", options?: { setup?: string }): Promise<RunOutcome> {
     if (!this.worker) this.spawn();
     const id = this.nextId++;
-    const request: WorkerRequest = { id, code, checks, hidden };
+    const request: WorkerRequest = { id, code, checks, hidden, setup: options?.setup };
     return new Promise((resolve) => {
       this.pending.set(id, { resolve });
       if (this.status !== "loading") this.setStatus("running");
