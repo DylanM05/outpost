@@ -293,3 +293,12 @@ test("the logbook practice checks catch incorrect tie breaking", async () => {
   expect(result.error).toBeNull();
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Ties and spacing"]);
 });
+
+test("a broken maze preview exposes a missing turn and still draws the walls", async () => {
+  const m = missions.find(m => m.id === "tunnel-rescue")!;
+  const broken = m.solution.replace("zip(path, path[1:])", "zip(path, path[1:-1])");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Route follows centers"]);
+  expect(result.events.filter(e => e.kind === "plot").length).toBeGreaterThan(1);
+});

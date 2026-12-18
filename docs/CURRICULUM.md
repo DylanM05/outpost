@@ -25,7 +25,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | — | Build an original Pygame game with input, collision, timing and scoring |
 | [Python agent project](https://www.boot.dev/courses/build-ai-agent-python) | Act 15 | Connect tools, validation, model responses and a complete task loop |
 | [Python site builder](https://www.boot.dev/courses/build-static-site-generator-python) | Act 13 | Build a full content tree with rendering, templates, assets and links |
-| [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2 and 20 | Generate, solve and visualize mazes as a coherent project |
+| [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2, 20 and 42 | Seeded generation, recursive search, stroke replay and a desktop Tkinter project implemented and tested. |
 | [Python web clients](https://www.boot.dev/courses/learn-http-clients-python) | Act 7 | Verify requests, URLs, headers, status handling and API integration |
 | [Python crawler](https://www.boot.dev/courses/build-web-scraper-python) | Act 11 | Audit the crawler against a full command-line scraping project |
 | [Go web clients](https://www.boot.dev/courses/learn-http-clients-golang) | — | Requests, encoding, error handling and a tested client |
