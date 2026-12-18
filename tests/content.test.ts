@@ -267,3 +267,13 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
 });
+
+test.each([
+  ["if (!next) return 0;", "if (!next) return 1;", "Preserve the last good recording"],
+  ["free(a->data);", "", "Release and reset"],
+])("the recorder flags %s mistakes during practice", async (from, to, label) => {
+  const project = missions.find(m => m.id === "c-black-box")!;
+  const result = await run("c", project.solution.replace(from, to), project.checks, "", project.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});

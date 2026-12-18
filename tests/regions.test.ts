@@ -176,3 +176,14 @@ test("the first Go project opens Signal works without requiring another path", (
   expect(trackEntry(missions, "go", after)).toBe(radio[0]);
   expect(radio.at(-1)?.assessment).toBe(true);
 });
+
+test("finishing the switchyard opens the recorder without other tracks", () => {
+  const yard = missions.filter(m => m.region === "act38");
+  const recorder = missions.filter(m => m.region === "act39");
+  const before = player("new", yard.slice(0, -1).map(m => m.id));
+  expect(regionEntry(missions, "act39", before)).toBeNull();
+  const after = player("new", yard.map(m => m.id));
+  expect(campaignContinuation(missions, after, yard.at(-1)!)).toBe(recorder[0]);
+  expect(trackEntry(missions, "c", after)).toBe(recorder[0]);
+  expect(recorder.at(-1)?.assessment).toBe(true);
+});

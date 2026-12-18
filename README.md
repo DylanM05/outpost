@@ -42,6 +42,7 @@ It's playable entirely in the browser:
 - **The freight lift (Go I)** introduces Go through 20 missions. Use functions, structs, interfaces, slices, maps and pointers to dispatch a car without double-counting cargo.
 - **Signal works (Go II)** adds 15 missions on packages, typed constants, channels, goroutines, locks and generics. The final project routes storm warnings and handles simultaneous operator claims.
 - **The switchyard (C I)** adds 20 missions on C arithmetic, loops, arrays, pointers, structs, strings and flags. The final project isolates overloaded lines while preserving service records.
+- **The train recorder (C II)** adds 14 missions on unions, stack frames, heap allocations, copying and ownership. Recover a growing archive under simulated memory pressure and verify that shutdown releases storage.
 - **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
 
 ## Set up your engineer
