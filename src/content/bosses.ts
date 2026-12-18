@@ -215,6 +215,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "The Missing Edition",
     subtitle: "The librarians are waiting for a complete field manual with nested pages and illustrations that travel with it.",
   },
+  act44: {
+    title: "Ice drift",
+    threatName: "Breakup",
+    subtitle: "The ice sheet is breaking apart. Guide a rescue skiff through the channel and collect the drifting beacons.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

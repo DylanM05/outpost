@@ -592,6 +592,18 @@ export const SKILLS = {
     name: "Static site generation",
     summary: "Build nested pages from a template, preserve assets and check the published output.",
   },
+  "python-pygame": {
+    name: "Pygame surfaces and controls",
+    summary: "Draw on a surface, read held keys, handle events and present frames on a clock.",
+  },
+  "python-motion": {
+    name: "Game movement and collisions",
+    summary: "Move objects with elapsed time, bound a player and detect contact between moving objects.",
+  },
+  "python-game": {
+    name: "Game state",
+    summary: "Spawn objects, resolve encounters, update scoring and manage the end of a run.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;
