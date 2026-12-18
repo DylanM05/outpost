@@ -63,7 +63,7 @@ function workspace(source: string, setup: string) {
 }
 
 // Each invocation starts with fresh memory, no host directories and no host environment.
-export async function runGoMission(module: WebAssembly.Module, code: string, checks = "", hidden = "", setup = ""): Promise<RunResult> {
+export async function runGoMission(module: WebAssembly.Module, code: string, checks = "", hidden = "", setup = "", stdin = ""): Promise<RunResult> {
   const marker = "outpost-" + crypto.getRandomValues(new Uint32Array(4)).join("-") + ":";
   const source = checks ? instrument(code, checks, hidden, marker) : code;
   const output = new TextDecoder();
@@ -72,7 +72,7 @@ export async function runGoMission(module: WebAssembly.Module, code: string, che
   let stderr = "";
   let overflow = false;
   const wasi = new WASI(["yaegi", "/main.go"], ["GOPATH=/work"], [
-    new OpenFile(new File([])),
+    new OpenFile(new File(new TextEncoder().encode(stdin), { readonly: true })),
     new ConsoleStdout(chunk => {
       stdout += output.decode(chunk, { stream: true });
       if (stdout.length > OUTPUT_LIMIT) {

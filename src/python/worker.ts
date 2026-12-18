@@ -11,6 +11,7 @@ export type WorkerRequest = {
   hidden: string;
   mode?: "python" | "sql";
   setup?: string;
+  stdin?: string;
 };
 
 export type WorkerMessage =

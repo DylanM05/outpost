@@ -21,7 +21,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   try {
     const module = await ready;
     send({ type: "started", id });
-    const result = await runGoMission(module, code, checks, hidden, data.setup);
+    const result = await runGoMission(module, code, checks, hidden, data.setup, data.stdin);
     send({ type: "result", id, json: JSON.stringify(result) });
   } catch (err) {
     send({ type: "failed", id, message: String(err) });

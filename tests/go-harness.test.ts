@@ -69,3 +69,17 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks).toContainEqual(expect.objectContaining({ label, hidden, passed: false }));
 });
+
+test("Go command input is isolated from source code and resets between runs", async () => {
+  const code = `package main
+import ("os";"fmt";"bufio")
+func main() {
+    input := bufio.NewScanner(os.Stdin)
+    for input.Scan() { fmt.Println(input.Text()) }
+}`;
+  const stdin = 'scan "rock pool"\nlog 🐚\n';
+  const r = await runGoMission(module, code, "", "", "", stdin);
+  expect(r.error).toBeNull();
+  expect(r.stdout).toBe(stdin);
+  expect((await runGoMission(module, code)).stdout).toBe("");
+});
