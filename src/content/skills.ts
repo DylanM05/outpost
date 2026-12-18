@@ -580,6 +580,18 @@ export const SKILLS = {
     name: "Maze generation and solving",
     summary: "Carve a connected maze using a seeded search, then backtrack through passages to find the exit.",
   },
+  "python-html": {
+    name: "HTML rendering",
+    summary: "Model HTML as a tree, escape text and attributes and render children recursively.",
+  },
+  "python-markdown": {
+    name: "Markdown parsing",
+    summary: "Identify blocks and inline spans and turn them into structured document nodes.",
+  },
+  "python-publish": {
+    name: "Static site generation",
+    summary: "Build nested pages from a template, preserve assets and check the published output.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

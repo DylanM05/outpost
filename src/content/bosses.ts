@@ -210,6 +210,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Whiteout",
     subtitle: "The storm erased the survey stakes. Rebuild a connected tunnel map and guide the rescue team to the far exit.",
   },
+  act43: {
+    title: "Field manual release",
+    threatName: "The Missing Edition",
+    subtitle: "The librarians are waiting for a complete field manual with nested pages and illustrations that travel with it.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",
