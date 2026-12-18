@@ -18,7 +18,7 @@ function player(experience: "new" | "experienced", completed: string[] = []): Sa
 
 const throughWorkshop = missions.filter((m) => ["act1", "act2", "act3", "act41", "act4", "act5"].includes(m.region)).map((m) => m.id);
 
-test.todo("every route stop is a real region, in play order", () => {
+test("every route stop is a real region, in play order", () => {
   const order = JOB_READY_ROUTE.map((s) => REGIONS.findIndex((r) => r.id === s.region));
   expect(order.every((i) => i >= 0)).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);

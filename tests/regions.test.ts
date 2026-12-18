@@ -236,3 +236,18 @@ test("the Go field guide unlocks after the coastal client and ends in a playable
   expect(campaignContinuation(missions, offRoute(after), client.at(-1)!)).toBe(guide[0]);
   expect(guide.at(-1)).toMatchObject({ assessment: true, scene: "shore" });
 });
+
+test("adding the open field never re-locks Act X for a player who finished Act IX", () => {
+  const through9 = missions.slice(0, missions.findLastIndex((m) => m.region === "act9") + 1).map((m) => m.id);
+  const firstX = missions.findIndex((m) => m.region === "act10");
+  expect(isUnlocked(missions, player("new", through9), firstX)).toBe(true);
+});
+test("a restored Act X mission stays open whatever the open field holds", () => {
+  const someX = missions.filter((m) => m.region === "act10").slice(0, 3).map((m) => m.id);
+  const idx = missions.findIndex((m) => m.id === someX[2]);
+  expect(isUnlocked(missions, player("new", someX), idx)).toBe(true);
+});
+test("the open field opens once Act IX is done", () => {
+  const through9 = missions.slice(0, missions.findLastIndex((m) => m.region === "act9") + 1).map((m) => m.id);
+  expect(regionEntry(missions, "act49", player("new", through9))?.region).toBe("act49");
+});
