@@ -16,6 +16,7 @@ import {
   systemProgress,
   resumeTrack,
   noHelpActive,
+  blindProgress,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
 import {
@@ -608,6 +609,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           />
         </div>
       </header>
+      {save.blindRun && <div className="restored-note" role="status">Blind replay: {regionMeta(save.blindRun.region).name} · {blindProgress(save).done}/{blindProgress(save).total} passed <button className="quiet" onClick={() => dispatch({ type: "blind-end" })}>{blindProgress(save).done === blindProgress(save).total ? "Finish replay" : "End replay"}</button></div>}
+      {!save.blindRun && save.blindHistory?.at(-1) && <p className="note">Blind replay finished: {save.blindHistory.at(-1)!.clean} of {save.blindHistory.at(-1)!.total} clean, {save.blindHistory.at(-1)!.passed} passed.</p>}
 
       {!rpgPrefs.quietHud && rpg.legacyCredit && !rpg.legacyCredit.dismissed && (
         <aside className="legacy-credit" aria-label="Returning engineer rewards">

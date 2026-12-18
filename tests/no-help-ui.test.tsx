@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { Game } from "../src/components/Game";
 import { formatElapsed } from "../src/components/NoHelpTimer";
-import { emptySave, type SaveData } from "../src/game/save";
+import { SkillsDialog } from "../src/components/SkillsDialog";
+import { missions, reviewMissions } from "../src/content";
+import { blindReplayMissions } from "../src/game/rules";
+import { emptySave, reducer, type Completion, type SaveData } from "../src/game/save";
 
 test("formatElapsed shows minutes and padded seconds", () => {
   expect(formatElapsed(0)).toBe("0:00");
@@ -39,4 +42,45 @@ test("the timer requires both no-help and the timer setting", () => {
   expect(render(true, true)).toContain('class="no-help-timer"');
   expect(render(false, true)).not.toContain('class="no-help-timer"');
   expect(render(true, false)).not.toContain('class="no-help-timer"');
+});
+
+const done = (overrides: Partial<Completion> = {}): Completion => ({
+  support: "challenge", hintsUsed: 0, submits: 1, at: "2026-12-01T00:00:00.000Z", viaAssessment: false, ...overrides,
+});
+function finishedAct1(): SaveData {
+  return {
+    ...emptySave(), profile: { experience: "new", background: [], support: "guided" },
+    completions: Object.fromEntries(blindReplayMissions(missions, "act1").map(m => [m.id, [done()]])),
+  };
+}
+
+test("a finished region offers a blind replay", () => {
+  const save = finishedAct1();
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
+  expect(html).toContain("Blind replay this region");
+});
+
+test("an active run shows progress and a way out", () => {
+  const save = reducer(finishedAct1(), { type: "blind-start", region: "act1", missionIds: blindReplayMissions(missions, "act1").map((m) => m.id) });
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
+  expect(html).toMatch(/Blind replay: Kestrel Ridge · 0\/\d+ passed/);
+  expect(html).toContain("End replay");
+  expect(html).not.toContain("Replaying replaces your draft");
+});
+
+test("Skills shows the no-help pass rate", () => {
+  const save = { ...finishedAct1(), noHelpStarted: { a: "2026-12-20T10:00:00.000Z", b: "2026-12-20T10:00:00.000Z" }, completions: { a: [done({ noHelp: true })] } };
+  const html = renderToStaticMarkup(
+    <SkillsDialog open missions={missions} reviews={reviewMissions} save={save} onClose={() => {}} onOpen={() => {}} />,
+  );
+  expect(html).toContain("No-help practice: 1 of 2 missions passed cleanly");
+});
+
+test("finishing the last mission offers Finish replay and reports the run result", () => {
+  const missionId = missions[0].id;
+  const during = reducer(finishedAct1(), { type: "blind-start", region: "act1", missionIds: [missionId] });
+  const passed = reducer(during, { type: "submitted", missionId, passed: true, support: "challenge", alsoRestores: [], noHelp: true });
+  const render = (save: SaveData) => renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
+  expect(render(passed)).toContain("Finish replay");
+  expect(render(reducer(passed, { type: "blind-end" }))).toContain("Blind replay finished: 1 of 1 clean, 1 passed.");
 });

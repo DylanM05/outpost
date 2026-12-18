@@ -4,7 +4,7 @@ import { regionMeta, TRACKS, type TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
 import { pathProgress } from "../game/projects";
 import { calibrationSummary } from "../game/confidence";
-import { isUnlocked, skillReport, skillSupport, SUPPORT_LABEL, type Evidence } from "../game/rules";
+import { isUnlocked, noHelpStats, skillReport, skillSupport, SUPPORT_LABEL, type Evidence } from "../game/rules";
 import type { SaveData } from "../game/save";
 
 const EVIDENCE_TEXT: Record<Evidence, string> = {
@@ -141,6 +141,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
           Retained means you passed an independent review at least a week later.
           Choose a path to see its own repairs and skill evidence.
         </p>
+        {(() => { const stats = noHelpStats(save); return <section aria-labelledby="no-help-title"><h3 id="no-help-title">No-help practice</h3><p>No-help practice: {stats.clean} of {stats.started} missions passed cleanly</p>{save.blindHistory?.slice(-5).reverse().map((entry, i) => <p className="note" key={`${entry.startedAt}-${i}`}>{regionMeta(entry.region).name}, {new Date(entry.endedAt).toLocaleDateString()}: {entry.clean}/{entry.total} clean</p>)}</section>; })()}
         {calibration.total > 0 && (
           <section className="calibration" aria-labelledby="calibration-title">
             <div className="calibration-head">

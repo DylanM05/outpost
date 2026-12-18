@@ -12,6 +12,9 @@ import {
   isUnlocked,
   lessonStartsOpen,
   noHelpActive,
+  blindReplayMissions,
+  canStartBlindReplay,
+  shownAsRestored,
   starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
@@ -88,7 +91,7 @@ export function Brief({
   const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
   const noHelp = noHelpActive(mission, save);
-  const restored = isRestored(save, mission.id);
+  const restored = shownAsRestored(mission, save);
   const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
@@ -238,6 +241,7 @@ export function Brief({
           </button>
         </div>
       )}
+      {canStartBlindReplay(missions, save, mission.region) && <div className="restored-note"><button className="quiet" onClick={() => dispatch({ type: "blind-start", region: mission.region, missionIds: blindReplayMissions(missions, mission.region).map(m => m.id) })}>Blind replay this region</button><p className="note">Replay this region from empty editors with no help. Your progress and saved code come back when you finish.</p></div>}
 
       <Markdown source={mission.briefing} />
 

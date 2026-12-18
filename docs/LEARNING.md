@@ -1,5 +1,11 @@
 # Learning strategy
 
+## No-help mode and blind replay
+
+No-help mode starts missions with Challenge support. Hints unlock after the second submission, and reference solutions, easier starts and diagnostic scans stay out of reach. An optional timer shows time spent while the page is visible. It never affects whether a submission passes.
+
+After a region is finished, Blind replay lets you practise its browser missions from empty editors. Your saved drafts, hints, submissions, pins and viewed solutions return when you end the replay. Passing a mission during the replay records a separate no-help result, while your progress stays complete even if the tab closes.
+
 Outpost should help learners solve unfamiliar problems with documentation available, then explain and maintain their solutions. Completing content and developing that capability are related but different outcomes.
 
 ## Evidence and design choices
