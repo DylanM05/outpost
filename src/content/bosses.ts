@@ -235,6 +235,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Missing forecast",
     subtitle: "A supply run is waiting for wave conditions. Query the forecast service and distinguish an empty response from calm water.",
   },
+  act48: {
+    title: "Low tide survey",
+    threatName: "Rising water",
+    subtitle: "The survey crew has one tide to explore the shore. Connect the field guide, its cache and the specimen journal.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

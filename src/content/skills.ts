@@ -508,6 +508,18 @@ export const SKILLS = {
     name: "HTTP from the shell",
     summary: "Send requests with curl and inspect JSON responses with jq.",
   },
+  "go-repl": {
+    name: "Interactive Go programs",
+    summary: "Read commands from a stream, interpret arguments and write results until exit or end of input.",
+  },
+  "go-cache": {
+    name: "Caching in Go",
+    summary: "Store responses by key, expire stale data and protect shared state.",
+  },
+  "go-guide": {
+    name: "Field guide state",
+    summary: "Connect page navigation, data retrieval, specimen details and a persistent in-session journal.",
+  },
   "go-values": {
     name: "Go values and control flow",
     summary: "Read typed values, format messages and choose a branch at the right boundary.",
