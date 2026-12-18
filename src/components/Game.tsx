@@ -751,7 +751,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
-          afterRestored={mission.explain && isRestored(save, mission.id) && (
+          afterRestored={mission.explain && isRestored(save, mission.id) && (save.submits[mission.id] ?? 0) > 0 && (
             <ExplainIt
               key={mission.id}
               explain={mission.explain}

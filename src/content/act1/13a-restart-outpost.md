@@ -125,7 +125,7 @@ The core controller accepts the fault report and brings Kestrel Ridge fully onli
 
 Suppose `errors = {}`. For each error, you run `errors[system] += 1` without checking `if system in errors` first. What happens?
 
-Model answer: The first error raises a `KeyError`. Python tries to read `errors[system]` before adding 1, but the dictionary has no count for that system yet. The `else` branch sets the first count to 1.
+Model answer: The first error raises a `KeyError`. Python tries to read `errors[system]` before adding 1, but the dictionary has no count for that system yet. The code needs to set the first count to 1 before it can add to it.
 
 1. Every count starts from 0 automatically, so nothing changes.
    Why not: A plain dictionary has no starting value for a missing key.

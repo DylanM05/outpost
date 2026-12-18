@@ -160,4 +160,4 @@ Model answer: When `grep` searches several files, it starts each match with the 
 3. It ignores upper and lower case.
    Why not: That's `-i`, and it would let lines saying `fault` into the report.
 4. It also searches folders inside `logs`.
-   Why not: Use `grep -r` with a folder to search inside its subfolders.
+   Why not: That's `-r`. Here `*.log` already names every file.

@@ -125,7 +125,7 @@ The printer delivers a clean shelf report for each volume. The librarian files t
 
 ## Explain
 
-The letters are sorted with `key=lambda key: (-counts[key], key)`. Why the minus sign?
+Suppose the letters are sorted with `key=lambda letter: (-counts[letter], letter)`. Why the minus sign?
 
 Model answer: `sorted` puts smaller keys first. For example, `-4` comes before `-2`, so a letter counted four times comes before one counted twice. Equal counts leave Python to compare the letters in their usual string order.
 

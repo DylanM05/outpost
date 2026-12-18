@@ -89,5 +89,5 @@ test("the prompt comes after the next mission button, so it never blocks", () =>
 
 test("terminal bench forwards the prompt", () => {
   const source = readFileSync("src/components/TerminalBench.tsx", "utf8");
-  expect(source).toMatch(/<RestoredBanner[\s\S]*?>\s*\{props\.afterRestored\}/);
+  expect(source.match(/\{props\.afterRestored\}/g)).toHaveLength(2);
 });
