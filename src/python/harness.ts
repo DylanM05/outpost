@@ -1,15 +1,16 @@
 // The Python side of a mission run. It is loaded once into the interpreter
 // (in the browser worker, and in the Node content tests) and exposes
-// run_mission(user_code, check_code, hidden_code) -> JSON string.
+// run_mission(user_code, check_code, hidden_code, setup, subject) -> JSON string.
 //
 // Learner code runs in a fresh namespace under the filename "main.py", so
 // tracebacks can be mapped back to lines in the editor. Mission checks run
 // afterwards with a small helper API (see docs/AUTHORING.md):
 //   output, lines, source, uses, namespace, get, check, expect,
 //   expect_within, expect_sorted, expect_recursive, expect_comparisons,
-//   expect_grid, tracked, tracked_grid, compared, safe, emit
+//   expect_grid, tracked, tracked_grid, compared, safe, emit, caught
 
 export const HARNESS_PY = String.raw`
+import ast
 import io
 import json
 import math
@@ -317,7 +318,7 @@ def _record_calls(fn, name):
     return recorder, log
 
 
-def _run_checks(user_code, check_code, hidden_code, namespace, program_output, result, extra_scope=None):
+def _run_checks(user_code, check_code, hidden_code, namespace, program_output, result, extra_scope=None, before=None):
     checks = result["checks"]
     events = result["events"]
     state = {"hidden": False}
@@ -349,6 +350,10 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
     def emit(kind, **data):
         data["hidden"] = state["hidden"]
         events.append({"kind": kind, "data": _plain(data)})
+
+    if before:
+        for label, passed, detail in before:
+            record(label, passed, detail)
 
     def show_plot(canvas):
         if not state["hidden"]:
@@ -579,7 +584,7 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         "emit": emit,
     }
     if extra_scope:
-        scope.update(extra_scope)
+        scope.update(extra_scope(check) if callable(extra_scope) else extra_scope)
     for code, hidden, filename in ((check_code, False, "checks.py"), (hidden_code, True, "hidden_checks.py")):
         if not code.strip():
             continue
@@ -652,10 +657,97 @@ def _cli_case(program, args, files=None, collect=()):
     return (*streams, outputs) if collect else streams
 
 
-def run_mission(user_code, check_code, hidden_code="", setup=""):
+TEST_STEP_LIMIT = 100_000
+
+
+class _TooLong(BaseException):
+    pass
+
+
+def _functions(code):
+    return [node.name for node in ast.parse(code).body if isinstance(node, ast.FunctionDef)]
+
+
+def _run_tests(subject_code, compiled_tests, out):
+    namespace = {"__name__": "__main__"}
+    calls = 0
+    steps = 0
+    error = None
+    too_long = False
+
+    def trace(frame, event, arg):
+        nonlocal steps
+        if event == "line":
+            steps += 1
+            if steps > TEST_STEP_LIMIT:
+                raise _TooLong()
+        return trace
+
+    old_stdout = sys.stdout
+    sys.stdout = out
+    try:
+        exec(compile(subject_code, "subject.py", "exec"), namespace)
+        target = _functions(subject_code)[-1]
+        fn = namespace[target]
+
+        def counted(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            return fn(*args, **kwargs)
+
+        namespace[target] = counted
+        sys.settrace(trace)
+        try:
+            exec(compiled_tests, namespace)
+        finally:
+            sys.settrace(None)
+    except _TooLong as exc:
+        too_long = True
+        error = {"type": "TimeoutError", "message": "your tests took more than 100,000 steps on the working code. Look for a loop that never ends.", "line": _user_line(exc)}
+    except AssertionError as exc:
+        error = {"type": "AssertionError", "message": "this test failed on the working code. A test should pass when the code is right, so check what you expected.", "line": _user_line(exc)}
+    except (Exception, SystemExit) as exc:
+        error = {"type": type(exc).__name__, "message": str(exc), "line": _user_line(exc)}
+    finally:
+        sys.stdout = old_stdout
+    return {"error": error, "too_long": too_long, "calls": calls}
+
+
+def _test_requirements(user_code, subject, calls):
+    functions = _functions(subject)
+    target = functions[-1]
+    tree = ast.parse(user_code)
+    uses_assert = any(isinstance(node, ast.Assert) for node in ast.walk(tree))
+    redefined = next((node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in functions), None)
+    called = calls > 0 and not redefined
+    call_hint = (f"Don't define {redefined} yourself: the working code is already loaded. Call it and check what it returns." if redefined else
+                 f"Your tests never call {target}. A test has to run the code to check it.")
+    return [
+        ("Your tests use assert", uses_assert, "" if uses_assert else "Write at least one line that starts with assert."),
+        (f"Your tests call {target}", called, "" if called else call_hint),
+    ]
+
+
+def _test_scope(check, subject, compiled):
+    def caught(n, old, new, hint=""):
+        label = f"Catch broken version {n}"
+        if subject.count(old) != 1:
+            detail = f'Broken version {n} doesn\'t apply: "{old}" must appear exactly once in the subject.'
+            return check(label, lambda: False, detail)
+        broken = _run_tests(subject.replace(old, new, 1), compiled, _CappedOutput())
+        detail = f"Your tests passed on broken version {n}. What input would show it's wrong?"
+        if hint:
+            detail += " " + hint
+        return check(label, lambda: broken["error"] is not None or broken["too_long"], detail)
+
+    return {"caught": caught}
+
+
+def run_mission(user_code, check_code, hidden_code="", setup="", subject=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
     cli = setup.strip() in {"python-cli", "python-pandas-cli"}
+    testing = setup.strip() == "python-tests"
     namespace = {"__name__": {"python-canvas": "survey", "python-arcade": "arcade"}.get(setup.strip(), "__main__")}
     real_stdout = sys.stdout
     sys.stdout = program_out
@@ -666,7 +758,11 @@ def run_mission(user_code, check_code, hidden_code="", setup=""):
             result["error"] = {"phase": "syntax", "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno}
         else:
             try:
-                if not cli:
+                if testing:
+                    working = _run_tests(subject, compiled, program_out)
+                    if working["error"]:
+                        result["error"] = {"phase": "runtime", **working["error"]}
+                elif not cli:
                     exec(compiled, namespace)
             except SystemExit:
                 result["error"] = {"phase": "runtime", "type": "SystemExit", "message": "the program called exit() before the checks could run", "line": None}
@@ -679,9 +775,13 @@ def run_mission(user_code, check_code, hidden_code="", setup=""):
             # Anything printed while the checks call learner functions is discarded.
             sys.stdout = _CappedOutput()
             extra = None
+            before = None
             if cli:
                 extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
-            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra)
+            elif testing:
+                before = _test_requirements(user_code, subject, working["calls"])
+                extra = lambda check: _test_scope(check, subject, compiled)
+            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra, before)
     finally:
         sys.stdout = real_stdout
     return json.dumps(result)
