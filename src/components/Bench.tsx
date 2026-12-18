@@ -48,6 +48,7 @@ export interface BenchProps {
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
+  timer?: React.ReactNode;
 }
 
 export function shouldShowConfidence(mission: Mission, support: SupportChoice, completed?: boolean): boolean {
@@ -150,6 +151,7 @@ function CodeBench(props: BenchProps) {
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
         <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
+        {props.timer}
       </div>
 
       <div className="results" aria-live="polite">
@@ -226,6 +228,7 @@ function PredictBench(props: BenchProps) {
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
         <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
+        {props.timer}
       </div>
 
       <div className="results" aria-live="polite">

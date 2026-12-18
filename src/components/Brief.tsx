@@ -11,6 +11,7 @@ import {
   isRestored,
   isUnlocked,
   lessonStartsOpen,
+  noHelpActive,
   starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
@@ -86,6 +87,7 @@ export function Brief({
   }
   const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
+  const noHelp = noHelpActive(mission, save);
   const restored = isRestored(save, mission.id);
   const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
@@ -258,7 +260,7 @@ export function Brief({
 
       <section className="hints" aria-labelledby="hints-title">
         <h2 id="hints-title">Hints</h2>
-        {revealed > 0 && (
+        {hintsUnlocked(mission, save) && revealed > 0 && (
           <ol>
             {mission.hints.slice(0, revealed).map((hint) => (
               <li key={hint}>
@@ -278,12 +280,12 @@ export function Brief({
         ) : (
           <p className="note">That's every hint for this mission.</p>
         )}
-        {!quietHud && !restored && scanActive && (
+        {!quietHud && !restored && !noHelp && scanActive && (
           <p className="scan-active-note">
             Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
           </p>
         )}
-        {!quietHud && !restored && !scanActive && scansLeft > 0 && (
+        {!quietHud && !restored && !noHelp && !scanActive && scansLeft > 0 && (
           <div className="diagnostic-scan-row">
             <button
               type="button"
@@ -305,7 +307,7 @@ export function Brief({
             onSwitch={() => dispatch({ type: "pin-support", missionId: mission.id, support: offerEasier })}
           />
         )}
-        {(showSolutionOffer || viewedSolution) &&
+        {!noHelp && (showSolutionOffer || viewedSolution) &&
           mission.solution.trim() !== "" &&
           (viewedSolution ? (
             <details className="solution-reveal" open>

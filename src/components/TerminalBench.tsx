@@ -83,6 +83,7 @@ export function TerminalBench(props: BenchProps) {
         >
           Submit <kbd>{MOD_KEY}+Shift+Enter</kbd>
         </button>
+        {props.timer}
         {shouldShowConfidence(mission, props.support, props.completed) && (
           <ConfidencePicker value={props.confidence} disabled={blocked} onChange={props.onConfidence} />
         )}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
 import { REGIONS, regionMeta, regionsInTrack, TRACKS, type TrackId } from "../content/regions";
 import { SUPPORT_LEVELS, type Language, type SupportLevel } from "../content/parse";
@@ -15,6 +15,7 @@ import {
   supportFor,
   systemProgress,
   resumeTrack,
+  noHelpActive,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
 import {
@@ -47,6 +48,7 @@ import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
+import { NoHelpTimer } from "./NoHelpTimer";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
 import { finishStyle } from "./Locker";
@@ -113,6 +115,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
   const prevSaveRef = useRef<SaveData>(save);
   const pendingSubmissionRef = useRef<string | null>(null);
   const toastCounterRef = useRef(0);
+  const elapsedRef = useRef(0);
+  const onTimerTick = useCallback((seconds: number) => { elapsedRef.current = seconds; }, []);
 
   const dialogOpen = atlasOpen || skillsOpen || dossierOpen || depotOpen;
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -231,6 +235,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     }
   }, [save, rpgPrefs.quietHud, rpgPrefs.soundEnabled]);
   const review = mission.reviewSkill ? save.reviews[mission.reviewSkill] : undefined;
+  const noHelp = noHelpActive(mission, save);
+  const lockedSupport = noHelp || !!mission.reviewSkill || mission.assessment;
+  const noHelpTitle = "No-help mode is on: every mission starts from Challenge.";
   const support = supportChoice(mission, save, allMissions);
   const code = codeFor(mission, save, allMissions);
   const system = mission.reviewSkill
@@ -363,6 +370,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       support: supportFor(mission, save, allMissions),
       alsoRestores: [],
       rpgContext: buildRpgContext(mission, true, []),
+      noHelp: false,
     });
     if (finishesSystem) setEnergized(targetSystem.name);
   };
@@ -380,6 +388,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       support: "challenge",
       alsoRestores: rest,
       rpgContext: buildRpgContext(target, true, rest),
+      noHelp: false,
     });
   };
 
@@ -392,6 +401,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     const mode: RunMode = predicting ? "submit" : requested;
     const prediction = predicting ? code : undefined;
     const chosenConfidence = mode === "submit" ? confidence : null;
+    const seconds = noHelp && save.noHelp?.timer ? elapsedRef.current : undefined;
     setBusy(mode);
     const outcome =
       target.kind === "terminal"
@@ -447,6 +457,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       solutionViewed: Boolean(save.solutionsViewed?.[target.id]),
       projectCode: passed && target.assessment && target.kind === "code" ? code : undefined,
       confidence: chosenConfidence ?? undefined,
+      noHelp,
+      seconds,
       rpgContext,
     });
 
@@ -497,8 +509,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
             <span>Support</span>
             <select
-              value={mission.reviewSkill || mission.assessment ? "challenge" : (profile.fixedSupport ?? "adaptive")}
-              disabled={!!mission.reviewSkill || mission.assessment}
+              value={lockedSupport ? "challenge" : (profile.fixedSupport ?? "adaptive")}
+              disabled={lockedSupport}
+              title={noHelp ? noHelpTitle : undefined}
               onChange={(e) => dispatch({ type: "set-support", support: e.target.value as SupportLevel | "adaptive" })}
             >
               <option value="adaptive">Adaptive</option>
@@ -508,7 +521,20 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
                 </option>
               ))}
             </select>
+            {noHelp && <span className="sr-only">{noHelpTitle}</span>}
           </label>
+          <label className="support-picker">
+            <input type="checkbox" checked={save.noHelp?.enabled ?? false}
+              onChange={e => dispatch({ type: "set-no-help", enabled: e.target.checked, timer: save.noHelp?.timer ?? false })} />
+            No help
+          </label>
+          {noHelp && (
+            <label className="support-picker">
+              <input type="checkbox" checked={save.noHelp?.timer ?? false}
+                onChange={e => dispatch({ type: "set-no-help", enabled: save.noHelp?.enabled ?? false, timer: e.target.checked })} />
+              Show timer
+            </label>
+          )}
           <button
             className="quiet skills-trigger"
             title="Inspect skills you've practiced, demonstrated, or retained"
@@ -638,7 +664,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             <button
               type="button"
               className="quiet"
-              disabled={!fillableSolution}
+              disabled={noHelp || !fillableSolution}
               title="Insert the reference solution into the editor or answer box"
               onClick={() => fillableSolution && dispatch({ type: "edit", missionId: mission.id, code: fillableSolution })}
             >
@@ -763,6 +789,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             const level = easierStart(mission, save, support);
             if (level) dispatch({ type: "pin-support", missionId: mission.id, support: level });
           }}
+          timer={noHelp && save.noHelp?.timer ? <NoHelpTimer missionId={mission.id} onTick={onTimerTick} /> : null}
         />
         <Plant
           missions={missions}
