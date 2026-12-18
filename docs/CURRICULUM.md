@@ -19,7 +19,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [TypeScript](https://www.boot.dev/courses/learn-typescript) | Acts 31–33 | Audit advanced type features and project tooling |
 | [Go](https://www.boot.dev/courses/learn-golang) | Acts 36–37 | Verify against the full chapter objectives and add local module tooling practice |
 | [C](https://www.boot.dev/courses/learn-c) | Acts 38–39 and downloadable practice builds | Verify chapter outcomes and expand local debugging practice |
-| [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | Act 39 | Add arena allocation, runtime objects, reference counting and tracing collection |
+| [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | Acts 39–40 cover ownership, runtime objects, arenas, reference counting and mark-and-sweep | Verify depth against the individual chapter objectives |
 | [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | — | Build a command-line report from local files and verify output |
 | [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | — | Build an original Pygame game with input, collision, timing and scoring |

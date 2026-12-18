@@ -277,3 +277,11 @@ test.each([
   expect(result.error).toBeNull();
   expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
 });
+
+test("the memory exchange catches stale marks on an otherwise working collector", async () => {
+  const m = missions.find(m => m.id === "c-orphan-loop")!;
+  const broken = m.solution.replace("p->marked = 0;", "");
+  const result = await run("c", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Reset survivor marks"]);
+});
