@@ -18,7 +18,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [JavaScript](https://www.boot.dev/courses/learn-javascript) | Acts 25–27 and 35 | Verify core language chapters separately from framework exercises |
 | [TypeScript](https://www.boot.dev/courses/learn-typescript) | Acts 31–33 | Audit advanced type features and project tooling |
 | [Go](https://www.boot.dev/courses/learn-golang) | Acts 36–37 | Verify against the full chapter objectives and add local module tooling practice |
-| [C](https://www.boot.dev/courses/learn-c) | Acts 38–39 | Add local development practice and verify chapter outcomes |
+| [C](https://www.boot.dev/courses/learn-c) | Acts 38–39 and downloadable practice builds | Verify chapter outcomes and expand local debugging practice |
 | [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | Act 39 | Add arena allocation, runtime objects, reference counting and tracing collection |
 | [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | — | Build a command-line report from local files and verify output |

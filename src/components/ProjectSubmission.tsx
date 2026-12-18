@@ -1,3 +1,4 @@
+import { localCProject } from "../c/project";
 import type { Language, Mission } from "../content/parse";
 import { regionMeta } from "../content/regions";
 import { isIndependent } from "../game/rules";
@@ -22,6 +23,17 @@ export function ProjectSubmission({ mission, save }: { mission: Mission; save: S
         {" · "}{completion.submits} {completion.submits === 1 ? "submit" : "submits"}
       </p>
       <pre tabIndex={0}><code>{submission.code}</code></pre>
+      {mission.language === "c" && (
+        <details>
+          <summary>Build and test locally</summary>
+          <p>Download your code with a main function and the visible checks. Open a terminal in the download folder with Clang or GCC installed.</p>
+          <button className="quiet" onClick={() => downloadFile(localCProject(mission, submission.code), `${mission.id}-practice.c`)}>
+            Download practice program
+          </button>
+          <pre tabIndex={0}><code>{`cc -std=c17 -g ${mission.id}-practice.c -o ${mission.id}-practice\n./${mission.id}-practice`}</code></pre>
+          <p>Change a return value in your implementation and rebuild. Find the failing check, undo the change and run both commands again. Local runs leave your saved project untouched.</p>
+        </details>
+      )}
       <button className="quiet" onClick={() => downloadFile(submission.code, filename)}>Download {filename}</button>
     </details>
   );

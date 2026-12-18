@@ -77,4 +77,3 @@ static void *op_realloc(void *p, size_t bytes) {
 #define calloc op_calloc
 #define realloc op_realloc
 #define free op_free
-#line 1 "main.c"

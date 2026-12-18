@@ -54,7 +54,7 @@ function failure(error: RunError, stdout = ""): RunResult {
 
 export async function runCMission(compiler: Compiler, code: string, checks = "", hidden = "", setup = ""): Promise<RunResult> {
   const marker = "outpost-" + crypto.getRandomValues(new Uint32Array(4)).join("-") + ":";
-  if (setup.trim() === "allocation-audit") code = audit + code;
+  if (setup.trim() === "allocation-audit") code = audit + '#line 1 "main.c"\n' + code;
   const source = checks ? withChecks(code, checks, hidden, marker) : code;
   let result;
   try {
