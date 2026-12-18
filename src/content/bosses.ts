@@ -190,6 +190,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Duplicate Cargo",
     subtitle: "Repeated scans and an overweight crate threaten the last dispatch before the pass closes.",
   },
+  act39: {
+    title: "Black box recovery",
+    threatName: "The Last Recording",
+    subtitle: "Recover a growing stream of samples without losing the last good recording when memory runs short.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

@@ -540,6 +540,14 @@ export const SKILLS = {
     name: "C enumerations and flags",
     summary: "Model distinct states with an enum and use bit masks to read and change independent settings.",
   },
+  "c-heap": {
+    name: "Dynamic allocation",
+    summary: "Allocate enough bytes for a value, check allocation failures and resize buffers safely.",
+  },
+  "c-ownership": {
+    name: "Memory ownership",
+    summary: "Separate owned and borrowed data, transfer ownership and release every owned allocation exactly once.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;
