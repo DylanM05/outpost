@@ -7,6 +7,7 @@ import { relay, type FileEntry } from "../relay/session";
 import type { RunRecord } from "./Bench";
 import { Markdown } from "./Markdown";
 import { RepoScene } from "./RepoScene";
+import { SurveyPlotter } from "./SurveyPlotter";
 import { Schematic } from "./Schematic";
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
 export function Plant({ missions, systems, region, save, mission, energized, run, unlockAll = false, onOpen }: Props) {
   const events = run?.outcome.kind === "finished" ? run.outcome.result.events : [];
   const hasLiveScene =
+    mission.scene === "plot" ||
     mission.scene === "drone" ||
     mission.scene === "sort" ||
     mission.scene === "calls" ||
@@ -34,6 +36,7 @@ export function Plant({ missions, systems, region, save, mission, energized, run
 
   const liveScene = (
     <>
+      {mission.scene === "plot" && <SurveyPlotter events={events} />}
       {mission.scene === "drone" && <DroneTelemetry events={events} />}
       {mission.scene === "sort" && <SortBars events={events} />}
       {mission.scene === "calls" && <CallTree events={events} />}

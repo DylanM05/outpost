@@ -350,6 +350,11 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         data["hidden"] = state["hidden"]
         events.append({"kind": kind, "data": _plain(data)})
 
+    def show_plot(canvas):
+        if not state["hidden"]:
+            for start in range(0, len(canvas.lines), 50):
+                emit("plot", lines=canvas.lines[start:start + 50])
+
     def check(label, test, hint=""):
         outcome = safe(test)
         if outcome.error is not None:
@@ -555,6 +560,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         "output": program_output,
         "lines": [line.rstrip() for line in program_output.splitlines()],
         "source": user_code,
+        "Plotter": _Plotter,
+        "show_plot": show_plot,
         "uses": uses,
         "namespace": namespace,
         "get": get,
@@ -581,6 +588,22 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
             exec(compile(code, filename, "exec"), scope)
         except Exception as exc:
             record("Finish the mission checks", False, _explain(exc))
+
+
+class _Plotter:
+    """Record a small Tk-compatible line drawing for the survey plotter."""
+    def __init__(self):
+        self.lines = []
+
+    def create_line(self, x1, y1, x2, y2, *, fill="#c5dfd9", width=2):
+        if len(self.lines) >= 512:
+            raise ValueError("Limit the plot to 512 strokes")
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (x1, y1, x2, y2, width)):
+            raise ValueError("Use numeric coordinates and stroke width")
+        if not isinstance(fill, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", fill):
+            raise ValueError("Use a six-digit hex color such as #ffc35b")
+        self.lines.append((x1, y1, x2, y2, fill, width))
+        return len(self.lines)
 
 
 def _cli_case(program, args, files=None):
@@ -624,7 +647,7 @@ def _cli_case(program, args, files=None):
 def run_mission(user_code, check_code, hidden_code="", setup=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
-    namespace = {"__name__": "__main__"}
+    namespace = {"__name__": "survey" if setup.strip() == "python-canvas" else "__main__"}
     real_stdout = sys.stdout
     sys.stdout = program_out
     try:

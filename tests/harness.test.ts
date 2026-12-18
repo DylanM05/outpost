@@ -306,3 +306,14 @@ expect("recovery", lambda: run_cli([]), (0, "ok\n", ""))`;
   expect(result.checks[1].passed).toBe(true);
   expect(run("print('ready')").stdout).toBe("ready\n");
 });
+
+test("plot checks import a guarded desktop program and preserve long visible drawings", () => {
+  const code = "def line(c, i): c.create_line(i, 0, i, 10, fill='#ffc35b', width=4)\nif __name__ == '__main__': raise RuntimeError('desktop only')";
+  const checks = "c = Plotter()\nfor i in range(82): get('line')(c, i)\nshow_plot(c)\nexpect('count', lambda: len(c.lines), 82)";
+  const result = run(code, checks, checks, "python-canvas");
+  expect(result.error).toBeNull();
+  expect(result.checks.map(row => row.passed)).toEqual([true, true]);
+  const strokes = result.events.filter(e => e.kind === "plot").flatMap(e => e.data.lines);
+  expect(strokes).toHaveLength(82);
+  expect(strokes.at(-1)).toEqual([81, 0, 81, 10, "#ffc35b", 4]);
+});

@@ -75,6 +75,10 @@ Use a fenced `## Setup` containing `python-cli` to test an executable script. Th
 expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
 ```
 
+### Python survey plots
+
+Use `scene: plot` and a fenced `## Setup` containing `python-canvas`. The browser imports the program under `__name__ == "survey"`. Put desktop-only Tk imports and startup inside a function called under the usual main guard. Checks can supply `canvas = Plotter()` to drawing functions. It records up to 512 four-coordinate `create_line` calls with a hex fill and numeric width. Inspect `canvas.lines` and call `show_plot(canvas)` once in the visible checks to send the drawing to the 320 by 240 preview. Test the desktop entry point separately.
+
 ### C missions
 
 Set `language: c`. Predictions include a complete program with `int main(void)`. Coding exercises supply functions and their headers. The runner appends its own `main` with visible checks and hidden checks in separate scopes. Define required structs or enums in all starters when the task focuses on using the types. Specify the complete interface in the objective.
