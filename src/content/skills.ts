@@ -500,6 +500,26 @@ export const SKILLS = {
     name: "Go pointers",
     summary: "Distinguish copies from shared state, check for nil and update a value through a pointer.",
   },
+  "go-packages": {
+    name: "Go packages and imports",
+    summary: "Follow a module path, import a package with an alias and call exported functions.",
+  },
+  "go-states": {
+    name: "Go named constants",
+    summary: "Represent states and flags with typed constants, iota and guarded transitions.",
+  },
+  "go-channels": {
+    name: "Go channels",
+    summary: "Send and receive values, detect closure and finish a pipeline without leaving a blocked sender.",
+  },
+  "go-sync": {
+    name: "Go synchronization",
+    summary: "Protect shared state with mutexes and wait for concurrent work to finish.",
+  },
+  "go-generics": {
+    name: "Go type parameters",
+    summary: "Write reusable functions over slices and constrain keys to comparable values.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

@@ -190,6 +190,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Duplicate Cargo",
     subtitle: "Repeated scans and an overweight crate threaten the last dispatch before the pass closes.",
   },
+  act37: {
+    title: "Signal works outage",
+    threatName: "Echo Storm",
+    subtitle: "Duplicate alerts from the valley are burying genuine emergencies on the summit radio.",
+  },
 };
 
 export const BOSSES: Record<string, BossDef> = Object.fromEntries(
