@@ -317,3 +317,13 @@ test("plot checks import a guarded desktop program and preserve long visible dra
   expect(strokes).toHaveLength(82);
   expect(strokes.at(-1)).toEqual([81, 0, 81, 10, "#ffc35b", 4]);
 });
+
+test("commands can be checked against generated text and binary files before cleanup", () => {
+  const code = "from pathlib import Path\nPath('site').mkdir()\nPath('site/data').write_bytes(Path('a').read_bytes())\nPath('site/x').write_text('café', encoding='utf-8')";
+  const checks = String.raw`result = run_cli([], {"a": b"\x00\xff"}, ["site/data", "site/x", "missing"])
+expect("status", lambda: result[:3], (0, "", ""))
+check("contents", lambda: result[3] == {"site/data": b"\x00\xff", "site/x": "café".encode()})`;
+  const runResult = run(code, checks, "", "python-cli");
+  expect(runResult.error).toBeNull();
+  expect(runResult.checks.map(row => row.passed)).toEqual([true, true]);
+});

@@ -606,7 +606,7 @@ class _Plotter:
         return len(self.lines)
 
 
-def _cli_case(program, args, files=None):
+def _cli_case(program, args, files=None, collect=()):
     """Run one command with a fresh working directory and argument list."""
     import os
     from pathlib import Path
@@ -636,12 +636,20 @@ def _cli_case(program, args, files=None):
                 elif exit.code is not None:
                     print(exit.code, file=err)
                     status = 1
+            outputs = {}
+            for name in collect:
+                path = Path(name)
+                if path.is_absolute() or ".." in path.parts or not path.resolve().is_relative_to(Path(folder)):
+                    raise ValueError("Output paths must stay inside the working directory")
+                if path.is_file():
+                    outputs[name] = path.read_bytes()
         finally:
             sys.argv, sys.stdout, sys.stderr = old_streams
             os.chdir(old_dir)
     if out.truncated or err.truncated:
         raise ValueError("Command output exceeded the display limit")
-    return (status, out.getvalue(), err.getvalue())
+    streams = (status, out.getvalue(), err.getvalue())
+    return (*streams, outputs) if collect else streams
 
 
 def run_mission(user_code, check_code, hidden_code="", setup=""):
@@ -671,7 +679,7 @@ def run_mission(user_code, check_code, hidden_code="", setup=""):
             sys.stdout = _CappedOutput()
             extra = None
             if setup.strip() == "python-cli":
-                extra = {"run_cli": lambda args, files=None: _cli_case(compiled, args, files)}
+                extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
             _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra)
     finally:
         sys.stdout = real_stdout

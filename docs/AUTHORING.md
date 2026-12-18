@@ -69,7 +69,7 @@ Keep any separate Standard and Challenge starters in their usual language. Run a
 
 ### Python command-line projects
 
-Use a fenced `## Setup` containing `python-cli` to test an executable script. The runner compiles the program first. Each `run_cli(args, files)` call then runs it as `__main__` with a fresh namespace and temporary working directory in Pyodide. The caller supplies arguments after the script name and an optional mapping from relative paths to text or bytes. The result is `(exit_status, stdout, stderr)`. Check all three, including final newlines. An unhandled exception fails the current check. Modules remain loaded in the shared interpreter between runs.
+Use a fenced `## Setup` containing `python-cli` to test an executable script. The runner compiles the program first. Each `run_cli(args, files)` call then runs it as `__main__` with a fresh namespace and temporary working directory in Pyodide. The caller supplies arguments after the script name and an optional mapping from relative paths to text or bytes. The result is `(exit_status, stdout, stderr)`. Check all three, including final newlines. Pass a nonempty third argument of output paths to receive a fourth result, a dictionary of existing requested files mapped to their raw bytes. An unhandled exception fails the current check. Modules remain loaded in the shared interpreter between runs.
 
 ```python
 expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
