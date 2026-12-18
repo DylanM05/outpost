@@ -19,6 +19,33 @@ export type Scene = (typeof SCENES)[number];
 const SYMBOLS = ["equipment", "instrument", "controller"] as const;
 export type SchematicSymbol = (typeof SYMBOLS)[number];
 
+export interface Fault {
+  from: number;
+  to: number;
+  note: string;
+}
+
+export interface Inspection {
+  stated: boolean;
+  faults: Fault[];
+}
+
+function parseFaults(text: string, starter: string, fail: (message: string) => never): Fault[] {
+  if (text.trim() === "none") return [];
+  const length = starter.replace(/\n$/, "").split("\n").length;
+  const faults: Fault[] = [];
+  for (const line of text.trim().split("\n")) {
+    const match = line.trim().match(/^(\d+)(?:-(\d+))?:\s*(.+)$/) ?? fail(`fault line "${line}" needs a note`);
+    const from = Number(match[1]), to = Number(match[2] ?? match[1]);
+    if (from < 1) fail("fault lines start at 1");
+    if (to < from) fail(`fault range ${from}-${to} runs backwards`);
+    if (to > length) fail(`fault line ${to} is past the end of the starter`);
+    if (faults.some(f => from <= f.to && to >= f.from)) fail("faults overlap");
+    faults.push({ from, to, note: match[3] });
+  }
+  return faults;
+}
+
 export interface Mission {
   id: string;
   // The region folder the mission was loaded from; empty for maintenance calls.
@@ -39,6 +66,7 @@ export interface Mission {
   hints: string[];
   restored: string;
   // code missions
+  inspection: Inspection | null;
   starters: Record<SupportLevel, string>;
   checks: string;
   hiddenChecks: string;
@@ -148,7 +176,12 @@ export function parseMission(source: string, file: string, region = ""): Mission
   if (reviewSkill && !skills.includes(reviewSkill)) fail("review skill must appear in skills");
   if (reviewSkill && !meta.get("prerequisite")) fail("review needs a prerequisite mission id");
 
+  const inspect = meta.get("inspect");
+  if (inspect === undefined && sections.has("faults")) fail('"## faults" needs inspect:');
+  if (inspect !== undefined && kind !== "code") fail("only code missions can use inspect:");
+
   const common = {
+    inspection: null,
     id: field("id"),
     region,
     kind: kind as MissionKind,
@@ -205,12 +238,24 @@ export function parseMission(source: string, file: string, region = ""): Mission
 
   const solution = code("solution");
   const shared = optionalCode("starter");
+  let inspection: Inspection | null = null;
+  if (inspect !== undefined) {
+    if (inspect !== "stated" && inspect !== "unstated") fail("inspect must be stated or unstated");
+    if (shared === null || SUPPORT_LEVELS.some(level => sections.has("starter: " + level))) {
+      return fail('inspection missions use a single "## Starter"');
+    }
+    if (!prose("faults").startsWith("```text\n")) fail('"## faults" needs a fenced text block');
+    const faults = parseFaults(code("faults"), shared, fail);
+    if (!faults.length && inspect === "stated") fail("a fault-free change must be unstated");
+    inspection = { stated: inspect === "stated", faults };
+  }
   const sourceCode = optionalCode("starter: guided") ?? shared ?? fail(`needs "## Starter" or "## Starter: guided"`);
   const guided = sections.get("starter: guided")?.startsWith("```diff\n")
     ? guidedRepair(solution, sourceCode, fail)
     : sourceCode;
   return {
     ...common,
+    inspection,
     starters: {
       guided,
       standard: optionalCode("starter: standard") ?? shared ?? guided,
