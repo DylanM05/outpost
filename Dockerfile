@@ -45,6 +45,7 @@ COPY vm/tools/ /tools/
 COPY --from=relay-rootfs /rootfs.tar /rootfs.tar
 RUN mkdir -p /out/rootfs \
  && python3 /tools/fs2json.py --zstd --out /out/fs.json /rootfs.tar \
+ && python3 /tools/check-fs.py /out/fs.json \
  && python3 /tools/copy-to-sha256.py --zstd /rootfs.tar /out/rootfs > /dev/null
 
 FROM scratch AS relay-files
@@ -58,7 +59,12 @@ RUN npm ci
 COPY . .
 # Boot the relay machine once and save it, so players start at a ready shell.
 COPY --from=relay-files / public/vm/
-RUN node vm/build-state.mjs
+# OUTPOST_VM_TIMEOUT: seconds to wait for the boot. OUTPOST_VM_DEBUG=1 prints
+# the kernel's boot messages and stops without saving (build with
+# --progress=plain to see them).
+ARG OUTPOST_VM_TIMEOUT=600
+ARG OUTPOST_VM_DEBUG=
+RUN OUTPOST_VM_TIMEOUT=$OUTPOST_VM_TIMEOUT OUTPOST_VM_DEBUG=$OUTPOST_VM_DEBUG node vm/build-state.mjs
 RUN npm run build
 
 FROM nginx:1.29-alpine

@@ -14,16 +14,29 @@ import { constants, zstdCompressSync } from "node:zlib";
 import { V86 } from "v86";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "..", "public", "vm");
+// OUTPOST_VM_DIR builds from (and writes into) another image directory.
+const out = process.env.OUTPOST_VM_DIR || join(here, "..", "public", "vm");
 const require = createRequire(import.meta.url);
+
+// OUTPOST_VM_DEBUG=1 boots with kernel messages on the shell's serial port
+// and prints them, then stops without saving: use it when the boot hangs.
+// OUTPOST_VM_TIMEOUT sets how many seconds to wait for the boot (slow or
+// emulated hosts can need more than the default).
+const debug = Boolean(process.env.OUTPOST_VM_DEBUG);
+const bootSeconds = Number(process.env.OUTPOST_VM_TIMEOUT) || 600;
 
 const settings = {
   memory: 128 * 1024 * 1024,
   vgaMemory: 2 * 1024 * 1024,
   // A 9p root filesystem, served file by file. init_on_free zeroes freed
   // memory so the saved state compresses well.
+  //
+  // cache=mmap, not cache=loose: from Linux 6.18.66 (9p's move to the new
+  // mount API), a loose-cached 9p root refuses to execute /sbin/init with
+  // "Permission denied" under v86, and the boot panics. mmap still caches file
+  // contents; it only stops caching metadata.
   cmdline:
-    "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=loose modules=virtio_pci tsc=reliable init_on_free=1 quiet",
+    "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=mmap modules=virtio_pci tsc=reliable init_on_free=1 quiet",
 };
 
 // Programs most missions use, run once before saving so they're already in
@@ -51,13 +64,16 @@ const emulator = new V86({
   autostart: true,
   uart1: true,
   bzimage_initrd_from_filesystem: true,
-  cmdline: settings.cmdline,
+  cmdline: debug ? settings.cmdline.replace(" quiet", "") + " console=ttyS0" : settings.cmdline,
   filesystem: { baseurl: join(out, "rootfs") + "/", basefs: join(out, "fs.json") },
 });
 
 let shell = "";
 let agent = "";
-emulator.add_listener("serial0-output-byte", (byte) => (shell += String.fromCharCode(byte)));
+emulator.add_listener("serial0-output-byte", (byte) => {
+  shell += String.fromCharCode(byte);
+  if (debug) process.stdout.write(String.fromCharCode(byte));
+});
 emulator.add_listener("serial1-output-byte", (byte) => (agent += String.fromCharCode(byte)));
 
 function until(test, what, seconds = 180) {
@@ -67,9 +83,15 @@ function until(test, what, seconds = 180) {
       if (test()) {
         clearInterval(timer);
         resolve();
+      } else if (shell.includes("end Kernel panic")) {
+        // A panic never recovers, so stop now instead of waiting out the clock.
+        clearInterval(timer);
+        const hint = debug ? "" : "\nRerun with OUTPOST_VM_DEBUG=1 to see the boot messages before the panic.";
+        reject(new Error(`The relay machine's kernel panicked while waiting for ${what}.\nShell: ${shell.slice(-1500)}${hint}`));
       } else if (Date.now() > deadline) {
         clearInterval(timer);
-        reject(new Error(`Timed out waiting for ${what}.\nShell: ${shell.slice(-400)}\nAgent: ${agent.slice(-400)}`));
+        const hint = shell || agent ? "" : "\nThe machine printed nothing. Rerun with OUTPOST_VM_DEBUG=1 to see the kernel's messages.";
+        reject(new Error(`Timed out waiting for ${what}.\nShell: ${shell.slice(-400)}\nAgent: ${agent.slice(-400)}${hint}`));
       }
     }, 50);
   });
@@ -90,10 +112,24 @@ async function run(code) {
   return reply.value;
 }
 
-console.log("[vm] booting the relay machine…");
-await until(() => shell.includes("ranger@relay"), "the player's shell");
-await until(() => agent.includes('{"ready": true}'), "the check agent");
+console.log(`[vm] booting the relay machine${debug ? " in debug mode" : ""} (waiting up to ${bootSeconds}s)…`);
+// Report progress so a slow boot can be told apart from a stuck one: the
+// instruction count keeps rising while the emulated CPU is working.
+let lastCount = 0;
+const heartbeat = setInterval(() => {
+  const count = emulator.get_instruction_counter();
+  const delta = (count - lastCount) >>> 0;
+  lastCount = count;
+  console.log(`[vm] ${elapsed()}: ${(delta / 1e6).toFixed(0)}M instructions in the last 30s, shell ${shell.length} bytes, agent ${agent.length} bytes`);
+}, 30_000);
+await until(() => shell.includes("ranger@relay"), "the player's shell", bootSeconds);
+await until(() => agent.includes('{"ready": true}'), "the check agent", bootSeconds);
+clearInterval(heartbeat);
 console.log(`[vm] shell and agent up after ${elapsed()}`);
+if (debug) {
+  console.log("\n[vm] debug boot finished; nothing was saved.");
+  process.exit(0);
+}
 
 // The check agent imports pytest once, here, so the saved state has it
 // loaded: tests_in() forks the agent to run a player's tests in a fraction of
