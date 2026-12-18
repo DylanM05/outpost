@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { missions } from "../src/content";
+import { HARNESS_PY } from "../src/python/harness";
 
 const python = spawnSync("python3", ["--version"]).status === 0;
 
@@ -97,3 +98,18 @@ test.skipIf(!python)("the Field Press download publishes nested chapters and reb
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+const dataPython = process.env.OUTPOST_DATA_PYTHON;
+test.skipIf(!dataPython)("desktop data libraries pass the dispatch exercises and CLI fixtures", () => {
+  const cases = missions.filter(m => m.region === "act45" && m.kind === "code")
+    .map(m => [m.id, m.solution, m.checks, m.hiddenChecks, m.setup]);
+  expect(cases.at(-1)?.[0]).toBe("dispatch-return-ledger");
+  const run = spawnSync(dataPython!, ["-c", HARNESS_PY + String.raw`
+for name, source, visible, hidden, setup in json.load(sys.stdin):
+    outcome = json.loads(run_mission(source, visible, hidden, setup))
+    assert not outcome["error"], (name, outcome["error"])
+    failures = [c for c in outcome["checks"] if not c["passed"]]
+    assert outcome["checks"] and not failures, (name, failures)
+`], { input: JSON.stringify(cases), timeout: 30000, encoding: "utf8" });
+  expect(run.status, run.stderr).toBe(0);
+}, 35000);

@@ -320,3 +320,11 @@ test("ice drift catches a score reset on a simultaneous collision at submission"
   expect(result.error).toBeNull();
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Last collection before loss"]);
 });
+
+test("the dispatch report rejects late returns counted as a next-week visit", async () => {
+  const m = missions.find(m => m.id === "dispatch-return-ledger")!;
+  const broken = m.solution.replace('== visits["cohort"] + 1', '> visits["cohort"]');
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Late scans and repeated visits"]);
+});

@@ -53,7 +53,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Go web security](https://www.boot.dev/courses/learn-web-security-golang) | — | Practice defensive input handling, access control and regression tests |
 | [TypeScript web security](https://www.boot.dev/courses/learn-web-security-typescript) | — | Build and verify secure application boundaries in TypeScript |
 | [Retrieval and generation](https://www.boot.dev/courses/learn-retrieval-augmented-generation) | Act 15 | Implement search, ranking, evaluation and grounded answers end to end |
-| [Pandas](https://www.boot.dev/courses/learn-pandas) | — | Use real DataFrames for inspection, cleaning, joins, analysis and export |
+| [Pandas](https://www.boot.dev/courses/learn-pandas) | Act 45, The dispatch desk | Exercises cover the nine public chapter topics, from data formats and cleaning through joins, cohorts and lazy Polars queries. Includes a working Pandas CLI and PyArrow Parquet reads. |
 | [Power BI](https://www.boot.dev/courses/learn-power-bi) | — | Build data models, measures, visual reports and refresh workflows |
 | [First independent build](https://www.boot.dev/courses/build-personal-project-1) | — | Add a learner-selected scope, milestones and an evidence-based review |
 | [Second independent build](https://www.boot.dev/courses/build-personal-project-2) | — | Add a second portfolio cycle with testing, release and feedback |
