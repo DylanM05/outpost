@@ -372,8 +372,8 @@ Model answer: `dispatch` should choose the ordinary drone with the longest range
 
 1. Rescue drones must always have the longest range.
    Why not: Nothing requires that. Swift is a rescue drone with only 30 minutes of battery, so its range is shorter than Kite's. The test picks Lark's range on purpose.
-2. The test expects Kite even though Lark can fly farther.
-   Why not: The test expects Kite even though Lark can fly farther.
-3. Kite can make this trip, so the test expects a drone back.
-   Why not: Kite can make this trip, so the test expects a drone back.
+2. It makes the test run faster.
+   Why not: Range does not affect how fast the test runs. It sets which drone broken code would choose.
+3. `dispatch` crashes when no drone can make the trip.
+   Why not: `dispatch` returns `None` in that case, and this test has Kite able to fly.
 4. (correct) If `dispatch` forgets to skip rescue drones, it will pick Lark and the test will catch the mistake.

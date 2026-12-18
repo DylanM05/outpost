@@ -131,6 +131,6 @@ Model answer: The first error raises a `KeyError`. Python tries to read `errors[
    Why not: A plain dictionary has no starting value for a missing key.
 2. (correct) The first error raises a `KeyError`.
 3. Each system's count is reset to 1 every time it logs an error.
-   Why not: Only `errors[system] = 1` would set the count directly, because `+= 1` reads the old count first.
+   Why not: That's what `errors[system] = 1` would do. `+= 1` reads the old count first, and that read is what fails.
 4. Systems that only logged `WARN` lines appear in the result.
    Why not: The `if level == "ERROR"` check still skips those lines before they reach the dictionary.
