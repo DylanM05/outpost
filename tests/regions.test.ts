@@ -212,11 +212,11 @@ test("the maze, press, dispatch desk and exchange share the deep survey prerequi
   }
 });
 
-test("the arcade and wind farm leave the deep survey open after the workshop", () => {
+test("the workshop side projects leave the deep survey open after the workshop", () => {
   const workshop = missions.filter(m => m.region === "act5");
   const before = player("new", workshop.slice(0, -1).map(m => m.id));
   const after = player("new", workshop.map(m => m.id));
-  for (const id of ["act44", "act46", "act6"]) {
+  for (const id of ["act44", "act46", "act50", "act6"]) {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
@@ -230,4 +230,16 @@ test("the Go field guide unlocks after the coastal client and ends in a playable
   expect(regionEntry(missions, "act48", before)).toBeNull();
   expect(campaignContinuation(missions, after, client.at(-1)!)).toBe(guide[0]);
   expect(guide.at(-1)).toMatchObject({ assessment: true, scene: "shore" });
+});
+
+test("the weather post opens in order and keeps returning players' deep survey progress", () => {
+  const workshop = missions.filter(m => m.region === "act5");
+  const job = missions.filter(m => m.region === "act50");
+  const after = player("new", workshop.map(m => m.id));
+  expect(regionEntry(missions, "act50", after)?.id).toBe("run-the-post");
+  expect(isUnlocked(missions, after, missions.indexOf(job[1]))).toBe(false);
+
+  const deep = missions.filter(m => m.region === "act6");
+  const returning = player("new", [...workshop, ...deep.slice(0, 5)].map(m => m.id));
+  for (const m of deep.slice(0, 6)) expect(isUnlocked(missions, returning, missions.indexOf(m))).toBe(true);
 });
