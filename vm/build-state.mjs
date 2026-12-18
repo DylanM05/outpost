@@ -14,7 +14,8 @@ import { constants, zstdCompressSync } from "node:zlib";
 import { V86 } from "v86";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "..", "public", "vm");
+// OUTPOST_VM_DIR builds from (and writes into) another image directory.
+const out = process.env.OUTPOST_VM_DIR || join(here, "..", "public", "vm");
 const require = createRequire(import.meta.url);
 
 // OUTPOST_VM_DEBUG=1 boots with kernel messages on the shell's serial port
@@ -29,8 +30,13 @@ const settings = {
   vgaMemory: 2 * 1024 * 1024,
   // A 9p root filesystem, served file by file. init_on_free zeroes freed
   // memory so the saved state compresses well.
+  //
+  // cache=mmap, not cache=loose: from Linux 6.18.66 (9p's move to the new
+  // mount API), a loose-cached 9p root refuses to execute /sbin/init with
+  // "Permission denied" under v86, and the boot panics. mmap still caches file
+  // contents; it only stops caching metadata.
   cmdline:
-    "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=loose modules=virtio_pci tsc=reliable init_on_free=1 quiet",
+    "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=mmap modules=virtio_pci tsc=reliable init_on_free=1 quiet",
 };
 
 // Programs most missions use, run once before saving so they're already in
