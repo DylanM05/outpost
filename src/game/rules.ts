@@ -165,6 +165,31 @@ export function noHelpStats(save: SaveData): NoHelpStats {
   return { started: ids.size, passed, clean };
 }
 
+export function blindReplayMissions(missions: Mission[], region: string): Mission[] {
+  return missions.filter(m => m.region === region && !m.reviewSkill && (m.kind === "code" || m.kind === "predict"));
+}
+
+export function canStartBlindReplay(missions: Mission[], save: SaveData, region: string): boolean {
+  if (save.blindRun) return false;
+  const list = blindReplayMissions(missions, region);
+  return list.length > 0 && list.every(m => isRestored(save, m.id));
+}
+
+export function blindPassed(save: SaveData, missionId: string): Completion | null {
+  const run = save.blindRun;
+  if (!run?.missionIds.includes(missionId)) return null;
+  return save.completions[missionId]?.find(c => c.blind === true && Date.parse(c.at) >= Date.parse(run.startedAt)) ?? null;
+}
+
+export function blindProgress(save: SaveData): { done: number; total: number } {
+  const ids = save.blindRun?.missionIds ?? [];
+  return { done: ids.filter(id => blindPassed(save, id)).length, total: ids.length };
+}
+
+export function shownAsRestored(mission: Mission, save: SaveData): boolean {
+  return isRestored(save, mission.id) && (!inBlindRun(mission, save) || !!blindPassed(save, mission.id));
+}
+
 export interface SupportChoice {
   level: SupportLevel;
   // Why this level: the mission type, a per-mission switch, the player's
@@ -270,6 +295,12 @@ export function nextMission(missions: Mission[], save: SaveData, from: number, u
 export function campaignContinuation(
   missions: Mission[], save: SaveData, current: Mission, unlockAll = false,
 ): Mission | null {
+  const ids = save.blindRun?.missionIds;
+  if (ids?.includes(current.id)) {
+    const pos = ids.indexOf(current.id);
+    const next = [...ids.slice(pos + 1), ...ids.slice(0, pos)].find(id => !blindPassed(save, id));
+    return missions.find(m => m.id === next) ?? null;
+  }
   const from = current.reviewSkill
     ? missions.findIndex((m) => m.id === current.prerequisite)
     : missions.indexOf(current);

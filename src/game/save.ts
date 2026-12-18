@@ -1,3 +1,4 @@
+import { blindPassed, isRestored, solvedCleanly } from "./rules";
 import { changeLocker, type LockerAction } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { titleForCommendation } from "../content/commendations";
@@ -116,6 +117,8 @@ export type Action =
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
   | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
+  | { type: "blind-start"; region: string; missionIds: string[]; now?: string }
+  | { type: "blind-end"; now?: string }
   | { type: "replay"; missionId: string }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
@@ -149,6 +152,22 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...record };
   delete copy[key];
   return copy;
+}
+
+// Copy each working record once, replacing only the missions in this replay.
+function replayWork(save: SaveData, ids: string[], stash?: BlindStash): BlindStash {
+  function replace<T>(record: Record<string, T>, original?: Record<string, T>) {
+    const copy = { ...record };
+    for (const id of ids) delete copy[id];
+    return { ...copy, ...original };
+  }
+  return {
+    drafts: replace(save.drafts, stash?.drafts),
+    hintsRevealed: replace(save.hintsRevealed, stash?.hintsRevealed),
+    submits: replace(save.submits, stash?.submits),
+    missionSupport: replace(save.missionSupport, stash?.missionSupport),
+    solutionsViewed: replace(save.solutionsViewed ?? {}, stash?.solutionsViewed),
+  };
 }
 
 export function reducer(save: SaveData, action: Action): SaveData {
@@ -284,12 +303,39 @@ export function reducer(save: SaveData, action: Action): SaveData {
         if (!completions[id]?.length) completions[id] = [{ support, hintsUsed: 0, submits: 0, at, viaAssessment: true }];
       }
       if (action.rpgContext?.isAssessment && action.rpgContext.missionKind === "code" && action.projectCode !== undefined) {
+        if (save.blindRun?.missionIds.includes(missionId)) return { ...next, completions };
         return {
           ...next, completions,
           projectSubmissions: { ...save.projectSubmissions, [missionId]: { code: action.projectCode, at } },
         };
       }
       return { ...next, completions };
+    }
+    case "blind-start": {
+      const { region, missionIds } = action;
+      if (save.blindRun || !missionIds.length || new Set(missionIds).size !== missionIds.length ||
+          missionIds.some(id => !isRestored(save, id))) return save;
+      function pick<T>(record: Record<string, T>) {
+        return Object.fromEntries(missionIds.filter(id => Object.hasOwn(record, id)).map(id => [id, record[id]]));
+      }
+      const stash: BlindStash = {
+        drafts: pick(save.drafts), hintsRevealed: pick(save.hintsRevealed), submits: pick(save.submits),
+        missionSupport: pick(save.missionSupport), solutionsViewed: pick(save.solutionsViewed ?? {}),
+      };
+      const blindRun = { region, startedAt: action.now ?? new Date().toISOString(), missionIds, stash };
+      if (!validRun(blindRun)) return save;
+      return { ...save, ...replayWork(save, missionIds), blindRun, currentMission: missionIds[0] };
+    }
+    case "blind-end": {
+      const { blindRun, ...rest } = save;
+      if (!blindRun) return save;
+      const { region, startedAt, missionIds, stash } = blindRun;
+      const passes = missionIds.map(id => blindPassed(save, id)).filter(c => c !== null);
+      const summary: BlindRunSummary = {
+        region, startedAt, endedAt: action.now ?? new Date().toISOString(), total: missionIds.length,
+        passed: passes.length, clean: passes.filter(solvedCleanly).length,
+      };
+      return { ...rest, ...replayWork(save, missionIds, stash), blindHistory: [...(save.blindHistory ?? []), summary] };
     }
     case "replay":
       return {
