@@ -4,7 +4,7 @@ This is the shared spec for seven plans. Each plan in this folder implements one
 
 ## Who this is for
 
-- **Now:** Dylan, as learner #1, replaying from Act I after six months of little coding, and two friends who are learning to code.
+- **Now:** Dylan, as learner #1 replaying from Act I, and two friends who are learning to code.
 - **Later:** a free public release on self-hosted directories (selfh.st). Don't build for it yet, but don't block it either: no backend, no accounts, no tracking. Keep GPL packaging possible.
 
 ## What "done" means for a learner
@@ -57,8 +57,10 @@ The friend check-in guide (07) is in use from now on.
 
 - **Regions.** `act49` "The open field" is the final project (plan 01), a side project after Act IX. `act50` "Job I: The weather post" is the first field job (plan 06), a side project after Act V, and it's on the route.
 - **Act I/II filenames.**
-  - Plan 02 (find-the-bug) uses `act1/04d`, `05d`, `07d`, `08c`, `12d` and `act2/02d`.
+  - Plan 02 (find-the-bug) uses `act1/04d`, `07d`, `08c`, `12d` and `act2/02d`.
   - Plan 03 (test-writing) uses `act1/05e`, `10e` and `act2/02e`, `03e`, `06e`.
+- **System size.** A system normally has two to four missions. It may take one extra practice mission (find-the-bug or test-writing), up to five. Plan 03 updates `docs/AUTHORING.md` to say so.
+- **Merge order.** Branch `feat/local-save-protection` isn't merged yet and changes save handling. Merge it before building plans 01, 04 or 05, which add save fields.
 - **Skill ids.** Plan 03 adds `testing`. Plan 02 adds `reading-code`.
 - **Unlocking.** An unplayed inspection mission never blocks the one after it (plan 02 changes `isUnlocked`). Test missions are normal missions. Both plans include tests showing old saves lose no unlocks.
 

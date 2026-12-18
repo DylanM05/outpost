@@ -69,7 +69,7 @@ Size: the main road has about 310 missions today, plus the woven missions from p
 - Consumes: `REGIONS`, `regionMeta` from `src/content/regions.ts`.
 - Produces:
   - `export interface RouteStop { region: string; why: string }`
-  - `export const JOB_READY_ROUTE: readonly RouteStop[]` (the 11 stops above, with `why` copied from the table)
+  - `export const JOB_READY_ROUTE: readonly RouteStop[]` (the 11 stops above; plan 06 later adds `act50` as a 12th, with `why` copied from the table)
   - `export function isOnRoute(regionId: string): boolean`
   - `export const SIDE_TRIP_NOTE: Partial<Record<string, string>>` (only `act28`: "Recommended side trip: most junior job ads ask for SQL.")
 

@@ -9,7 +9,7 @@
 - Keep each check-in to 10 minutes, by text or voice. Ask open questions first and leading ones last.
 - Watch for these two words: **bored** (too easy, or too many steps for one idea) and **lost** (a jump that wasn't taught). Both are bugs in the curriculum, not in the learner.
 - Ask about what they *did*, not what they think. "Show me the last mission you skipped" beats "Was it hard?"
-- Log each answer the same day in `docs/plans/playtest-log.md`: date, who, where they are (act and mission id), quotes, and any change it suggests.
+- Log each answer the same day in `~/Documents/outpost-playtests/playtest-log.md`. This is **outside the repo**, because the repo is public on GitHub. Record date, who, where they are (act and mission id), quotes, and any change it suggests.
 - Dylan plays too. As learner #1, he logs his own no-help pass rate weekly once plan 04 exists.
 
 ## Schedule
@@ -59,8 +59,8 @@ Read the log and answer these:
 2. Which three changes would have helped the most people?
 3. Did anyone pass a transfer check? If no one did, fix no-help mode and transfer practice before adding any new content.
 
-Record the answers at the bottom of `playtest-log.md`, and turn the top three changes into tasks in the relevant plan.
+Record the answers at the bottom of the log, and turn the top three changes into tasks in the relevant plan.
 
 ## Privacy
 
-Friends' answers stay in the repo log under first names or initials only. Don't commit anything they didn't agree to share. If Outpost goes public, strip or anonymize `playtest-log.md` first.
+The log stays outside the repo, and friends are listed by initials only. Only the *changes* it leads to go into the repo, written without names.

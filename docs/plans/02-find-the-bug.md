@@ -356,7 +356,6 @@ print(charge_needed(30, 100))
 
 | File | id | System, symbol | Skills | The fault (line: note) |
 |---|---|---|---|---|
-| `act1/05d-inspect-the-interlock.md` | `inspect-the-interlock` | Power router, `controller` | conditionals, debugging, reading-code | `pump_safe(pressure)`, objective "unsafe at 120 or above, or below 20". Line 2 `if pressure > 120:` → `2: At exactly 120 the pump should shut off, so this needs >=.` |
 | `act1/07d-inspect-the-pump-log.md` | `inspect-the-pump-log` | Reservoir, `equipment` | loops, debugging, reading-code | `total_flow(readings)` with `total = 0` inside the `for`. Starter lines 2–3 (`for…` / `total = 0`) → `2-3: The total starts again at 0 on every reading, so only the last one counts.` |
 | `act1/08c-inspect-the-return-route.md` | `inspect-the-return-route` | Drone pad, `equipment` | loops, conditionals, debugging | `first_low_battery(levels, limit)` with `return -1` indented inside the loop (line 5) → `5: return -1 is inside the loop, so it gives up after checking only the first drone.` |
 | `act1/12d-inspect-the-tally.md` | `inspect-the-tally` | Weather sensors, `instrument` | dictionaries, debugging, reading-code | `count_conditions(reports)` where the "already seen" branch does `counts[condition] = 1` (line 5) → `5: A repeat should add one, not reset the count to 1.` |
@@ -367,7 +366,7 @@ print(charge_needed(30, 100))
 - Hints go gentlest first, and the last hint names the line.
 - Starters run without crashing, and none loops forever (Run in the Inspect phase has the 5-second limit, but don't rely on it).
 
-- [ ] **Step 1: Write the five missions.** Run `npx vitest run tests/content.test.ts -t inspect-`. Expected: PASS on all six inspection missions.
+- [ ] **Step 1: Write the four missions. (`act1/05d` was dropped. Plan 03's first test-writing mission sits on the same interlock, and two new formats back to back would break the gentle-first-appearance rule.)** Run `npx vitest run tests/content.test.ts -t inspect-`. Expected: PASS on all five inspection missions.
 - [ ] **Step 2: Run** `npm run check`. Expected: PASS. The system-size and assessment tests still pass; Act I still ends with `restart-outpost`.
 - [ ] **Step 3: Commit.** `git commit -m "content: find-the-bug missions through Acts I and II"`
 
