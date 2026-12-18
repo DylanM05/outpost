@@ -20,7 +20,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Go](https://www.boot.dev/courses/learn-golang) | Acts 36–37 | Verify against the full chapter objectives and add local module tooling practice |
 | [C](https://www.boot.dev/courses/learn-c) | Acts 38–39 and downloadable practice builds | Verify chapter outcomes and expand local debugging practice |
 | [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | Acts 39–40 cover ownership, runtime objects, arenas, reference counting and mark-and-sweep | Verify depth against the individual chapter objectives |
-| [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |
+| [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | Job I after Act V | Field jobs cover reading unfamiliar code, writing regression tests and adding small features. Context selection and review of AI-generated code remain open. |
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | Act 41, The logbook | Setup, analysis and CLI report implemented. Tested with Pyodide and local Python 3. |
 | [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | Act 44, The ice channel | Setup, surfaces, movement, collisions, scoring and a playable loop implemented. Tested the same inputs under Pyodide and desktop pygame-ce. |
 | [Python agent project](https://www.boot.dev/courses/build-ai-agent-python) | Act 15 | Connect tools, validation, model responses and a complete task loop |
