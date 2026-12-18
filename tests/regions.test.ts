@@ -26,7 +26,7 @@ test("the survey office opens for beginners once Kestrel Ridge's final mission i
 
 test("inserted test missions never lock a restored mission", () => {
   const inserted = new Set(["prove-the-interlock", "prove-the-panel-count", "prove-the-snow-line", "prove-the-loading-order", "prove-the-duplicate-check"]);
-  expect(missions.some(m => m.id === "prove-the-panel-count")).toBe(true);
+  expect(new Set(missions.filter(m => m.setup.trim() === "python-tests").map(m => m.id))).toEqual(inserted);
   const previous = missions.filter(m => (m.region === ridge || m.region === survey) && !inserted.has(m.id));
   const oldSave = player("new", previous.map(m => m.id));
   missions.forEach((m, i) => {
