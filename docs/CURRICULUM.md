@@ -24,7 +24,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | Act 41, The logbook | Setup, analysis and CLI report implemented. Tested with Pyodide and local Python 3. |
 | [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | — | Build an original Pygame game with input, collision, timing and scoring |
 | [Python agent project](https://www.boot.dev/courses/build-ai-agent-python) | Act 15 | Connect tools, validation, model responses and a complete task loop |
-| [Python site builder](https://www.boot.dev/courses/build-static-site-generator-python) | Act 13 | Build a full content tree with rendering, templates, assets and links |
+| [Python site builder](https://www.boot.dev/courses/build-static-site-generator-python) | Acts 13 and 43 | Recursive rendering, Markdown, templates, relative links, asset copying and local publication implemented. External hosting remains optional. |
 | [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2, 20 and 42 | Seeded generation, recursive search, stroke replay and a desktop Tkinter project implemented and tested. |
 | [Python web clients](https://www.boot.dev/courses/learn-http-clients-python) | Act 7 | Verify requests, URLs, headers, status handling and API integration |
 | [Python crawler](https://www.boot.dev/courses/build-web-scraper-python) | Act 11 | Audit the crawler against a full command-line scraping project |

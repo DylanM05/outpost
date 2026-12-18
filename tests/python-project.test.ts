@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -62,6 +62,37 @@ for strokes in drawings:
     assert all(a[2:] == b[:2] for a, b in zip(route, route[1:]))
 `], { cwd, encoding: "utf8", timeout: 15000 });
     expect(run.status, run.stderr).toBe(0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test.skipIf(!python)("the Field Press download publishes nested chapters and rebuilds in place", () => {
+  const project = missions.find(m => m.id === "press-manual")!;
+  const cwd = mkdtempSync(join(tmpdir(), "outpost-press-"));
+  try {
+    const filename = project.id + ".py";
+    const publish = () => spawnSync("python3", [filename], { cwd, encoding: "utf8", timeout: 10000 });
+    const write = (path: string, text: string | Buffer) => writeFileSync(join(cwd, path), text);
+    const read = (path: string) => readFileSync(join(cwd, path), "utf8");
+    mkdirSync(join(cwd, "notes/east"), { recursive: true });
+    mkdirSync(join(cwd, "assets"), { recursive: true });
+    write(filename, project.solution);
+    write("template.html", "<title>{{title}}</title>{{body}}");
+    write("notes/index.md", "# Routes\n\n[East](east/index.html)");
+    write("notes/east/index.md", "# Ice\n\n![Cliff](../assets/cliff.png)");
+    const data = Buffer.from([137, 80, 78, 71, 0, 255]);
+    write("assets/cliff.png", data);
+    expect(publish()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+    expect(read("site/index.html")).toContain('<a href="east/index.html">East</a>');
+    expect(read("site/east/index.html")).toContain('<img alt="Cliff" src="../assets/cliff.png">');
+    expect(readFileSync(join(cwd, "site/assets/cliff.png"))).toEqual(data);
+    write("site/local.txt", "keep me");
+    write("notes/east/index.md", "# Trail & Ice");
+    expect(publish()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+    expect(read("site/east/index.html")).toBe("<title>Trail &amp; Ice</title><h1>Trail &amp; Ice</h1>");
+    expect(read("site/local.txt")).toBe("keep me");
+    expect(read("notes/east/index.md")).toBe("# Trail & Ice");
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

@@ -201,3 +201,13 @@ test("the logbook opens alongside Git and keeps its own lesson order", () => {
   expect(isUnlocked(missions, after, missions.indexOf(lab[1]))).toBe(false);
   expect(isUnlocked(missions, after, missions.indexOf(lab.at(-1)!))).toBe(false);
 });
+
+test("the maze, press and exchange share the deep survey prerequisite", () => {
+  const prior = missions.filter(m => m.region === "act6");
+  const before = player("new", prior.slice(0, -1).map(m => m.id));
+  const after = player("new", prior.map(m => m.id));
+  for (const id of ["act42", "act43", "act7"]) {
+    expect(regionEntry(missions, id, before)).toBeNull();
+    expect(regionEntry(missions, id, after)?.region).toBe(id);
+  }
+});

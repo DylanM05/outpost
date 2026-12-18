@@ -302,3 +302,11 @@ test("a broken maze preview exposes a missing turn and still draws the walls", a
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Route follows centers"]);
   expect(result.events.filter(e => e.kind === "plot").length).toBeGreaterThan(1);
 });
+
+test("the field press catches flattened asset paths before submission", async () => {
+  const m = missions.find(m => m.id === "press-manual")!;
+  const broken = m.solution.replace("item.relative_to(source)", "item.name");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Both illustrations"]);
+});
