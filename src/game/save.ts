@@ -115,7 +115,7 @@ export type Action =
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
-  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
+  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "replay"; missionId: string }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
@@ -258,6 +258,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
         context: action.rpgContext,
       });
       const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
+      if (action.noHelp && !save.noHelpStarted?.[missionId]) {
+        next.noHelpStarted = { ...save.noHelpStarted, [missionId]: at };
+      }
       if (!passed) return next;
 
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
@@ -271,6 +274,11 @@ export function reducer(save: SaveData, action: Action): SaveData {
         viaAssessment: false,
         ...(usedSolution ? { solutionViewed: true } : {}),
       };
+      if (action.noHelp) {
+        completion.noHelp = true;
+        if (action.seconds !== undefined && Number.isFinite(action.seconds) && action.seconds >= 0) completion.seconds = action.seconds;
+        if (save.blindRun?.missionIds.includes(missionId)) completion.blind = true;
+      }
       completions[missionId] = [...(completions[missionId] ?? []), completion];
       for (const id of alsoRestores) {
         if (!completions[id]?.length) completions[id] = [{ support, hintsUsed: 0, submits: 0, at, viaAssessment: true }];

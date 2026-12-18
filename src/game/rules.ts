@@ -149,6 +149,22 @@ export function noHelpActive(mission: Mission, save: SaveData): boolean {
   return !mission.reviewSkill && (save.noHelp?.enabled === true || inBlindRun(mission, save));
 }
 
+export interface NoHelpStats { started: number; passed: number; clean: number }
+
+export function noHelpStats(save: SaveData): NoHelpStats {
+  const ids = new Set(Object.keys(save.noHelpStarted ?? {}));
+  let passed = 0;
+  let clean = 0;
+  for (const [id, entries] of Object.entries(save.completions)) {
+    const latest = entries.findLast(c => c.noHelp === true);
+    if (!latest) continue;
+    ids.add(id);
+    passed++;
+    if (solvedCleanly(latest)) clean++;
+  }
+  return { started: ids.size, passed, clean };
+}
+
 export interface SupportChoice {
   level: SupportLevel;
   // Why this level: the mission type, a per-mission switch, the player's

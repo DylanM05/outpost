@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { allMissions, reviewMissions } from "../src/content";
-import { canViewSolution, codeFor, easierStart, hintsUnlocked, lessonStartsOpen, noHelpActive, STUCK_SUBMITS, supportChoice } from "../src/game/rules";
-import { emptySave, parseSave, reducer, type SaveData } from "../src/game/save";
+import { canViewSolution, codeFor, easierStart, hintsUnlocked, lessonStartsOpen, noHelpActive, noHelpStats, STUCK_SUBMITS, supportChoice } from "../src/game/rules";
+import { emptySave, parseSave, reducer, type Completion, type SaveData } from "../src/game/save";
 
 test("a save from before no-help loads unchanged", () => {
   const old = { ...emptySave(), profile: { experience: "new", background: [], support: "guided" } };
@@ -79,4 +79,45 @@ test("no-help keeps the shared starter of a mission with one starter", () => {
   const mission = byId("first-fault");
   expect(mission.starters.guided.trim()).not.toBe("");
   expect(codeFor(mission, noHelp(player("guided")), allMissions)).toBe(mission.starters.guided);
+});
+
+const done = (overrides: Partial<Completion> = {}): Completion => ({
+  support: "challenge", hintsUsed: 0, submits: 1, at: "2026-12-20T10:00:00.000Z", viaAssessment: false, ...overrides,
+});
+
+test("a no-help submit marks the mission started, and a pass is recorded with its time", () => {
+  const s0 = player("guided");
+  const s1 = reducer(s0, { type: "submitted", missionId: "restore-power", passed: false, support: "challenge", alsoRestores: [], noHelp: true, now: "2026-12-20T10:00:00.000Z" });
+  expect(s1.noHelpStarted).toEqual({ "restore-power": "2026-12-20T10:00:00.000Z" });
+  const s2 = reducer(s1, { type: "submitted", missionId: "restore-power", passed: true, support: "challenge", alsoRestores: [], noHelp: true, seconds: 312 });
+  expect(s2.completions["restore-power"].at(-1)).toMatchObject({ noHelp: true, seconds: 312, submits: 2 });
+  expect(s2.noHelpStarted!["restore-power"]).toBe("2026-12-20T10:00:00.000Z");
+});
+
+test("normal passes record no no-help fields", () => {
+  const s = reducer(player("guided"), { type: "submitted", missionId: "restore-power", passed: true, support: "guided", alsoRestores: [] });
+  expect(s.completions["restore-power"][0]).not.toHaveProperty("noHelp");
+  expect(s.noHelpStarted).toBeUndefined();
+});
+
+test("the pass rate counts unfinished attempts and only the latest clean result", () => {
+  const save = {
+    ...player("guided"),
+    noHelpStarted: { a: "2026-12-20T10:00:00.000Z", b: "2026-12-20T10:00:00.000Z", c: "2026-12-20T10:00:00.000Z" },
+    completions: { a: [done({ noHelp: true })], b: [done({ noHelp: true, hintsUsed: 1 })] },
+  };
+  expect(noHelpStats(save)).toEqual({ started: 3, passed: 2, clean: 1 });
+});
+
+test("only the latest no-help pass counts, even without a start record", () => {
+  const save = { ...emptySave(), completions: { a: [done({ noHelp: true }), done({ noHelp: true, submits: 4 }), done()] } };
+  expect(noHelpStats(save)).toEqual({ started: 1, passed: 1, clean: 0 });
+});
+
+test("invalid times are omitted and assessment credit never counts as a no-help pass", () => {
+  const save = reducer(emptySave(), {
+    type: "submitted", missionId: "a", passed: true, support: "challenge", alsoRestores: ["b"], noHelp: true, seconds: -1,
+  });
+  expect(save.completions.a[0]).not.toHaveProperty("seconds");
+  expect(noHelpStats(save)).toEqual({ started: 1, passed: 1, clean: 1 });
 });
