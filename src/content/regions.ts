@@ -106,6 +106,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act33", track: "typescript", act: "TS III", name: "The freight yard", summary: "Template literal types, typed events, and replayable ledgers" },
   { id: "act36", track: "go", act: "Go I", name: "The freight lift", summary: "Go functions, structs, slices, maps and pointers" },
   { id: "act37", track: "go", act: "Go II", name: "Signal works", summary: "Go packages, states, channels, locks and generics" },
+  { id: "act47", track: "go", act: "Go III", name: "The coastal relay", summary: "Build and test a Go HTTP client for coastal forecasts" },
   { id: "act38", track: "c", act: "C I", name: "The switchyard", summary: "C functions, arrays, pointers, structs, strings and bit flags" },
   { id: "act39", track: "c", act: "C II", name: "The train recorder", summary: "Tagged unions, stack lifetimes, heap ownership and resizing" },
   { id: "act40", track: "c", act: "C III", name: "The memory exchange", summary: "Runtime objects, arenas, reference counting and tracing collection" },

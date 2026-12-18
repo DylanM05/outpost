@@ -488,6 +488,26 @@ export const SKILLS = {
     name: "Undo and redo history",
     summary: "Keep applied and undone actions on two stacks, clear redo on a new action, and merge small edits into one step.",
   },
+  "go-http": {
+    name: "HTTP messages in Go",
+    summary: "Build requests, choose methods, manage headers and inspect response status.",
+  },
+  "go-json": {
+    name: "Go JSON encoding",
+    summary: "Convert between wire data and typed Go values and detect malformed responses.",
+  },
+  "go-urls": {
+    name: "Names and URLs in Go",
+    summary: "Resolve hostnames, inspect URLs and encode paths and query parameters.",
+  },
+  "go-client": {
+    name: "Go HTTP clients",
+    summary: "Handle transport failures, release response bodies and test clients with local fixtures.",
+  },
+  "http-cli": {
+    name: "HTTP from the shell",
+    summary: "Send requests with curl and inspect JSON responses with jq.",
+  },
   "go-values": {
     name: "Go values and control flow",
     summary: "Read typed values, format messages and choose a branch at the right boundary.",

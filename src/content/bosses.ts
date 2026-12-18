@@ -230,6 +230,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Silent alarms",
     subtitle: "A gale is approaching. Build a wind monitor that keeps faulty sensors visible and never discards a valid zero.",
   },
+  act47: {
+    title: "Coastal forecast",
+    threatName: "Missing forecast",
+    subtitle: "A supply run is waiting for wave conditions. Query the forecast service and distinguish an empty response from calm water.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",
