@@ -3,6 +3,7 @@ import { Game } from "./components/Game";
 import { Onboarding } from "./components/Onboarding";
 import { missions } from "./content";
 import { downloadBackup, emptySave, loadSave, parseSave, reducer, storeSave } from "./game/save";
+import { downloadProgress, recordBackupEvent } from "./game/saveProtection";
 import { applyTheme, loadTheme } from "./game/theme";
 
 export function App() {
@@ -36,6 +37,7 @@ export function App() {
               return;
             }
             if (!window.confirm("Replace the unreadable browser save with this backup?")) return;
+            recordBackupEvent("backup");
             dispatch({ type: "load", save: restored });
             setRecovering(false);
           }} />
@@ -55,12 +57,12 @@ export function App() {
         <div className="save-warning" role="alert">
           {temporary ? "This session is temporary." : "The browser couldn't save your latest changes."}
           {" "}Download your progress before closing this tab.
-          <button onClick={() => downloadBackup(JSON.stringify(save, null, 2))}>Download backup</button>
+          <button onClick={() => downloadProgress(save)}>Download backup</button>
           {writeFailed && <button onClick={() => setWriteFailed(!storeSave(save))}>Retry save</button>}
         </div>
       )}
       {save.profile ? (
-        <Game save={save} profile={save.profile} dispatch={dispatch} />
+        <Game save={save} profile={save.profile} dispatch={dispatch} localSaveAvailable={!temporary && !writeFailed} />
       ) : (
         <Onboarding
           missions={missions}

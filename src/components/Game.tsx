@@ -33,7 +33,9 @@ import {
 } from "../game/rpg";
 import { playRpgCue } from "../game/rpgAudio";
 import { loadRpgPrefs, storeRpgPrefs, type RpgPrefs } from "../game/rpgPrefs";
-import { downloadBackup, parseSave, type Action, type Confidence, type Profile, type SaveData } from "../game/save";
+import { clearBackupEvent, downloadProgress, recordBackupEvent } from "../game/saveProtection";
+import { useSaveProtection } from "./useSaveProtection";
+import { parseSave, type Action, type Confidence, type Profile, type SaveData } from "../game/save";
 import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
 import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
@@ -81,11 +83,12 @@ interface Props {
   save: SaveData;
   profile: Profile;
   dispatch: Dispatch<Action>;
+  localSaveAvailable?: boolean;
   initialDebugMode?: boolean;
   initialQuietHud?: boolean;
 }
 
-export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHud }: Props) {
+export function Game({ save, profile, dispatch, localSaveAvailable = true, initialDebugMode, initialQuietHud }: Props) {
   const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
@@ -565,6 +568,8 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
             <button type="button" className="quiet exit-focus" onClick={toggleFocus}>Exit focus</button>
           )}
           <ProgressMenu
+            now={now}
+            localSaveAvailable={localSaveAvailable}
             save={save}
             dispatch={dispatch}
             debugMode={debugMode}
@@ -878,6 +883,8 @@ const THEME_OPTIONS: { id: ThemePreference; label: string }[] = [
 ];
 
 function ProgressMenu({
+  now,
+  localSaveAvailable,
   save,
   dispatch,
   debugMode,
@@ -890,6 +897,8 @@ function ProgressMenu({
 }: {
   save: SaveData;
   dispatch: Dispatch<Action>;
+  now: number;
+  localSaveAvailable: boolean;
   debugMode: boolean;
   rpgPrefs: RpgPrefs;
   onToggleDebug(): void;
@@ -898,6 +907,8 @@ function ProgressMenu({
   onToggleSound(): void;
   onStartTour(): void;
 }) {
+  const hasProgress = useMemo(() => Object.values(save.completions).some(entries => entries.length > 0), [save.completions]);
+  const protection = useSaveProtection(localSaveAvailable, hasProgress, now);
   const [message, setMessage] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemePreference>(() => loadTheme());
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -926,12 +937,16 @@ function ProgressMenu({
   };
 
   const download = () => {
-    downloadBackup(JSON.stringify(save, null, 2));
-    setMessage("Backup downloaded.");
+    try {
+      protection.setEvent(downloadProgress(save));
+      setMessage("Download started. Check your downloads for the JSON file.");
+    } catch {
+      setMessage("Couldn't start the download. Please try again.");
+    }
   };
 
   const restore = async (file: File) => {
-    const backup = parseSave(await file.text());
+    const backup = await file.text().then(parseSave).catch(() => null);
     if (!backup) {
       setMessage("That file isn't an Outpost backup, so nothing was changed.");
       return;
@@ -940,14 +955,56 @@ function ProgressMenu({
     const hydratedBackup = backup.rpg?.retroHydrated
       ? backup
       : { ...backup, rpg: hydrateRpg(backup, missions, reviewMissions) };
+    protection.setEvent(recordBackupEvent("backup"));
     dispatch({ type: "load", save: hydratedBackup });
     setMessage("Backup restored.");
   };
 
   return (
-    <details className="menu" ref={detailsRef}>
-      <summary>Progress</summary>
+    <details className="menu" ref={detailsRef} onToggle={e => {
+      if (!e.currentTarget.open) setMessage(null);
+    }}>
+      <summary>
+        Progress{protection.due && <span className="backup-due"> Backup due</span>}
+      </summary>
       <div className="menu-panel">
+        {protection.due && (
+          <p className="menu-message backup-prompt">Save a copy before you switch devices or clear browser data.</p>
+        )}
+        <button onClick={download}>Download a backup</button>
+        {protection.due && (
+          <button onClick={() => {
+            protection.setEvent(recordBackupEvent("later"));
+            setMessage("We'll remind you in 24 hours.");
+          }}>Remind me tomorrow</button>
+        )}
+        {message && <p className="menu-message" role="status">{message}</p>}
+        <button onClick={() => fileInput.current?.click()}>Restore from a backup</button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void restore(file);
+            e.target.value = "";
+          }}
+        />
+        {localSaveAvailable && (
+          <>
+            <p className="menu-message" role="status">
+              {protection.status === "checking" && "Checking browser storage…"}
+              {protection.status === "granted" && "Persistent storage is on. Clearing site data still removes your progress."}
+              {protection.status === "denied" && "Persistent storage is off. Your browser may remove saves when space runs low."}
+              {protection.status === "unavailable" && "Persistent storage is unavailable here. Keep a backup of your progress."}
+            </p>
+            {protection.status === "denied" && (
+              <button onClick={protection.retry}>Request persistent storage</button>
+            )}
+          </>
+        )}
+        <hr className="menu-divider" />
         <div className="menu-section">
           <span className="menu-label">Display shift</span>
           <div className="theme-toggle" role="group" aria-label="Display theme">
@@ -995,19 +1052,6 @@ function ProgressMenu({
           </>
         )}
         <hr className="menu-divider" />
-        <button onClick={download}>Download a backup</button>
-        <button onClick={() => fileInput.current?.click()}>Restore from a backup</button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void restore(file);
-            e.target.value = "";
-          }}
-        />
         <button
           onClick={() => {
             if (detailsRef.current) detailsRef.current.open = false;
@@ -1038,16 +1082,14 @@ function ProgressMenu({
         <button
           className="danger"
           onClick={() => {
-            if (window.confirm("Erase all progress and start over? This can't be undone.")) dispatch({ type: "erase" });
+            if (window.confirm("Erase all progress and start over? This can't be undone.")) {
+              clearBackupEvent();
+              dispatch({ type: "erase" });
+            }
           }}
         >
           Erase all progress
         </button>
-        {message && (
-          <p className="menu-message" role="status">
-            {message}
-          </p>
-        )}
       </div>
     </details>
   );
