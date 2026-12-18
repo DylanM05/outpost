@@ -70,6 +70,7 @@ export interface SaveData {
   projectSubmissions?: Record<string, { code: string; at: string }>;
   hintsRevealed: Record<string, number>;
   submits: Record<string, number>;
+  verdicts?: Record<string, number[]>;
   completions: Record<string, Completion[]>;
   reviews: Partial<Record<SkillId, ReviewState>>;
   // Missions the player switched to a different support level while stuck.
@@ -96,6 +97,7 @@ export type Action =
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
+  | { type: "verdict"; missionId: string; flagged: number[]; correct: boolean }
   | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "replay"; missionId: string }
   | { type: "change-profile" }
@@ -220,6 +222,10 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const revealed = (save.hintsRevealed[action.missionId] ?? 0) + 1;
       return { ...save, hintsRevealed: { ...save.hintsRevealed, [action.missionId]: revealed } };
     }
+    case "verdict": {
+      if (!action.correct) return { ...save, submits: { ...save.submits, [action.missionId]: (save.submits[action.missionId] ?? 0) + 1 } };
+      return { ...save, verdicts: { ...(save.verdicts ?? {}), [action.missionId]: action.flagged } };
+    }
     case "submitted": {
       const { missionId, passed, support, alsoRestores, confidence, solutionViewed } = action;
       const at = action.now ?? new Date().toISOString();
@@ -268,6 +274,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
         drafts: without(save.drafts, action.missionId),
         hintsRevealed: without(save.hintsRevealed, action.missionId),
         submits: without(save.submits, action.missionId),
+        verdicts: without(save.verdicts ?? {}, action.missionId),
         missionSupport: without(save.missionSupport, action.missionId),
         solutionsViewed: without(save.solutionsViewed ?? {}, action.missionId),
         ...(save.rpg && save.rpg.scanActiveFor === action.missionId
@@ -368,6 +375,13 @@ export function parseSave(raw: string): SaveData | null {
       if (!submissions || typeof submissions !== "object" || Array.isArray(submissions)) return null;
       for (const entry of Object.values(submissions)) {
         if (!entry || typeof entry.code !== "string" || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at))) return null;
+      }
+    }
+    if (data.verdicts !== undefined) {
+      const verdicts = data.verdicts;
+      if (!verdicts || typeof verdicts !== "object" || Array.isArray(verdicts) ||
+          Object.values(verdicts).some(value => !Array.isArray(value) || value.some(line => !Number.isInteger(line)))) {
+        delete data.verdicts;
       }
     }
     if (data.solutionsViewed !== undefined) {
