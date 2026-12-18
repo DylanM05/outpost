@@ -89,7 +89,7 @@ const predictMissions = missions.filter((m) => m.kind === "predict");
 
 const testMissions = codeMissions.filter((m) => m.setup.trim() === "python-tests");
 
-test.todo("test-writing missions exist");
+test("test-writing missions exist", () => expect(testMissions.length).toBeGreaterThan(0));
 
 test("a subject appears exactly when the setup is python-tests", () => {
   for (const m of codeMissions) expect(m.subject.trim() !== "").toBe(m.setup.trim() === "python-tests");
