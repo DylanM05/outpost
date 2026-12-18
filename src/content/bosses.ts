@@ -195,6 +195,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "The Last Recording",
     subtitle: "Recover a growing stream of samples without losing the last good recording when memory runs short.",
   },
+  act40: {
+    title: "Memory exchange lockdown",
+    threatName: "The Orphan Loop",
+    subtitle: "Old recordings point to one another in a loop. Reclaim abandoned groups without erasing a live recording.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

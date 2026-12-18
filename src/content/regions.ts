@@ -101,6 +101,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act37", track: "go", act: "Go II", name: "Signal works", summary: "Go packages, states, channels, locks and generics" },
   { id: "act38", track: "c", act: "C I", name: "The switchyard", summary: "C functions, arrays, pointers, structs, strings and bit flags" },
   { id: "act39", track: "c", act: "C II", name: "The train recorder", summary: "Tagged unions, stack lifetimes, heap ownership and resizing" },
+  { id: "act40", track: "c", act: "C III", name: "The memory exchange", summary: "Runtime objects, arenas, reference counting and tracing collection" },
 ];
 
 export function regionMeta(id: string): Region {

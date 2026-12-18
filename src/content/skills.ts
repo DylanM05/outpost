@@ -548,6 +548,22 @@ export const SKILLS = {
     name: "Memory ownership",
     summary: "Separate owned and borrowed data, transfer ownership and release every owned allocation exactly once.",
   },
+  "c-objects": {
+    name: "Runtime objects",
+    summary: "Construct tagged values, maintain a collection and release owned storage while preserving borrowed children.",
+  },
+  "c-arenas": {
+    name: "Arena allocation",
+    summary: "Reserve aligned storage from a shared buffer and reset a group of allocations together.",
+  },
+  "c-references": {
+    name: "Reference counting",
+    summary: "Share an object across owners, replace references and destroy a chain when its last owner leaves.",
+  },
+  "c-tracing": {
+    name: "Tracing collection",
+    summary: "Walk from live roots, stop at visited objects and reclaim unreachable cycles.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;
