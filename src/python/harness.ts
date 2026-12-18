@@ -583,7 +583,45 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
             record("Finish the mission checks", False, _explain(exc))
 
 
-def run_mission(user_code, check_code, hidden_code=""):
+def _cli_case(program, args, files=None):
+    """Run one command with a fresh working directory and argument list."""
+    import os
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    old_dir = os.getcwd()
+    old_streams = sys.argv, sys.stdout, sys.stderr
+    out, err = _CappedOutput(), _CappedOutput()
+    status = 0
+    with TemporaryDirectory() as folder:
+        try:
+            os.chdir(folder)
+            for name, contents in (files or {}).items():
+                path = Path(name)
+                if path.is_absolute() or ".." in path.parts:
+                    raise ValueError("Fixture paths must stay inside the working directory")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if isinstance(contents, bytes):
+                    path.write_bytes(contents)
+                else:
+                    path.write_text(contents, encoding="utf-8")
+            sys.argv, sys.stdout, sys.stderr = ["main.py", *args], out, err
+            try:
+                exec(program, {"__name__": "__main__", "__file__": "main.py"})
+            except SystemExit as exit:
+                if isinstance(exit.code, int):
+                    status = int(exit.code)
+                elif exit.code is not None:
+                    print(exit.code, file=err)
+                    status = 1
+        finally:
+            sys.argv, sys.stdout, sys.stderr = old_streams
+            os.chdir(old_dir)
+    if out.truncated or err.truncated:
+        raise ValueError("Command output exceeded the display limit")
+    return (status, out.getvalue(), err.getvalue())
+
+
+def run_mission(user_code, check_code, hidden_code="", setup=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
     namespace = {"__name__": "__main__"}
@@ -596,7 +634,8 @@ def run_mission(user_code, check_code, hidden_code=""):
             result["error"] = {"phase": "syntax", "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno}
         else:
             try:
-                exec(compiled, namespace)
+                if setup.strip() != "python-cli":
+                    exec(compiled, namespace)
             except SystemExit:
                 result["error"] = {"phase": "runtime", "type": "SystemExit", "message": "the program called exit() before the checks could run", "line": None}
             except Exception as exc:
@@ -607,7 +646,10 @@ def run_mission(user_code, check_code, hidden_code=""):
         if result["error"] is None:
             # Anything printed while the checks call learner functions is discarded.
             sys.stdout = _CappedOutput()
-            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result)
+            extra = None
+            if setup.strip() == "python-cli":
+                extra = {"run_cli": lambda args, files=None: _cli_case(compiled, args, files)}
+            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra)
     finally:
         sys.stdout = real_stdout
     return json.dumps(result)

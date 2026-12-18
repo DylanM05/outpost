@@ -48,7 +48,7 @@ async function run(language: Language, code: string, checks: string, hidden = ""
   }
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden)) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
   } finally {
     runMission.destroy();
   }

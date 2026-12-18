@@ -53,7 +53,7 @@ scope.onmessage = async (event) => {
     const json =
       mode === "sql"
         ? (runMission(code, setup ?? "", checks, hidden) as string)
-        : (runMission(code, checks, hidden) as string);
+        : (runMission(code, checks, hidden, setup ?? "") as string);
     scope.postMessage({ type: "result", id, json });
   } catch (err) {
     // Recursion through built-in functions (sum() over a generator that

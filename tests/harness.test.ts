@@ -9,10 +9,10 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-function run(code: string, checks = "", hidden = ""): RunResult {
+function run(code: string, checks = "", hidden = "", setup = ""): RunResult {
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden)) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
   } finally {
     runMission.destroy();
   }
@@ -275,4 +275,34 @@ test("the recursion trace preserves keyword arguments", () => {
   const result = run("def down(n):\n    return down(n=n-1) if n else 0", 'expect_recursive("down(1)", "down", (1,), 0)');
   expect(result.checks[0].passed).toBe(true);
   expect(result.events[0].data.calls).toMatchObject([{ call: "down(1)" }, { call: "down(n=0)" }]);
+});
+
+test("CLI checks launch fresh scripts with distinct files, streams and exit codes", () => {
+  const code = [
+    "import sys",
+    "from pathlib import Path",
+    "if __name__ == '__main__':",
+    "    if len(sys.argv) != 2: sys.exit('need one path')",
+    "    path = Path(sys.argv[1])",
+    "    if not path.exists(): sys.exit(3)",
+    "    print(path.read_text(encoding='utf-8'))",
+    "    print(sys.argv[0], file=sys.stderr)",
+  ].join("\n");
+  const checks = String.raw`expect("file", lambda: run_cli(["logs/a b"], {"logs/a b": "Café"}), (0, "Café\n", "main.py\n"))
+expect("no carryover", lambda: run_cli(["logs/a b"]), (3, "", ""))
+expect("usage", lambda: run_cli([]), (1, "", "need one path\n"))`;
+  const result = run(code, checks, "", "python-cli");
+  expect(result.error).toBeNull();
+  expect(result.checks).toHaveLength(3);
+  expect(result.checks.filter(row => !row.passed)).toEqual([]);
+});
+
+test("a failed command restores the working directory and streams for later checks", () => {
+  const code = "import sys\nif len(sys.argv) > 1: raise ValueError('no signal')\nprint('ok')";
+  const checks = String.raw`expect("failure", lambda: run_cli(["bad"]), (0, "", ""))
+expect("recovery", lambda: run_cli([]), (0, "ok\n", ""))`;
+  const result = run(code, checks, "", "python-cli");
+  expect(result.checks[0].detail).toContain("no signal");
+  expect(result.checks[1].passed).toBe(true);
+  expect(run("print('ready')").stdout).toBe("ready\n");
 });

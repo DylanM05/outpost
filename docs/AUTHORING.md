@@ -67,6 +67,14 @@ Copy one or more consecutive solution lines after `-`, including their indentati
 
 Keep any separate Standard and Challenge starters in their usual language. Run and Submit use the same checks at every support level. Test a working example and a failing example on Run, then fix the bug with the question still in place and try Submit.
 
+### Python command-line projects
+
+Use a fenced `## Setup` containing `python-cli` to test an executable script. The runner compiles the program first. Each `run_cli(args, files)` call then runs it as `__main__` with a fresh namespace and temporary working directory in Pyodide. The caller supplies arguments after the script name and an optional mapping from relative paths to text or bytes. The result is `(exit_status, stdout, stderr)`. Check all three, including final newlines. An unhandled exception fails the current check. Modules remain loaded in the shared interpreter between runs.
+
+```python
+expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
+```
+
 ### C missions
 
 Set `language: c`. Predictions include a complete program with `int main(void)`. Coding exercises supply functions and their headers. The runner appends its own `main` with visible checks and hidden checks in separate scopes. Define required structs or enums in all starters when the task focuses on using the types. Specify the complete interface in the objective.
