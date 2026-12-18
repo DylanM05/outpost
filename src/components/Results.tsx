@@ -1,4 +1,5 @@
 import { regionOf } from "../content";
+import type { ReactNode } from "react";
 import { trackMeta, trackOfRegion } from "../content/regions";
 import type { Mission } from "../content/parse";
 import type { RpgEvent } from "../game/rpg";
@@ -28,6 +29,7 @@ export function RestoredBanner({
   onOpen,
   rpgReward = null,
   quietHud = false,
+  children,
 }: {
   mission: Mission;
   systemOnline: boolean;
@@ -35,6 +37,7 @@ export function RestoredBanner({
   onOpen(missionId: string): void;
   rpgReward?: RpgBannerReward | null;
   quietHud?: boolean;
+  children?: ReactNode;
 }) {
   const currentTrack = trackOfRegion(regionOf(mission));
   const nextTrack = next && trackOfRegion(next.region);
@@ -98,6 +101,7 @@ export function RestoredBanner({
           without help to prove the rest.
         </p>
       )}
+      {children}
     </div>
   );
 }

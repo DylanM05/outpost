@@ -47,6 +47,7 @@ import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
+import { ExplainIt } from "./ExplainIt";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
 import { finishStyle } from "./Locker";
@@ -750,6 +751,15 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
+          afterRestored={mission.explain && isRestored(save, mission.id) && (
+            <ExplainIt
+              key={mission.id}
+              explain={mission.explain}
+              record={save.explanations?.[mission.id]}
+              firstTime={!save.explanations || Object.keys(save.explanations).length === 0}
+              onSave={(record) => dispatch({ type: "explain", missionId: mission.id, record })}
+            />
+          )}
           onEdit={(updated) => dispatch({ type: "edit", missionId: mission.id, code: updated })}
           onReset={() => dispatch({ type: "reset-code", missionId: mission.id })}
           onExecute={(mode) => void execute(mode)}

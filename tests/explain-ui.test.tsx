@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { RestoredBanner } from "../src/components/Results";
+import { missionsById } from "../src/content";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { ExplainIt } from "../src/components/ExplainIt";
@@ -71,4 +74,20 @@ test("options render markdown, but writing stays plain text with its self-mark",
   expect(html).toContain("&lt;b&gt;fails&lt;/b&gt;");
   expect(html).toContain('aria-pressed="true">I said that');
   expect(html).toContain("Try again");
+});
+
+test("the prompt comes after the next mission button, so it never blocks", () => {
+  const html = renderToStaticMarkup(
+    <RestoredBanner mission={missionsById.get("restart-outpost")!} systemOnline
+      next={missionsById.get("plan-the-survey")!} onOpen={() => {}}>
+      <ExplainIt explain={prompt} firstTime onSave={() => {}} />
+    </RestoredBanner>,
+  );
+  expect(html.indexOf("Next mission")).toBeGreaterThan(-1);
+  expect(html.indexOf("Next mission")).toBeLessThan(html.indexOf("explain-it"));
+});
+
+test("terminal bench forwards the prompt", () => {
+  const source = readFileSync("src/components/TerminalBench.tsx", "utf8");
+  expect(source).toMatch(/<RestoredBanner[\s\S]*?>\s*\{props\.afterRestored\}/);
 });
