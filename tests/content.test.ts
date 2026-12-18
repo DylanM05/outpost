@@ -328,3 +328,13 @@ test("the dispatch report rejects late returns counted as a next-week visit", as
   expect(result.error).toBeNull();
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Late scans and repeated visits"]);
 });
+
+test("Gale watch rejects a monitor that transforms good samples but drops zero", async () => {
+  const m = missions.find(m => m.id === "wind-monitor")!;
+  const broken = m.solution.replace("if raw is None:", "if not raw:");
+  const result = await run("python", broken, m.checks, m.hiddenChecks, m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual([
+    "Calibrate before deciding", "Only valid speeds once",
+  ]);
+});

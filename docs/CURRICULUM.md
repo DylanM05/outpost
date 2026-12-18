@@ -11,7 +11,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Git foundations](https://www.boot.dev/courses/learn-git) | Act 4 | Verify the beginner sequence in a fresh repository |
 | [Advanced Git](https://www.boot.dev/courses/learn-git-2) | Act 4 | Check teamwork and history recovery against the second syllabus |
 | [Python object design](https://www.boot.dev/courses/learn-object-oriented-programming-python) | Act 5 | Audit composition, inheritance and practice projects |
-| [Functional Python](https://www.boot.dev/courses/learn-functional-programming-python) | Act 6 | Expand transformations, purity, currying and decorators |
+| [Functional Python](https://www.boot.dev/courses/learn-functional-programming-python) | Acts 2, 6 and 46 | All nine chapter topics have exercises. The wind farm adds streaming transformations, recursive folds, closures, currying, decorator factories, sum types and a sensor monitor. |
 | [Algorithms and structures](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python) | Acts 2 and 6 | Compare complexity and structure exercises chapter by chapter |
 | [Advanced algorithms](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python-2) | Act 6 | Check missing structures, graph problems and independent applications |
 | [Relational queries](https://www.boot.dev/courses/learn-sql) | Acts 28–30 and 34 | Audit every SQL chapter and add missing query practice |
