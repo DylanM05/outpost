@@ -45,6 +45,7 @@ COPY vm/tools/ /tools/
 COPY --from=relay-rootfs /rootfs.tar /rootfs.tar
 RUN mkdir -p /out/rootfs \
  && python3 /tools/fs2json.py --zstd --out /out/fs.json /rootfs.tar \
+ && python3 /tools/check-fs.py /out/fs.json \
  && python3 /tools/copy-to-sha256.py --zstd /rootfs.tar /out/rootfs > /dev/null
 
 FROM scratch AS relay-files
