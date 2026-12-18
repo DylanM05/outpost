@@ -352,6 +352,7 @@ kbd {
 
 .menu {
   position: relative;
+  margin-left: auto;
 }
 
 .menu summary {
@@ -365,6 +366,24 @@ kbd {
 
 .menu summary::-webkit-details-marker {
   display: none;
+}
+
+.backup-due {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.menu-panel .backup-prompt {
+  margin-block: 4px;
+  padding-left: 10px;
+  border-left: 3px solid var(--signal);
+  color: var(--ink);
 }
 
 .menu-panel {
@@ -4503,7 +4522,7 @@ button.frontier-node:hover:not(:disabled) {
 @media (max-width: 820px) {
   .topbar { gap: 6px; padding: 8px 12px; }
   .brand, .topbar-actions { width: 100%; align-items: center; gap: 6px; }
-  .brand .region-switcher, .topbar-actions .menu { margin-left: auto; }
+  .brand .region-switcher { margin-left: auto; }
   .topbar-actions > button.quiet, .topbar-actions .menu summary {
     min-height: 36px;
     padding: 5px 8px;
@@ -4520,11 +4539,15 @@ button.frontier-node:hover:not(:disabled) {
   .topbar-actions .support-picker { font-size: 13px; gap: 4px; }
   .topbar-actions .support-picker select { height: 36px; }
   .topbar-actions .dossier-trigger { margin-left: auto; }
-  .topbar-actions .menu { margin-left: auto; }
   .topbar-actions .depot-trigger { flex: 1; justify-content: space-around; }
   .topbar-actions .guide-trigger { display: none; }
   .topbar-actions .topbar-badge { display: none; }
 }
+@media (max-width: 384px) {
+  .menu summary { text-align: center; }
+  .backup-due { display: block; margin-left: 0; padding-block: 0; }
+}
+
 @media (max-width: 370px) {
   .topbar { padding-inline: 8px; }
   .topbar .wordmark { font-size: 20px; }

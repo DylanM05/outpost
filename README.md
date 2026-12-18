@@ -74,6 +74,14 @@ Overclock doubles base XP before the tool bonus. Repeating an identical clear ea
 
 Select a finish to preview it on your engineer pass. **Buy & equip** spends salvage once. Switch between owned finishes for free. Epic and Mythic crates include the next unowned finish, or 50 extra salvage after you collect all five. The **Supplies** tab sells consumables separately.
 
+## Protecting your progress
+
+Outpost saves progress in this browser for this site address. When you enter the control room, Outpost asks the browser for persistent storage once. Check **Progress** to see the result or retry if the browser declined. Clearing site data still deletes your local progress.
+
+After your first completed mission, **Backup due** appears beside **Progress**. Choose **Download a backup** to keep a JSON copy or **Remind me tomorrow** to wait 24 hours. After a download starts or you restore a backup, the next reminder comes in 30 days with persistent storage or 7 days without it.
+
+To move devices or change the site address, download a backup first. Open **Progress → Restore from a backup** at the new address. The file includes your progress, drafts, notebook and saved code projects. The relay terminal’s working files stay in the original browser.
+
 ## Returning with an older save
 
 Open Outpost in the browser where you played, or restore your progress backup. The first time Outpost reads a pre-RPG save, it awards XP and salvage for recorded repairs, projects, maintenance calls, and restoration bonuses. It also rebuilds your activity history and commendations. You can earn up to three milestone crates. Players below the first milestone get a starter crate.
