@@ -58,7 +58,12 @@ RUN npm ci
 COPY . .
 # Boot the relay machine once and save it, so players start at a ready shell.
 COPY --from=relay-files / public/vm/
-RUN node vm/build-state.mjs
+# OUTPOST_VM_TIMEOUT: seconds to wait for the boot. OUTPOST_VM_DEBUG=1 prints
+# the kernel's boot messages and stops without saving (build with
+# --progress=plain to see them).
+ARG OUTPOST_VM_TIMEOUT=600
+ARG OUTPOST_VM_DEBUG=
+RUN OUTPOST_VM_TIMEOUT=$OUTPOST_VM_TIMEOUT OUTPOST_VM_DEBUG=$OUTPOST_VM_DEBUG node vm/build-state.mjs
 RUN npm run build
 
 FROM nginx:1.29-alpine
