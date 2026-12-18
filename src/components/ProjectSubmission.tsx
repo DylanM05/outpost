@@ -1,3 +1,4 @@
+import { localForecastProject } from "../go/project";
 import { localCProject } from "../c/project";
 import type { Language, Mission } from "../content/parse";
 import { regionMeta } from "../content/regions";
@@ -23,6 +24,18 @@ export function ProjectSubmission({ mission, save }: { mission: Mission; save: S
         {" · "}{completion.submits} {completion.submits === 1 ? "submit" : "submits"}
       </p>
       <pre tabIndex={0}><code>{submission.code}</code></pre>
+      {mission.id === "coast-forecast" && (
+        <details>
+          <summary>Try your client over HTTPS</summary>
+          <p>Run your code against a temporary server on your computer. The download includes four practice responses and uses only the Go standard library.</p>
+          <button className="quiet" onClick={() => downloadFile(localForecastProject(submission.code), "coast-forecast-practice.go")}>
+            Download HTTPS exercise
+          </button>
+          <p>With Go installed, open a terminal in your download folder and run</p>
+          <pre tabIndex={0}><code>go run coast-forecast-practice.go</code></pre>
+          <p>Look for four passes. Change one response in the file and run it again to see how your client reacts.</p>
+        </details>
+      )}
       {mission.language === "c" && (
         <details>
           <summary>Build and test locally</summary>

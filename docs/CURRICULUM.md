@@ -28,7 +28,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2, 20 and 42 | Seeded generation, recursive search, stroke replay and a desktop Tkinter project implemented and tested. |
 | [Python web clients](https://www.boot.dev/courses/learn-http-clients-python) | Act 7 | Verify requests, URLs, headers, status handling and API integration |
 | [Python crawler](https://www.boot.dev/courses/build-web-scraper-python) | Act 11 | Audit the crawler against a full command-line scraping project |
-| [Go web clients](https://www.boot.dev/courses/learn-http-clients-golang) | — | Requests, encoding, error handling and a tested client |
+| [Go web clients](https://www.boot.dev/courses/learn-http-clients-golang) | Act 47, The coastal relay | All ten chapter topics have exercises, including DNS with an injected resolver, JSON, methods, URL encoding, HTTPS, errors and live curl and jq practice. The download uses a local HTTPS server. |
 | [TypeScript web clients](https://www.boot.dev/courses/learn-http-clients-typescript) | Act 32 | Complete the transport, parsing and application sequence |
 | [Go field guide CLI](https://www.boot.dev/courses/build-pokedex-cli-golang) | — | Build an original searchable field journal with a cache and commands |
 | [TypeScript field guide CLI](https://www.boot.dev/courses/build-pokedex-cli-typescript) | — | Build the same project using typed asynchronous commands |

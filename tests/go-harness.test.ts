@@ -57,3 +57,15 @@ test("a companion package can be imported only in the lesson that provided it", 
   expect(passedAll(await runGoMission(module, code, checks, "", setup))).toBe(true);
   expect((await runGoMission(module, code, checks)).error).not.toBeNull();
 });
+
+test.each([
+  ["defer resp.Body.Close()", "", "Close on decoding and status failures", true],
+  ["*report.WaveCM < 0", "*report.WaveCM <= 0", "Calm water", false],
+  ["io.LimitReader(resp.Body, 4097)", "resp.Body", "Payload budget", true],
+])("the forecast checks catch %s regressions", async (before, after, label, hidden) => {
+  const { missionsById } = await import("../src/content");
+  const m = missionsById.get("coast-forecast")!;
+  const result = await runGoMission(module, m.solution.replace(before, after), m.checks, m.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks).toContainEqual(expect.objectContaining({ label, hidden, passed: false }));
+});
