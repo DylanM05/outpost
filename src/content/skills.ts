@@ -116,6 +116,14 @@ export const SKILLS = {
     name: "Functional tools",
     summary: "Pass functions as values, write lambdas and comprehensions, avoid hidden mutations, and capture state in closures.",
   },
+  "python-wrappers": {
+    name: "Function transformations",
+    summary: "Compose processing steps, bind parameters and wrap functions with decorators.",
+  },
+  "python-variants": {
+    name: "Sum types and matching",
+    summary: "Represent distinct outcomes as alternatives and handle every case with structural pattern matching.",
+  },
   "linear-structures": {
     name: "Stacks, queues, and linked lists",
     summary: "Build stacks, queues, and linked lists from scratch, and pick the structure whose ends fit the work.",

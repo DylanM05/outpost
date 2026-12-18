@@ -225,6 +225,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Inflated counts",
     subtitle: "Dispatch needs a weekly retention report. Reconcile duplicate visits before the next shipment leaves.",
   },
+  act46: {
+    title: "Gale watch",
+    threatName: "Silent alarms",
+    subtitle: "A gale is approaching. Build a wind monitor that keeps faulty sensors visible and never discards a valid zero.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

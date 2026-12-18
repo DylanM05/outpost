@@ -211,3 +211,13 @@ test("the maze, press, dispatch desk and exchange share the deep survey prerequi
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
 });
+
+test("the arcade and wind farm leave the deep survey open after the workshop", () => {
+  const workshop = missions.filter(m => m.region === "act5");
+  const before = player("new", workshop.slice(0, -1).map(m => m.id));
+  const after = player("new", workshop.map(m => m.id));
+  for (const id of ["act44", "act46", "act6"]) {
+    expect(regionEntry(missions, id, before)).toBeNull();
+    expect(regionEntry(missions, id, after)?.region).toBe(id);
+  }
+});
