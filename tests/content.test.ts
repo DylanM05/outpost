@@ -285,3 +285,11 @@ test("the memory exchange catches stale marks on an otherwise working collector"
   expect(result.error).toBeNull();
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Reset survivor marks"]);
 });
+
+test("the logbook practice checks catch incorrect tie breaking", async () => {
+  const m = missions.find(m => m.id === "logbook-field-report")!;
+  const broken = m.solution.replace("(-counts[key], key)", "-counts[key]");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Ties and spacing"]);
+});
