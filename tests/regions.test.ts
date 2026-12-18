@@ -24,6 +24,17 @@ test("the survey office opens for beginners once Kestrel Ridge's final mission i
   expect(regionEntry(missions, survey, player("new", ridgeMissions.map((m) => m.id)))).toBe(firstSurvey);
 });
 
+test("inserted test missions never lock a restored mission", () => {
+  const inserted = new Set(["prove-the-interlock", "prove-the-panel-count", "prove-the-snow-line", "prove-the-loading-order", "prove-the-duplicate-check"]);
+  expect(missions.some(m => m.id === "prove-the-panel-count")).toBe(true);
+  const previous = missions.filter(m => (m.region === ridge || m.region === survey) && !inserted.has(m.id));
+  const oldSave = player("new", previous.map(m => m.id));
+  missions.forEach((m, i) => {
+    if (oldSave.completions[m.id]) expect(isUnlocked(missions, oldSave, i)).toBe(true);
+    if (inserted.has(m.id)) expect(isUnlocked(missions, oldSave, i)).toBe(true);
+  });
+});
+
 test("experienced players can open every region from the start", () => {
   expect(regionEntry(missions, survey, player("experienced"))?.region).toBe(survey);
 });

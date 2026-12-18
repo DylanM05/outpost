@@ -100,6 +100,12 @@ describe.each(testMissions)("$id (test-writing)", (mission) => {
     const r = await run("python", "assert True\n", mission.checks, mission.hiddenChecks, mission.setup, mission.subject);
     expect(passedAll(r)).toBe(false);
   });
+  test("Run shows only the built-ins and visible versions", async () => {
+    const result = await run("python", mission.starters.guided, mission.checks, "", mission.setup, mission.subject);
+    expect(result.error).toBeNull();
+    expect(result.checks.slice(0, 2).map(c => c.label)).toEqual(["Your tests use assert", expect.stringMatching(/^Your tests call /)]);
+    expect(result.checks.slice(2).map(c => c.label)).toEqual(mission.checks.includes("caught(") ? ["Catch broken version 1"] : []);
+  });
   test("the subject is valid Python", () => {
     expect(() => pyodide.runPython(`compile(${JSON.stringify(mission.subject)}, "subject", "exec")`)).not.toThrow();
   });
