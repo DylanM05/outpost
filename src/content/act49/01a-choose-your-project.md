@@ -33,7 +33,9 @@ git init -q
 
 ## Briefing
 
-The open field has room for one new tool. Choose a job for it before you write code.
+The open field has room for one new tool. Choose a job for it before you write code. Over six short visits you’ll write a plan, build a Python command and test it. Each visit starts from a copy of your last successful submission on this browser. You can stop between visits.
+
+If you jump ahead without a local checkpoint, you get the fieldlog example. Start over reloads the previous checkpoint. Changing an earlier answer leaves later work intact until you start that later step over.
 
 ## Objective
 

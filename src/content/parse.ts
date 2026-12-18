@@ -51,6 +51,7 @@ export interface Mission {
   // starts, one run as root and then one as the player; the commands that
   // solve it are the solution. A report is a question the player answers
   // from what they find.
+  workspaceFrom?: string;
   rootSetup: string;
   setup: string;
   report: Report | null;

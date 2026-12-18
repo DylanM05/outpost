@@ -8,6 +8,7 @@
 import wasmUrl from "v86/build/v86.wasm?url";
 import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
+import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
 import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
 import type { GraphCommit } from "./graph";
@@ -166,8 +167,13 @@ class RelaySession {
         const machine = await this.start();
         const hidden = mode === "submit" ? mission.hiddenChecks : "";
         const reply = await machine.call<CheckReply>(checkCode(mission.checks, hidden, answer, mission.scene));
-        await this.save(mission.id, this.generation);
-        return { kind: "finished", result: toRunResult(reply) };
+        const result = toRunResult(reply);
+        const home = await this.save(mission.id, this.generation);
+        if (mission.region === "act49" && mode === "submit" && passedAll(result)) {
+          if (!home) return { kind: "failed", message: "Project too large to carry forward. Remove large files and submit again." };
+          await saveWorkspace("checkpoint:" + mission.id, home);
+        }
+        return { kind: "finished", result };
       } catch (error) {
         return { kind: "failed", message: message(error) };
       }
@@ -252,12 +258,23 @@ class RelaySession {
       if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
       let restored = false;
       if (saved) restored = (await machine.exec(loadWorkspaceCode(saved))).ok;
+      let inherited = false;
+      if (!restored && mission.workspaceFrom) {
+        const checkpoint = await loadWorkspace("checkpoint:" + mission.workspaceFrom);
+        if (checkpoint) {
+          await machine.call(loadWorkspaceCode(checkpoint));
+          inherited = true;
+        }
+      }
       if (!restored && mission.setup.trim()) await machine.call(setupCode(mission.setup));
       this.replay = [];
       this.replaySize = 0;
       for (const clear of this.clears) clear();
       this.holding = [];
       this.notice = restored ? "Your files and command history are as you left them. Start over to begin again." : "";
+      if (!restored && mission.workspaceFrom) {
+        this.notice = inherited ? "Starting from your previous submission." : "No local checkpoint found. Starting with the fieldlog example.";
+      }
       try {
         await machine.restartShell();
       } finally {
@@ -306,6 +323,7 @@ class RelaySession {
     const machine = await this.start();
     const home = await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT));
     if (home && generation === this.generation) await saveWorkspace(missionId, home);
+    return home;
   }
 
   // The files scene's view of the home directory, or the repo scene's view of

@@ -13,6 +13,20 @@ export const missions = REGIONS.flatMap((region) =>
     .map((path) => parseMission(files[path], path, region.id)),
 );
 
+// The finale builds on the last submitted terminal checkpoint. For a direct
+// jump without a checkpoint, replay the earlier fieldlog example in a subshell.
+const field = missions.filter(m => m.region === "act49" && m.kind === "terminal");
+for (const [i, mission] of field.entries()) {
+  if (!i) continue;
+  const previous = field[i - 1];
+  mission.workspaceFrom = previous.id;
+  mission.setup = [
+    "if [ ! -d ~/project ]; then", "(", previous.setup, previous.solution, ")", "fi",
+    "git -C ~/project rev-parse --verify -q HEAD > ~/.project-base || true",
+    mission.setup,
+  ].join("\n");
+}
+
 export const missionsById = new Map(missions.map((m) => [m.id, m]));
 
 export const systems = groupSystems(missions);
