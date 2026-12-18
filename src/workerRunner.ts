@@ -40,6 +40,11 @@ export class WorkerRunner {
     });
   }
 
+  dispose() {
+    this.listeners.clear();
+    this.fail("The session ended.");
+  }
+
   private spawn() {
     this.setStatus("loading");
     const worker = this.makeWorker();

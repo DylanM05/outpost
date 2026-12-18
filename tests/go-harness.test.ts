@@ -83,3 +83,14 @@ func main() {
   expect(r.stdout).toBe(stdin);
   expect((await runGoMission(module, code)).stdout).toBe("");
 });
+
+test.each([
+  ["current := 1", "current := 2", "Explore and revisit"],
+  ["now >= item.Until", "now > item.Until", "Expiry on the minute"],
+])("the field guide catches %s regressions", async (before, after, label) => {
+  const { missionsById } = await import("../src/content");
+  const m = missionsById.get("tide-survey")!;
+  const result = await runGoMission(module, m.solution.replaceAll(before, after), m.checks, m.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks).toContainEqual(expect.objectContaining({ label, passed: false }));
+});

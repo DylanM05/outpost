@@ -221,3 +221,13 @@ test("the arcade and wind farm leave the deep survey open after the workshop", (
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
 });
+
+test("the Go field guide unlocks after the coastal client and ends in a playable assessment", () => {
+  const client = missions.filter(m => m.region === "act47");
+  const guide = missions.filter(m => m.region === "act48");
+  const before = player("new", client.slice(0, -1).map(m => m.id));
+  const after = player("new", client.map(m => m.id));
+  expect(regionEntry(missions, "act48", before)).toBeNull();
+  expect(campaignContinuation(missions, after, client.at(-1)!)).toBe(guide[0]);
+  expect(guide.at(-1)).toMatchObject({ assessment: true, scene: "shore" });
+});

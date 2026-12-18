@@ -30,7 +30,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python crawler](https://www.boot.dev/courses/build-web-scraper-python) | Act 11 | Audit the crawler against a full command-line scraping project |
 | [Go web clients](https://www.boot.dev/courses/learn-http-clients-golang) | Act 47, The coastal relay | All ten chapter topics have exercises, including DNS with an injected resolver, JSON, methods, URL encoding, HTTPS, errors and live curl and jq practice. The download uses a local HTTPS server. |
 | [TypeScript web clients](https://www.boot.dev/courses/learn-http-clients-typescript) | Act 32 | Complete the transport, parsing and application sequence |
-| [Go field guide CLI](https://www.boot.dev/courses/build-pokedex-cli-golang) | — | Build an original searchable field journal with a cache and commands |
+| [Go field guide CLI](https://www.boot.dev/courses/build-pokedex-cli-golang) | Act 48, The tide pools | Interactive Go command loop, time-based cache, site navigation, specimen lookup and a first-sighting journal implemented. Tested with WASI input and native Go over loopback HTTPS. |
 | [TypeScript field guide CLI](https://www.boot.dev/courses/build-pokedex-cli-typescript) | — | Build the same project using typed asynchronous commands |
 | [Go feed aggregator](https://www.boot.dev/courses/build-blog-aggregator-golang) | — | Persist feeds, subscriptions and posts with SQL and migrations |
 | [TypeScript feed aggregator](https://www.boot.dev/courses/build-blog-aggregator-typescript) | — | Build a typed PostgreSQL-backed subscription service |

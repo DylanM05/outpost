@@ -1,3 +1,4 @@
+import { shoreProgram } from "../go/shore";
 import { localForecastProject } from "../go/project";
 import { localCProject } from "../c/project";
 import type { Language, Mission } from "../content/parse";
@@ -24,6 +25,18 @@ export function ProjectSubmission({ mission, save }: { mission: Mission; save: S
         {" · "}{completion.submits} {completion.submits === 1 ? "submit" : "submits"}
       </p>
       <pre tabIndex={0}><code>{submission.code}</code></pre>
+      {mission.id === "tide-survey" && (
+        <details>
+          <summary>Run the field guide locally</summary>
+          <p>Explore three sites with your own commands. This edition runs a temporary HTTPS service on your computer and uses Go’s standard library.</p>
+          <button className="quiet" onClick={() => downloadFile(shoreProgram(submission.code, "desktop"), "shore.go")}>
+            Download field guide
+          </button>
+          <p>With Go installed, run this command in the download folder.</p>
+          <pre tabIndex={0}><code>go run shore.go</code></pre>
+          <p>Type list, then inspect limpet. Use help for all commands and quit to end the survey.</p>
+        </details>
+      )}
       {mission.id === "coast-forecast" && (
         <details>
           <summary>Try your client over HTTPS</summary>

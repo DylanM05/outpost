@@ -234,6 +234,9 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
     ? { name: mission.system, region: regionOf(mission), symbol: mission.symbol, missions: [mission] }
     : systemOf(mission);
   const run = lastRun?.missionId === mission.id ? lastRun : null;
+  const interactiveTab = run?.interactiveCode
+    ? mission.scene === "shore" ? "Field guide" : "Play"
+    : null;
   const region = regionOf(mission);
   const currentRegionMeta = regionMeta(region);
   const currentTrack = currentRegionMeta.track;
@@ -397,10 +400,10 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
             target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
           );
     setBusy(null);
-    const arcadeCode = target.scene === "arcade" && outcome.kind === "finished" &&
+    const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
       outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
-    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction, arcadeCode });
+    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction, interactiveCode });
     if (mode !== "submit") {
       setLastReward(null);
       return;
@@ -679,7 +682,7 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
           className={mobilePane === "plant" ? "active" : undefined}
           onClick={() => setMobilePane("plant")}
         >
-          Board &amp; station log ({online}/{regionSystems.length})
+          {interactiveTab ?? "Board"} &amp; station log ({online}/{regionSystems.length})
         </button>
       </div>
 
@@ -706,7 +709,7 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
           className={mobilePane === "plant" ? "active" : undefined}
           onClick={() => setMobilePane("plant")}
         >
-          Board ({online}/{regionSystems.length})
+          {interactiveTab ?? <>Board ({online}/{regionSystems.length})</>}
         </button>
       </div>
 

@@ -4755,3 +4755,30 @@ button.frontier-node:hover:not(:disabled) {
 }
 .skiff-controls button { flex: 1; min-height: 44px; touch-action: none; user-select: none; }
 .skiff-controls button:active:not(:disabled) { background: var(--signal); color: var(--signal-ink); }
+
+.shore-console { display: grid; gap: 9px; padding-block: 12px; min-width: 0; }
+.shore-console :is(p, h2) { margin: 0; }
+.shore-console header, .shore-console form, .shore-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.shore-console input { flex: 1 1 110px; min-width: 0; font: 14px var(--mono); }
+.shore-console :is(input, button) { min-height: 40px; }
+.shore-log {
+  background: var(--screen);
+  color: var(--screen-ink);
+  border: 2px solid var(--rule);
+  border-radius: 5px;
+  font: 13px/1.55 var(--mono);
+  height: clamp(150px, 27vh, 290px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+.shore-log p { color: var(--syntax-string); }
+.shore-log > div { margin-top: 9px; }
+.shore-log b { color: var(--syntax-keyword); }
+.shore-actions button { flex: 1; font: 13px var(--mono); }

@@ -44,3 +44,16 @@ test("a failed runtime download settles pending work and retries on the next run
   send({ type: "failed", id: 2, message: "no input" });
   expect(await second).toMatchObject({ kind: "failed" });
 });
+
+test("closing an interactive console cancels a pending command and its timer", async () => {
+  vi.useFakeTimers();
+  const { runner, workers, send } = fakeRunner();
+  const pending = runner.run("program", "", "", { stdin: "list\n" });
+  expect(workers[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({ stdin: "list\n" }));
+  send({ type: "started", id: 1 });
+  runner.dispose();
+  expect(await pending).toMatchObject({ kind: "failed" });
+  vi.advanceTimersByTime(10000);
+  expect(workers[0].terminate).toHaveBeenCalledOnce();
+  expect(workers).toHaveLength(1);
+});
