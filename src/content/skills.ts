@@ -564,6 +564,14 @@ export const SKILLS = {
     name: "Tracing collection",
     summary: "Walk from live roots, stop at visited objects and reclaim unreachable cycles.",
   },
+  "python-cli": {
+    name: "Python command-line tools",
+    summary: "Accept file paths as arguments and communicate through output, diagnostics and exit codes.",
+  },
+  "python-text": {
+    name: "Python text analysis",
+    summary: "Read UTF-8 documents, count words and letters and rank results with predictable tie breaking.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

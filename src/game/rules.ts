@@ -1,5 +1,5 @@
 import type { Mission, SupportLevel, System } from "../content/parse";
-import { trackOfRegion, type TrackId } from "../content/regions";
+import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
 import type { Completion, Experience, Profile, SaveData } from "./save";
 
@@ -36,7 +36,12 @@ export function isRestored(save: SaveData, missionId: string): boolean {
 export function isUnlocked(missions: Mission[], save: SaveData, index: number, unlockAll = false): boolean {
   if (unlockAll || index <= 0 || canSkipAhead(save.profile)) return true;
   if (trackOfRegion(missions[index].region) !== trackOfRegion(missions[index - 1].region)) return true;
-  return isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id);
+  if (isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id)) return true;
+  const previous = missions[index - 1].region;
+  if (missions[index].region === previous || !regionMeta(previous).sideProject) return false;
+  // An interleaved project shares the next region’s prerequisite. Inserting a
+  // lab must never take an existing route away from returning players.
+  return isUnlocked(missions, save, missions.findIndex(m => m.region === previous), unlockAll);
 }
 
 export type SystemState = "online" | "underway" | "ready" | "locked";

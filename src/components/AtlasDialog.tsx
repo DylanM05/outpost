@@ -182,7 +182,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     return latest;
   }, [activeEntry, missions, save.completions]);
   const trackIdx = visibleRegionStats.findIndex((r) => r.region.id === activeEntry.region.id);
-  const previousRegion = trackIdx > 0 ? visibleRegionStats[trackIdx - 1].region : null;
+  const previousRegion = visibleRegionStats.slice(0, trackIdx).findLast(entry => !entry.region.sideProject)?.region;
 
   const jumpTo = (missionId: string) => {
     onOpen(missionId);

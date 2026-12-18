@@ -187,3 +187,17 @@ test("finishing the switchyard opens the recorder without other tracks", () => {
   expect(trackEntry(missions, "c", after)).toBe(recorder[0]);
   expect(recorder.at(-1)?.assessment).toBe(true);
 });
+
+test("the logbook opens alongside Git and keeps its own lesson order", () => {
+  const relay = missions.filter(m => m.region === "act3");
+  const lab = missions.filter(m => m.region === "act41");
+  const before = player("new", relay.slice(0, -1).map(m => m.id));
+  const after = player("new", relay.map(m => m.id));
+  for (const id of ["act41", "act4"]) {
+    expect(regionEntry(missions, id, before)).toBeNull();
+    expect(regionEntry(missions, id, after)?.region).toBe(id);
+  }
+  expect(campaignContinuation(missions, after, relay.at(-1)!)).toBe(lab[0]);
+  expect(isUnlocked(missions, after, missions.indexOf(lab[1]))).toBe(false);
+  expect(isUnlocked(missions, after, missions.indexOf(lab.at(-1)!))).toBe(false);
+});

@@ -200,6 +200,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "The Orphan Loop",
     subtitle: "Old recordings point to one another in a loop. Reclaim abandoned groups without erasing a live recording.",
   },
+  act41: {
+    title: "The lost field notes",
+    threatName: "Paper Avalanche",
+    subtitle: "Decades of handwritten notes have arrived as text files. Give the librarian a command that works on any volume.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

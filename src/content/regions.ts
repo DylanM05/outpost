@@ -51,11 +51,12 @@ export const TRACKS: readonly Track[] = [
 
 // Regions in play order within their track. Each region's missions live in
 // src/content/<id>/, and a region opens once the previous region in the same
-// track is done.
+// track is done. A side project opens alongside the next main region.
 export interface Region {
   id: string;
   track: TrackId;
   act: string;
+  sideProject?: boolean;
   name: string;
   summary: string;
 }
@@ -64,6 +65,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act1", track: "python", act: "Act I", name: "Kestrel Ridge", summary: "Python fundamentals" },
   { id: "act2", track: "python", act: "Act II", name: "The survey office", summary: "Algorithms, sorting, and grid search" },
   { id: "act3", track: "python", act: "Act III", name: "The relay line", summary: "Linux terminal, files, and shells" },
+  { id: "act41", track: "python", act: "Lab I", name: "The logbook", sideProject: true, summary: "Build a Python command-line report for text files" },
   { id: "act4", track: "python", act: "Act IV", name: "The archive", summary: "Git branches, history, and recovery" },
   { id: "act5", track: "python", act: "Act V", name: "The workshop", summary: "Object-oriented design and pytest" },
   { id: "act6", track: "python", act: "Act VI", name: "The deep survey", summary: "Functional tools, data structures, and DP" },
