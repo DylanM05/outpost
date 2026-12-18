@@ -400,7 +400,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             predicting ? target.program : code,
             predicting ? "" : target.checks,
             !predicting && mode === "submit" ? target.hiddenChecks : "",
-            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup, subject: target.subject },
           );
     setBusy(null);
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&

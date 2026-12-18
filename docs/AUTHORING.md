@@ -6,7 +6,7 @@ A region ends with one mission marked `assessment: true`, in a system of its own
 
 ## Systems and file names
 
-A **system** is one lamp on the schematic, and each system has two to four missions (repairs). The lamp lights when all of them are done.
+A **system** is one lamp on the schematic, and each system has two to four missions (repairs). It may hold one extra practice mission, such as find-the-bug or test-writing, up to five missions total. The lamp lights when all of them are done.
 
 File names set the order. The number is the system and the letter is the mission within it: `03a-read-gauges.md`, `03b-trace-the-readings.md`, `03c-convert-the-readings.md`. Consecutive files with the same `system` value form one system, so a system's missions must sit next to each other, and they must share the same `symbol`.
 
@@ -73,6 +73,16 @@ Use a fenced `## Setup` containing `python-cli` to test an executable script. Th
 
 ```python
 expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
+```
+
+### Test-writing missions
+
+Put `python-tests` in a fenced `## Setup` block and the working Python in a fenced `## Subject` block. The brief shows that code under the objective. The learner writes plain `assert` checks and must call the last top-level function in the subject. Save pytest for the relay in Act V.
+
+Each `caught(n, old, new, hint)` runs those tests again with one change to the subject. The text in `old` must appear exactly once. Put visible versions in `## Checks` and the rest in `## Hidden checks`. If all versions are hidden, leave a Python comment in the required Checks block. Describe the wrong behaviour in the hint without showing the changed code.
+
+```python
+caught(1, "t <= 0", "t < 0", "Version 1 is wrong at exactly 0.")
 ```
 
 ### Python survey plots
