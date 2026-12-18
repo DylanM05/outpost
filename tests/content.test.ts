@@ -257,3 +257,13 @@ test.each(guidedLessons)("$id gives Guided learners feedback on Run", async m =>
     expect(failures).toHaveLength(1);
   }
 });
+
+test.each([
+  ["line->amps < line->limit", "line->amps <= line->limit", "Isolate at the limit"],
+  ["trips += isolate(&lines[i]);", "trips = isolate(&lines[i]);", "Count both overloads"],
+])("the switchyard exposes the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "c-cascade")!;
+  const result = await run("c", project.solution.replace(from, to), project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});

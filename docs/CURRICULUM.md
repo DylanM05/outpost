@@ -18,7 +18,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [JavaScript](https://www.boot.dev/courses/learn-javascript) | Acts 25–27 and 35 | Verify core language chapters separately from framework exercises |
 | [TypeScript](https://www.boot.dev/courses/learn-typescript) | Acts 31–33 | Audit advanced type features and project tooling |
 | [Go](https://www.boot.dev/courses/learn-golang) | Acts 36–37 | Verify against the full chapter objectives and add local module tooling practice |
-| [C](https://www.boot.dev/courses/learn-c) | — | Build a C runtime and a path from types to pointers, unions and allocation |
+| [C](https://www.boot.dev/courses/learn-c) | Act 38 | Add unions, stack lifetimes, heap allocation and local development practice |
 | [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | — | Implement stack, heap, ownership and collection exercises in C |
 | [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | — | Build a command-line report from local files and verify output |
