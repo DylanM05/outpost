@@ -53,7 +53,21 @@ export interface Completion {
   viaAssessment: boolean;
   maintenance?: boolean;
   solutionViewed?: boolean;
+  noHelp?: true;
+  blind?: true;
+  seconds?: number;
 }
+
+export interface NoHelpSettings { enabled: boolean; timer: boolean }
+export interface BlindStash {
+  drafts: Record<string, string>;
+  hintsRevealed: Record<string, number>;
+  submits: Record<string, number>;
+  missionSupport: Record<string, SupportLevel>;
+  solutionsViewed: Record<string, boolean>;
+}
+export interface BlindRun { region: string; startedAt: string; missionIds: string[]; stash: BlindStash }
+export interface BlindRunSummary { region: string; startedAt: string; endedAt: string; total: number; passed: number; clean: number }
 
 export interface FieldNote {
   pinned: boolean;
@@ -80,6 +94,10 @@ export interface SaveData {
   confidenceLog: ConfidenceRecord[];
   // Optional Boot.dev-style RPG progression state (version stays 1 for backward compatibility).
   rpg?: RpgState;
+  noHelp?: NoHelpSettings;
+  noHelpStarted?: Record<string, string>;
+  blindRun?: BlindRun;
+  blindHistory?: BlindRunSummary[];
 }
 
 export type Action =
@@ -88,6 +106,7 @@ export type Action =
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
+  | { type: "set-no-help"; enabled: boolean; timer: boolean }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
   | { type: "view-solution"; missionId: string }
   | { type: "open"; missionId: string }
@@ -185,6 +204,8 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const fixedSupport = action.support === "adaptive" ? undefined : action.support;
       return { ...save, profile: { ...save.profile, fixedSupport } };
     }
+    case "set-no-help":
+      return { ...save, noHelp: { enabled: action.enabled, timer: action.timer } };
     case "pin-support":
       // Dropping the draft loads the new level's starter. The editor keeps
       // the replaced code in its undo history.
@@ -412,6 +433,7 @@ export function parseSave(raw: string): SaveData | null {
         }
       }
     }
+    sanitizeNoHelp(data);
     if (data.rpg !== undefined) {
       const validRpg = validateRpgState(data.rpg);
       if (!validRpg) return null;
@@ -421,6 +443,41 @@ export function parseSave(raw: string): SaveData | null {
   } catch {
     return null;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+const validDate = (value: unknown) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
+const validCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function validRun(run: BlindRun) {
+  if (!isRecord(run) || typeof run.region !== "string" || !validDate(run.startedAt) ||
+      !Array.isArray(run.missionIds) || !run.missionIds.length || run.missionIds.some(id => typeof id !== "string") ||
+      !isRecord(run.stash)) return false;
+  const ids = new Set(run.missionIds);
+  const validMap = (map: unknown, valid: (v: unknown) => boolean) =>
+    isRecord(map) && Object.entries(map).every(([id, value]) => ids.has(id) && valid(value));
+  const stash = run.stash;
+  return ids.size === run.missionIds.length &&
+    validMap(stash.drafts, v => typeof v === "string") &&
+    validMap(stash.hintsRevealed, validCount) && validMap(stash.submits, validCount) &&
+    validMap(stash.missionSupport, v => v === "guided" || v === "standard" || v === "challenge") &&
+    validMap(stash.solutionsViewed, v => typeof v === "boolean");
+}
+
+function sanitizeNoHelp(data: Partial<SaveData>) {
+  const settings = data.noHelp;
+  if (!isRecord(settings) || typeof settings.enabled !== "boolean" || typeof settings.timer !== "boolean") delete data.noHelp;
+  if (!isRecord(data.noHelpStarted) || !Object.values(data.noHelpStarted).every(validDate)) delete data.noHelpStarted;
+  if (data.blindRun !== undefined && !validRun(data.blindRun)) delete data.blindRun;
+  if (!Array.isArray(data.blindHistory) || data.blindHistory.some(entry =>
+    !isRecord(entry) || typeof entry.region !== "string" || !validDate(entry.startedAt) || !validDate(entry.endedAt) ||
+    !validCount(entry.total) || !validCount(entry.passed) || !validCount(entry.clean) ||
+    entry.clean > entry.passed || entry.passed > entry.total
+  )) delete data.blindHistory;
 }
 
 export type SaveLoad =
