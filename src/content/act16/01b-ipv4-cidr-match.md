@@ -29,30 +29,15 @@ Implement two functions (without importing `ipaddress`):
 
 ## Hints
 
-1. Check `part.isdigit()` (note: also ensure ASCII digits `0-9` and `0 <= int(part) <= 255`!) and reject leading zeros like `"01"`? No need to reject unless specified — just ensure `len(parts) == 4` and every part is ASCII digits in `0..255`.
+1. Require four nonempty parts containing only ASCII digits. Check each value is at most 255. This exercise allows leading zeros.
 2. Don't forget `prefix == 0`! `((1 << 0) - 1) << 32` is `0`, which works automatically in Python!
 
 ## Starter: guided
 
-```python
-def parse_ipv4(addr):
-    if not isinstance(addr, str):
-        raise ValueError("address must be a string")
-    parts = addr.split(".")
-    if len(parts) != 4:
-        raise ValueError("expected 4 octets")
-    value = 0
-    for part in parts:
-        # Validate digits and 0 <= octet <= 255, then shift into value
-        pass
-    return value
-
-
-def ip_in_cidr(addr, cidr):
-    if "/" not in cidr:
-        raise ValueError("missing prefix length")
-    # Split cidr into net_ip and prefix, validate 0 <= prefix <= 32, compare masked ints
-    return False
+```diff
+-    mask = 0 if prefix == 0 else ((1 << prefix) - 1) << (32 - prefix)
++    # How many network bits does a zero-length prefix fix?
++    mask = 0xFFFFFFFF if prefix == 0 else ((1 << prefix) - 1) << (32 - prefix)
 ```
 
 ## Starter: standard

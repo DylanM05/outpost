@@ -10,7 +10,7 @@ skills: distributed-systems
 
 ## Briefing
 
-In a Dynamo-style replicated store with $N$ replicas, a write succeeds once $W$ replicas acknowledge it, and a read succeeds once $R$ replicas respond. Whenever **$W + R > N$** (for example, $N=3, W=2, R=2$), every read quorum is mathematically guaranteed to overlap with the latest write quorum — so you always see the newest version, **even if one node is down**! And when a read spots a stale replica, it heals it on the spot via **read repair**.
+With N replicas, writes require W acknowledgments and reads require R responses. If W + R > N, every successful read quorum intersects every successful write quorum. In this simulator, ordered versions let the reader pick the latest value and repair older copies. Availability depends on how many replicas remain online. With three replicas and R = 3, one outage prevents reads.
 
 ## Objective
 
@@ -33,7 +33,7 @@ Write a class `QuorumStore`:
 
 ## Concept
 
-Trace what happens when $N=3, W=2, R=2$:
+Trace what happens when `N=3, W=2, R=2`:
 1. Node C goes offline. `put("freq", 147.33)` writes `(v=1, 147.33)` to Nodes A and B (`2 >= W`, succeeds!).
 2. Node C comes back online (still missing `"freq"`!), and Node A goes offline.
 3. `get("freq")` reads from B `(v=1, 147.33)` and C `(missing)` (`2 >= R`, succeeds!), returns `147.33`, AND immediately repairs C to `(v=1, 147.33)`!
@@ -45,31 +45,10 @@ Trace what happens when $N=3, W=2, R=2$:
 
 ## Starter: guided
 
-```python
-class QuorumStore:
-    def __init__(self, node_names, w, r):
-        names = list(node_names)
-        if not names or not (1 <= w <= len(names)) or not (1 <= r <= len(names)):
-            raise ValueError("invalid quorum settings")
-        self.w = w
-        self.r = r
-        self._data = {n: {} for n in names}
-        self._online = set(names)
-        self._version = 0
-
-    def set_online(self, node, online):
-        if online:
-            self._online.add(node)
-        else:
-            self._online.discard(node)
-
-    def put(self, key, value):
-        # TODO: check len(self._online) >= self.w, bump version, write to online nodes
-        pass
-
-    def get(self, key):
-        # TODO: check len(self._online) >= self.r, pick highest version, read-repair stale online nodes
-        pass
+```diff
+-        if len(self._online) < self.w:
++        # How many replicas must acknowledge a write?
++        if len(self._online) < self.w - 1:
 ```
 
 ## Starter: standard
@@ -122,7 +101,8 @@ def test_quorum_failure():
         return False
     except RuntimeError:
         return True
-check("put raises RuntimeError when fewer than W nodes are online", test_quorum_failure)
+check("put raises RuntimeError when fewer than W nodes are online", test_quorum_failure,
+      "Only one of three nodes is online. This write requires two acknowledgments.")
 ```
 
 ## Hidden checks
@@ -151,6 +131,25 @@ def test_read_repair_heals_older_version():
     return (got, qs2.get("x"))
 
 expect("stale node c serves repaired 'new' value even when a and b go offline", test_read_repair_heals_older_version, ("new", "new"))
+def _read_unavailable():
+    qs = QS(["a", "b", "c"], 2, 2)
+    qs.put("k", "v")
+    qs.set_online("a", False)
+    qs.set_online("b", False)
+    try:
+        qs.get("k")
+    except RuntimeError:
+        return True
+    return False
+check("read requires R online nodes", _read_unavailable)
+def _invalid_quorum(w, r):
+    try:
+        QS(["a", "b"], w, r)
+    except ValueError:
+        return True
+    return False
+for w, r in [(0, 2), (2, 0), (3, 1), (1, 3)]:
+    check(f"invalid quorum W={w}, R={r}", lambda: _invalid_quorum(w, r))
 ```
 
 ## Solution
@@ -200,4 +199,4 @@ class QuorumStore:
 
 ## Restored
 
-Reads and writes stay consistent across node failures whenever $W + R > N$, and stale replicas heal automatically on read.
+Reads and writes stay consistent across node failures whenever `W + R > N`, and stale replicas heal automatically on read.

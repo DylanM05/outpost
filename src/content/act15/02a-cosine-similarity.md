@@ -13,9 +13,9 @@ Keyword search misses synonyms like *"battery"* and *"power cell"*. Embedding mo
 
 ## Concept
 
-For two vectors $a, b \in \mathbb{R}^d$:
-$$\text{cosine}(a, b) = \frac{\sum_i a_i b_i}{\|a\|_2 \cdot \|b\|_2}$$
-where $\|a\|_2 = \sqrt{\sum_i a_i^2}$ is the L2 norm.
+For two vectors `a, b ∈ ℝ^d`:
+`cosine(a, b) = sum(a_i × b_i) / (norm(a) × norm(b))`
+where `norm(a) = sqrt(sum(a_i²))` is the L2 norm.
 - Identical direction -> `1.0`
 - Orthogonal (unrelated) -> `0.0`
 - Opposite direction -> `-1.0`
@@ -37,25 +37,10 @@ Implement two functions:
 
 ## Starter: guided
 
-```python
-import math
-
-
-def normalize_vector(vec):
-    if not vec:
-        raise ValueError("vector must not be empty")
-    norm = math.sqrt(sum(x * x for x in vec))
-    if norm == 0.0:
-        return [0.0 for _ in vec]
-    # Return each element divided by norm
-    return []
-
-
-def cosine_similarity(a, b):
-    if not a or len(a) != len(b):
-        raise ValueError("vectors must be non-empty and same length")
-    # Compute dot product and norms
-    return 0.0
+```diff
+-    return [x / norm for x in vec]
++    # Should normalization change the length of this vector?
++    return list(vec)
 ```
 
 ## Starter: standard

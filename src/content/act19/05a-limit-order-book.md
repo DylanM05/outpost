@@ -16,7 +16,7 @@ Financial exchanges match buyers (`"buy"`) and sellers (`"sell"`) in a **Limit O
 
 ## Concept
 
-Store resting bids sorted by `(-price, seq)` and resting asks sorted by `(price, seq)` (using `heapq` or a sorted list — `heapq` is $O(\log n)$!).
+Store resting bids sorted by `(-price, seq)` and resting asks sorted by `(price, seq)` (using `heapq` or a sorted list — `heapq` is `O(log n)`!).
 When `submit(order_id, side, price, qty)` arrives (`side` in `("buy", "sell")`, `price > 0`, `qty > 0`):
 - Match greedily against the best opposite resting order while `qty > 0` and prices cross (`ask_price <= price` for a buy; `bid_price >= price` for a sell).
 - Fill `fill_qty = min(qty, maker_qty)` at `maker_price`, emit `{"buy_id": ..., "sell_id": ..., "price": maker_price, "qty": fill_qty}`, decrement both quantities, and remove fully filled maker orders.
@@ -34,23 +34,10 @@ Implement `OrderBook` with:
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-class OrderBook:
-    def __init__(self):
-        self.bids = []  # [-price, seq, order_id, qty]
-        self.asks = []  # [price, seq, order_id, qty]
-        self.seq = 0
-
-    def submit(self, order_id, side, price, qty):
-        if side not in ("buy", "sell") or price <= 0 or qty <= 0:
-            raise ValueError("invalid order")
-        self.seq += 1
-        trades = []
-        # Match against opposite heap while prices cross and qty > 0; rest remainder if qty > 0
-        return trades
+```diff
+-                trades.append({"buy_id": order_id, "sell_id": top[2], "price": top[0], "qty": fill})
++                # Which order was already resting on the book?
++                trades.append({"buy_id": order_id, "sell_id": top[2], "price": price, "qty": fill})
 ```
 
 ## Starter: standard

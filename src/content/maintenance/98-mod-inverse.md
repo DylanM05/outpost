@@ -11,7 +11,7 @@ prerequisite: key-rotation
 
 ## Briefing
 
-RSA private-key generation needs the modular multiplicative inverse $d$ such that $(e \cdot d) \bmod \phi = 1$, which exists if and only if $\gcd(e, \phi) = 1$.
+RSA private-key generation needs the modular multiplicative inverse `d` such that `(e · d) mod φ = 1`, which exists if and only if `gcd(e, φ) = 1`.
 
 ## Objective
 

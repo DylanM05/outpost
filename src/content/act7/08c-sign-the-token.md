@@ -53,33 +53,10 @@ A signed token is **tamper-evident**, not encrypted:
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-
-
-def _sign(payload_b64, secret):
-    return hmac.new(
-        secret.encode("utf-8"),
-        payload_b64.encode("ascii"),
-        hashlib.sha256,
-    ).hexdigest()
-
-
-def make_token(claims, secret, ttl_seconds, now):
-    body = dict(claims)
-    body["exp"] = now + ttl_seconds
-    raw = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    payload_b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    # Return f"{payload_b64}.{signature}".
-    return ""
-
-
-def verify_token(token, secret, now):
-    # Split on ".", verify signature with hmac.compare_digest, decode JSON, check exp > now.
-    return None
+```diff
+-    if not isinstance(claims, dict) or claims.get("exp", 0) <= now:
++    # Is the instant of expiry still inside the validity window?
++    if not isinstance(claims, dict) or claims.get("exp", 0) < now:
 ```
 
 ## Starter: standard
@@ -127,6 +104,8 @@ forged = _b64.urlsafe_b64encode(_json.dumps({"sub": "mara", "role": "admin", "ex
 expect("tampered payload with old signature rejected", lambda: get("verify_token")(f"{forged}.{sig}", "ridge-secret", now=2000), None)
 expect("garbage token returns None without crashing", lambda: get("verify_token")("not-a-token", "ridge-secret", now=2000), None)
 expect("token valid at exp - 1", lambda: get("verify_token")(tok, "ridge-secret", now=4599)["sub"], "mara")
+expect("invalid payload encoding", lambda: get("verify_token")("é.x", "k", 0), None)
+expect("invalid signature encoding", lambda: get("verify_token")("x.é", "k", 0), None)
 ```
 
 ## Solution
@@ -155,7 +134,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = _sign(payload_b64, secret)

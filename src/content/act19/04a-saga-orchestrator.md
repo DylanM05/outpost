@@ -13,6 +13,12 @@ Across separate microservices (reserve inventory -> charge card -> dispatch dron
 
 ## Concept
 
+Imagine reserving a room, booking a vehicle and then failing to issue a pass. Unwind the completed bookings in reverse order. There is no issued pass to cancel.
+
+## Objective
+
+Write `run_saga(steps, initial_ctx=None)` implementing the compensating Saga orchestrator below.
+
 `steps` is a list of `(name, do_fn, undo_fn)` tuples:
 - Maintain `ctx = dict(initial_ctx)` and `completed = []`.
 - For each `(name, do_fn, undo_fn)` in `steps`:
@@ -22,10 +28,6 @@ Across separate microservices (reserve inventory -> charge card -> dispatch dron
     - Run compensating actions in **reverse order** (`reversed(completed)`): for each `(done_name, undo)` where `undo is not None`, call `undo(ctx)` and record `done_name` in `compensated`.
     - Return `{"ok": False, "failed_step": name, "error": str(exc), "compensated": compensated, "ctx": ctx}`!
 - If every step succeeds, return `{"ok": True, "failed_step": None, "error": None, "compensated": [], "ctx": ctx}`.
-
-## Objective
-
-Write `run_saga(steps, initial_ctx=None)` implementing the compensating Saga orchestrator above.
 
 ## Hints
 

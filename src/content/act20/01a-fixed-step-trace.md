@@ -25,10 +25,9 @@ When `dt = 10` and `vel = 2`:
 
 ## Hints
 
-1. Frame 1: `acc = 0 + 15 = 15` -> 1 step (`pos = 2`, `rem = 5`).
-2. Frame 2: `acc = 5 + 12 = 17` -> 1 step (`pos = 4`, `rem = 7`).
-3. Frame 3: `acc = 7 + 8 = 15` -> 1 step (`pos = 6`, `rem = 5`).
-4. Frame 4: `acc = 5 + 15 = 20` -> 2 steps (`pos = 10`, `rem = 0`).
+1. Frame 1 adds 15 ticks. One step moves the position to 2 and leaves 5 ticks.
+2. Add the leftover ticks to the next frame’s delta. How many whole steps fit?
+3. Remember that equality in `acc >= dt` also triggers a step.
 
 ## Program
 

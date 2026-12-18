@@ -15,8 +15,8 @@ If a browser tab sleeps for five seconds, a naive accumulator loop can trigger a
 
 ## Objective
 
-Write `drain_accumulator(acc, delta, dt, max_steps=10)` where `dt > 0`, `delta >= 0`, `acc >= 0`, and `max_steps >= 1` (raise `ValueError` otherwise). Add `delta` to `acc`, compute how many full `dt` steps fit:
-- If `total_steps <= max_steps`, return `(total_steps, acc - total_steps * dt)`.
+Write `drain_accumulator(acc, delta, dt, max_steps=10)` where `dt > 0`, `delta >= 0`, `acc >= 0`, and `max_steps >= 1` (raise `ValueError` otherwise). Count the full `dt` steps in `acc + delta` as `total_steps`.
+- If `total_steps <= max_steps`, return `(total_steps, (acc + delta) - total_steps * dt)`.
 - If `total_steps > max_steps`, clamp to `max_steps` and reset remainder to `0` (`(max_steps, 0)`).
 
 ## Concept

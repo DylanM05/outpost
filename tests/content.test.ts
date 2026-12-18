@@ -1,24 +1,56 @@
 // Runs every mission's reference solution and starter code through the real
 // harness, so a broken mission fails here instead of in front of a player.
+import { readFileSync } from "node:fs";
+import { preparePackages } from "../src/python/packages";
+import { loadClang, runCMission } from "../src/c/harness";
+import { runGoMission } from "../src/go/harness";
 import { loadPyodide, type PyodideInterface } from "pyodide";
 import { beforeAll, describe, expect, test } from "vitest";
 import { allMissions, missions, reviewMissions, systems, systemsIn } from "../src/content";
-import { SUPPORT_LEVELS } from "../src/content/parse";
-import { REGIONS } from "../src/content/regions";
+import { SUPPORT_LEVELS, type Language } from "../src/content/parse";
+import { placement, suggestedSupport } from "../src/content/placement";
+import { REGIONS, TRACKS } from "../src/content/regions";
 import { comparePrediction, outputLines } from "../src/game/predict";
+import { runJsMission } from "../src/js/harness";
+import { runTsMission } from "../src/ts/harness";
 import { HARNESS_PY, passedAll, type RunResult } from "../src/python/harness";
 
 let pyodide: PyodideInterface;
+let clang: ReturnType<typeof loadClang> | undefined;
+let go: Promise<WebAssembly.Module> | undefined;
 
 beforeAll(async () => {
-  pyodide = await loadPyodide();
+  pyodide = await loadPyodide({ packageCacheDir: "public/pyodide" });
   pyodide.runPython(HARNESS_PY);
 });
 
-function run(code: string, checks: string, hidden = ""): RunResult {
+async function run(language: Language, code: string, checks: string, hidden = "", setup = ""): Promise<RunResult> {
+  if (language === "c") {
+    clang ??= loadClang();
+    return runCMission(await clang, code, checks, hidden, setup);
+  }
+  if (language === "go") {
+    go ??= WebAssembly.compile(readFileSync("node_modules/@browserrun/go/yaegi.wasm"));
+    return runGoMission(await go, code, checks, hidden, setup);
+  }
+  if (language === "javascript") {
+    return runJsMission(code, checks, hidden);
+  }
+  if (language === "typescript") {
+    return runTsMission(code, checks, hidden);
+  }
+  if (language === "sql") {
+    const runSqlMission = pyodide.globals.get("run_sql_mission");
+    try {
+      return JSON.parse(runSqlMission(code, setup, checks, hidden)) as RunResult;
+    } finally {
+      runSqlMission.destroy();
+    }
+  }
+  await preparePackages(pyodide, setup);
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden)) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
   } finally {
     runMission.destroy();
   }
@@ -56,34 +88,34 @@ const codeMissions = allMissions.filter((m) => m.kind === "code");
 const predictMissions = missions.filter((m) => m.kind === "predict");
 
 describe.each(codeMissions)("$id", (mission) => {
-  test("the reference solution passes every check, including hidden ones", () => {
-    const result = run(mission.solution, mission.checks, mission.hiddenChecks);
+  test("the reference solution passes every check, including hidden ones", async () => {
+    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup);
     expect(result.error).toBeNull();
     expect(result.checks.filter((c) => !c.passed)).toEqual([]);
     expect(passedAll(result)).toBe(true);
   });
 
-  test.each(SUPPORT_LEVELS)("the %s starter code doesn't already pass", (level) => {
-    const result = run(mission.starters[level], mission.checks, mission.hiddenChecks);
+  test.each(SUPPORT_LEVELS)("the %s starter code doesn't already pass", async (level) => {
+    const result = await run(mission.language, mission.starters[level], mission.checks, mission.hiddenChecks, mission.setup);
     expect(passedAll(result)).toBe(false);
   });
 
-  test("hidden checks are marked hidden", () => {
-    const result = run(mission.solution, mission.checks, mission.hiddenChecks);
+  test("hidden checks are marked hidden", async () => {
+    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup);
     const hidden = result.checks.filter((c) => c.hidden).length;
     expect(hidden > 0).toBe(mission.hiddenChecks.trim() !== "");
   });
 });
 
 describe.each(predictMissions)("$id", (mission) => {
-  test("the program runs and prints what the Output section says", () => {
-    const result = run(mission.program, "");
+  test("the program runs and prints what the Output section says", async () => {
+    const result = await run(mission.language, mission.program, "", "", mission.setup);
     expect(result.error).toBeNull();
     expect(outputLines(result.stdout)).toEqual(outputLines(mission.expectedOutput));
   });
 
-  test("the expected output passes and an empty prediction doesn't", () => {
-    const { stdout } = run(mission.program, "");
+  test("the expected output passes and an empty prediction doesn't", async () => {
+    const { stdout } = await run(mission.language, mission.program, "", "", mission.setup);
     expect(comparePrediction(mission.expectedOutput, stdout).passed).toBe(true);
     expect(comparePrediction("", stdout).passed).toBe(false);
   });
@@ -123,4 +155,186 @@ test("maintenance pools contain distinct tasks with valid, consistent prerequisi
       expect(m.skills).toEqual([skill]);
     }
   }
+});
+
+describe.each(TRACKS)("optional $name placement", ({ id }) => {
+  test("the runtime agrees with the answer key", async () => {
+    for (const { code, answer } of placement[id]) {
+      const result = await run(id, code, "");
+      expect(result.error).toBeNull();
+      expect(outputLines(result.stdout).at(-1)).toBe(answer);
+    }
+  });
+
+  test("the recommendation reflects correct answers on this path", () => {
+    const answers = placement[id].map((prompt) => prompt.answer);
+    expect(suggestedSupport(id, answers)).toBe("challenge");
+    expect(suggestedSupport(id, answers.slice(0, 2))).toBe("standard");
+    expect(suggestedSupport(id, answers.slice(0, 1))).toBe("guided");
+  });
+});
+
+test("dispatch practice exposes a stale reply before submission", async () => {
+  const project = missions.find(m => m.id === "ts-dispatch-console")!;
+  const broken = project.solution.replace("display.ticket === ticket", "true");
+  const result = await runTsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([
+    "An old success cannot end a newer wait",
+  ]);
+});
+
+test("the freight ledger exposes duplicate deliveries before submission", async () => {
+  const project = missions.find(m => m.id === "ts-freight-ledger")!;
+  const broken = project.solution.replace("seen.add(id);", "");
+  const result = await runTsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([
+    "Count each receipt once across live posts and batches",
+  ]);
+});
+
+test.each([
+  ["WHERE copy_rank = 1", "WHERE 1 = 1", "Keep only the latest correction for each station and day"],
+  ["UPPER(TRIM(f.callsign))", "f.callsign", "Match messy callsigns and skip unknown stations"],
+  ["WHERE p.valid_from <= d.day", "WHERE 1 = 1", "Price each day at the rate in effect (lists wrongly priced days)"],
+])("the fuel bill shows the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "sql-fuel-bill")!;
+  const broken = project.solution.replace(from, to);
+  expect(broken).not.toBe(project.solution);
+  const result = await run("sql", broken, project.checks, "", project.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});
+
+test.each([
+  ["undone.length = 0;", "", "Clear redo after a new move"],
+  ["/^MOVE (?<dir>[NESW]) (?<steps>\\d+)$/", "/MOVE (?<dir>[NESW]) (?<steps>\\d+)/", "Report bad lines and ignore extra corrections"],
+])("the route plotter shows the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "js-route-plotter")!;
+  const broken = project.solution.replace(from, to);
+  expect(broken).not.toBe(project.solution);
+  const result = await runJsMission(broken, project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});
+
+test("a recursive relay can handle one and two hops directly", async () => {
+  const relay = missions.find(m => m.id === "fix-the-relay")!;
+  const result = await run("python", `def relay_delay(hops):
+    if hops == 0:
+        return 0
+    if hops <= 2:
+        return 3
+    return 3 + relay_delay(hops=hops - 2)`, relay.checks, relay.hiddenChecks);
+  expect(passedAll(result)).toBe(true);
+});
+
+test.each([
+  ["wake-terminal", 'print("KR-7 terminal online")\nprint("debug")'],
+  ["fix-the-fuel-report", 'tank_a, tank_b = "38", "45"\ntotal = 83\nprint("Total: 83 liters")\nprint("With reserve: 93 liters")'],
+  ["investigate-outage", "def average_temp(xs): return sum(xs) // len(xs) if xs else None"],
+])("%s rejects an incomplete report", async (id, code) => {
+  const m = missions.find(mission => mission.id === id)!;
+  const result = await run("python", code, m.checks, m.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks.some(check => !check.passed)).toBe(true);
+});
+
+const tiered = new Set(Object.values(import.meta.glob<string>("../src/content/act*/*.md", {
+  query: "?raw", import: "default", eager: true,
+})).filter(text => /^## Starter: guided$/im.test(text)).map(text => text.match(/^id: (.+)$/m)?.[1]));
+
+// Shared debugging starters can deliberately contain syntax errors. Bosses
+// can ask for several independent repairs in a single submission.
+const guidedLessons = codeMissions.filter(m => tiered.has(m.id) ||
+  (!m.assessment && !m.reviewSkill && m.language !== "python"));
+test.each(guidedLessons)("$id gives Guided learners feedback on Run", async m => {
+  const result = await run(m.language, m.starters.guided, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  const failures = result.checks.filter(check => !check.passed);
+  expect(failures.length).toBeGreaterThan(0);
+  if (!m.assessment) {
+    expect(result.checks.some(check => check.passed)).toBe(true);
+    expect(failures).toHaveLength(1);
+  }
+});
+
+test.each([
+  ["line->amps < line->limit", "line->amps <= line->limit", "Isolate at the limit"],
+  ["trips += isolate(&lines[i]);", "trips = isolate(&lines[i]);", "Count both overloads"],
+])("the switchyard exposes the %s mistake before submission", async (from, to, label) => {
+  const project = missions.find(m => m.id === "c-cascade")!;
+  const result = await run("c", project.solution.replace(from, to), project.checks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});
+
+test.each([
+  ["if (!next) return 0;", "if (!next) return 1;", "Preserve the last good recording"],
+  ["free(a->data);", "", "Release and reset"],
+])("the recorder flags %s mistakes during practice", async (from, to, label) => {
+  const project = missions.find(m => m.id === "c-black-box")!;
+  const result = await run("c", project.solution.replace(from, to), project.checks, "", project.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(check => !check.passed).map(check => check.label)).toEqual([label]);
+});
+
+test("the memory exchange catches stale marks on an otherwise working collector", async () => {
+  const m = missions.find(m => m.id === "c-orphan-loop")!;
+  const broken = m.solution.replace("p->marked = 0;", "");
+  const result = await run("c", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Reset survivor marks"]);
+});
+
+test("the logbook practice checks catch incorrect tie breaking", async () => {
+  const m = missions.find(m => m.id === "logbook-field-report")!;
+  const broken = m.solution.replace("(-counts[key], key)", "-counts[key]");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Ties and spacing"]);
+});
+
+test("a broken maze preview exposes a missing turn and still draws the walls", async () => {
+  const m = missions.find(m => m.id === "tunnel-rescue")!;
+  const broken = m.solution.replace("zip(path, path[1:])", "zip(path, path[1:-1])");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Route follows centers"]);
+  expect(result.events.filter(e => e.kind === "plot").length).toBeGreaterThan(1);
+});
+
+test("the field press catches flattened asset paths before submission", async () => {
+  const m = missions.find(m => m.id === "press-manual")!;
+  const broken = m.solution.replace("item.relative_to(source)", "item.name");
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Both illustrations"]);
+});
+
+test("ice drift catches a score reset on a simultaneous collision at submission", async () => {
+  const m = missions.find(m => m.id === "skiff-ice-drift")!;
+  const broken = m.solution.replace("self.score += points", "self.score = points");
+  const result = await run("python", broken, m.checks, m.hiddenChecks, m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Last collection before loss"]);
+});
+
+test("the dispatch report rejects late returns counted as a next-week visit", async () => {
+  const m = missions.find(m => m.id === "dispatch-return-ledger")!;
+  const broken = m.solution.replace('== visits["cohort"] + 1', '> visits["cohort"]');
+  const result = await run("python", broken, m.checks, "", m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Late scans and repeated visits"]);
+});
+
+test("Gale watch rejects a monitor that transforms good samples but drops zero", async () => {
+  const m = missions.find(m => m.id === "wind-monitor")!;
+  const broken = m.solution.replace("if raw is None:", "if not raw:");
+  const result = await run("python", broken, m.checks, m.hiddenChecks, m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual([
+    "Calibrate before deciding", "Only valid speeds once",
+  ]);
 });

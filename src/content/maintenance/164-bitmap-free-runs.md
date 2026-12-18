@@ -23,7 +23,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Track `cur = 0` and `best = 0`: increment `cur` on `0` and update `best = max(best, cur)`; reset `cur = 0` on `1`.
+1. Keep the length of the current free run separate from the longest run seen so far.
 
 ## Starter
 

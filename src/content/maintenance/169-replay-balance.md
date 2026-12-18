@@ -29,7 +29,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Fold `balance = 0` over each `(kind, amount)` with clear `if/elif` handling and `else: raise ValueError(...)`.
+1. Separate events that credit the account from those that debit it. What should happen for any other kind?
 
 ## Starter
 

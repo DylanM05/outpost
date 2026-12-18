@@ -13,6 +13,12 @@ Video scrubbing and resumable downloads rely on HTTP `Range` requests (`RFC 9110
 
 ## Concept
 
+An HTTP byte range includes both endpoints. Bytes 2 through 4 give three bytes. A Python slice that stops at 4 would omit the last one.
+
+## Objective
+
+Write `serve_range(payload, range_header=None)` returning `(status, headers, body)` using the simplified rules below. This exercise returns 416 for all unsupported formats. A real server ignores a range unit it does not understand.
+
 Given `payload: bytes` (total length `N = len(payload)`) and an optional `range_header: str | None`:
 - If `range_header` is `None`: return `(200, {"Content-Length": str(N)}, payload)`.
 - Otherwise `range_header` must start with `"bytes="` with a single `<start>-<end>` spec (no multi-range commas):
@@ -25,10 +31,6 @@ Given `payload: bytes` (total length `N = len(payload)`) and an optional `range_
   - `chunk = payload[start : end + 1]`
   - Return `(206, {"Content-Range": f"bytes {start}-{end}/{N}", "Content-Length": str(len(chunk))}, chunk)`.
 
-## Objective
-
-Write `serve_range(payload, range_header=None)` returning `(status, headers, body)` following the RFC 9110 rules above.
-
 ## Hints
 
 1. Remember HTTP byte ranges are **inclusive** on both ends (`bytes=0-3` is 4 bytes: `payload[0:4]`)!
@@ -36,16 +38,10 @@ Write `serve_range(payload, range_header=None)` returning `(status, headers, bod
 
 ## Starter: guided
 
-```python
-def serve_range(payload, range_header=None):
-    total = len(payload)
-    if range_header is None:
-        return (200, {"Content-Length": str(total)}, payload)
-    if not range_header.startswith("bytes="):
-        return (416, {"Content-Range": f"bytes */{total}"}, b"")
-    spec = range_header[len("bytes="):].strip()
-    # Parse start-end, start-, or -suffix; return 206 with Content-Range or 416.
-    pass
+```diff
+-        return (200, {"Content-Length": str(total)}, payload)
++        # Which status describes a complete response?
++        return (206, {"Content-Length": str(total)}, payload)
 ```
 
 ## Starter: standard
@@ -126,4 +122,4 @@ def serve_range(payload, range_header=None):
 
 ## Restored
 
-The range deck now streams seekable video and resumable downloads with strict RFC 9110 `206`/`416` responses.
+The range deck now streams seekable video and resumable downloads with single-range `206`/`416` responses.

@@ -1,4 +1,5 @@
 import type { Mission, SupportLevel, System } from "../content/parse";
+import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
 import type { Completion, Experience, Profile, SaveData } from "./save";
 
@@ -29,10 +30,18 @@ export function isRestored(save: SaveData, missionId: string): boolean {
 }
 
 // A finished mission stays open even if a mission added before it later
-// hasn't been played yet.
+// hasn't been played yet. The opening mission of every independent track is
+// unlocked from day one so players can start on either language path or jump
+// back and forth freely.
 export function isUnlocked(missions: Mission[], save: SaveData, index: number, unlockAll = false): boolean {
   if (unlockAll || index <= 0 || canSkipAhead(save.profile)) return true;
-  return isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id);
+  if (trackOfRegion(missions[index].region) !== trackOfRegion(missions[index - 1].region)) return true;
+  if (isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id)) return true;
+  const previous = missions[index - 1].region;
+  if (missions[index].region === previous || !regionMeta(previous).sideProject) return false;
+  // An interleaved project shares the next region’s prerequisite. Inserting a
+  // lab must never take an existing route away from returning players.
+  return isUnlocked(missions, save, missions.findIndex(m => m.region === previous), unlockAll);
 }
 
 export type SystemState = "online" | "underway" | "ready" | "locked";
@@ -60,6 +69,26 @@ export function regionEntry(missions: Mission[], region: string, save: SaveData,
   return inRegion.find((m) => !isRestored(save, m.id) && open(m)) ?? inRegion[0];
 }
 
+// Where selecting a track takes you: its first open, unfinished mission, or
+// its first mission once the entire track is restored.
+export function trackEntry(missions: Mission[], track: TrackId, save: SaveData, unlockAll = false): Mission | null {
+  const inTrack = missions.filter((m) => trackOfRegion(m.region) === track);
+  if (inTrack.length === 0) return null;
+  const open = (m: Mission) => isUnlocked(missions, save, missions.indexOf(m), unlockAll);
+  return inTrack.find((m) => !isRestored(save, m.id) && open(m)) ?? inTrack[0];
+}
+
+export function resumeTrack(missions: Mission[], track: TrackId, save: SaveData, unlockAll = false): Mission | null {
+  for (const id of [save.currentMission, save.lastMissionByTrack?.[track]]) {
+    if (!id) continue;
+    const index = missions.findIndex((mission) => mission.id === id);
+    if (index >= 0 && trackOfRegion(missions[index].region) === track && isUnlocked(missions, save, index, unlockAll)) {
+      return missions[index];
+    }
+  }
+  return trackEntry(missions, track, save, unlockAll);
+}
+
 // Where selecting a system takes you: its first open, unfinished mission, or
 // its first mission once everything is done.
 export function entryMission(missions: Mission[], system: System, save: SaveData, unlockAll = false): Mission {
@@ -77,10 +106,10 @@ const SUPPORT_ORDER: SupportLevel[] = ["guided", "standard", "challenge"];
 const lessSupport = (level: SupportLevel) => SUPPORT_ORDER[Math.min(SUPPORT_ORDER.indexOf(level) + 1, 2)];
 export const moreSupport = (level: SupportLevel) => SUPPORT_ORDER[Math.max(SUPPORT_ORDER.indexOf(level) - 1, 0)];
 
-// No hints and at most two submissions.
-export const solvedCleanly = (c: Completion) => c.hintsUsed === 0 && c.submits <= 2;
-// Two or more hints, or four or more submissions before passing.
-export const struggled = (c: Completion) => c.hintsUsed >= 2 || c.submits >= 4;
+// No hints, no viewed reference solution, and at most two submissions.
+export const solvedCleanly = (c: Completion) => !c.solutionViewed && c.hintsUsed === 0 && c.submits <= 2;
+// Two or more hints, four or more submissions, or viewing the reference solution before passing.
+export const struggled = (c: Completion) => Boolean(c.solutionViewed) || c.hintsUsed >= 2 || c.submits >= 4;
 
 // The failed submissions after which a mission offers a more complete start.
 export const STUCK_SUBMITS = 3;
@@ -93,13 +122,15 @@ export interface SupportStep {
 
 // Support is about how much code you're given to write, so only code
 // missions move it: tracing a program cleanly says little about writing one.
-export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId, except?: string) {
+export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId, except?: string, missionTrack?: TrackId) {
+  const firstCampaign = catalog.find((m) => !m.reviewSkill && m.skills.includes(skill));
+  const track = missionTrack ?? (firstCampaign ? trackOfRegion(firstCampaign.region) : undefined);
   const history = catalog
     .filter((m) => m.id !== except && m.kind === "code" && m.skills.includes(skill))
     .flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ missionId: m.id, c })))
     .sort((a, b) => a.c.at.localeCompare(b.c.at));
 
-  let level: SupportLevel = save.profile?.support ?? "guided";
+  let level: SupportLevel = (track && save.profile?.trackSupport?.[track]) ?? save.profile?.support ?? "guided";
   let step: SupportStep | null = null;
   for (const { missionId, c } of history) {
     const reason = solvedCleanly(c) ? "clean" : struggled(c) ? "struggle" : null;
@@ -130,8 +161,9 @@ export function supportChoice(mission: Mission, save: SaveData, catalog: Mission
   // never harder to start than its least-practiced part. Its own past
   // completions don't count, so the level doesn't change under a replay.
   let choice: SupportChoice | null = null;
+  const missionTrack = mission.region ? trackOfRegion(mission.region) : undefined;
   for (const skill of mission.skills) {
-    const { level, step } = skillSupport(catalog, save, skill, mission.id);
+    const { level, step } = skillSupport(catalog, save, skill, mission.id, missionTrack);
     if (!choice || SUPPORT_ORDER.indexOf(level) < SUPPORT_ORDER.indexOf(choice.level)) {
       choice = { level, source: "adaptive", step };
     }
@@ -146,6 +178,20 @@ export function easierStart(mission: Mission, save: SaveData, choice: SupportCho
   if ((save.submits[mission.id] ?? 0) < STUCK_SUBMITS) return null;
   const level = moreSupport(choice.level);
   return mission.starters[level] !== mission.starters[choice.level] ? level : null;
+}
+
+// Available after exhausting every hint and several failed submissions so a
+// genuinely stuck learner can inspect the reference solution (as practice).
+export function canViewSolution(mission: Mission, save: SaveData): boolean {
+  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || isRestored(save, mission.id)) return false;
+  if (!mission.solution.trim()) return false;
+  const submits = save.submits[mission.id] ?? 0;
+  const revealed = save.hintsRevealed[mission.id] ?? 0;
+  return submits >= STUCK_SUBMITS && revealed >= mission.hints.length;
+}
+
+export function starterChangesAtLevel(mission: Mission, level: SupportLevel, prevLevel: SupportLevel): boolean {
+  return mission.starters[level] !== mission.starters[prevLevel];
 }
 
 export function supportFor(mission: Mission, save: SaveData, catalog: Mission[]): SupportLevel {
@@ -172,21 +218,53 @@ export function hintsUnlocked(mission: Mission, save: SaveData): boolean {
   return !mission.assessment || (save.submits[mission.id] ?? 0) >= ASSESSMENT_HINT_THRESHOLD;
 }
 
-// The next mission worth playing after `from`: the first unlocked one that
-// isn't restored yet, wrapping around to earlier gaps.
+// The next mission worth playing after `from` within the same track: the first
+// unlocked one that isn't restored yet, wrapping around to earlier gaps in that
+// track.
 export function nextMission(missions: Mission[], save: SaveData, from: number, unlockAll = false): Mission | null {
-  for (let step = 1; step <= missions.length; step++) {
-    const index = (from + step) % missions.length;
-    if (!isRestored(save, missions[index].id) && isUnlocked(missions, save, index, unlockAll)) return missions[index];
+  if (missions.length === 0) return null;
+  if (from < 0 || from >= missions.length) {
+    for (let i = 0; i < missions.length; i++) {
+      if (!isRestored(save, missions[i].id) && isUnlocked(missions, save, i, unlockAll)) return missions[i];
+    }
+    return null;
+  }
+  const track = trackOfRegion(missions[from].region);
+  const indices: number[] = [];
+  for (let i = 0; i < missions.length; i++) {
+    if (trackOfRegion(missions[i].region) === track) indices.push(i);
+  }
+  const pos = indices.indexOf(from);
+  for (let step = 1; step <= indices.length; step++) {
+    const idx = indices[(pos + step) % indices.length];
+    if (!isRestored(save, missions[idx].id) && isUnlocked(missions, save, idx, unlockAll)) return missions[idx];
   }
   return null;
 }
 
+export function campaignContinuation(
+  missions: Mission[], save: SaveData, current: Mission, unlockAll = false,
+): Mission | null {
+  const from = current.reviewSkill
+    ? missions.findIndex((m) => m.id === current.prerequisite)
+    : missions.indexOf(current);
+  if (from < 0) return nextMission(missions, save, -1, unlockAll);
+  const track = trackOfRegion(missions[from].region);
+  const anchor = current.reviewSkill ? missions.findLastIndex((m) => trackOfRegion(m.region) === track) : from;
+  return nextMission(missions, save, anchor, unlockAll) ?? nextMission(missions, save, -1, unlockAll);
+}
+
 export type Evidence = "retained" | "demonstrated" | "practiced" | "untried";
 
-// Independent means the player solved it without step-by-step code or hints.
+// Independent means the player solved it without step-by-step code, hints, or opening the reference solution.
 export function isIndependent(completion: Completion): boolean {
-  return !completion.viaAssessment && completion.support !== "guided" && completion.hintsUsed === 0 && (!completion.maintenance || completion.submits <= 2);
+  return (
+    !completion.viaAssessment &&
+    !completion.solutionViewed &&
+    completion.support !== "guided" &&
+    completion.hintsUsed === 0 &&
+    (!completion.maintenance || completion.submits <= 2)
+  );
 }
 
 export interface SkillReport {
@@ -197,7 +275,7 @@ export interface SkillReport {
   missions: Mission[];
 }
 
-export function skillReport(missions: Mission[], save: SaveData): SkillReport[] {
+export function skillReport(missions: Mission[], save: Pick<SaveData, "completions" | "reviews">): SkillReport[] {
   return (Object.keys(SKILLS) as SkillId[]).map((id) => {
     const related = missions.filter((m) => m.skills.includes(id));
     const played = related.flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment));

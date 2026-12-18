@@ -52,31 +52,10 @@ Two survival patterns for asynchronous workers:
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-class WorkQueue:
-    def __init__(self, max_size, max_attempts=3):
-        self.max_size = max_size
-        self.max_attempts = max_attempts
-        self._queue = deque()
-        self.dead_letters = []
-
-    def pending(self):
-        return len(self._queue)
-
-    def enqueue(self, job):
-        # Reject when full (backpressure).
-        return False
-
-    def process_next(self, worker):
-        # Pop oldest job, run worker(job), retry up to max_attempts, else dead-letter.
-        return "empty"
-
-    def replay_dead_letters(self):
-        # Move dead letters back to _queue while room remains; return replayed count.
-        return 0
+```diff
+-            return "empty"
++            # How does the worker signal that nothing is waiting?
++            return None
 ```
 
 ## Starter: standard

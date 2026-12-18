@@ -1,9 +1,18 @@
 // Runs learner code off the main thread. The runner terminates this worker if
 // a run goes past its time limit, which is how infinite loops are stopped.
 import type { PyodideInterface } from "pyodide";
+import { preparePackages } from "./packages";
 import { HARNESS_PY } from "./harness";
 
-export type WorkerRequest = { id: number; code: string; checks: string; hidden: string };
+export type WorkerRequest = {
+  id: number;
+  code: string;
+  checks: string;
+  hidden: string;
+  mode?: "python" | "sql";
+  setup?: string;
+  stdin?: string;
+};
 
 export type WorkerMessage =
   | { type: "ready" }
@@ -25,7 +34,7 @@ const indexURL = new URL(`${import.meta.env.BASE_URL}pyodide/`, scope.location.o
 
 async function boot(): Promise<PyodideInterface> {
   const { loadPyodide } = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as typeof import("pyodide");
-  const pyodide = await loadPyodide({ indexURL });
+  const pyodide = await loadPyodide({ indexURL, packageBaseUrl: indexURL });
   pyodide.setStdin({ error: true });
   pyodide.runPython(HARNESS_PY);
   return pyodide;
@@ -38,12 +47,22 @@ ready.then(
 );
 
 scope.onmessage = async (event) => {
-  const { id, code, checks, hidden } = event.data;
+  const { id, code, checks, hidden, mode, setup } = event.data;
   const pyodide = await ready;
-  scope.postMessage({ type: "started", id });
-  const runMission = pyodide.globals.get("run_mission");
   try {
-    scope.postMessage({ type: "result", id, json: runMission(code, checks, hidden) as string });
+    if (mode !== "sql") await preparePackages(pyodide, setup);
+  } catch (err) {
+    scope.postMessage({ type: "failed", id, message: "Could not load the lesson package. " + String(err) });
+    return;
+  }
+  scope.postMessage({ type: "started", id });
+  const runMission = pyodide.globals.get(mode === "sql" ? "run_sql_mission" : "run_mission");
+  try {
+    const json =
+      mode === "sql"
+        ? (runMission(code, setup ?? "", checks, hidden) as string)
+        : (runMission(code, checks, hidden, setup ?? "") as string);
+    scope.postMessage({ type: "result", id, json });
   } catch (err) {
     // Recursion through built-in functions (sum() over a generator that
     // recurses, say) grows the browser's stack, and can exhaust it before

@@ -25,7 +25,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Slice `steps[:failed_index]`, reverse it, and keep `[undo for _, undo in reversed(steps[:failed_index]) if undo is not None]`.
+1. Only completed steps can need undoing. Start with the last success and work backward.
 
 ## Starter
 

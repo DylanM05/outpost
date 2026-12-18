@@ -48,17 +48,10 @@ audit_api_docs(
 
 ## Starter: guided
 
-```python
-def audit_api_docs(routes, docs):
-    live_map = {(r["method"].upper(), r["path"]): r for r in routes}
-    doc_map = {(d["method"].upper(), d["path"]): d for d in docs}
-    # Compute sorted undocumented, stale, auth_mismatch, and missing_401 lists.
-    return {
-        "undocumented": [],
-        "stale": [],
-        "auth_mismatch": [],
-        "missing_401": [],
-    }
+```diff
+-    stale = sorted(label(k) for k in doc_map if k not in live_map)
++    # Which documented entries no longer have a live route?
++    stale = []
 ```
 
 ## Starter: standard
@@ -76,6 +69,8 @@ def audit_api_docs(routes, docs):
 ## Checks
 
 ```python
+expect("an undocumented live route needs an entry", lambda: get("audit_api_docs")([{"method": "get", "path": "/status", "auth": False}], [])["undocumented"], ["GET /status"])
+
 routes = [
     {"method": "GET", "path": "/healthz", "auth": False},
     {"method": "POST", "path": "/orders", "auth": True},

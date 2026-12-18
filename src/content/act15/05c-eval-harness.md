@@ -42,27 +42,10 @@ Write `run_eval_suite(cases, agent_fn)` returning:
 
 ## Starter: guided
 
-```python
-def run_eval_suite(cases, agent_fn):
-    failures = {}
-    passed = 0
-    for case in cases:
-        res = agent_fn(case["prompt"])
-        answer = (res.get("answer") or "").lower()
-        used = set(res.get("tools_used") or [])
-        reasons = []
-        # Check must_contain, required_tools, forbidden_tools, and max_steps
-        if not reasons:
-            passed += 1
-        else:
-            failures[case["id"]] = reasons
-    total = len(cases)
-    return {
-        "passed": passed,
-        "total": total,
-        "pass_rate": 1.0 if total == 0 else passed / total,
-        "failures": failures,
-    }
+```diff
+-        "pass_rate": 1.0 if total == 0 else passed / total,
++        # What happens when only some cases pass?
++        "pass_rate": 1.0 if total == 0 else passed // total,
 ```
 
 ## Starter: standard
@@ -80,6 +63,8 @@ def run_eval_suite(cases, agent_fn):
 ## Checks
 
 ```python
+expect("an empty suite has no failures", lambda: get("run_eval_suite")([], lambda x: x)["failures"], {})
+
 def _suite():
     cases = [
         {"id": "c1", "prompt": "Check battery", "must_contain": ["84%"], "required_tools": ["battery"], "forbidden_tools": ["reboot"], "max_steps": 3},

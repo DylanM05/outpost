@@ -131,7 +131,7 @@ function TerminalStatus({ status, onRetry }: { status: RelayStatus; onRetry(): v
   );
 }
 
-function TerminalResults({ mission, run, busy, systemOnline, next, onOpen }: BenchProps) {
+function TerminalResults({ mission, run, busy, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
   if (busy) {
     return <p className="status">{busy === "submit" ? "Running every check, including the hidden ones…" : "Checking the relay…"}</p>;
   }
@@ -158,7 +158,14 @@ function TerminalResults({ mission, run, busy, systemOnline, next, onOpen }: Ben
   return (
     <>
       {mode === "submit" && passedAll(result) ? (
-        <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} />
+        <RestoredBanner
+          mission={mission}
+          systemOnline={systemOnline}
+          next={next}
+          onOpen={onOpen}
+          rpgReward={rpgReward}
+          quietHud={quietHud}
+        />
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}

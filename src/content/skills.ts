@@ -116,6 +116,14 @@ export const SKILLS = {
     name: "Functional tools",
     summary: "Pass functions as values, write lambdas and comprehensions, avoid hidden mutations, and capture state in closures.",
   },
+  "python-wrappers": {
+    name: "Function transformations",
+    summary: "Compose processing steps, bind parameters and wrap functions with decorators.",
+  },
+  "python-variants": {
+    name: "Sum types and matching",
+    summary: "Represent distinct outcomes as alternatives and handle every case with structural pattern matching.",
+  },
   "linear-structures": {
     name: "Stacks, queues, and linked lists",
     summary: "Build stacks, queues, and linked lists from scratch, and pick the structure whose ends fit the work.",
@@ -311,6 +319,354 @@ export const SKILLS = {
   "cdn-caching": {
     name: "CDN edge caching and invalidation",
     summary: "Enforce Cache-Control freshness and s-maxage precedence, invalidate objects by surrogate tags, and coalesce concurrent misses with an origin shield.",
+  },
+  "cloud-iam-vpc": {
+    name: "Cloud IAM and VPC networking",
+    summary: "Evaluate explicit-deny-wins IAM policies, enforce stateful VPC security group rules, and carve non-overlapping CIDR subnets.",
+  },
+  "infra-as-code": {
+    name: "Infrastructure as Code and drift",
+    summary: "Order declarative resource graphs, compute create/update/replace/destroy plans, detect live drift, and guard state with distributed locks.",
+  },
+  "cloud-runtime": {
+    name: "Autoscaling, queues, and serverless",
+    summary: "Scale replica pools with cooldown hysteresis, deliver messages with SQS visibility timeouts and DLQs, and route serverless invocations across warm containers.",
+  },
+  "tabular-wrangling": {
+    name: "Tabular DataFrames and joins",
+    summary: "Filter and aggregate structured datasets, perform inner and left hash joins, impute missing data, and reshape tables with pivot and melt.",
+  },
+  "applied-statistics": {
+    name: "Descriptive stats and A/B testing",
+    summary: "Compute quantiles, IQR fences, Pearson correlation, two-proportion Z-tests, and bootstrap confidence intervals while spotting Simpson's paradox.",
+  },
+  "forecasting-cohorts": {
+    name: "Regression, forecasting, and cohorts",
+    summary: "Fit ordinary least squares regression lines with R-squared, smooth time series with EWMA, and construct retention cohort matrices.",
+  },
+  websockets: {
+    name: "WebSocket handshakes and framing",
+    summary: "Compute RFC 6455 Sec-WebSocket-Accept handshakes, encode and unmask binary frames, and route real-time broadcasts across presence rooms.",
+  },
+  "protobuf-grpc": {
+    name: "Protobuf binary encoding and gRPC",
+    summary: "Encode LEB128 varints and ZigZag signed integers, serialize tagged Protobuf messages, frame gRPC payloads, and enforce RPC deadlines.",
+  },
+  "graphql-batching": {
+    name: "GraphQL execution and DataLoader",
+    summary: "Parse nested GraphQL selection sets, resolve fields with depth limits and partial errors, and eliminate N+1 queries with DataLoader batching.",
+  },
+  "js-fundamentals": {
+    name: "JavaScript fundamentals and arrays",
+    summary: "Master JavaScript strict equality, let/const scoping, template literals, destructuring, spread immutability, and map/filter/reduce pipelines.",
+  },
+  "js-closures-classes": {
+    name: "JavaScript closures, classes, and patterns",
+    summary: "Build stateful closure factories, ES6 classes with private state, throttling and memoization wrappers, and immutable deep-merge helpers.",
+  },
+  "js-async": {
+    name: "JavaScript event loop and async/await",
+    summary: "Trace microtask vs. macrotask scheduling, compose Promises with async/await and retries, and bound async concurrency pools.",
+  },
+  "js-web-apis": {
+    name: "JavaScript HTTP, routing, and middleware",
+    summary: "Build URLs with URLSearchParams, wrap fetch with typed error handling, match Express-style route parameters, and compose async middleware chains.",
+  },
+  "js-validation-auth": {
+    name: "JavaScript runtime validation and caching",
+    summary: "Compose Zod-style runtime schema validators, encode/verify Base64URL JWT payloads, and cache API responses with LRU TTL eviction.",
+  },
+  "js-reactive-ui": {
+    name: "Reactive stores, signals, and rendering",
+    summary: "Build immutable state stores with selectors, reactive computed signals, XSS-safe virtual DOM HTML rendering, and client-side hash routers.",
+  },
+  "js-streams-buffers": {
+    name: "JavaScript binary buffers and event streams",
+    summary: "Encode and decode binary frames with ArrayBuffer, DataView, and Uint8Array, build safe EventEmitters, and pipe async generator streams.",
+  },
+  "js-testing-tooling": {
+    name: "JavaScript test runners, mocks, and module loaders",
+    summary: "Build mini describe/it test runners, method spies and mocks, CommonJS circular-safe module loaders, and topological dependency bundlers.",
+  },
+  "js-patterns-perf": {
+    name: "JavaScript Proxies and priority schedulers",
+    summary: "Intercept object operations with ES6 Proxy traps and validation guards, freeze deep structures, and schedule concurrent tasks by priority.",
+  },
+  "sql-queries": {
+    name: "SQL SELECT, filtering, and expressions",
+    summary: "Project and alias columns, filter rows with WHERE, IN, BETWEEN, LIKE, and IS NULL, and transform values with CASE and COALESCE.",
+  },
+  "sql-aggregations": {
+    name: "SQL grouping and aggregations",
+    summary: "Summarize rows with GROUP BY, COUNT, SUM, AVG, conditional CASE sums, and post-aggregation HAVING filters while handling NULLs accurately.",
+  },
+  "sql-joins": {
+    name: "SQL joins, subqueries, and set operations",
+    summary: "Combine normalized tables with INNER, LEFT, anti-, and self-joins, write correlated EXISTS subqueries, and diff datasets with UNION/INTERSECT/EXCEPT.",
+  },
+  "sql-windows-ctes": {
+    name: "SQL window functions and recursive CTEs",
+    summary: "Rank groups with ROW_NUMBER/RANK/DENSE_RANK, compute running totals and LAG deltas, structure multi-stage WITH pipelines, and traverse graphs with WITH RECURSIVE.",
+  },
+  "sql-schema-dml": {
+    name: "SQL schemas, constraints, upserts, and triggers",
+    summary: "Enforce relational integrity with PRIMARY/FOREIGN KEY, UNIQUE, and CHECK constraints, automate audits with views and triggers, and write ON CONFLICT upserts.",
+  },
+  "sql-indexes-transactions": {
+    name: "SQL query plans, covering indexes, and JSON",
+    summary: "Read EXPLAIN QUERY PLAN output, design composite and partial covering indexes for equality-before-range seeks, and query JSON documents with json_extract and json_each.",
+  },
+  "sql-transactions": {
+    name: "SQL transactions, savepoints, and safe migrations",
+    summary: "Control atomic changes with BEGIN, SAVEPOINT, ROLLBACK TO, COMMIT, RETURNING, STRICT tables, generated columns, and zero-loss table-rebuild migrations.",
+  },
+  "sql-time-series": {
+    name: "SQL time-series, moving averages, and intervals",
+    summary: "Compute rolling window moving averages, collapse contiguous gaps-and-islands streaks, and detect overlapping temporal intervals.",
+  },
+  "sql-fulltext-analytics": {
+    name: "SQL FTS5 search, FILTER pivots, and cohorts",
+    summary: "Build trigger-synced FTS5 full-text indexes ranked by BM25, pivot aggregates with FILTER (WHERE ...), and compute retention cohort tables in pure SQL.",
+  },
+  "ts-fundamentals": {
+    name: "TypeScript annotations, interfaces, and strict nulls",
+    summary: "Annotate functions, interfaces, readonly properties, and fixed-length tuples while handling null and undefined safely under strictNullChecks.",
+  },
+  "ts-narrowing-unions": {
+    name: "Discriminated unions, exhaustiveness, and type guards",
+    summary: "Model states with literal and discriminated unions, enforce exhaustiveness with never, and narrow unknown inputs with user-defined type predicates.",
+  },
+  "ts-generics-utilities": {
+    name: "TypeScript generics, keyof constraints, and utility types",
+    summary: "Write reusable generic functions and Result<T, E> containers constrained with extends and keyof, and transform object shapes with Partial, Pick, Omit, Record, and Readonly.",
+  },
+  "ts-shapes": {
+    name: "Mapped and conditional types",
+    summary: "Transform record fields, preserve value types and extract payloads with infer.",
+  },
+  "ts-async": {
+    name: "Typed asynchronous requests",
+    summary: "Convert promises, handle rejection and preserve input order across concurrent reads.",
+  },
+  "ts-transitions": {
+    name: "Typed state machines",
+    summary: "Model legal states and transitions with discriminated unions and reject stale replies.",
+  },
+  "ts-labels": {
+    name: "Template literal types",
+    summary: "Construct and parse structured labels while preserving literal types.",
+  },
+  "ts-events": {
+    name: "Typed event tuples",
+    summary: "Pair tags with payloads, validate incoming tuples and apply a typed event.",
+  },
+  "ts-replay": {
+    name: "Event replay",
+    summary: "Rebuild state in order and handle duplicate receipts across batches.",
+  },
+  "sql-data-cleaning": {
+    name: "SQL NULL logic and record cleanup",
+    summary: "Avoid the NOT IN NULL trap, keep the latest row per key, and normalize messy text before grouping.",
+  },
+  "sql-dates": {
+    name: "SQL date arithmetic and calendar reports",
+    summary: "Shift and format dates with date() and strftime(), generate a calendar with a recursive CTE, and report quiet days as zero.",
+  },
+  "sql-history": {
+    name: "SQL effective-dated history",
+    summary: "Join each event to the version in effect at that time and record changes without overwriting the past.",
+  },
+  "js-iterators": {
+    name: "JavaScript iterators and generators",
+    summary: "Write lazy generator pipelines, stop early without reading extra input, and page through async sources with for await.",
+  },
+  "js-regex": {
+    name: "JavaScript regular expressions",
+    summary: "Anchor patterns, read named groups, and avoid the shared lastIndex of global and sticky regexes.",
+  },
+  "js-history": {
+    name: "Undo and redo history",
+    summary: "Keep applied and undone actions on two stacks, clear redo on a new action, and merge small edits into one step.",
+  },
+  "go-http": {
+    name: "HTTP messages in Go",
+    summary: "Build requests, choose methods, manage headers and inspect response status.",
+  },
+  "go-json": {
+    name: "Go JSON encoding",
+    summary: "Convert between wire data and typed Go values and detect malformed responses.",
+  },
+  "go-urls": {
+    name: "Names and URLs in Go",
+    summary: "Resolve hostnames, inspect URLs and encode paths and query parameters.",
+  },
+  "go-client": {
+    name: "Go HTTP clients",
+    summary: "Handle transport failures, release response bodies and test clients with local fixtures.",
+  },
+  "http-cli": {
+    name: "HTTP from the shell",
+    summary: "Send requests with curl and inspect JSON responses with jq.",
+  },
+  "go-repl": {
+    name: "Interactive Go programs",
+    summary: "Read commands from a stream, interpret arguments and write results until exit or end of input.",
+  },
+  "go-cache": {
+    name: "Caching in Go",
+    summary: "Store responses by key, expire stale data and protect shared state.",
+  },
+  "go-guide": {
+    name: "Field guide state",
+    summary: "Connect page navigation, data retrieval, specimen details and a persistent in-session journal.",
+  },
+  "go-values": {
+    name: "Go values and control flow",
+    summary: "Read typed values, format messages and choose a branch at the right boundary.",
+  },
+  "go-functions": {
+    name: "Go functions and errors",
+    summary: "Define function signatures, unpack several results and handle errors before using values.",
+  },
+  "go-structs": {
+    name: "Go structs and methods",
+    summary: "Group related fields, attach behavior to values and use interfaces to accept different implementations.",
+  },
+  "go-collections": {
+    name: "Go loops, slices and maps",
+    summary: "Process a stream in order, build a new slice and separate missing keys from zero readings.",
+  },
+  "go-pointers": {
+    name: "Go pointers",
+    summary: "Distinguish copies from shared state, check for nil and update a value through a pointer.",
+  },
+  "go-packages": {
+    name: "Go packages and imports",
+    summary: "Follow a module path, import a package with an alias and call exported functions.",
+  },
+  "go-states": {
+    name: "Go named constants",
+    summary: "Represent states and flags with typed constants, iota and guarded transitions.",
+  },
+  "go-channels": {
+    name: "Go channels",
+    summary: "Send and receive values, detect closure and finish a pipeline without leaving a blocked sender.",
+  },
+  "go-sync": {
+    name: "Go synchronization",
+    summary: "Protect shared state with mutexes and wait for concurrent work to finish.",
+  },
+  "go-generics": {
+    name: "Go type parameters",
+    summary: "Write reusable functions over slices and constrain keys to comparable values.",
+  },
+  "c-values": {
+    name: "C types and arithmetic",
+    summary: "Read formatted output and choose the correct numeric types for whole and fractional measurements.",
+  },
+  "c-control": {
+    name: "C control flow",
+    summary: "Compose functions with early returns, loops and careful boundary conditions.",
+  },
+  "c-arrays": {
+    name: "C arrays and strings",
+    summary: "Use explicit lengths, stay within capacity and leave space for a string terminator.",
+  },
+  "c-records": {
+    name: "C structs and pointers",
+    summary: "Distinguish a copy of a record from its address and update the caller’s data safely.",
+  },
+  "c-bits": {
+    name: "C enumerations and flags",
+    summary: "Model distinct states with an enum and use bit masks to read and change independent settings.",
+  },
+  "c-heap": {
+    name: "Dynamic allocation",
+    summary: "Allocate enough bytes for a value, check allocation failures and resize buffers safely.",
+  },
+  "c-ownership": {
+    name: "Memory ownership",
+    summary: "Separate owned and borrowed data, transfer ownership and release every owned allocation exactly once.",
+  },
+  "c-objects": {
+    name: "Runtime objects",
+    summary: "Construct tagged values, maintain a collection and release owned storage while preserving borrowed children.",
+  },
+  "c-arenas": {
+    name: "Arena allocation",
+    summary: "Reserve aligned storage from a shared buffer and reset a group of allocations together.",
+  },
+  "c-references": {
+    name: "Reference counting",
+    summary: "Share an object across owners, replace references and destroy a chain when its last owner leaves.",
+  },
+  "c-tracing": {
+    name: "Tracing collection",
+    summary: "Walk from live roots, stop at visited objects and reclaim unreachable cycles.",
+  },
+  "python-cli": {
+    name: "Python command-line tools",
+    summary: "Accept file paths as arguments and communicate through output, diagnostics and exit codes.",
+  },
+  "python-text": {
+    name: "Python text analysis",
+    summary: "Read UTF-8 documents, count words and letters and rank results with predictable tie breaking.",
+  },
+  "python-canvas": {
+    name: "Drawing with Tkinter",
+    summary: "Turn cell coordinates into lines and display a working maze in a desktop canvas.",
+  },
+  "python-maze": {
+    name: "Maze generation and solving",
+    summary: "Carve a connected maze using a seeded search, then backtrack through passages to find the exit.",
+  },
+  "python-html": {
+    name: "HTML rendering",
+    summary: "Model HTML as a tree, escape text and attributes and render children recursively.",
+  },
+  "python-markdown": {
+    name: "Markdown parsing",
+    summary: "Identify blocks and inline spans and turn them into structured document nodes.",
+  },
+  "python-publish": {
+    name: "Static site generation",
+    summary: "Build nested pages from a template, preserve assets and check the published output.",
+  },
+  "python-pygame": {
+    name: "Pygame surfaces and controls",
+    summary: "Draw on a surface, read held keys, handle events and present frames on a clock.",
+  },
+  "python-motion": {
+    name: "Game movement and collisions",
+    summary: "Move objects with elapsed time, bound a player and detect contact between moving objects.",
+  },
+  "python-game": {
+    name: "Game state",
+    summary: "Spawn objects, resolve encounters, update scoring and manage the end of a run.",
+  },
+  "data-intake": {
+    name: "Record formats",
+    summary: "Read, convert and validate dates, CSV fields, JSON documents and Parquet columns.",
+  },
+  "data-frames": {
+    name: "Pandas tables",
+    summary: "Inspect labeled Series and DataFrames, select rows and calculate columns.",
+  },
+  "data-quality": {
+    name: "Cleaning and integration",
+    summary: "Repair invalid values, deduplicate records and validate joins without losing unmatched rows.",
+  },
+  "data-models": {
+    name: "Analytical models",
+    summary: "Define the meaning of a row, aggregate measures and pivot summaries.",
+  },
+  "data-events": {
+    name: "Event analysis",
+    summary: "Sequence events and measure conversion, return visits and changes over time.",
+  },
+  "data-polars": {
+    name: "Polars expressions",
+    summary: "Build and run column expressions and lazy queries with Polars.",
   },
 } as const;
 

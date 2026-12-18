@@ -13,6 +13,12 @@ When sensors cluster densely around Kestrel Ridge while miles of tundra stay emp
 
 ## Concept
 
+A query that misses a quadrant also misses every point stored below it. At a shared boundary, agree on which child owns a point so a query returns it once.
+
+## Objective
+
+Implement `Quadtree(x, y, w, h, capacity=4, max_depth=8)` with `insert(entity_id, px, py)` (returning `bool`) and `query_rect(rx, ry, rw, rh)` (returning sorted matching `entity_id`s).
+
 A `Quadtree(x, y, w, h, capacity=4, max_depth=8)` represents the inclusive box `[x, x + w] x [y, y + h]`:
 - **`insert(entity_id, px, py)`:**
   - If `(px, py)` is outside `[x, x + w] x [y, y + h]`, return `False`.
@@ -27,10 +33,6 @@ A `Quadtree(x, y, w, h, capacity=4, max_depth=8)` represents the inclusive box `
   - If the node's box does not overlap `(rx, ry, rw, rh)`, prune immediately and return `[]`.
   - Collect all stored points inside `[rx, rx + rw] x [ry, ry + rh]` plus results from any children, returning **sorted** `entity_id`s.
 
-## Objective
-
-Implement `Quadtree(x, y, w, h, capacity=4, max_depth=8)` with `insert(entity_id, px, py)` (returning `bool`) and `query_rect(rx, ry, rw, rh)` (returning sorted matching `entity_id`s).
-
 ## Hints
 
 1. Checking `for child in self.children: if child.insert(entity_id, px, py): return True` automatically guarantees a boundary point goes into exactly one child!
@@ -39,35 +41,10 @@ Implement `Quadtree(x, y, w, h, capacity=4, max_depth=8)` with `insert(entity_id
 
 ## Starter: guided
 
-```python
-class Quadtree:
-    def __init__(self, x, y, w, h, capacity=4, max_depth=8, _depth=0):
-        self.x = x
-        self.y = y
-        self.w = w
-        self.h = h
-        self.capacity = capacity
-        self.max_depth = max_depth
-        self._depth = _depth
-        self.points = []
-        self.children = None
-
-    def _contains(self, px, py):
-        return self.x <= px <= self.x + self.w and self.y <= py <= self.y + self.h
-
-    def _overlaps(self, rx, ry, rw, rh):
-        return (
-            self.x <= rx + rw
-            and rx <= self.x + self.w
-            and self.y <= ry + rh
-            and ry <= self.y + self.h
-        )
-
-    def insert(self, entity_id, px, py):
-        pass
-
-    def query_rect(self, rx, ry, rw, rh):
-        pass
+```diff
+-        out.sort()
++        # Should changing the tree shape affect the order of results?
++        out.sort(reverse=True)
 ```
 
 ## Starter: standard
@@ -92,6 +69,8 @@ class Quadtree:
 ## Checks
 
 ```python
+expect("an empty quadrant returns no matches", lambda: get("Quadtree")(0, 0, 8, 8).query_rect(1, 1, 2, 2), [])
+
 def _qt_basic():
     qt = get("Quadtree")(0, 0, 100, 100, capacity=2)
     pts = [

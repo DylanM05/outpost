@@ -56,21 +56,10 @@ Python compares tuples element by element from left to right, so pushing `(urgen
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def run_board(events):
-    heap = []
-    done = []
-    for event in events:
-        if event[0] == "add":
-            # Push (urgency, ticket_id) onto heap.
-            pass
-        elif event[0] == "next":
-            # If heap is non-empty, pop the most urgent ticket and append its id to done.
-            pass
-    return done
+```diff
+-            heapq.heappush(heap, (event[1], event[2]))
++            # Which priority does a min-heap serve first?
++            heapq.heappush(heap, (-event[1], event[2]))
 ```
 
 ## Starter: standard

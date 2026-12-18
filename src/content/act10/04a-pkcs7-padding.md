@@ -33,7 +33,7 @@ pkcs7_pad(b"ABCD", 4)               # b"ABCD\x04\x04\x04\x04"
 
 Why does PKCS#7 add a full extra block when `len(data)` is already a multiple of `block_size`?
 
-Because without that extra block, the receiver couldn't tell whether the last byte `\x01` was real message data or 1 byte of padding! With PKCS#7, the final byte **always** tells you how many padding bytes to remove (`1` through `block_size`), and checking **every** padding byte rejects corrupted or tampered blocks immediately.
+Because without that extra block, the receiver couldn't tell whether the last byte `\x01` was real message data or 1 byte of padding! With PKCS#7, the final byte **always** tells you how many padding bytes to remove (`1` through `block_size`), and checking every padding byte detects invalid padding. Corrupted data can still have valid padding, so use authentication to detect tampering.
 
 ## Hints
 

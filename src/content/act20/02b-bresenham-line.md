@@ -13,6 +13,12 @@ When plotting a radar beam or surveying cells across a discrete grid, floating-p
 
 ## Concept
 
+When a line climbs one row over several columns, rounding every small vertical step to zero loses the climb. Carry the accumulated error forward so a later step moves up a row.
+
+## Objective
+
+Write `bresenham_line(x0, y0, x1, y1)` returning a list of `(x, y)` integer tuples tracing the line from `(x0, y0)` to `(x1, y1)` inclusive.
+
 To trace from `(x0, y0)` to `(x1, y1)` in any direction:
 - `dx = abs(x1 - x0)` and `dy = -abs(y1 - y0)`
 - Step signs: `sx = 1 if x0 < x1 else -1`, `sy = 1 if y0 < y1 else -1`
@@ -26,10 +32,6 @@ To trace from `(x0, y0)` to `(x1, y1)` in any direction:
 
 This unified formulation works seamlessly for horizontal, vertical, diagonal, shallow, steep, and reversed lines — and returns `[(x0, y0)]` when start equals end.
 
-## Objective
-
-Write `bresenham_line(x0, y0, x1, y1)` returning a list of `(x, y)` integer tuples tracing the line from `(x0, y0)` to `(x1, y1)` inclusive.
-
 ## Hints
 
 1. Initialize `x, y = x0, y0`, `dx = abs(x1 - x0)`, `dy = -abs(y1 - y0)`, `sx = 1 if x0 < x1 else -1`, `sy = 1 if y0 < y1 else -1`, and `err = dx + dy`.
@@ -37,22 +39,10 @@ Write `bresenham_line(x0, y0, x1, y1)` returning a list of `(x, y)` integer tupl
 
 ## Starter: guided
 
-```python
-def bresenham_line(x0, y0, x1, y1):
-    points = []
-    dx = abs(x1 - x0)
-    dy = -abs(y1 - y0)
-    sx = 1 if x0 < x1 else -1
-    sy = 1 if y0 < y1 else -1
-    err = dx + dy
-    x, y = x0, y0
-    while True:
-        points.append((x, y))
-        if x == x1 and y == y1:
-            break
-        # Compute e2 = 2 * err and advance x and/or y.
-        break
-    return points
+```diff
+-    return points
++    # Which endpoint did the caller supply first?
++    return sorted(points)
 ```
 
 ## Starter: standard

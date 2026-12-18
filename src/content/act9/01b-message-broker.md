@@ -47,27 +47,10 @@ Pub/Sub architecture (like RabbitMQ, Kafka, or NATS) solves three scaling headac
 
 ## Starter: guided
 
-```python
-def _matches(pattern, topic):
-    if pattern.endswith(".*"):
-        return topic.startswith(pattern[:-1])
-    return pattern == topic
-
-
-class TopicBroker:
-    def __init__(self):
-        self._subs = []
-        self._delivered = set()
-        self.dead_letters = []
-
-    def subscribe(self, pattern, consumer_id, handler):
-        self._subs.append((pattern, consumer_id, handler))
-
-    def publish(self, topic, event_id, payload):
-        event = {"id": event_id, "topic": topic, "payload": payload}
-        delivered = failed = skipped = 0
-        # Fan out to matching subscribers, enforcing per-consumer idempotency and DLQ isolation.
-        return {"delivered": delivered, "failed": failed, "skipped": skipped}
+```diff
+-                skipped += 1
++                # Which counter records an event that was already delivered?
++                skipped += 0
 ```
 
 ## Starter: standard
@@ -132,6 +115,10 @@ expect(
     ["weather.snow"],
     "Check topic.startswith(pattern[:-1]) so 'weather.*' requires the dot.",
 )
+literal = []
+b2.subscribe("weather.wind", "wind", lambda ev: literal.append(ev["topic"]))
+b2.publish("weather.winter", "e4", {})
+expect("literal subscriptions require an exact match", lambda: literal, [])
 ```
 
 ## Solution

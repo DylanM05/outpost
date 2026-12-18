@@ -45,58 +45,10 @@ Notice how every piece of database hygiene pays off here:
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-import sqlite3
-
-
-def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
-        return None
-    p, sig = token.split(".")
-    expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
-        return None
-    try:
-        claims = json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)).decode("utf-8"))
-    except Exception:
-        return None
-    if not isinstance(claims, dict) or claims.get("exp", 0) <= now:
-        return None
-    return claims
-
-
-class OrderService:
-    def __init__(self, conn, secret, now_fn=lambda: 1000):
-        self.conn = conn
-        self.secret = secret
-        self.now_fn = now_fn
-
-    def _resp(self, status, data):
-        return {
-            "status": status,
-            "headers": {"Content-Type": "application/json"} if data is not None else {},
-            "body": "" if data is None else json.dumps(data),
-        }
-
-    def _current_user(self, request):
-        headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-        auth = headers.get("authorization", "")
-        if not auth.startswith("Bearer "):
-            return None
-        return verify_token(auth[7:], self.secret, self.now_fn())
-
-    def handle(self, request):
-        claims = self._current_user(request)
-        if claims is None:
-            return self._resp(401, {"error": "unauthorized"})
-        method = request["method"].upper()
-        path = request["path"].split("?", 1)[0]
-        # Implement POST /orders, GET /orders, DELETE /orders/{id}.
-        return self._resp(404, {"error": "not found"})
+```diff
+-                return self._resp(409, {"error": "insufficient stock"})
++                # The listing exists but the stock cannot cover this order.
++                return self._resp(404, {"error": "insufficient stock"})
 ```
 
 ## Starter: standard
@@ -110,7 +62,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -146,7 +98,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -224,7 +176,7 @@ import sqlite3
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()

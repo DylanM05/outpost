@@ -56,7 +56,12 @@ check(
 )
 check(
     "echo printed the line using $callsign",
-    lambda: any(re.fullmatch(r"Calling from \$\{?callsign\}?", words) for words in calls("echo")),
+    lambda: any(
+        re.fullmatch(r"Calling from \$(?:callsign|\{callsign\})", " ".join(args))
+        for line in history()
+        for name, args in _parse(re.sub(r"'[^']*'|\\\$", lambda m: m[0].replace("$", "_"), line))
+        if name == "echo"
+    ),
     "Run echo with the words Calling from, then $callsign, instead of typing the call sign out.",
 )
 ```

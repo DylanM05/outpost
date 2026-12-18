@@ -15,7 +15,7 @@ Valley Station broadcasts supply manifests as JSON text over the packet wire. St
 
 Write two functions:
 
-1. `parse_manifest(raw)`: takes a JSON string representing a shipment object with required fields `"station"` (non-empty `str`) and `"items"` (a `list` of dicts, each having `"sku"` as `str` and `"qty"` as a positive `int`, not a `bool`).
+1. `parse_manifest(raw)`: takes a JSON string representing a shipment object with required fields `"station"` (non-empty `str`) and `"items"` (a `list` of dicts, each having `"sku"` as a non-empty `str` and `"qty"` as a positive `int`, not a `bool`).
    - Return `(True, data)` if valid, where `data` is the parsed dictionary.
    - Return `(False, reason)` (where `reason` is a non-empty error string) if `raw` is invalid JSON, not a JSON object, or fails any field check above.
 2. `encode_summary(station, items)`: takes a station name and a list of `{"sku": ..., "qty": ...}` dicts and returns a compact JSON string (`separators=(",", ":")`, `sort_keys=True`) encoding `{"station": station, "total_qty": <sum of qtys>, "count": <number of items>}`.
@@ -44,29 +44,10 @@ Never trust data coming off a network wire:
 
 ## Starter: guided
 
-```python
-import json
-
-
-def parse_manifest(raw):
-    try:
-        data = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return (False, "invalid json")
-    if not isinstance(data, dict):
-        return (False, "manifest must be an object")
-    # Validate "station" (non-empty str) and "items" (list of valid {"sku", "qty"} dicts).
-    return (True, data)
-
-
-def encode_summary(station, items):
-    summary = {
-        "station": station,
-        "count": len(items),
-        "total_qty": sum(item["qty"] for item in items),
-    }
-    # Return compact JSON with sorted keys.
-    return ""
+```diff
+-    return json.dumps(summary, sort_keys=True, separators=(",", ":"))
++    # The summary must have a stable key order.
++    return json.dumps(summary, sort_keys=False, separators=(",", ":"))
 ```
 
 ## Starter: standard
@@ -112,6 +93,7 @@ expect("boolean qty rejected (True is not a valid quantity)", lambda: get("parse
 expect("zero qty rejected", lambda: get("parse_manifest")('{"station": "Valley", "items": [{"sku": "A", "qty": 0}]}')[0], False)
 expect("empty items list is valid", lambda: get("parse_manifest")('{"station": "Ridge", "items": []}'), (True, {"station": "Ridge", "items": []}))
 expect("encode_summary on empty items", lambda: get("encode_summary")("Ridge", []), '{"count":0,"station":"Ridge","total_qty":0}')
+expect("empty SKU rejected", lambda: get("parse_manifest")('{"station": "Valley", "items": [{"sku": "", "qty": 1}]}')[0], False)
 ```
 
 ## Solution

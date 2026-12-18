@@ -13,7 +13,7 @@ Real RAG systems rarely search the entire knowledge base blindly — they filter
 
 ## Concept
 
-If every stored vector $\hat{v}$ and the query vector $\hat{q}$ are unit-normalized up front, cosine similarity reduces to a plain dot product $\sum_i \hat{q}_i \hat{v}_i$!
+If every stored vector `unit_v` and the query vector `unit_q` are unit-normalized up front, cosine similarity reduces to a plain dot product `sum(unit_q_i × unit_v_i)`!
 
 Metadata filtering requires **exact match on every `(key, val)` pair** in `filters` (`meta.get(key) == val`). And deterministic ranking sorts by `(-score, doc_id)` so ties always break alphabetically by `doc_id`.
 
@@ -35,32 +35,10 @@ Implement a `VectorIndex` class with:
 
 ## Starter: guided
 
-```python
-import math
-
-
-def _norm(vec):
-    mag = math.sqrt(sum(x * x for x in vec))
-    return [0.0 for _ in vec] if mag == 0.0 else [x / mag for x in vec]
-
-
-class VectorIndex:
-    def __init__(self):
-        self.dim = None
-        self.docs = {}
-
-    def add(self, doc_id, vector, metadata=None):
-        if not vector:
-            raise ValueError("vector must not be empty")
-        if self.dim is None:
-            self.dim = len(vector)
-        elif len(vector) != self.dim:
-            raise ValueError("dimension mismatch")
-        self.docs[doc_id] = (_norm(vector), dict(metadata or {}))
-
-    def search(self, query_vector, k=5, filters=None):
-        # Validate k and query_vector, filter by metadata, score via dot product, sort (-score, doc_id)
-        return []
+```diff
+-            if filters and any(meta.get(fk) != fv for fk, fv in filters.items()):
++            # How many metadata fields must agree?
++            if filters and all(meta.get(fk) != fv for fk, fv in filters.items()):
 ```
 
 ## Starter: standard
@@ -157,10 +135,12 @@ class VectorIndex:
     def search(self, query_vector, k=5, filters=None):
         if k < 0 or not query_vector:
             raise ValueError("invalid search parameters")
-        if not self.docs or k == 0:
+        if not self.docs:
             return []
         if len(query_vector) != self.dim:
             raise ValueError("query vector dimension mismatch")
+        if k == 0:
+            return []
         q = _normalize(query_vector)
         scored = []
         for doc_id, (vec, meta) in self.docs.items():

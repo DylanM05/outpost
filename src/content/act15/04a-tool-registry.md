@@ -37,31 +37,10 @@ Implement `ToolRegistry` with:
 
 ## Starter: guided
 
-```python
-def _matches_type(value, expected):
-    if expected == "bool":
-        return isinstance(value, bool)
-    if expected == "int":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if expected == "float":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
-    mapping = {"str": str, "list": list, "dict": dict}
-    return isinstance(value, mapping[expected]) if expected in mapping else False
-
-
-class ToolRegistry:
-    def __init__(self):
-        self.tools = {}
-
-    def register(self, name, schema, handler, required=None):
-        req = set(schema.keys()) if required is None else set(required)
-        self.tools[name] = (dict(schema), req, handler)
-
-    def call(self, name, args):
-        if name not in self.tools:
-            return {"ok": False, "error": f"unknown tool: {name}"}
-        # Validate args is a dict, required keys exist, no extra keys, and every value matches its type
-        return {"ok": False, "error": "not implemented"}
+```diff
+-        return isinstance(value, int) and not isinstance(value, bool)
++        # Which other Python type is a subclass of int?
++        return isinstance(value, int)
 ```
 
 ## Starter: standard

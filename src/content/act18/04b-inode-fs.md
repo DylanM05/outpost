@@ -11,7 +11,15 @@ skills: os-filesystems
 
 In Unix filesystems, a filename is **not** the file — it is just a directory entry pointing to an **inode number** (`ino`). Multiple filenames (**hard links**) can point to the exact same inode, and `unlink()` deletes the underlying file data ONLY when the inode's link count (`nlink`) drops to `0`!
 
+This model ignores open file handles. On Unix, an open file can survive removal of its last directory entry until the final handle closes.
+
 ## Concept
+
+A filename is a way to reach an inode. Two names for the same inode should show each other’s writes. Removing one name leaves the other usable.
+
+## Objective
+
+Implement `InodeFS` with `create`, `link`, `read`, `write`, `unlink`, and `stat`.
 
 Maintain two tables:
 - `dir_entries`: dict `name -> ino`
@@ -24,10 +32,6 @@ Operations:
 - `unlink(name)`: raise `FileNotFoundError` if missing; pop `ino = dir_entries.pop(name)`, decrement `inodes[ino]["nlink"] -= 1`, and delete `inodes[ino]` ONLY when `nlink == 0`!
 - `stat(name)`: raise `FileNotFoundError` if missing; return `{"ino": ino, "nlink": inode["nlink"], "size": len(inode["data"])}`.
 
-## Objective
-
-Implement `InodeFS` with `create`, `link`, `read`, `write`, `unlink`, and `stat`.
-
 ## Hints
 
 1. Notice that writing through one hard link updates `inodes[ino]["data"]`, so reading through the other hard link sees the new content immediately!
@@ -35,36 +39,10 @@ Implement `InodeFS` with `create`, `link`, `read`, `write`, `unlink`, and `stat`
 
 ## Starter: guided
 
-```python
-class InodeFS:
-    def __init__(self):
-        self.next_ino = 1
-        self.dir_entries = {}
-        self.inodes = {}
-
-    def create(self, name, data=""):
-        if name in self.dir_entries:
-            raise FileExistsError(name)
-        ino = self.next_ino
-        self.next_ino += 1
-        self.inodes[ino] = {"data": data, "nlink": 1}
-        self.dir_entries[name] = ino
-        return ino
-
-    def link(self, existing_name, new_name):
-        pass
-
-    def read(self, name):
-        pass
-
-    def write(self, name, data):
-        pass
-
-    def unlink(self, name):
-        pass
-
-    def stat(self, name):
-        pass
+```diff
+-        return {"ino": ino, "nlink": inode["nlink"], "size": len(inode["data"])}
++        # Can more than one directory entry name this inode?
++        return {"ino": ino, "nlink": 1, "size": len(inode["data"])}
 ```
 
 ## Starter: standard
@@ -101,6 +79,12 @@ class InodeFS:
 ## Checks
 
 ```python
+def single_file():
+    fs = get("InodeFS")()
+    fs.create("log", "first")
+    return fs.stat("log")["nlink"]
+expect("a new file has one link", single_file, 1)
+
 def _hardlinks():
     fs = get("InodeFS")()
     ino = fs.create("log.txt", "hello")
@@ -144,6 +128,13 @@ def _errors():
             errs.append("missing")
     return errs
 expect("raises accurate FileExistsError and FileNotFoundError", _errors, ["exists", "missing", "exists", "missing", "missing"])
+def _two_files():
+    fs = get("InodeFS")()
+    fs.create("a", "one")
+    fs.link("a", "alias")
+    fs.create("b", "two")
+    return fs.stat("a")["ino"] == fs.stat("alias")["ino"] != fs.stat("b")["ino"], fs.read("alias"), fs.read("b")
+expect("independent files keep distinct inodes", _two_files, (True, "one", "two"))
 ```
 
 ## Solution

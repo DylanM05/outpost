@@ -57,11 +57,16 @@ def final_position(moves):
     for move in moves:
         if move == "N":
             y += 1
-        # Handle "S", "E", and "W" the same way.
+        elif move == "S":
+            y -= 1
+        elif move == "E":
+            x += 1
+        # The second route also travels west. Which coordinate changes?
     return (x, y)
 
 
 print(final_position(["N", "N", "E"]))
+print(final_position(["E", "E", "S", "W"]))
 ```
 
 ## Starter: standard

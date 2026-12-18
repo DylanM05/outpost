@@ -15,7 +15,7 @@ After broad-phase spatial indexing returns candidate neighbors, narrow-phase sel
 
 ## Objective
 
-Write `k_nearest(entities, query, k)` where `entities` is a list of `(entity_id, x, y)`, `query` is `(qx, qy)`, and `k >= 0` (raise `ValueError` if `k < 0`). Return the `k` closest `entity_id`s ordered by squared Euclidean distance ascending, breaking ties by `entity_id` ascending.
+Write `k_nearest(entities, query, k)` where `entities` is a list of `(entity_id, x, y)`, `query` is `(qx, qy)`, and `k >= 0` (raise `ValueError` if `k < 0`). Return the `k` closest `entity_id`s ordered by squared Euclidean distance ascending, breaking ties by `entity_id` ascending. If there are fewer than `k` candidates, return all of them in that order.
 
 ## Concept
 
@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Sort `entities` by `key=lambda e: ((e[1] - qx) ** 2 + (e[2] - qy) ** 2, e[0])` and return `[e[0] for e in ordered[:k]]`.
+1. Measure each candidate relative to the query point. Squaring the distance preserves the order.
+2. Use a tuple as the sort key so equal distances fall back to the ID.
 
 ## Starter
 
@@ -48,6 +49,7 @@ def _neg_k():
     except ValueError:
         return True
 expect("negative k raises ValueError", _neg_k, True)
+expect("ranks by distance from the supplied query", lambda: get("k_nearest")([("a", 0, 0), ("b", 7, 8), ("z", 10, 10), ("c", 10, 6)], (10, 9), 2), ["z", "c"])
 ```
 
 ## Solution

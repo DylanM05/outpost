@@ -50,34 +50,16 @@ Checking `quantity + ? >= 0` directly inside the `WHERE` clause makes `adjust_qu
 
 ## Starter: guided
 
-```python
-import sqlite3
-
-
-def get_by_sku(conn, sku):
-    row = conn.execute(
-        "SELECT id, sku, name, category, quantity FROM supplies WHERE sku = ?",
-        (sku,),
-    ).fetchone()
-    # Return None if row is None, otherwise return the dict.
-    return None
-
-
-def set_quantity(conn, sku, quantity):
-    if quantity < 0:
-        return False
-    # UPDATE supplies SET quantity = ? WHERE sku = ?, commit, return cur.rowcount > 0.
-    return False
-
-
-def adjust_quantity(conn, sku, delta):
-    # UPDATE atomically only when quantity + delta >= 0.
-    return False
-
-
-def delete_by_sku(conn, sku):
-    # DELETE FROM supplies WHERE sku = ?, commit, return cur.rowcount > 0.
-    return False
+```diff
+-        (quantity, sku),
+-    )
+-    conn.commit()
+-    return cur.rowcount > 0
++        (quantity, sku),
++    )
++    conn.commit()
++    # What if the update matched no SKU?
++    return True
 ```
 
 ## Starter: standard

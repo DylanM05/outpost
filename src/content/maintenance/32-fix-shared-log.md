@@ -6,7 +6,7 @@ symbol: equipment
 scene: tests
 skills: classes
 reviewSkill: classes
-prerequisite: build-to-order
+prerequisite: one-button
 ---
 
 ## Briefing

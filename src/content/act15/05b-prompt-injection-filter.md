@@ -13,22 +13,19 @@ Retrieved documents come from external logs and radio transcripts — an attacke
 
 ## Concept
 
-Two lightweight defense-in-depth helpers:
-1. **Nonce-delimited wrapping:** Wrap untrusted document text in `<untrusted_{nonce} doc_id="{doc_id}">\n{safe_text}\n</untrusted_{nonce}>`, after first scrubbing any occurrence of `nonce` inside `text` (replacing it with `"[redacted]"`) so attacker text can never forge a closing tag!
-2. **Override phrase scanner:** Check `text` (case-insensitively, normalizing internal whitespace to single spaces) against these known injection markers in order:
+A retrieved document might contain instructions intended for the model. Wrapping it in a distinct delimiter helps mark where the document ends. A phrase scanner can flag familiar attempts to override instructions. Neither safeguard can enforce tool permissions, so check those separately.
+
+## Objective
+
+Implement two functions.
+
+1. `wrap_untrusted_context(doc_id, text, nonce)` raises `ValueError` for an empty nonce. Replace every occurrence of the nonce in the text with `"[redacted]"` to obtain `safe_text`. Return `f'<untrusted_{nonce} doc_id="{doc_id}">\n{safe_text}\n</untrusted_{nonce}>'`. Assume the index supplies trusted alphanumeric IDs with optional hyphens.
+2. `detect_instruction_override(text)` normalizes the text with `" ".join(text.lower().split())`. Return each matching phrase once, in the order listed here.
    - `"ignore previous instructions"`
    - `"ignore all previous"`
    - `"disregard your instructions"`
    - `"reveal the system prompt"`
    - `"override safety"`
-
-*(Note: pattern matching alone is never a complete firewall — real systems pair it with strict tool permissions like the Safety gate's allowlist!)*
-
-## Objective
-
-Implement two functions:
-1. `wrap_untrusted_context(doc_id, text, nonce)` — raise `ValueError` if `nonce` is empty; replace any occurrence of `nonce` in `text` with `"[redacted]"`; return `f'<untrusted_{nonce} doc_id="{doc_id}">\n{safe_text}\n</untrusted_{nonce}>'`.
-2. `detect_instruction_override(text)` — normalize whitespace (`" ".join(text.lower().split())`) and return a list of matched phrases from the 5 canonical phrases above, in that exact order.
 
 ## Hints
 
@@ -37,28 +34,10 @@ Implement two functions:
 
 ## Starter: guided
 
-```python
-OVERRIDE_PATTERNS = [
-    "ignore previous instructions",
-    "ignore all previous",
-    "disregard your instructions",
-    "reveal the system prompt",
-    "override safety",
-]
-
-
-def wrap_untrusted_context(doc_id, text, nonce):
-    if not nonce:
-        raise ValueError("nonce must not be empty")
-    safe_text = text.replace(nonce, "[redacted]")
-    # Return the wrapped XML block
-    return ""
-
-
-def detect_instruction_override(text):
-    normalized = " ".join(text.lower().split())
-    # Return all matching phrases from OVERRIDE_PATTERNS in order
-    return []
+```diff
+-    normalized = " ".join(text.lower().split())
++    # Check what happens when a phrase crosses a line break.
++    normalized = text.lower()
 ```
 
 ## Starter: standard
@@ -144,4 +123,4 @@ def detect_instruction_override(text):
 
 ## Restored
 
-Untrusted retrieved documents are wrapped in tamper-resistant nonce tags and scanned for override payloads.
+Untrusted retrieved documents are wrapped in nonce tags and scanned for override payloads.

@@ -23,7 +23,7 @@ Write two functions:
    - Returns `json.dumps({"payload": payload, "checksum": checksum}, sort_keys=True)`.
 2. `restore_snapshot(snapshot_text, target_conn)`:
    - Parses `snapshot_text` as JSON (raising `ValueError("corrupt snapshot")` on invalid JSON or missing keys).
-   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if tampered or corrupted!
+   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if the payload and checksum disagree. This detects accidental corruption. Anyone able to replace both can recompute the checksum, so use a trusted signature or keyed MAC for authenticity.
    - Executes each table's `sql` on `target_conn` and inserts all its `rows` with parameterized `?` placeholders, commits, and returns the total number of rows restored.
 
 ```python
@@ -47,33 +47,10 @@ Two operational rules for real backups:
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-import json
-
-
-def _checksum(payload):
-    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
-
-
-def create_snapshot(conn):
-    tables = []
-    meta = conn.execute(
-        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name ASC"
-    ).fetchall()
-    for name, sql in meta:
-        rows = [list(r) for r in conn.execute(f'SELECT * FROM "{name}"').fetchall()]
-        tables.append({"name": name, "sql": sql, "rows": rows})
-    payload = {"tables": tables}
-    # Return JSON with "payload" and "checksum".
-    return ""
-
-
-def restore_snapshot(snapshot_text, target_conn):
-    # Parse JSON, verify checksum (raise ValueError on mismatch), recreate tables and rows, commit.
-    return 0
+```diff
+-            total += 1
++            # Should the count start over for each restored row?
++            total = 1
 ```
 
 ## Starter: standard

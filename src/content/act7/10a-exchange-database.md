@@ -48,50 +48,10 @@ Putting database setup and user queries inside a clean `ExchangeStore` class kee
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-import secrets
-import sqlite3
-
-ROUNDS = 1000
-
-
-def _derive(password, salt):
-    salt_bytes = salt.encode("utf-8")
-    digest = hmac.new(salt_bytes, password.encode("utf-8"), hashlib.sha256).digest()
-    for _ in range(ROUNDS):
-        digest = hashlib.sha256(digest + salt_bytes).digest()
-    return digest.hex()
-
-
-def hash_password(password):
-    salt = secrets.token_hex(16)
-    return f"{salt}${_derive(password, salt)}"
-
-
-def verify_password(password, stored):
-    if not isinstance(stored, str) or "$" not in stored:
-        return False
-    parts = stored.split("$")
-    if len(parts) != 2 or not parts[0] or not parts[1]:
-        return False
-    return hmac.compare_digest(_derive(password, parts[0]), parts[1])
-
-
-class ExchangeStore:
-    def __init__(self, conn):
-        self.conn = conn
-        self.conn.execute("PRAGMA foreign_keys = ON")
-        # Create users, listings, and orders tables, then commit.
-
-    def register_user(self, username, password, role="operator"):
-        # Validate non-empty username/password, hash password, insert, handle IntegrityError.
-        return (False, "not implemented")
-
-    def authenticate_user(self, username, password):
-        # Fetch user, verify password, return safe user dict or None.
-        return None
+```diff
+-        return {"id": row[0], "username": row[1], "role": row[3]}
++        # Match each returned field to the column order in the query.
++        return {"id": row[0], "username": row[1], "role": row[1]}
 ```
 
 ## Starter: standard

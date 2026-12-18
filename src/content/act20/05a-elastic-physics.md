@@ -13,6 +13,12 @@ Standard explicit Euler (`pos += vel * dt` before updating `vel`) injects phanto
 
 ## Concept
 
+A wall meets the edge of the body before it meets the center. For a radius of 2 against a left wall at 0, contact occurs at x = 2. The horizontal velocity changes on impact.
+
+## Objective
+
+Write `step_body(x, y, vx, vy, ax, ay, dt, bounds, radius=0.0, restitution=1.0)` returning the updated `(x, y, vx, vy)` tuple. Raise `ValueError` if `dt <= 0` or `radius < 0` or `lo_x > hi_x` or `lo_y > hi_y`.
+
 Given a circular body `(x, y)` with velocity `(vx, vy)`, constant acceleration `(ax, ay)`, timestep `dt > 0`, bounding box `bounds = (min_x, min_y, max_x, max_y)`, `radius >= 0`, and bounce factor `0 <= restitution <= 1`:
 1. Update velocity: `vx += ax * dt`, `vy += ay * dt`.
 2. Update position: `x += vx * dt`, `y += vy * dt`.
@@ -23,10 +29,6 @@ Given a circular body `(x, y)` with velocity `(vx, vy)`, constant acceleration `
    - Apply the same reflection to `y` and `vy` against `lo_y` and `hi_y`.
 5. Return `(x, y, vx, vy)`.
 
-## Objective
-
-Write `step_body(x, y, vx, vy, ax, ay, dt, bounds, radius=0.0, restitution=1.0)` returning the updated `(x, y, vx, vy)` tuple. Raise `ValueError` if `dt <= 0` or `radius < 0` or `lo_x > hi_x` or `lo_y > hi_y`.
-
 ## Hints
 
 1. Always update `vx, vy` **before** updating `x, y` (that's what makes it semi-implicit Euler!).
@@ -34,18 +36,10 @@ Write `step_body(x, y, vx, vy, ax, ay, dt, bounds, radius=0.0, restitution=1.0)`
 
 ## Starter: guided
 
-```python
-def step_body(x, y, vx, vy, ax, ay, dt, bounds, radius=0.0, restitution=1.0):
-    if dt <= 0 or radius < 0:
-        raise ValueError("dt must be positive and radius non-negative")
-    min_x, min_y, max_x, max_y = bounds
-    lo_x, hi_x = min_x + radius, max_x - radius
-    lo_y, hi_y = min_y + radius, max_y - radius
-    if lo_x > hi_x or lo_y > hi_y:
-        raise ValueError("body does not fit in bounds")
-    # 1. Update vx, vy then x, y (semi-implicit Euler).
-    # 2. Reflect x, y off [lo_x, hi_x] and [lo_y, hi_y] with restitution.
-    pass
+```diff
+-        vx = -abs(vx) * restitution
++        # Which way should the body move after hitting the right wall?
++        vx = abs(vx) * restitution
 ```
 
 ## Starter: standard
@@ -91,6 +85,14 @@ def _bad_body():
     except ValueError:
         return True
 expect("rejects non-positive dt", _bad_body, True)
+expect("horizontal acceleration updates velocity and position", lambda: get("step_body")(2, 3, 0, 0, 2, 0, 1, (0, 0, 10, 10)), (4, 3, 2, 0))
+def _too_large():
+    try:
+        get("step_body")(2, 2, 0, 0, 0, 0, 1, (0, 0, 4, 10), radius=3)
+    except ValueError:
+        return True
+    return False
+check("body must fit inside the bounds", _too_large)
 ```
 
 ## Solution

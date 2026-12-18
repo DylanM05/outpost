@@ -23,7 +23,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Compare `list(versions) == list(range(1, len(versions) + 1))` (or check `all(v == i for i, v in enumerate(versions, start=1))`).
+1. Compare each version with its position, counting from one.
 
 ## Starter
 

@@ -28,7 +28,7 @@ crack_caesar(ct, "relay")                  # (7, "Relay 4 online!")
 
 A cipher's security depends on **Kerckhoffs's principle**: assume the attacker knows your algorithm completely — only the **key** is secret.
 
-When the keyspace (total number of possible keys) is tiny — `26` for Caesar — an attacker simply tries every key in microseconds. Modern 128-bit and 256-bit keys have $2^{128}$ to $2^{256}$ possibilities, making brute force physically impossible.
+When the keyspace (total number of possible keys) is tiny — `26` for Caesar — an attacker simply tries every key in microseconds. Modern 128-bit and 256-bit keys have `2^128` to `2^256` possibilities, making brute force physically impossible.
 
 ## Hints
 
@@ -37,23 +37,10 @@ When the keyspace (total number of possible keys) is tiny — `26` for Caesar �
 
 ## Starter: guided
 
-```python
-def caesar_shift(text, shift):
-    out = []
-    for ch in text:
-        if "A" <= ch <= "Z":
-            out.append(chr((ord(ch) - ord("A") + shift) % 26 + ord("A")))
-        elif "a" <= ch <= "z":
-            # TODO: shift lowercase letters the same way
-            out.append(ch)
-        else:
-            out.append(ch)
-    return "".join(out)
-
-
-def crack_caesar(ciphertext, known_word):
-    # TODO: try shift 0..25, decrypt with -shift, check known_word case-insensitively
-    pass
+```diff
+-        if needle in plain.lower():
++        # Will a mixed-case clue match here?
++        if needle in plain:
 ```
 
 ## Starter: standard

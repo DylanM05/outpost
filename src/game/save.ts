@@ -1,10 +1,28 @@
+import { changeLocker, type LockerAction } from "./locker";
+import { isAvatarId, type AvatarId } from "../content/avatars";
+import { titleForCommendation } from "../content/commendations";
 import { isConfidence } from "./confidence";
 import { finishReview, type ReviewState } from "./maintenance";
+import {
+  activateDiagnosticScan,
+  applyCampaignSubmitRpg,
+  applyReviewSubmitRpg,
+  buyDepotItem,
+  claimDailyOrder,
+  emptyRpgState,
+  openSupplyCrate,
+  validateRpgState,
+  type DepotItemId,
+  type OrderId,
+  type RpgState,
+  type RpgSubmitContext,
+} from "./rpg";
+import { TRACKS, type TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
 import type { SupportLevel } from "../content/parse";
 
 export type Experience = "new" | "tutorials" | "small-programs" | "experienced";
-export type Background = "python" | "other-language" | "terminal" | "git";
+export type Background = TrackId | "other-language" | "terminal" | "git";
 export type Confidence = "unsure" | "likely" | "certain";
 
 export interface ConfidenceRecord {
@@ -19,6 +37,9 @@ export interface Profile {
   background: Background[];
   // The starting level from onboarding; adaptive support fades from here.
   support: SupportLevel;
+  // Optional per-track starting support so experienced learners in one language
+  // still get open lessons in tracks they haven't used yet.
+  trackSupport?: Partial<Record<TrackId, SupportLevel>>;
   // Set when the player fixes one level for every mission instead.
   fixedSupport?: SupportLevel;
 }
@@ -31,38 +52,63 @@ export interface Completion {
   // Restored as a side effect of passing the assessment, not played directly.
   viaAssessment: boolean;
   maintenance?: boolean;
+  solutionViewed?: boolean;
+}
+
+export interface FieldNote {
+  pinned: boolean;
+  text: string;
 }
 
 export interface SaveData {
+  notebook?: Record<string, FieldNote>;
   version: 1;
   profile: Profile | null;
   currentMission: string | null;
+  lastMissionByTrack?: Partial<Record<TrackId, string>>;
   drafts: Record<string, string>;
+  projectSubmissions?: Record<string, { code: string; at: string }>;
   hintsRevealed: Record<string, number>;
   submits: Record<string, number>;
   completions: Record<string, Completion[]>;
   reviews: Partial<Record<SkillId, ReviewState>>;
   // Missions the player switched to a different support level while stuck.
   missionSupport: Record<string, SupportLevel>;
+  // Missions where the learner opened the reference solution after getting stuck.
+  solutionsViewed?: Record<string, boolean>;
   // Optional pre-submit confidence judgments recorded for self-calibration.
   confidenceLog: ConfidenceRecord[];
+  // Optional Boot.dev-style RPG progression state (version stays 1 for backward compatibility).
+  rpg?: RpgState;
 }
 
 export type Action =
+  | LockerAction
   | { type: "review-start"; skill: SkillId; missionId: string; state: ReviewState; now?: string }
-  | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string }
+  | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
+  | { type: "view-solution"; missionId: string }
   | { type: "open"; missionId: string }
+  | { type: "remember-mission"; track: TrackId; missionId: string }
+  | { type: "field-note"; missionId: string; note: FieldNote }
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
-  | { type: "submitted"; missionId: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; now?: string }
+  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "replay"; missionId: string }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
-  | { type: "erase" };
+  | { type: "erase" }
+  | { type: "rpg-weekly-goal"; days: number }
+  | { type: "dismiss-legacy-credit" }
+  | { type: "rpg-hydrate"; rpg: RpgState }
+  | { type: "rpg-set-identity"; callsign: string; avatarId: AvatarId; activeTitle: string | null }
+  | { type: "rpg-open-crate"; crateId: string; roll?: [number, number] }
+  | { type: "rpg-buy-item"; item: DepotItemId }
+  | { type: "rpg-activate-scan"; missionId: string }
+  | { type: "rpg-claim-order"; orderId: OrderId; now?: string; dueMaintenanceCount?: number };
 
 export function emptySave(): SaveData {
   return {
@@ -75,6 +121,7 @@ export function emptySave(): SaveData {
     completions: {},
     reviews: {},
     missionSupport: {},
+    solutionsViewed: {},
     confidenceLog: [],
   };
 }
@@ -107,19 +154,32 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const confidenceLog = action.confidence
         ? [...save.confidenceLog, { missionId: action.missionId, confidence: action.confidence, passed: action.passed, at }]
         : save.confidenceLog;
-      const next = { ...save, submits: { ...save.submits, [action.missionId]: submits }, confidenceLog };
-      if (!action.passed) return next;
       const hintsUsed = save.hintsRevealed[action.missionId] ?? 0;
       const clean = hintsUsed === 0 && submits <= 2;
+      const nextReviewState = action.passed ? finishReview(state, clean, at) : state;
+      const hasRetained =
+        Boolean(action.rpgContext?.hasRetainedSkill) ||
+        (action.passed &&
+          Object.values({ ...save.reviews, [action.skill]: nextReviewState }).some((r) => Boolean(r?.retainedAt)));
+      const nextRpg = applyReviewSubmitRpg(save, {
+        skill: action.skill,
+        missionId: action.missionId,
+        round: action.round,
+        passed: action.passed,
+        now: at,
+        context: action.rpgContext ? { ...action.rpgContext, hasRetainedSkill: hasRetained } : undefined,
+      });
+      const next = { ...save, submits: { ...save.submits, [action.missionId]: submits }, confidenceLog, rpg: nextRpg };
+      if (!action.passed) return next;
       const completion: Completion = { at, hintsUsed, submits, support: "challenge", viaAssessment: false, maintenance: true };
       return {
         ...next,
         completions: { ...save.completions, [action.missionId]: [...(save.completions[action.missionId] ?? []), completion] },
-        reviews: { ...save.reviews, [action.skill]: finishReview(state, clean, at) },
+        reviews: { ...save.reviews, [action.skill]: nextReviewState },
       };
     }
     case "start":
-      return { ...save, profile: action.profile, currentMission: save.currentMission ?? action.missionId };
+      return { ...save, profile: action.profile, currentMission: action.missionId };
     case "set-support": {
       if (!save.profile) return save;
       const fixedSupport = action.support === "adaptive" ? undefined : action.support;
@@ -133,8 +193,25 @@ export function reducer(save: SaveData, action: Action): SaveData {
         missionSupport: { ...save.missionSupport, [action.missionId]: action.support },
         drafts: without(save.drafts, action.missionId),
       };
+    case "view-solution":
+      return {
+        ...save,
+        solutionsViewed: { ...(save.solutionsViewed ?? {}), [action.missionId]: true },
+      };
+    case "remember-mission":
+      if (save.lastMissionByTrack?.[action.track] === action.missionId) return save;
+      return { ...save, lastMissionByTrack: { ...save.lastMissionByTrack, [action.track]: action.missionId } };
     case "open":
       return { ...save, currentMission: action.missionId };
+    case "field-note": {
+      const notebook = save.notebook ?? {};
+      return {
+        ...save,
+        notebook: action.note.pinned || action.note.text.length > 0
+          ? { ...notebook, [action.missionId]: action.note }
+          : without(notebook, action.missionId),
+      };
+    }
     case "edit":
       return { ...save, drafts: { ...save.drafts, [action.missionId]: action.code } };
     case "reset-code":
@@ -144,20 +221,44 @@ export function reducer(save: SaveData, action: Action): SaveData {
       return { ...save, hintsRevealed: { ...save.hintsRevealed, [action.missionId]: revealed } };
     }
     case "submitted": {
-      const { missionId, passed, support, alsoRestores, confidence } = action;
+      const { missionId, passed, support, alsoRestores, confidence, solutionViewed } = action;
       const at = action.now ?? new Date().toISOString();
       const submits = (save.submits[missionId] ?? 0) + 1;
       const confidenceLog = confidence
         ? [...save.confidenceLog, { missionId, confidence, passed, at }]
         : save.confidenceLog;
-      const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog };
+      const nextRpg = applyCampaignSubmitRpg(save, {
+        missionId,
+        passed,
+        support,
+        alsoRestores,
+        solutionViewed,
+        now: at,
+        context: action.rpgContext,
+      });
+      const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!passed) return next;
 
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
+      const usedSolution = Boolean(solutionViewed || save.solutionsViewed?.[missionId]);
       const completions = { ...save.completions };
-      completions[missionId] = [...(completions[missionId] ?? []), { support, hintsUsed, submits, at, viaAssessment: false }];
+      const completion: Completion = {
+        support,
+        hintsUsed,
+        submits,
+        at,
+        viaAssessment: false,
+        ...(usedSolution ? { solutionViewed: true } : {}),
+      };
+      completions[missionId] = [...(completions[missionId] ?? []), completion];
       for (const id of alsoRestores) {
         if (!completions[id]?.length) completions[id] = [{ support, hintsUsed: 0, submits: 0, at, viaAssessment: true }];
+      }
+      if (action.rpgContext?.isAssessment && action.rpgContext.missionKind === "code" && action.projectCode !== undefined) {
+        return {
+          ...next, completions,
+          projectSubmissions: { ...save.projectSubmissions, [missionId]: { code: action.projectCode, at } },
+        };
       }
       return { ...next, completions };
     }
@@ -168,6 +269,10 @@ export function reducer(save: SaveData, action: Action): SaveData {
         hintsRevealed: without(save.hintsRevealed, action.missionId),
         submits: without(save.submits, action.missionId),
         missionSupport: without(save.missionSupport, action.missionId),
+        solutionsViewed: without(save.solutionsViewed ?? {}, action.missionId),
+        ...(save.rpg && save.rpg.scanActiveFor === action.missionId
+          ? { rpg: { ...save.rpg, scanActiveFor: null } }
+          : {}),
       };
     case "change-profile":
       return { ...save, profile: null };
@@ -175,6 +280,59 @@ export function reducer(save: SaveData, action: Action): SaveData {
       return action.save;
     case "erase":
       return emptySave();
+    case "rpg-weekly-goal":
+      if (!Number.isInteger(action.days) || action.days < 0 || action.days > 7) return save;
+      return { ...save, rpg: { ...(save.rpg ?? emptyRpgState()), weeklyGoal: action.days } };
+    case "dismiss-legacy-credit": {
+      const credit = save.rpg?.legacyCredit;
+      if (!save.rpg || !credit || credit.dismissed) return save;
+      return { ...save, rpg: { ...save.rpg, legacyCredit: { ...credit, dismissed: true } } };
+    }
+    case "rpg-hydrate":
+      if (save.rpg?.retroHydrated) return save;
+      return { ...save, rpg: action.rpg };
+    case "rpg-set-identity": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const callsign = action.callsign.trim().slice(0, 24) || "ENG-07";
+      const avatarId = isAvatarId(action.avatarId) ? action.avatarId : base.avatarId;
+      const activeTitle =
+        action.activeTitle && base.badges[action.activeTitle] && titleForCommendation(action.activeTitle) !== null
+          ? action.activeTitle
+          : null;
+      return { ...save, rpg: { ...base, callsign, avatarId, activeTitle } };
+    }
+    case "rpg-open-crate": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const res = openSupplyCrate(base, action.crateId, undefined, action.roll);
+      return res ? { ...save, rpg: res.nextRpg } : save;
+    }
+    case "equip-tool":
+    case "equip-finish":
+    case "buy-finish": {
+      if (!save.rpg) return save;
+      const rpg = changeLocker(save.rpg, action);
+      return rpg === save.rpg ? save : { ...save, rpg };
+    }
+    case "rpg-buy-item": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = buyDepotItem(base, action.item);
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
+    case "rpg-activate-scan": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = activateDiagnosticScan(base, action.missionId);
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
+    case "rpg-claim-order": {
+      const base = save.rpg ?? emptyRpgState(false);
+      const nextRpg = claimDailyOrder(
+        base,
+        action.orderId,
+        action.now ?? new Date().toISOString(),
+        action.dueMaintenanceCount ?? 0,
+      );
+      return nextRpg ? { ...save, rpg: nextRpg } : save;
+    }
   }
 }
 
@@ -185,10 +343,48 @@ export function parseSave(raw: string): SaveData | null {
     const data = JSON.parse(raw) as Partial<SaveData> | null;
     if (!data || data.version !== 1) return null;
     for (const key of ["drafts", "hintsRevealed", "submits", "completions"] as const) {
-      if (typeof data[key] !== "object" || data[key] === null) return null;
+      if (typeof data[key] !== "object" || data[key] === null || Array.isArray(data[key])) return null;
     }
-    if (data.missionSupport !== undefined && (typeof data.missionSupport !== "object" || data.missionSupport === null)) {
+    if (Object.values(data.drafts ?? {}).some((draft) => typeof draft !== "string")) return null;
+    for (const entries of Object.values(data.completions ?? {})) {
+      if (!Array.isArray(entries) || entries.some((entry) => !entry || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at)))) return null;
+    }
+    if (data.missionSupport !== undefined && (typeof data.missionSupport !== "object" || data.missionSupport === null || Array.isArray(data.missionSupport))) {
       return null;
+    }
+    if (data.lastMissionByTrack !== undefined) {
+      const positions = data.lastMissionByTrack;
+      if (!positions || typeof positions !== "object" || Array.isArray(positions) ||
+          Object.values(positions).some((id) => typeof id !== "string")) return null;
+    }
+    if (data.notebook !== undefined) {
+      if (!data.notebook || typeof data.notebook !== "object" || Array.isArray(data.notebook)) return null;
+      for (const note of Object.values(data.notebook)) {
+        if (!note || typeof note.text !== "string" || typeof note.pinned !== "boolean") return null;
+      }
+    }
+    if (data.projectSubmissions !== undefined) {
+      const submissions = data.projectSubmissions;
+      if (!submissions || typeof submissions !== "object" || Array.isArray(submissions)) return null;
+      for (const entry of Object.values(submissions)) {
+        if (!entry || typeof entry.code !== "string" || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at))) return null;
+      }
+    }
+    if (data.solutionsViewed !== undefined) {
+      if (typeof data.solutionsViewed !== "object" || data.solutionsViewed === null || Array.isArray(data.solutionsViewed)) {
+        return null;
+      }
+      for (const value of Object.values(data.solutionsViewed)) {
+        if (typeof value !== "boolean") return null;
+      }
+    }
+    if (data.profile?.trackSupport !== undefined) {
+      const ts = data.profile.trackSupport;
+      if (!ts || typeof ts !== "object" || Array.isArray(ts)) return null;
+      for (const [track, level] of Object.entries(ts)) {
+        if (!TRACKS.some(t => t.id === track)) return null;
+        if (level !== "guided" && level !== "standard" && level !== "challenge") return null;
+      }
     }
     if (data.reviews !== undefined) {
       if (!data.reviews || typeof data.reviews !== "object" || Array.isArray(data.reviews)) return null;
@@ -216,28 +412,51 @@ export function parseSave(raw: string): SaveData | null {
         }
       }
     }
+    if (data.rpg !== undefined) {
+      const validRpg = validateRpgState(data.rpg);
+      if (!validRpg) return null;
+      return { ...emptySave(), ...data, rpg: validRpg } as SaveData;
+    }
     return { ...emptySave(), ...data } as SaveData;
   } catch {
     return null;
   }
 }
 
-// Storage can be unavailable (private windows, blocked site data). The game
-// still works; progress just won't survive a reload.
-export function loadSave(): SaveData {
+export type SaveLoad =
+  | { kind: "ready"; save: SaveData }
+  | { kind: "unreadable"; raw: string }
+  | { kind: "unavailable" };
+
+export function loadSave(): SaveLoad {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return parseSave(raw) ?? emptySave();
+    if (raw === null) return { kind: "ready", save: emptySave() };
+    const save = parseSave(raw);
+    return save ? { kind: "ready", save } : { kind: "unreadable", raw };
   } catch {
-    // fall through
+    return { kind: "unavailable" };
   }
-  return emptySave();
 }
 
-export function storeSave(save: SaveData) {
+export function storeSave(save: SaveData): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+    return true;
   } catch {
-    // see loadSave
+    return false;
   }
+}
+
+export function downloadBackup(data: string, name = "outpost-progress") {
+  downloadFile(data, `${name}-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
+}
+
+export function downloadFile(data: string, filename: string, type = "text/plain;charset=utf-8") {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

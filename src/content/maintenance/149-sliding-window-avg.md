@@ -11,7 +11,7 @@ prerequisite: session-windows
 
 ## Briefing
 
-Smoothing noisy voltage readings over a sliding window of width `w` shouldn't re-sum `w` elements on every step. Maintain a running sum so each new reading updates in $O(1)$!
+Smoothing noisy voltage readings over a sliding window of width `w` shouldn't re-sum `w` elements on every step. Maintain a running sum so each new reading updates in `O(1)`!
 
 ## Objective
 
@@ -52,6 +52,7 @@ def _bad():
     except ValueError:
         return True
 expect("width < 1 raises ValueError", _bad, True)
+expect("exact fit produces one average", lambda: get("sliding_averages")([1, 2], 2), [1.5])
 ```
 
 ## Solution

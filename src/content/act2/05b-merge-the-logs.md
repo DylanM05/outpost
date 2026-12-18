@@ -48,13 +48,15 @@ def merge(left, right):
             merged.append(left[i])
             i += 1
         else:
-            # Take from right instead, and move j forward.
+            merged.append(right[j])
             j += 1
-    # Add whatever's left in either list.
+    # Which log can still have readings when the other runs out?
+    merged += right[j:]
     return merged
 
 
 print(merge([3, 9, 14], [5, 6, 20]))
+print(merge([3, 9, 14], [5, 6]))
 ```
 
 ## Starter: standard
@@ -81,6 +83,7 @@ check(
 )
 expect("merge([3, 9, 14], [5, 6, 20])", lambda: get("merge")([3, 9, 14], [5, 6, 20]), [3, 5, 6, 9, 14, 20])
 expect("merge([], [4, 8])", lambda: get("merge")([], [4, 8]), [4, 8])
+expect("merge([3, 9, 14], [5, 6])", lambda: get("merge")([3, 9, 14], [5, 6]), [3, 5, 6, 9, 14])
 a = compared(range(0, 100, 2))
 b = compared(range(1, 100, 2))
 expect_comparisons(

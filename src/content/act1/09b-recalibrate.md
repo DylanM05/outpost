@@ -47,9 +47,9 @@ Building a new list and returning it is the other option, and it's often the saf
 ```python
 def recalibrate(readings, offset):
     for i in range(len(readings)):
-        # Store the corrected reading back at position i,
-        # but never below 0.
-        print(i, readings[i])
+        readings[i] = readings[i] - offset
+        # Run this first. Why does the last reading become -1?
+        # Add a check here to keep readings at or above zero.
 
 
 mast = [12, 15, 1]

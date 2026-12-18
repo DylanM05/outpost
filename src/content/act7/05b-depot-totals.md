@@ -41,20 +41,10 @@ You can alias computed columns with `AS total_qty` and sort directly by that ali
 
 ## Starter: guided
 
-```python
-def category_summary(conn):
-    return conn.execute(
-        """
-        SELECT category, COUNT(*), SUM(quantity) AS total_qty, ROUND(AVG(quantity), 1)
-        FROM supplies
-        -- Group by category and order by total_qty DESC, category ASC.
-        """
-    ).fetchall()
-
-
-def low_categories(conn, threshold):
-    # Return a list of category names whose SUM(quantity) < threshold, ordered alphabetically.
-    return []
+```diff
+-        ORDER BY total_qty DESC, category ASC
++        -- Which total should appear at the top of the report?
++        ORDER BY total_qty ASC, category ASC
 ```
 
 ## Starter: standard

@@ -36,24 +36,10 @@ Implement `TransferService(initial_balances)` with:
 
 ## Starter: guided
 
-```python
-class TransferService:
-    def __init__(self, initial_balances):
-        self.balances = dict(initial_balances)
-        self.records = {}
-        self.next_tx = 1
-
-    def transfer(self, idem_key, src, dst, amount):
-        fingerprint = (src, dst, amount)
-        if idem_key in self.records:
-            saved_fp, receipt = self.records[idem_key]
-            # Return receipt if fingerprint matches, else raise ValueError
-            pass
-        # Validate transfer, update balances, record receipt, return receipt
-        return {}
-
-    def balance(self, account):
-        return self.balances[account]
+```diff
+-            return dict(receipt)
++            # What should an identical retry receive?
++            return {}
 ```
 
 ## Starter: standard
@@ -113,6 +99,11 @@ def _failed_does_not_lock_key():
     r = svc.transfer("k-2", "alice", "bob", 40)
     return (r["tx_num"], svc.balance("alice"), svc.balance("bob"))
 expect("failed transfer does not poison the idempotency key", _failed_does_not_lock_key, (1, 10, 40))
+def _receipts():
+    svc = get("TransferService")({"a": 300, "b": 0})
+    nums = [svc.transfer(key, "a", "b", 50)["tx_num"] for key in ["A", "A", "B"]]
+    return nums, svc.balance("a"), svc.balance("b")
+expect("only distinct transfers consume numbers and money", _receipts, ([1, 1, 2], 200, 100))
 ```
 
 ## Solution

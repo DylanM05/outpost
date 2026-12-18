@@ -18,7 +18,7 @@ Predict exactly what this program prints.
 
 ## Concept
 
-An attribute whose name starts with **two** underscores gets special treatment. Inside the class, `self.__code` works as usual. Outside it, Python hides the name by renaming it: it's stored as `_Locker__code`, with the class's name in front.
+Inside a class definition Python renames identifiers that start with at least two underscores and end with fewer than two. Special methods such as `__init__` keep their names. Inside the class, `self.__code` works as usual. Outside it, Python hides the name by renaming it: it's stored as `_Locker__code`, with the class's name in front.
 
 So outside the class, `locker.__code` doesn't find the attribute. Reading it fails, and assigning to it just makes a *new*, unrelated attribute that happens to be called `__code`. The real one is untouched.
 

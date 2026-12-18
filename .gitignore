@@ -3,3 +3,4 @@ dist/
 public/pyodide/
 public/vm/
 .DS_Store
+public/clang/

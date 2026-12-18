@@ -51,46 +51,10 @@ With `_segments`, `"/"` is `[]` (length 0), while `"/health"` is `["health"]` (l
 
 ## Starter: guided
 
-```python
-import json
-
-
-def _segments(path):
-    stripped = path.strip("/")
-    return [] if not stripped else stripped.split("/")
-
-
-def _match(pattern, path):
-    p_parts = _segments(pattern)
-    u_parts = _segments(path)
-    if len(p_parts) != len(u_parts):
-        return None
-    params = {}
-    for p, u in zip(p_parts, u_parts):
-        if p.startswith("{") and p.endswith("}"):
-            params[p[1:-1]] = u
-        elif p != u:
-            return None
-    return params
-
-
-class Router:
-    def __init__(self):
-        self._routes = []
-
-    def add_route(self, method, pattern, handler):
-        self._routes.append((method.upper(), pattern, handler))
-
-    def dispatch(self, request):
-        method = request["method"].upper()
-        path_only = request["path"].split("?", 1)[0]
-        allowed = set()
-        # Match against self._routes, call handler(request, params), or return 405 / 404.
-        return {
-            "status": 404,
-            "headers": {"Content-Type": "application/json"},
-            "body": json.dumps({"error": "not found"}),
-        }
+```diff
+-                "status": 405,
++                # The route exists. What part of the request was unsupported?
++                "status": 404,
 ```
 
 ## Starter: standard

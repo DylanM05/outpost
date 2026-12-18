@@ -33,7 +33,7 @@ git switch retune-beacon
 
 `git switch -c` does both at once: it **c**reates the branch and switches to it. Older guides use `git checkout` and `git checkout -b` for the same jobs, and Git still understands them.
 
-A branch really is just a name for a commit. Git keeps each one as a small file inside `.git/refs/heads`, holding one commit's hash, so making a branch is instant:
+A branch really is just a name for a commit. Git can store a branch as a small file inside `.git/refs/heads` or pack several references together. Creating a branch takes very little work because Git only needs the commit hash.
 
 ```bash
 cat .git/refs/heads/main

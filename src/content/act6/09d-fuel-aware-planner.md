@@ -48,42 +48,10 @@ When you run your code, watch the ridge map panel: instead of expanding in circu
 
 ## Starter: guided
 
-```python
-import heapq
-
-STEPS = [(-1, 0), (1, 0), (0, -1), (0, 1)]
-
-
-def fuel_route(grid):
-    start = None
-    goal = None
-    for r in range(len(grid)):
-        for c in range(len(grid[r])):
-            ch = grid[r][c]
-            if ch == "S":
-                start = (r, c)
-            elif ch == "G":
-                goal = (r, c)
-
-    best = {start: 0}
-    came_from = {start: None}
-    heap = [(0, start)]
-
-    while heap:
-        cost, (r, c) = heapq.heappop(heap)
-        if cost > best[(r, c)]:
-            continue
-        if (r, c) == goal:
-            # Rebuild and return the path from start to goal.
-            return []
-        for dr, dc in STEPS:
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < len(grid) and 0 <= nc < len(grid[nr]):
-                cell = grid[nr][nc]
-                if cell == "#":
-                    continue
-                # Compute step_cost and relax (nr, nc) in best / came_from / heap.
-    return []
+```diff
+-                if cell == "#":
++                # An expensive square can still be the only way through.
++                if cell in ("#", "9"):
 ```
 
 ## Starter: standard
@@ -106,6 +74,8 @@ def fuel_route(grid):
 ## Checks
 
 ```python
+expect("fuel_route crosses a costly square when it is the only way", lambda: get("fuel_route")(["S9G"]), [(0, 0), (0, 1), (0, 2)])
+
 def _ref_cost(rows):
     import heapq as _hq
     s = g = None

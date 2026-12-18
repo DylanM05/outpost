@@ -128,3 +128,49 @@ test("malformed review state is rejected rather than breaking the queue", () => 
     expect(parseSave(JSON.stringify({ ...save, reviews: { functions: { ...save.reviews.functions, ...patch } } }))).toBeNull();
   }
 });
+
+test.each(["dictionaries", "js-async", "sql-joins", "ts-narrowing-unions"] as const)(
+  "%s resumes by task ID when a fourth variant joins the rotation",
+  (skill) => {
+    const variants = reviewMissions.filter((m) => m.reviewSkill === skill);
+    expect(variants).toHaveLength(4);
+    const save = emptySave();
+    save.completions[variants[0].prerequisite!] = [completion()];
+    const selected = () => maintenanceCalls(missions, reviewMissions, save).find((c) => c.skill === skill)?.mission.id;
+    save.reviews[skill] = { round: 6, step: 3, active: false, dueAt: at(0), missionId: variants[2].id };
+    expect(selected()).toBe(variants[3].id);
+    save.reviews[skill] = { round: 6, step: 3, active: true, dueAt: at(0), missionId: variants[2].id };
+    expect(selected()).toBe(variants[2].id);
+    save.reviews[skill] = { round: 7, step: 3, active: false, dueAt: at(0), missionId: variants[3].id };
+    expect(selected()).toBe(variants[0].id);
+  },
+);
+
+test.each([
+  ["ts-shapes", "ts-extract-payload"],
+  ["ts-async", "ts-batch-readings"],
+  ["ts-transitions", "ts-route-dispatch"],
+  ["ts-labels", "ts-read-label"],
+  ["ts-events", "ts-apply-cargo"],
+  ["ts-replay", "ts-replay-load"],
+  ["sql-data-cleaning", "sql-clean-callsigns"],
+  ["sql-dates", "sql-shift-hours"],
+  ["sql-history", "sql-switch-frequency"],
+  ["js-iterators", "js-page-archive"],
+  ["js-regex", "js-parse-position"],
+  ["js-history", "js-merge-keystrokes"],
+] as const)("the %s pool starts a day after its prerequisite and rotates through three repairs", (skill, id) => {
+  let save = emptySave();
+  save.completions[id] = [completion()];
+  const seen = new Set<string>();
+  for (const day of [1, 4, 11]) {
+    const call = maintenanceCalls(missions, reviewMissions, save).find(c => c.skill === skill)!;
+    expect(call.state.dueAt).toBe(at(day));
+    expect(call.mission.language).toBe(missions.find(m => m.id === id)!.language);
+    seen.add(call.mission.id);
+    save = reducer(save, { type: "review-start", skill, missionId: call.mission.id, state: call.state, now: at(day) });
+    save = reducer(save, { type: "review-submitted", skill, missionId: call.mission.id, round: call.state.round, passed: true, now: at(day) });
+  }
+  expect(seen.size).toBe(3);
+  expect(save.reviews[skill]?.retainedAt).toBe(at(11));
+});

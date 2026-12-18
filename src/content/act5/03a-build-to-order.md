@@ -57,7 +57,8 @@ spares.opened  # False
 ```python
 class Drone:
     def __init__(self, name, speed):
-        # Store name and speed on the new drone. Its battery starts at 90.
+        self.name = "Kite"  # Use the name supplied by the caller.
+        self.speed = speed
         self.battery = 90
 
     def fly(self, minutes):

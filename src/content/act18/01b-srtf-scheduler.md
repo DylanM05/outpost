@@ -9,9 +9,16 @@ skills: cpu-scheduling
 
 ## Briefing
 
-Among all scheduling policies, **Shortest Remaining Time First (SRTF)** achieves the provably lowest average waiting time by always running whichever arrived job has the smallest remaining burst.
+Among all scheduling policies, **Shortest Remaining Time First (SRTF)** achieves the provably lowest average waiting time when every burst length is known in advance by always running whichever arrived job has the smallest remaining burst.
 
 ## Concept
+
+Suppose a job has six ticks left when a two-tick job arrives. Running the short job first delays the original job by two ticks and saves the newcomer six ticks of waiting.
+
+## Objective
+
+Write `schedule_srtf(processes)` returning a dict mapping each `"pid"` to:
+`{"completion": int, "turnaround": int, "waiting": int}`.
 
 Each process dict has `{"pid": str, "arrival": int, "burst": int}` (integer ticks, `burst >= 1`).
 Simulate tick by tick (or jump between arrival/completion events):
@@ -20,11 +27,6 @@ Simulate tick by tick (or jump between arrival/completion events):
 - Run it for `1` tick (`remaining -= 1`, `t += 1`). If no process has arrived yet, jump `t` directly to the next `arrival`!
 - When `remaining` hits `0`, record `completion = t`, `turnaround = completion - arrival`, and `waiting = turnaround - burst`.
 
-## Objective
-
-Write `schedule_srtf(processes)` returning a dict mapping each `"pid"` to:
-`{"completion": int, "turnaround": int, "waiting": int}`.
-
 ## Hints
 
 1. Copy `rem = {p["pid"]: p["burst"] for p in processes}` and start `t = 0`.
@@ -32,22 +34,10 @@ Write `schedule_srtf(processes)` returning a dict mapping each `"pid"` to:
 
 ## Starter: guided
 
-```python
-def schedule_srtf(processes):
-    if not processes:
-        return {}
-    rem = {p["pid"]: p["burst"] for p in processes}
-    by_pid = {p["pid"]: p for p in processes}
-    done = {}
-    t = 0
-    while len(done) < len(processes):
-        ready = [p for p in processes if p["arrival"] <= t and rem[p["pid"]] > 0]
-        if not ready:
-            t = min(p["arrival"] for p in processes if rem[p["pid"]] > 0)
-            continue
-        # Pick min by (rem[pid], arrival, pid), run 1 tick, record stats when rem == 0
-        break
-    return done
+```diff
+-                "waiting": turnaround - chosen["burst"],
++                # Does time spent running count as waiting?
++                "waiting": turnaround,
 ```
 
 ## Starter: standard
@@ -65,6 +55,8 @@ def schedule_srtf(processes):
 ## Checks
 
 ```python
+expect("an idle scheduler has no completions", lambda: get("schedule_srtf")([]), {})
+
 def _preempt():
     procs = [
         {"pid": "p1", "arrival": 0, "burst": 7},

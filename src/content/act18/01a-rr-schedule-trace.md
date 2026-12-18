@@ -18,14 +18,7 @@ Trace the Round-Robin scheduler below (`quantum = 2`) and predict **every line i
 
 ## Concept
 
-Three jobs start in the ready queue at `t = 0`:
-- `A` needs `5` ticks, `B` needs `2`, `C` needs `3`.
-- Tick `0..2`: `A` runs `2` (3 left -> requeued).
-- Tick `2..4`: `B` runs `2` (0 left -> **done at t=4!**).
-- Tick `4..6`: `C` runs `2` (1 left -> requeued).
-- Tick `6..8`: `A` runs `2` (1 left -> requeued).
-- Tick `8..9`: `C` runs `1` (0 left -> **done at t=9!**).
-- Tick `9..10`: `A` runs `1` (0 left -> **done at t=10!**).
+A, B and C start with 5, 2 and 3 ticks of work. A uses two ticks, leaving three, and joins the back of the queue. B then runs for two ticks and finishes at time 4. Continue with C at the front of the queue.
 
 ## Hints
 

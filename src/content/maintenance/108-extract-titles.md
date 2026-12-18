@@ -24,7 +24,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Hints
 
 1. Subclass `html.parser.HTMLParser`, track `in_title` and `done` flags, and collect chunks from `handle_data(data)` while `in_title` is `True`.
-2. In `handle_endtag(tag)`, once `tag.lower() == "title"`, set `in_title = False` and `done = True` so later `<title>` tags are ignored. Collapse whitespace with `" ".join(chunks).split()`.
+2. In `handle_endtag(tag)`, once `tag.lower() == "title"`, set `in_title = False` and `done = True` so later `<title>` tags are ignored. Collapse whitespace with `" ".join("".join(chunks).split())`.
 
 ## Starter
 

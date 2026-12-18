@@ -13,6 +13,8 @@ export const HARNESS_PY = String.raw`
 import io
 import json
 import math
+import re
+import sqlite3
 import sys
 import tokenize
 import traceback
@@ -98,9 +100,27 @@ def _same(got, expected):
     return type(got) == type(expected) and got == expected
 
 
-def _short(value, limit=120):
-    text = repr(value)
+def _clip(text, limit):
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _short(value, limit=120):
+    return _clip(repr(value), limit)
+
+
+def _comparison(expected, got):
+    limit = 120
+    left, right = repr(expected), repr(got)
+    # Keep some context before the first difference when both previews would be identical.
+    if left != right and left[:limit - 1] == right[:limit - 1]:
+        i = limit - 1
+        end = min(len(left), len(right))
+        while i < end and left[i] == right[i]:
+            i += 1
+        start = i - 40
+        left = "…" + left[start:start + limit]
+        right = "…" + right[start:start + limit]
+    return _clip(left, limit), _clip(right, limit)
 
 
 class _TrackedText(str):
@@ -272,16 +292,18 @@ def _record_calls(fn, name):
     ends in a RecursionError instead of crashing the interpreter."""
     log = {"count": 0, "depth": 0, "calls": []}
 
-    def recorder(*args):
+    def recorder(*args, **kwargs):
         log["count"] += 1
         entry = None
         if len(log["calls"]) < _CALL_LIMIT:
-            shown = ", ".join(_short(arg, 60) for arg in args)
+            parts = [_short(arg, 60) for arg in args]
+            parts.extend(f"{key}={_short(value, 60)}" for key, value in kwargs.items())
+            shown = ", ".join(parts)
             entry = {"depth": log["depth"], "call": f"{name}({shown})", "result": None, "error": False}
             log["calls"].append(entry)
         log["depth"] += 1
         try:
-            result = fn(*args)
+            result = fn(*args, **kwargs)
         except BaseException:
             if entry is not None:
                 entry["error"] = True
@@ -295,7 +317,7 @@ def _record_calls(fn, name):
     return recorder, log
 
 
-def _run_checks(user_code, check_code, hidden_code, namespace, program_output, result):
+def _run_checks(user_code, check_code, hidden_code, namespace, program_output, result, extra_scope=None):
     checks = result["checks"]
     events = result["events"]
     state = {"hidden": False}
@@ -328,6 +350,11 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         data["hidden"] = state["hidden"]
         events.append({"kind": kind, "data": _plain(data)})
 
+    def show_plot(canvas):
+        if not state["hidden"]:
+            for start in range(0, len(canvas.lines), 50):
+                emit("plot", lines=canvas.lines[start:start + 50])
+
     def check(label, test, hint=""):
         outcome = safe(test)
         if outcome.error is not None:
@@ -339,7 +366,9 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         # With accept, any value it approves is right, and expected is a short
         # description of a right answer for the failure message.
         if accept is None:
-            return _same(got, expected), _mismatch(got, expected)
+            if _same(got, expected):
+                return True, ""
+            return False, _mismatch(got, expected)
         return bool(accept(got)), f"Got {_short(got)}, which isn't {expected}."
 
     def expect(label, fn, expected, hint="", accept=None, **extra):
@@ -356,7 +385,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         return record(label, passed, detail)
 
     def _mismatch(got, expected):
-        detail = f"Expected {_short(expected)}, got {_short(got)}."
+        left, right = _comparison(expected, got)
+        detail = f"Expected {left}, got {right}."
         if got is None and expected is not None:
             detail += " Nothing came back. Check that the function uses return, not print."
         return detail
@@ -495,7 +525,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
             passed, detail = False, outcome.error
         elif not _same(after, expected):
             passed = False
-            detail = f"Afterwards the list was {_short(after)}. Expected {_short(expected)}."
+            left, right = _comparison(expected, after)
+            detail = f"Afterwards the list was {right}. Expected {left}."
             if outcome.value is not None:
                 detail += " The function returned something, but this sort has to change the list it was given."
             if hint:
@@ -529,6 +560,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         "output": program_output,
         "lines": [line.rstrip() for line in program_output.splitlines()],
         "source": user_code,
+        "Plotter": _Plotter,
+        "show_plot": show_plot,
         "uses": uses,
         "namespace": namespace,
         "get": get,
@@ -545,6 +578,8 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
         "safe": safe,
         "emit": emit,
     }
+    if extra_scope:
+        scope.update(extra_scope)
     for code, hidden, filename in ((check_code, False, "checks.py"), (hidden_code, True, "hidden_checks.py")):
         if not code.strip():
             continue
@@ -555,10 +590,73 @@ def _run_checks(user_code, check_code, hidden_code, namespace, program_output, r
             record("Finish the mission checks", False, _explain(exc))
 
 
-def run_mission(user_code, check_code, hidden_code=""):
+class _Plotter:
+    """Record a small Tk-compatible line drawing for the survey plotter."""
+    def __init__(self):
+        self.lines = []
+
+    def create_line(self, x1, y1, x2, y2, *, fill="#c5dfd9", width=2):
+        if len(self.lines) >= 512:
+            raise ValueError("Limit the plot to 512 strokes")
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (x1, y1, x2, y2, width)):
+            raise ValueError("Use numeric coordinates and stroke width")
+        if not isinstance(fill, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", fill):
+            raise ValueError("Use a six-digit hex color such as #ffc35b")
+        self.lines.append((x1, y1, x2, y2, fill, width))
+        return len(self.lines)
+
+
+def _cli_case(program, args, files=None, collect=()):
+    """Run one command with a fresh working directory and argument list."""
+    import os
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    old_dir = os.getcwd()
+    old_streams = sys.argv, sys.stdout, sys.stderr
+    out, err = _CappedOutput(), _CappedOutput()
+    status = 0
+    with TemporaryDirectory() as folder:
+        try:
+            os.chdir(folder)
+            for name, contents in (files or {}).items():
+                path = Path(name)
+                if path.is_absolute() or ".." in path.parts:
+                    raise ValueError("Fixture paths must stay inside the working directory")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if isinstance(contents, bytes):
+                    path.write_bytes(contents)
+                else:
+                    path.write_text(contents, encoding="utf-8")
+            sys.argv, sys.stdout, sys.stderr = ["main.py", *args], out, err
+            try:
+                exec(program, {"__name__": "__main__", "__file__": "main.py"})
+            except SystemExit as exit:
+                if isinstance(exit.code, int):
+                    status = int(exit.code)
+                elif exit.code is not None:
+                    print(exit.code, file=err)
+                    status = 1
+            outputs = {}
+            for name in collect:
+                path = Path(name)
+                if path.is_absolute() or ".." in path.parts or not path.resolve().is_relative_to(Path(folder)):
+                    raise ValueError("Output paths must stay inside the working directory")
+                if path.is_file():
+                    outputs[name] = path.read_bytes()
+        finally:
+            sys.argv, sys.stdout, sys.stderr = old_streams
+            os.chdir(old_dir)
+    if out.truncated or err.truncated:
+        raise ValueError("Command output exceeded the display limit")
+    streams = (status, out.getvalue(), err.getvalue())
+    return (*streams, outputs) if collect else streams
+
+
+def run_mission(user_code, check_code, hidden_code="", setup=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
-    namespace = {"__name__": "__main__"}
+    cli = setup.strip() in {"python-cli", "python-pandas-cli"}
+    namespace = {"__name__": {"python-canvas": "survey", "python-arcade": "arcade"}.get(setup.strip(), "__main__")}
     real_stdout = sys.stdout
     sys.stdout = program_out
     try:
@@ -568,7 +666,8 @@ def run_mission(user_code, check_code, hidden_code=""):
             result["error"] = {"phase": "syntax", "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno}
         else:
             try:
-                exec(compiled, namespace)
+                if not cli:
+                    exec(compiled, namespace)
             except SystemExit:
                 result["error"] = {"phase": "runtime", "type": "SystemExit", "message": "the program called exit() before the checks could run", "line": None}
             except Exception as exc:
@@ -579,9 +678,292 @@ def run_mission(user_code, check_code, hidden_code=""):
         if result["error"] is None:
             # Anything printed while the checks call learner functions is discarded.
             sys.stdout = _CappedOutput()
-            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result)
+            extra = None
+            if cli:
+                extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
+            _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra)
     finally:
         sys.stdout = real_stdout
+    return json.dumps(result)
+
+
+def _sql_strip_comments_and_strings(sql_text, keep_strings=False):
+    out = []
+    i = 0
+    n = len(sql_text)
+    while i < n:
+        ch = sql_text[i]
+        nxt = sql_text[i + 1] if i + 1 < n else ""
+        if ch == "-" and nxt == "-":
+            i += 2
+            while i < n and sql_text[i] != "\n":
+                i += 1
+            out.append(" ")
+            continue
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i < n and not (sql_text[i] == "*" and (i + 1 < n and sql_text[i + 1] == "/")):
+                i += 1
+            i += 2
+            out.append(" ")
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            start = i
+            i += 1
+            while i < n:
+                if sql_text[i] == quote:
+                    if i + 1 < n and sql_text[i + 1] == quote:
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            out.append(sql_text[start:i] if keep_strings else " ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _split_sql_statements(sql_text):
+    statements = []
+    buf = []
+    i = 0
+    n = len(sql_text)
+    line = 1
+    stmt_start_line = None
+    in_trigger = False
+    block_depth = 0
+    case_depth = 0
+    word_tokens = []
+
+    while i < n:
+        ch = sql_text[i]
+        nxt = sql_text[i + 1] if i + 1 < n else ""
+        if ch == "-" and nxt == "-":
+            start = i
+            i += 2
+            while i < n and sql_text[i] != "\n":
+                i += 1
+            if stmt_start_line is not None:
+                buf.append(sql_text[start:i])
+            continue
+        if ch == "/" and nxt == "*":
+            start = i
+            i += 2
+            while i < n and not (sql_text[i] == "*" and (i + 1 < n and sql_text[i + 1] == "/")):
+                if sql_text[i] == "\n":
+                    line += 1
+                i += 1
+            i = min(n, i + 2)
+            if stmt_start_line is not None:
+                buf.append(sql_text[start:i])
+            continue
+        if ch in ("'", '"', chr(96)):
+            if stmt_start_line is None:
+                stmt_start_line = line
+            quote = ch
+            start = i
+            i += 1
+            while i < n:
+                if sql_text[i] == "\n":
+                    line += 1
+                if sql_text[i] == quote:
+                    if i + 1 < n and sql_text[i + 1] == quote:
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+            buf.append(sql_text[start:i])
+            continue
+        if ch.isalpha() or ch == "_":
+            if stmt_start_line is None:
+                stmt_start_line = line
+            start = i
+            while i < n and (sql_text[i].isalnum() or sql_text[i] == "_"):
+                i += 1
+            word = sql_text[start:i]
+            upper = word.upper()
+            buf.append(word)
+            word_tokens.append(upper)
+            if not in_trigger and len(word_tokens) <= 3 and word_tokens[0] == "CREATE" and upper == "TRIGGER":
+                in_trigger = True
+            elif in_trigger:
+                if upper == "BEGIN":
+                    block_depth += 1
+                elif upper == "CASE":
+                    case_depth += 1
+                elif upper == "END":
+                    if case_depth > 0:
+                        case_depth -= 1
+                    elif block_depth > 0:
+                        block_depth -= 1
+            continue
+        if ch == ";" and block_depth == 0:
+            buf.append(ch)
+            stmt = "".join(buf).strip()
+            if _sql_strip_comments_and_strings(stmt, keep_strings=True).strip("; \t\r\n"):
+                statements.append((stmt, stmt_start_line or line))
+            buf = []
+            stmt_start_line = None
+            in_trigger = False
+            case_depth = 0
+            word_tokens = []
+            i += 1
+            continue
+        if stmt_start_line is None and not ch.isspace():
+            stmt_start_line = line
+        if ch == "\n":
+            line += 1
+        if stmt_start_line is not None:
+            buf.append(ch)
+        i += 1
+
+    tail = "".join(buf).strip()
+    if _sql_strip_comments_and_strings(tail, keep_strings=True).strip("; \t\r\n"):
+        statements.append((tail, stmt_start_line or line))
+    return statements
+
+
+def _sql_error_line(raw_stmt, start_line, message):
+    # SQLite errors inside multi-line statements often report: near "<token>": ...
+    # Map start_line down to the token line when possible, else the statement start.
+    m = re.search(r'near "([^"]+)"', str(message))
+    if m and m.group(1):
+        token = m.group(1)
+        is_quoted = token[0] in ("'", '"')
+        cleaned = _sql_strip_comments_and_strings(raw_stmt, keep_strings=is_quoted)
+        pos = -1
+        if re.fullmatch(r"\w+", token):
+            hit = re.search(r"\b" + re.escape(token) + r"\b", cleaned)
+            if hit:
+                pos = hit.start()
+        else:
+            pos = cleaned.find(token)
+        if pos != -1:
+            return start_line + cleaned[:pos].count("\n")
+    return start_line
+
+
+def _format_sql_table(columns, rows):
+    if not columns:
+        return ""
+    lines = [" | ".join(str(c) for c in columns)]
+    for row in rows:
+        lines.append(" | ".join("NULL" if v is None else str(v) for v in row))
+    return "\n".join(lines) + "\n"
+
+
+class _SqlExecError(Exception):
+    def __init__(self, orig, stmt, start_line):
+        super().__init__(str(orig))
+        self.orig = orig
+        self.stmt = stmt
+        self.start_line = start_line
+
+
+def _exec_sql_script(conn, sql_text):
+    last_columns = []
+    last_rows = []
+    tables = []
+    outputs = []
+    for stmt, start_line in _split_sql_statements(sql_text):
+        try:
+            cur = conn.execute(stmt)
+        except sqlite3.Error as exc:
+            raise _SqlExecError(exc, stmt, start_line) from exc
+        if cur.description is not None:
+            last_columns = [col[0] for col in cur.description]
+            last_rows = [list(row) for row in cur.fetchall()]
+            tables.append((last_columns, last_rows))
+            outputs.append(_format_sql_table(last_columns, last_rows))
+    return last_columns, last_rows, tables, "\n".join(o.rstrip("\n") for o in outputs if o) + ("\n" if outputs else "")
+
+
+def run_sql_mission(user_sql, setup_sql, check_code, hidden_code=""):
+    result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
+    conn = sqlite3.connect(":memory:", isolation_level=None)
+    conn.execute("PRAGMA foreign_keys = ON")
+    real_stdout = sys.stdout
+    try:
+        if setup_sql and setup_sql.strip():
+            conn.executescript(setup_sql)
+        last_columns = []
+        last_rows = []
+        tables = []
+        output_text = ""
+        try:
+            last_columns, last_rows, tables, output_text = _exec_sql_script(conn, user_sql)
+        except _SqlExecError as err:
+            result["error"] = {
+                "phase": "runtime",
+                "type": type(err.orig).__name__,
+                "message": str(err.orig),
+                "line": _sql_error_line(err.stmt, err.start_line, str(err.orig)),
+            }
+
+        if len(output_text) > _OUTPUT_LIMIT:
+            result["stdout"] = output_text[:_OUTPUT_LIMIT]
+            result["stdoutTruncated"] = True
+        else:
+            result["stdout"] = output_text
+
+        if result["error"] is None:
+            for cols, table_rows in tables:
+                result["events"].append({
+                    "kind": "sql_table",
+                    "data": {
+                        "columns": cols,
+                        "rows": [_plain(r) for r in table_rows[:200]],
+                        "totalRows": len(table_rows),
+                        "truncated": len(table_rows) > 200,
+                        "hidden": False,
+                    },
+                })
+            sys.stdout = _CappedOutput()
+            stripped_upper = _sql_strip_comments_and_strings(user_sql).upper()
+
+            def query(sql, params=()):
+                cur = conn.execute(sql, params)
+                return [list(r) for r in cur.fetchall()]
+
+            def query_dicts(sql, params=()):
+                cur = conn.execute(sql, params)
+                cols = [c[0] for c in (cur.description or [])]
+                return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+            def run_user_sql():
+                try:
+                    _, new_rows, _, _ = _exec_sql_script(conn, user_sql)
+                    return new_rows
+                except _SqlExecError as err:
+                    raise err.orig from None
+
+            def sql_uses(*keywords):
+                for kw in keywords:
+                    token = str(kw).upper()
+                    if re.search(r"\b" + re.escape(token) + r"\b", stripped_upper):
+                        return True
+                return False
+
+            extra_scope = {
+                "conn": conn,
+                "columns": last_columns,
+                "rows": last_rows,
+                "dicts": [dict(zip(last_columns, r)) for r in last_rows],
+                "row_count": len(last_rows),
+                "query": query,
+                "query_dicts": query_dicts,
+                "run_user_sql": run_user_sql,
+                "sql_uses": sql_uses,
+                "sqlite3": sqlite3,
+            }
+            _run_checks(user_sql, check_code, hidden_code, {}, result["stdout"], result, extra_scope=extra_scope)
+    finally:
+        sys.stdout = real_stdout
+        conn.close()
     return json.dumps(result)
 `;
 

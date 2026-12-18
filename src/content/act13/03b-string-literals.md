@@ -44,27 +44,10 @@ Look at `r'"path\\"'`: a naive check like `if source[i-1] != '\\'` thinks the cl
 
 ## Starter: guided
 
-```python
-ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
-
-
-def parse_string_literal(source):
-    if not source or source[0] != '"':
-        raise SyntaxError("string literal must start with '\"'")
-    out = []
-    i = 1
-    while i < len(source):
-        ch = source[i]
-        if ch == "\\":
-            # TODO: decode ESCAPES[source[i+1]] or raise SyntaxError, advance i += 2
-            break
-        elif ch == '"':
-            # TODO: ensure we are at the very end of source, then return "".join(out)
-            break
-        else:
-            out.append(ch)
-            i += 1
-    raise SyntaxError("unterminated string literal")
+```diff
+-            out.append(ESCAPES[source[i + 1]])
++            # Does the letter n represent itself after a backslash?
++            out.append(source[i + 1])
 ```
 
 ## Starter: standard

@@ -13,7 +13,12 @@ A CDN point-of-presence (PoP) keeps hot media in bounded memory using **LRU evic
 
 ## Concept
 
-Implement `EdgeCache(capacity)`:
+Expiry and eviction answer different questions. A popular entry can be too old to serve. A fresh entry can be evicted because the cache needs space.
+
+## Objective
+
+Implement `EdgeCache(capacity)` with `put(key, value, now, max_age, swr=0)` and `get(key, now)` (raising `ValueError` if `capacity < 1`).
+
 - `put(key, value, now, max_age, swr=0)`:
   - Stores `(value, stored_at=now, max_age=max_age, swr=swr)` (moving `key` to most-recently-used).
   - If `max_age <= 0` and `swr <= 0`, do not store (and remove any existing entry for `key`).
@@ -25,33 +30,17 @@ Implement `EdgeCache(capacity)`:
   - Else if `age < max_age + swr`: mark `key` as most-recently-used and return `("STALE", value)`.
   - Else: evict expired `key` and return `("MISS", None)`.
 
-## Objective
-
-Implement `EdgeCache(capacity)` with `put(key, value, now, max_age, swr=0)` and `get(key, now)` (raising `ValueError` if `capacity < 1`).
-
 ## Hints
 
-1. `collections.OrderedDict` gives $O(1)$ `move_to_end(key)` and `popitem(last=False)` for LRU eviction!
+1. `collections.OrderedDict` gives `O(1)` `move_to_end(key)` and `popitem(last=False)` for LRU eviction!
 2. Delete an entry on hard expiry (`age >= max_age + swr`) so expired keys don't occupy capacity.
 
 ## Starter: guided
 
-```python
-from collections import OrderedDict
-
-
-class EdgeCache:
-    def __init__(self, capacity):
-        if capacity < 1:
-            raise ValueError("capacity must be >= 1")
-        self.capacity = capacity
-        self._store = OrderedDict()
-
-    def put(self, key, value, now, max_age, swr=0):
-        pass
-
-    def get(self, key, now):
-        pass
+```diff
+-        if age < max_age + swr:
++        # Does the grace period start at insertion or after freshness ends?
++        if age < swr:
 ```
 
 ## Starter: standard
@@ -79,6 +68,8 @@ class EdgeCache:
 ## Checks
 
 ```python
+expect("an unseen URL is a cache miss", lambda: get("EdgeCache")(2).get("/news", 0), ("MISS", None))
+
 def _edge_flow():
     c = get("EdgeCache")(2)
     c.put("/a.js", b"A", now=100, max_age=60, swr=20)

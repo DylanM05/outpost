@@ -52,11 +52,10 @@ def tally(crates):
     counts = {}
     for crate in crates:
         if crate in counts:
-            # Seen this label before: add 1 to its count.
+            # The second fuel crate should change the count.
             counts[crate] = counts[crate]
         else:
-            # First time seeing this label: start its count at 1.
-            counts[crate] = 0
+            counts[crate] = 1
     return counts
 
 

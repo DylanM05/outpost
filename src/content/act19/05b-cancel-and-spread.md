@@ -9,9 +9,15 @@ skills: matching-engines
 
 ## Briefing
 
-Traders cancel resting orders thousands of times per second. Removing an arbitrary item from the middle of a binary heap takes $O(n)$ — instead, exchanges mark canceled order IDs in an `active` map in $O(1)$ and lazily pop dead entries off the top of the heap when matching or inspecting top-of-book!
+Traders cancel resting orders thousands of times per second. Finding an arbitrary order in a binary heap without an index takes `O(n)` — instead, exchanges mark canceled order IDs in an `active` map in `O(1)` and lazily pop dead entries off the top of the heap when matching or inspecting top-of-book!
 
 ## Concept
+
+After cancelling the best bid, the next live bid sets the price. A cancelled order may still be in the heap, so inspect the top again before reporting the spread.
+
+## Objective
+
+Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
 
 Keep `self.active` mapping live resting `order_id -> entry_list`:
 - `cancel(order_id)`: remove `order_id` from `self.active` (returning `True` if it was resting and active, `False` otherwise!).
@@ -20,10 +26,6 @@ Keep `self.active` mapping live resting `order_id -> entry_list`:
 - `best_ask()`: clean `asks`, return `asks[0][0]` if non-empty else `None`.
 - `spread()`: if both `best_bid` and `best_ask` exist, return `best_ask - best_bid`, else `None`.
 
-## Objective
-
-Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
-
 ## Hints
 
 1. Whenever a resting order is completely filled during `submit()`, delete its `order_id` from `self.active` so a later `cancel()` returns `False`!
@@ -31,39 +33,10 @@ Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(ord
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-class LiveOrderBook:
-    def __init__(self):
-        self.bids = []
-        self.asks = []
-        self.active = {}
-        self.seq = 0
-
-    def _clean(self, heap):
-        while heap and heap[0][2] not in self.active:
-            heapq.heappop(heap)
-
-    def submit(self, order_id, side, price, qty):
-        # Match skipping inactive entries, rest remaining qty in self.active
-        return []
-
-    def cancel(self, order_id):
-        return self.active.pop(order_id, None) is not None
-
-    def best_bid(self):
-        self._clean(self.bids)
-        return -self.bids[0][0] if self.bids else None
-
-    def best_ask(self):
-        self._clean(self.asks)
-        return self.asks[0][0] if self.asks else None
-
-    def spread(self):
-        b, a = self.best_bid(), self.best_ask()
-        return None if (b is None or a is None) else a - b
+```diff
+-        return None if (b is None or a is None) else a - b
++        # Is the spread positive when the ask is higher than the bid?
++        return None if (b is None or a is None) else b - a
 ```
 
 ## Starter: standard
@@ -100,6 +73,8 @@ class LiveOrderBook:
 ## Checks
 
 ```python
+expect("an empty book has no spread", lambda: get("LiveOrderBook")().spread(), None)
+
 def _cancel_and_spread():
     ob = get("LiveOrderBook")()
     ob.submit("b1", "buy", 95, 5)
@@ -202,4 +177,4 @@ class LiveOrderBook:
 
 ## Restored
 
-Lazy-tombstone cancellation keeps top-of-book spreads accurate and cancellation strictly $O(1)$.
+Lazy-tombstone cancellation keeps top-of-book spreads accurate and cancellation strictly `O(1)`.

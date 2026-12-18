@@ -54,14 +54,14 @@ When you mix `and` with `or`, use parentheses to make the grouping clear: `(a an
 
 ```python
 def can_open(pressure_ok, crew_inside, override):
-    # Safe means the pressure is OK and nobody is inside.
-    safe = pressure_ok
-    # Open if it's safe, or if a supervisor overrides.
+    safe = pressure_ok and not crew_inside
+    # The supervisor's override should also allow the door to open.
     return safe
 
 
 print(can_open(True, False, False))  # should be True
 print(can_open(True, True, False))   # should be False
+print(can_open(False, True, True))   # should be True
 ```
 
 ## Starter: standard

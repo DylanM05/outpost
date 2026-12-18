@@ -72,14 +72,17 @@ def btree_range(root, low, high):
 ```python
 # Track how many nodes get visited to prove pruning actually happens!
 class CountingNode(dict):
-    visits = 0
+    visits = set()
     def __getitem__(self, k):
         if k == "keys":
-            CountingNode.visits += 1
+            CountingNode.visits.add(id(self))
         return super().__getitem__(k)
 
+    def get(self, k, default=None):
+        return self[k] if k in self else default
+
 def build_big_btree():
-    # Build a 2-level B-Tree with 20 leaves of 10 keys each (keys 1..220)
+    # Build a 2-level B-Tree with 20 leaves of 10 keys each (keys 1..219)
     sep_keys = []
     children = []
     cur = 1
@@ -93,10 +96,10 @@ def build_big_btree():
     return CountingNode(keys=sep_keys, children=children, leaf=False)
 
 tree = build_big_btree()
-CountingNode.visits = 0
+CountingNode.visits.clear()
 res = get("btree_range")(tree, 50, 62)
 expect("returns exact inclusive range [50..62]", lambda: res, list(range(50, 63)))
-check("prunes unrelated subtrees (visits <= 5 nodes out of 21)", lambda: CountingNode.visits <= 5, f"Visited {CountingNode.visits} nodes; prune children outside [low, high].")
+check("prunes unrelated subtrees (visits <= 5 nodes out of 21)", lambda: len(CountingNode.visits) <= 5, f"Visited {len(CountingNode.visits)} nodes; prune children outside [low, high].")
 ```
 
 ## Hidden checks
@@ -105,6 +108,7 @@ check("prunes unrelated subtrees (visits <= 5 nodes out of 21)", lambda: Countin
 leaf_only = {"keys": [5, 10, 15, 20], "children": [], "leaf": True}
 expect("single-leaf range query", lambda: get("btree_range")(leaf_only, 10, 15), [10, 15])
 expect("empty range when low > high", lambda: get("btree_range")(leaf_only, 20, 10), [])
+expect("singleton in the rightmost leaf", lambda: get("btree_range")(tree, 219, 219), [219])
 ```
 
 ## Solution

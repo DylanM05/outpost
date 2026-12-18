@@ -13,6 +13,12 @@ When Unix `fork()` spawns a child process from a 4 GB parent, copying all 4 GB u
 
 ## Concept
 
+Immediately after a fork, two page tables can point to the same frame. After the child writes, the parent must still read the original value. A second write by the child can reuse its private frame.
+
+## Objective
+
+Implement `CowMemory` with `alloc(pid, vpage, value)`, `fork(parent_pid, child_pid)`, `read(pid, vpage)`, `write(pid, vpage, value)`, and attribute `cow_copies` (integer count of CoW frame clones performed).
+
 Track physical frames:
 - `frames`: dict `frame_id -> data_value`
 - `refcount`: dict `frame_id -> int` (how many process page tables currently reference `frame_id`)
@@ -27,10 +33,6 @@ Operations:
   - If `refcount[fid] == 1`: sole owner! Update `frames[fid] = new_value` in place (zero copy!).
   - If `refcount[fid] > 1`: **CoW fault!** Decrement `refcount[fid] -= 1`, allocate a fresh `new_fid`, set `frames[new_fid] = new_value`, `refcount[new_fid] = 1`, `proc_tables[pid][vpage] = new_fid`, and increment `self.cow_copies += 1`!
 
-## Objective
-
-Implement `CowMemory` with `alloc(pid, vpage, value)`, `fork(parent_pid, child_pid)`, `read(pid, vpage)`, `write(pid, vpage, value)`, and attribute `cow_copies` (integer count of CoW frame clones performed).
-
 ## Hints
 
 1. Track `self.next_frame = 0` so each newly allocated physical frame gets a unique ID.
@@ -38,32 +40,10 @@ Implement `CowMemory` with `alloc(pid, vpage, value)`, `fork(parent_pid, child_p
 
 ## Starter: guided
 
-```python
-class CowMemory:
-    def __init__(self):
-        self.next_frame = 0
-        self.frames = {}
-        self.refcount = {}
-        self.tables = {}
-        self.cow_copies = 0
-
-    def alloc(self, pid, vpage, value):
-        fid = self.next_frame
-        self.next_frame += 1
-        self.frames[fid] = value
-        self.refcount[fid] = 1
-        self.tables.setdefault(pid, {})[vpage] = fid
-
-    def fork(self, parent_pid, child_pid):
-        # Copy parent page table entries to child without allocating frames; increment refcounts
-        pass
-
-    def read(self, pid, vpage):
-        return self.frames[self.tables[pid][vpage]]
-
-    def write(self, pid, vpage, value):
-        # Mutate in place if refcount == 1, else clone to new frame and increment cow_copies
-        pass
+```diff
+-        self.cow_copies += 1
++        # What event should increment the copy counter?
++        self.cow_copies += 0
 ```
 
 ## Starter: standard
@@ -94,6 +74,12 @@ class CowMemory:
 ## Checks
 
 ```python
+def new_page():
+    memory = get("CowMemory")()
+    memory.alloc("parent", 0, 8)
+    return memory.read("parent", 0)
+expect("a fresh page holds its initial value", new_page, 8)
+
 def _cow():
     m = get("CowMemory")()
     m.alloc("p1", 0, "alpha")
@@ -128,6 +114,14 @@ def _three_way():
     m.write("p3", 0, "v3")
     return (m.cow_copies, m.read("p1", 0), m.read("p2", 0), m.read("p3", 0))
 expect("handles 3-way shared page cleanly", _three_way, (2, "orig", "v2", "v3"))
+def _write_twice():
+    m = get("CowMemory")()
+    m.alloc("p", 0, "original")
+    m.fork("p", "c")
+    m.write("c", 0, "first")
+    m.write("c", 0, "second")
+    return m.cow_copies, m.read("p", 0), m.read("c", 0)
+expect("child owns its clone after the first write", _write_twice, (1, "original", "second"))
 ```
 
 ## Solution

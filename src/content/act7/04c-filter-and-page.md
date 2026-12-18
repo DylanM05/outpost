@@ -55,15 +55,10 @@ And `OFFSET` for 1-indexed `page` is `(page - 1) * page_size`: page 1 skips `0` 
 
 ## Starter: guided
 
-```python
-def search_supplies(conn, category=None, query=None, min_qty=0, page=1, page_size=5):
-    clauses = ["quantity >= ?"]
-    params = [min_qty]
-    if category is not None:
-        clauses.append("category = ?")
-        params.append(category)
-    # Add optional name LIKE ? filter, then build SELECT ... ORDER BY ... LIMIT ? OFFSET ?.
-    return []
+```diff
+-        params.append(f"%{query}%")
++        # A name can contain the search term in the middle.
++        params.append(query)
 ```
 
 ## Starter: standard

@@ -46,11 +46,10 @@ Whole numbers like `3` are **integers**, and numbers with a decimal point like `
 ```python
 minutes = 200  # total generator run time
 
-# Whole hours: floor-divide minutes by 60.
-hours = 0
+hours = minutes // 60
 
-# The minutes left over: the remainder after dividing by 60.
-leftover = 0
+# This repeats the hour count. Which operator gives the remaining minutes?
+leftover = minutes // 60
 
 print(f"Runtime: {hours}h {leftover}m")
 ```
@@ -80,7 +79,11 @@ check(
     "Use // rather than /, so the result has no decimal part.",
 )
 check("leftover is the remaining minutes", lambda: get("leftover") == 20, "Use % to get the remainder after dividing by 60.")
-check("Prints Runtime: 3h 20m", lambda: "Runtime: 3h 20m" in lines, "Check the spacing and letters: Runtime: 3h 20m")
+check(
+    "Prints both readings in the runtime format",
+    lambda: f"Runtime: {get('hours')}h {get('leftover'):g}m" in lines,
+    "Use hours and leftover in the display. Check the spaces and the h and m suffixes.",
+)
 ```
 
 ## Solution

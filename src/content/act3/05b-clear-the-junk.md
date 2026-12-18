@@ -58,7 +58,8 @@ check("scratch.tmp is gone", lambda: not exists("~/bay/scratch.tmp"), "Delete it
 check("The scrap folder is gone", lambda: not exists("~/bay/scrap"), "Delete a folder and its contents with rm -r.")
 check(
     "The repair records and the sign-out sheet are still there",
-    lambda: read("~/bay/records/repairs.log") is not None and is_file("~/bay/signout.txt"),
+    lambda: read("~/bay/records/repairs.log") == "2026-11-12 antenna mount fitted to KR-RELAY-4\n"
+    and read("~/bay/signout.txt") == "keep: tools are signed out here\n",
     "Only scratch.tmp and scrap should go. Start over to get the deleted files back.",
 )
 ```

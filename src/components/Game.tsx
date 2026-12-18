@@ -1,40 +1,77 @@
-import { useEffect, useRef, useState, type Dispatch } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
-import { REGIONS, regionMeta } from "../content/regions";
-import { SUPPORT_LEVELS, type SupportLevel } from "../content/parse";
+import { REGIONS, regionMeta, regionsInTrack, TRACKS, type TrackId } from "../content/regions";
+import { SUPPORT_LEVELS, type Language, type SupportLevel } from "../content/parse";
 import { comparePrediction } from "../game/predict";
 import {
   codeFor,
   easierStart,
   isRestored,
-  nextMission,
+  campaignContinuation,
   regionEntry,
   skillReport,
   SUPPORT_LABEL,
   supportChoice,
   supportFor,
   systemProgress,
+  resumeTrack,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
-import { parseSave, type Action, type Confidence, type Profile, type SaveData } from "../game/save";
+import {
+  diffRpgReward,
+  hasUnreadRpgRewards,
+  hydrateRpg,
+  levelFromXp,
+  openSupplyCrate,
+  type CrateOpenResult,
+  type DepotItemId,
+  type OrderId,
+  type RewardPanel,
+  type RpgRewardSummary,
+  type RpgState,
+  type RpgSubmitContext,
+} from "../game/rpg";
+import { playRpgCue } from "../game/rpgAudio";
+import { loadRpgPrefs, storeRpgPrefs, type RpgPrefs } from "../game/rpgPrefs";
+import { downloadBackup, parseSave, type Action, type Confidence, type Profile, type SaveData } from "../game/save";
 import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
+import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
 import { PythonRunner, type RunnerStatus } from "../python/runner";
+import { CRunner } from "../c/runner";
+import { GoRunner } from "../go/runner";
+import { JsRunner } from "../js/runner";
+import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
+import { finishStyle } from "./Locker";
+import { TOOLS, lockerOf, toolPayout } from "../game/locker";
+import { DepotDialog, type DepotSection } from "./DepotDialog";
+import { DossierDialog } from "./DossierDialog";
 import { Maintenance } from "./Maintenance";
 import { Plant } from "./Plant";
 import { MOD_KEY } from "./Results";
+import { RpgToasts, type RpgToastItem } from "./RpgToasts";
 import { SkillsDialog } from "./SkillsDialog";
+import { streakStatus } from "../game/activity";
+import { shiftAssignments } from "../game/shift";
 import { maintenanceCalls } from "../game/maintenance";
 
-// One interpreter for the whole session. Created lazily, outside React state,
-// so StrictMode's double render doesn't start a second worker.
-let sharedRunner: PythonRunner | null = null;
-const getRunner = () => (sharedRunner ??= new PythonRunner());
+// One interpreter per language for the whole session. Created lazily, outside
+// React state, so StrictMode's double render doesn't start a second worker.
+const runners = new Map<Language, PythonRunner | JsRunner | TsRunner | GoRunner | CRunner>();
+function runnerFor(language: Language) {
+  const key = language === "sql" ? "python" : language;
+  const existing = runners.get(key);
+  if (existing) return existing;
+  const constructors = { python: PythonRunner, javascript: JsRunner, typescript: TsRunner, go: GoRunner, c: CRunner };
+  const runner = new constructors[key]();
+  runners.set(key, runner);
+  return runner;
+}
 
 let runCount = 0;
 
@@ -45,20 +82,58 @@ interface Props {
   profile: Profile;
   dispatch: Dispatch<Action>;
   initialDebugMode?: boolean;
+  initialQuietHud?: boolean;
 }
 
-export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
+export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHud }: Props) {
   const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [energized, setEnergized] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [depotSection, setDepotSection] = useState<DepotSection>("orders");
+  const [depotOpen, setDepotOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [debugMode, setDebugMode] = useState<boolean>(() => initialDebugMode ?? loadDebugMode());
+  const [rpgPrefs, setRpgPrefs] = useState<RpgPrefs>(() => {
+    const loaded = loadRpgPrefs();
+    return initialQuietHud === undefined ? loaded : { ...loaded, quietHud: initialQuietHud };
+  });
   const [mobilePane, setMobilePane] = useState<MobilePane>("brief");
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [now, setNow] = useState(Date.now);
+  const [lastLoot, setLastLoot] = useState<CrateOpenResult | null>(null);
+  const [lastReward, setLastReward] = useState<{ missionId: string; reward: RpgRewardSummary } | null>(null);
+  const [toasts, setToasts] = useState<RpgToastItem[]>([]);
+  const prevSaveRef = useRef<SaveData>(save);
+  const pendingSubmissionRef = useRef<string | null>(null);
+  const toastCounterRef = useRef(0);
+
+  const dialogOpen = atlasOpen || skillsOpen || dossierOpen || depotOpen;
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (dialogOpen) {
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    } else {
+      returnFocus.current?.focus({ preventScroll: true });
+      returnFocus.current = null;
+    }
+  }, [dialogOpen]);
+
+  const updateRpgPrefs = (patch: Partial<RpgPrefs>) => {
+    setRpgPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      storeRpgPrefs(next);
+      return next;
+    });
+  };
+
+  const toggleFocus = () => {
+    setToasts([]);
+    updateRpgPrefs({ quietHud: !rpgPrefs.quietHud });
+  };
 
   const toggleDebugMode = (next: boolean) => {
     setDebugMode(next);
@@ -80,13 +155,13 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, []);
 
-  useEffect(() => getRunner().subscribe(setRunnerStatus), []);
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setSkillsOpen(false);
+        setDossierOpen(false);
+        setDepotOpen(false);
         setAtlasOpen((open) => !open);
       }
     };
@@ -98,7 +173,60 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
   const selected = allMissions.find((m) => m.id === save.currentMission);
   const mission = selected?.reviewSkill && save.reviews[selected.reviewSkill]?.missionId !== selected.id
     ? missions[index] : selected ?? missions[index];
-  const calls = maintenanceCalls(missions, reviewMissions, save);
+  useEffect(() => {
+    if (mission.kind !== "terminal") return runnerFor(mission.language).subscribe(setRunnerStatus);
+  }, [mission.kind, mission.language]);
+  const { completions, reviews } = save;
+  const calls = useMemo(
+    () => maintenanceCalls(missions, reviewMissions, { completions, reviews }),
+    [completions, reviews],
+  );
+  const dueMaintenanceCount = calls.filter((c) => Date.parse(c.state.dueAt) <= now).length;
+  const rpg: RpgState = save.rpg?.retroHydrated ? save.rpg : hydrateRpg(save, missions, reviewMissions);
+  const rpgLevel = levelFromXp(rpg.xp);
+  const tool = TOOLS.find((item) => item.id === lockerOf(rpg).tool);
+  const rpgAvatar = avatarById(rpg.avatarId);
+  const unreadRpg = hasUnreadRpgRewards(rpg, dueMaintenanceCount);
+
+  useEffect(() => {
+    if (!save.rpg?.retroHydrated) {
+      dispatch({ type: "rpg-hydrate", rpg });
+    }
+  }, [save.rpg, rpg, dispatch]);
+
+  useEffect(() => {
+    const prev = prevSaveRef.current;
+    prevSaveRef.current = save;
+
+    if (!pendingSubmissionRef.current) return;
+    const submittedMissionId = pendingSubmissionRef.current;
+    pendingSubmissionRef.current = null;
+    if (!prev.rpg?.retroHydrated || !save.rpg?.retroHydrated) return;
+
+    const reward = diffRpgReward(prev, save, submittedMissionId);
+    if (!reward) return;
+    setLastReward({ missionId: submittedMissionId, reward });
+
+    if (!rpgPrefs.quietHud && reward.events.length > 0) {
+      const nextToasts: RpgToastItem[] = reward.events.filter((event) => event.kind !== "tool-bonus").slice(0, 2).map((event) => ({
+        id: `rpg-toast-${++toastCounterRef.current}`,
+        event,
+      }));
+      setToasts((cur) => [...cur, ...nextToasts].slice(-2));
+      for (const toast of nextToasts) {
+        window.setTimeout(() => {
+          setToasts((cur) => cur.filter((item) => item.id !== toast.id));
+        }, 4000);
+      }
+    }
+
+    if (rpgPrefs.soundEnabled && !rpgPrefs.quietHud) {
+      if (reward.bossContained) playRpgCue("bossDown", true);
+      else if (reward.leveledUp) playRpgCue("levelUp", true);
+      else if (reward.shieldCracked) playRpgCue("shieldCrack", true);
+      else if (reward.xpGained > 0) playRpgCue("pass", true);
+    }
+  }, [save, rpgPrefs.quietHud, rpgPrefs.soundEnabled]);
   const review = mission.reviewSkill ? save.reviews[mission.reviewSkill] : undefined;
   const support = supportChoice(mission, save, allMissions);
   const code = codeFor(mission, save, allMissions);
@@ -106,19 +234,51 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
     ? { name: mission.system, region: regionOf(mission), symbol: mission.symbol, missions: [mission] }
     : systemOf(mission);
   const run = lastRun?.missionId === mission.id ? lastRun : null;
+  const interactiveTab = run?.interactiveCode
+    ? mission.scene === "shore" ? "Field guide" : "Play"
+    : null;
   const region = regionOf(mission);
   const currentRegionMeta = regionMeta(region);
+  const currentTrack = currentRegionMeta.track;
+  useEffect(() => {
+    if (!mission.reviewSkill && save.lastMissionByTrack?.[currentTrack] !== mission.id) {
+      dispatch({ type: "remember-mission", track: currentTrack, missionId: mission.id });
+    }
+  }, [currentTrack, mission, save.lastMissionByTrack, dispatch]);
   const regionSystems = systemsIn(region);
   const online = regionSystems.filter((s) => systemProgress(missions, s, save).state === "online").length;
   const assessment = missions.find((m) => m.region === region && m.assessment);
-  const provenSkills = skillReport([...missions, ...reviewMissions], save).filter(
-    (s) => s.evidence === "demonstrated" || s.evidence === "retained",
-  ).length;
+  const provenSkills = useMemo(
+    () => skillReport(allMissions, { completions, reviews }).filter(
+      (s) => s.evidence === "demonstrated" || s.evidence === "retained",
+    ).length,
+    [completions, reviews],
+  );
 
   const open = (missionId: string) => {
+    setMobilePane("brief");
     setLastRun(null);
+    setLastReward(null);
     setConfidence(null);
     dispatch({ type: "open", missionId });
+  };
+
+  const openRewardPanel = (action: RewardPanel) => {
+    setToasts([]);
+    if (action !== "dossier") {
+      setDossierOpen(false);
+      setDepotSection(action === "depot" ? "orders" : action);
+      setLastLoot(null);
+      setDepotOpen(true);
+    } else {
+      setDossierOpen(true);
+    }
+  };
+
+  const switchTrack = (track: TrackId) => {
+    if (track === currentTrack) return;
+    const entry = resumeTrack(missions, track, save, debugMode);
+    if (entry) open(entry.id);
   };
 
   const regionIndex = Math.max(0, REGIONS.findIndex((r) => r.id === region));
@@ -134,9 +294,60 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
         ? mission.expectedOutput
         : mission.report?.answer ?? null;
 
+  const buildRpgContext = (
+    target: typeof mission,
+    passed: boolean,
+    extraRestores: string[],
+  ): RpgSubmitContext => {
+    const newlyRestored = new Set(passed ? [target.id, ...extraRestores] : []);
+    const isDoneAfter = (mId: string) => newlyRestored.has(mId) || isRestored(save, mId);
+    const targetSys = target.reviewSkill ? null : systemOf(target);
+    const completesSystem = Boolean(
+      passed &&
+        targetSys &&
+        !targetSys.missions.every((m) => isRestored(save, m.id)) &&
+        targetSys.missions.every((m) => isDoneAfter(m.id)),
+    );
+    const regionMissions = missions.filter((m) => m.region === target.region);
+    const completesRegion = Boolean(
+      passed &&
+        !target.reviewSkill &&
+        !regionMissions.every((m) => isRestored(save, m.id)) &&
+        regionMissions.every((m) => isDoneAfter(m.id)),
+    );
+    const completedTracksCount = TRACKS.filter((tr) =>
+      missions.filter((m) => regionMeta(m.region).track === tr.id).some((m) => isDoneAfter(m.id)),
+    ).length;
+    const hasRetainedSkill = skillReport([...missions, ...reviewMissions], save).some(
+      (s) => s.evidence === "retained",
+    );
+    const allCampaignRestored = missions.every((m) => isDoneAfter(m.id));
+    return {
+      missionKind: target.kind,
+      region: target.region,
+      system: target.system,
+      isAssessment: Boolean(target.assessment),
+      completesSystem,
+      completesRegion,
+      dueMaintenanceCount,
+      completedTracksCount,
+      hasRetainedSkill,
+      allCampaignRestored,
+    };
+  };
+
   const debugPassMission = () => {
+    if (mission.reviewSkill && (!review || !review.active || review.missionId !== mission.id)) return;
+    pendingSubmissionRef.current = mission.id;
     if (mission.reviewSkill && review) {
-      dispatch({ type: "review-submitted", skill: mission.reviewSkill, missionId: mission.id, round: review.round, passed: true });
+      dispatch({
+        type: "review-submitted",
+        skill: mission.reviewSkill,
+        missionId: mission.id,
+        round: review.round,
+        passed: true,
+        rpgContext: buildRpgContext(mission, true, []),
+      });
       setNow(Date.now());
       return;
     }
@@ -148,6 +359,7 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
       passed: true,
       support: supportFor(mission, save, allMissions),
       alsoRestores: [],
+      rpgContext: buildRpgContext(mission, true, []),
     });
     if (finishesSystem) setEnergized(targetSystem.name);
   };
@@ -157,12 +369,14 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
     const target = inRegion.find((m) => !isRestored(save, m.id)) ?? inRegion[0];
     if (!target) return;
     const rest = inRegion.filter((m) => m !== target && !isRestored(save, m.id)).map((m) => m.id);
+    pendingSubmissionRef.current = target.id;
     dispatch({
       type: "submitted",
       missionId: target.id,
       passed: true,
       support: "challenge",
       alsoRestores: rest,
+      rpgContext: buildRpgContext(target, true, rest),
     });
   };
 
@@ -171,6 +385,7 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
     const target = mission;
     // Predict missions only ever check: running the program would give the answer away.
     const predicting = target.kind === "predict";
+    if (predicting && !code.trim()) return;
     const mode: RunMode = predicting ? "submit" : requested;
     const prediction = predicting ? code : undefined;
     const chosenConfidence = mode === "submit" ? confidence : null;
@@ -178,12 +393,21 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
     const outcome =
       target.kind === "terminal"
         ? await relay.check(target, mode, code)
-        : predicting
-          ? await getRunner().run(target.program, "")
-          : await getRunner().run(code, target.checks, mode === "submit" ? target.hiddenChecks : "");
+        : await runnerFor(target.language).run(
+            predicting ? target.program : code,
+            predicting ? "" : target.checks,
+            !predicting && mode === "submit" ? target.hiddenChecks : "",
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
+          );
     setBusy(null);
-    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction });
-    if (mode !== "submit") return;
+    const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
+      !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
+      outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
+    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction, interactiveCode });
+    if (mode !== "submit") {
+      setLastReward(null);
+      return;
+    }
     setConfidence(null);
 
     const passed =
@@ -196,6 +420,8 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
       passed && target.assessment
         ? missions.filter((m) => m !== target && m.region === target.region && !isRestored(save, m.id)).map((m) => m.id)
         : [];
+    const rpgContext = buildRpgContext(target, passed, alsoRestores);
+    pendingSubmissionRef.current = target.id;
     if (target.reviewSkill && review) {
       dispatch({
         type: "review-submitted",
@@ -204,6 +430,7 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
         round: review.round,
         passed,
         confidence: chosenConfidence ?? undefined,
+        rpgContext,
       });
       setNow(Date.now());
       return;
@@ -214,7 +441,10 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
       passed,
       support: supportFor(target, save, allMissions),
       alsoRestores,
+      solutionViewed: Boolean(save.solutionsViewed?.[target.id]),
+      projectCode: passed && target.assessment && target.kind === "code" ? code : undefined,
       confidence: chosenConfidence ?? undefined,
+      rpgContext,
     });
 
     if (passed && !isRestored(save, target.id)) {
@@ -225,10 +455,24 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
   }
 
   return (
-    <div className="game">
+    <div className={rpgPrefs.quietHud ? "game focus-mode" : "game"}>
       <header className="topbar">
         <div className="brand">
           <span className="wordmark">Outpost</span>
+          <div className="track-switcher" role="group" aria-label="Learning path">
+            {TRACKS.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                className={track.id === currentTrack ? "active" : undefined}
+                aria-pressed={track.id === currentTrack}
+                title={`Switch to the ${track.name} path`}
+                onClick={() => switchTrack(track.id)}
+              >
+                {track.shortName}
+              </button>
+            ))}
+          </div>
           <button
             className="region-switcher"
             data-tour="region-switcher"
@@ -238,6 +482,7 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
             aria-label={`Open station atlas. Currently in ${currentRegionMeta.act}, ${currentRegionMeta.name}, ${online} of ${regionSystems.length} systems online.`}
           >
             <span className="act-plate">{currentRegionMeta.act}</span>
+            <span className="compact-atlas">Atlas</span>
             <span className="region-switcher-name">{currentRegionMeta.name}</span>
             <span className="region-switcher-count">
               {online}/{regionSystems.length} online
@@ -270,21 +515,80 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
             {provenSkills > 0 && <span className="topbar-badge">{provenSkills}</span>}
           </button>
           <button
-            className="quiet"
+            className="quiet guide-trigger"
             title="Walk through the control room panels and shortcuts"
             onClick={() => setTourOpen(true)}
           >
             Guide
           </button>
+          {!rpgPrefs.quietHud && (
+            <>
+              <button
+                type="button"
+                className="quiet dossier-trigger"
+                style={finishStyle(rpg)}
+                aria-label={`Engineer dossier, ${rpg.callsign}, level ${rpgLevel.level}`}
+                title="Open Engineer Dossier, avatars, commendations & 12-week log"
+                onClick={() => setDossierOpen(true)}
+              >
+                <img
+                  src={rpgAvatar.src}
+                  alt=""
+                  width={22}
+                  height={22}
+                  className="topbar-avatar"
+                  aria-hidden="true"
+                />
+                <span className="topbar-lvl">LVL {rpgLevel.level}</span>
+                <span className="level-line" aria-hidden="true" style={{ width: `${100*rpgLevel.xpIntoLevel/rpgLevel.xpToNextLevel}%` }} />
+                <span className="topbar-callsign">{rpg.callsign}</span>
+              </button>
+              <button
+                type="button"
+                className="quiet depot-trigger"
+                aria-label={`Orders and supply depot, ${rpg.salvage} salvage, ${rpg.shields} shields, ${rpg.spree} clean spree, ${streakStatus(rpg).days} day streak${unreadRpg ? ", rewards available" : ""}`}
+                title="Open Supply Depot, Crates & Daily Orders"
+                onClick={() => openRewardPanel("depot")}
+              >
+                <span>Orders</span>
+                <span className="rpg-stat">◆ {rpg.salvage}</span>
+                {unreadRpg && <span className="rpg-unread-dot" aria-label="Unclaimed rewards" />}
+              </button>
+              <button type="button" className="quiet locker-trigger" onClick={() => openRewardPanel("locker")}
+                title={tool ? `${tool.name} equipped. ${toolPayout(tool)} ${tool.condition}` : "Equip tools and customize your portrait"}>
+                {tool && <img src={`/art/tools/${tool.id}.svg`} width="22" height="22" alt="" />}
+                Locker
+              </button>
+            </>
+          )}
+          {rpgPrefs.quietHud && (
+            <button type="button" className="quiet exit-focus" onClick={toggleFocus}>Exit focus</button>
+          )}
           <ProgressMenu
             save={save}
             dispatch={dispatch}
             debugMode={debugMode}
+            rpgPrefs={rpgPrefs}
             onToggleDebug={() => toggleDebugMode(!debugMode)}
+            onToggleQuietHud={toggleFocus}
+            onRewardPanel={openRewardPanel}
+            onToggleSound={() => updateRpgPrefs({ soundEnabled: !rpgPrefs.soundEnabled })}
             onStartTour={() => setTourOpen(true)}
           />
         </div>
       </header>
+
+      {!rpgPrefs.quietHud && rpg.legacyCredit && !rpg.legacyCredit.dismissed && (
+        <aside className="legacy-credit" aria-label="Returning engineer rewards">
+          <span>
+            <strong>Welcome back, engineer.</strong>{" "}
+            Your earlier work earned {(rpg.legacyCredit.campaignXp + rpg.legacyCredit.maintenanceXp + rpg.legacyCredit.restorationXp).toLocaleString()} XP
+            {" "}and {rpg.legacyCredit.salvage.toLocaleString()} salvage.
+          </span>
+          <button className="quiet" onClick={() => setDossierOpen(true)}>View breakdown</button>
+          <button className="quiet" onClick={() => dispatch({ type: "dismiss-legacy-credit" })}>Dismiss</button>
+        </aside>
+      )}
 
       {debugMode && (
         <div className="debug-bar" role="region" aria-label="Debug controls">
@@ -306,10 +610,14 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
               value={region}
               onChange={(e) => jumpToRegion(e.target.value)}
             >
-              {REGIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.act}: {r.name}
-                </option>
+              {TRACKS.map((track) => (
+                <optgroup key={track.id} label={track.name}>
+                  {regionsInTrack(track.id).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.act}: {r.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
             <button
@@ -354,7 +662,29 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
         </div>
       )}
 
-      <Maintenance calls={calls} now={now} dispatch={dispatch} onOpen={() => setLastRun(null)} />
+      <Maintenance calls={calls} now={now} dispatch={dispatch} onOpen={() => {
+        setLastRun(null);
+        setLastReward(null);
+        setConfidence(null);
+        setMobilePane("brief");
+      }} />
+
+      <div className="mobile-tabs tablet-tabs" role="group" aria-label="Workspace view">
+        <button
+          aria-pressed={mobilePane !== "plant"}
+          className={mobilePane !== "plant" ? "active" : undefined}
+          onClick={() => setMobilePane("brief")}
+        >
+          Briefing &amp; workspace
+        </button>
+        <button
+          aria-pressed={mobilePane === "plant"}
+          className={mobilePane === "plant" ? "active" : undefined}
+          onClick={() => setMobilePane("plant")}
+        >
+          {interactiveTab ?? "Board"} &amp; station log ({online}/{regionSystems.length})
+        </button>
+      </div>
 
       <div className="mobile-tabs" role="tablist" aria-label="Workspace panels">
         <button
@@ -379,7 +709,7 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
           className={mobilePane === "plant" ? "active" : undefined}
           onClick={() => setMobilePane("plant")}
         >
-          Board ({online}/{regionSystems.length})
+          {interactiveTab ?? <>Board ({online}/{regionSystems.length})</>}
         </button>
       </div>
 
@@ -393,12 +723,15 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
           support={support}
           assessment={assessment}
           unlockAll={debugMode}
+          run={run}
+          quietHud={rpgPrefs.quietHud}
           dispatch={dispatch}
           onOpen={open}
           onOpenAtlas={() => setAtlasOpen(true)}
           onReplay={() => {
             dispatch({ type: "replay", missionId: mission.id });
             setLastRun(null);
+            setLastReward(null);
           }}
         />
         <Bench
@@ -411,13 +744,15 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
           run={run}
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
-          next={nextMission(missions, save, mission.reviewSkill ? -1 : index, debugMode)}
+          next={campaignContinuation(missions, save, mission, debugMode)}
           onEdit={(updated) => dispatch({ type: "edit", missionId: mission.id, code: updated })}
           onReset={() => dispatch({ type: "reset-code", missionId: mission.id })}
           onExecute={(mode) => void execute(mode)}
           onOpen={open}
           confidence={confidence}
           onConfidence={setConfidence}
+          rpgReward={lastReward?.missionId === mission.id ? { ...lastReward.reward, onAction: openRewardPanel } : null}
+          quietHud={rpgPrefs.quietHud}
           easierStart={easierStart(mission, save, support)}
           onEasierStart={() => {
             const level = easierStart(mission, save, support);
@@ -433,44 +768,104 @@ export function Game({ save, profile, dispatch, initialDebugMode }: Props) {
           energized={energized}
           run={run}
           unlockAll={debugMode}
-          onOpen={(id) => {
-            open(id);
-            setMobilePane("brief");
-          }}
+          onOpen={open}
         />
       </main>
 
-      <AtlasDialog
-        open={atlasOpen}
-        currentRegion={region}
-        currentMissionId={mission.id}
-        missions={missions}
-        save={save}
-        unlockAll={debugMode}
-        onClose={() => setAtlasOpen(false)}
-        onOpen={(id) => {
-          open(id);
-          setMobilePane("brief");
-        }}
-      />
+      {atlasOpen && (
+        <AtlasDialog
+          open
+          currentRegion={region}
+          currentMissionId={mission.id}
+          missions={missions}
+          save={save}
+          unlockAll={debugMode}
+          onClose={() => setAtlasOpen(false)}
+          onOpen={open}
+        />
+      )}
 
-      <SkillsDialog
-        open={skillsOpen}
-        missions={missions}
-        reviews={reviewMissions}
-        save={save}
-        unlockAll={debugMode}
-        onClose={() => setSkillsOpen(false)}
-        onOpen={(id) => {
-          open(id);
-          setMobilePane("brief");
-        }}
-      />
+      {skillsOpen && (
+        <SkillsDialog
+          open
+          missions={missions}
+          reviews={reviewMissions}
+          save={save}
+          unlockAll={debugMode}
+          onClose={() => setSkillsOpen(false)}
+          onOpen={open}
+        />
+      )}
+
+      {dossierOpen && (
+        <DossierDialog
+          open
+          save={save.rpg?.retroHydrated ? save : { ...save, rpg }}
+          missions={missions}
+          reviews={reviewMissions}
+          onClose={() => setDossierOpen(false)}
+          onLocker={() => openRewardPanel("locker")}
+          onWeeklyGoal={(days) => dispatch({ type: "rpg-weekly-goal", days })}
+          onSaveIdentity={(identity) => dispatch({ type: "rpg-set-identity", ...identity })}
+        />
+      )}
+
+      {depotOpen && (
+        <DepotDialog
+          open
+          rpg={rpg}
+          initialSection={depotSection}
+          onLocker={dispatch}
+          dueMaintenanceCount={dueMaintenanceCount}
+          shift={{
+            assignments: shiftAssignments({ missions, current: mission, track: currentTrack, calls, now, save, rpg }),
+            onSelect(assignment) {
+              setDepotOpen(false);
+              setMobilePane("brief");
+              if (assignment.kind === "maintenance") {
+                const { skill, mission: target, state } = assignment.call;
+                setLastRun(null);
+                setLastReward(null);
+                setConfidence(null);
+                dispatch({ type: "review-start", skill, missionId: target.id, state });
+              } else if (assignment.mission.id !== mission.id) {
+                open(assignment.mission.id);
+              }
+            },
+          }}
+          lastLoot={lastLoot}
+          onClose={() => setDepotOpen(false)}
+          onOpenCrate={(crateId) => {
+            const roll: [number, number] = [Math.random(), Math.random()];
+            const opened = openSupplyCrate(rpg, crateId, undefined, roll);
+            if (!opened) return;
+            setLastLoot(opened.loot);
+            playRpgCue("crateOpen", rpgPrefs.soundEnabled && !rpgPrefs.quietHud);
+            dispatch({ type: "rpg-open-crate", crateId, roll });
+          }}
+          onBuyItem={(item: DepotItemId) => dispatch({ type: "rpg-buy-item", item })}
+          onClaimOrder={(orderId: OrderId) => dispatch({ type: "rpg-claim-order", orderId, dueMaintenanceCount })}
+        />
+      )}
 
       <ControlRoomTour
         open={tourOpen}
-        onClose={() => setTourOpen(false)}
+        language={mission.language}
+        kind={mission.kind}
+        quiet={rpgPrefs.quietHud}
+        review={!!mission.reviewSkill}
+        onClose={() => {
+          setTourOpen(false);
+          setMobilePane("brief");
+        }}
         onFocusPane={setMobilePane}
+      />
+
+      <RpgToasts
+        toasts={toasts}
+        quiet={rpgPrefs.quietHud}
+        onDismiss={(id) => setToasts((cur) => cur.filter((item) => item.id !== id))}
+        onAction={openRewardPanel}
       />
     </div>
   );
@@ -486,13 +881,21 @@ function ProgressMenu({
   save,
   dispatch,
   debugMode,
+  rpgPrefs,
   onToggleDebug,
+  onToggleQuietHud,
+  onRewardPanel,
+  onToggleSound,
   onStartTour,
 }: {
   save: SaveData;
   dispatch: Dispatch<Action>;
   debugMode: boolean;
+  rpgPrefs: RpgPrefs;
   onToggleDebug(): void;
+  onToggleQuietHud(): void;
+  onRewardPanel(panel: "depot" | "dossier"): void;
+  onToggleSound(): void;
   onStartTour(): void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
@@ -523,13 +926,7 @@ function ProgressMenu({
   };
 
   const download = () => {
-    const blob = new Blob([JSON.stringify(save, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `outpost-progress-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBackup(JSON.stringify(save, null, 2));
     setMessage("Backup downloaded.");
   };
 
@@ -540,7 +937,10 @@ function ProgressMenu({
       return;
     }
     if (!window.confirm("Replace your current progress with this backup?")) return;
-    dispatch({ type: "load", save: backup });
+    const hydratedBackup = backup.rpg?.retroHydrated
+      ? backup
+      : { ...backup, rpg: hydrateRpg(backup, missions, reviewMissions) };
+    dispatch({ type: "load", save: hydratedBackup });
     setMessage("Backup restored.");
   };
 
@@ -565,6 +965,36 @@ function ProgressMenu({
           </div>
         </div>
         <hr className="menu-divider" />
+        <button
+          type="button"
+          aria-pressed={rpgPrefs.quietHud}
+          onClick={() => {
+            if (detailsRef.current) {
+              detailsRef.current.open = false;
+              detailsRef.current.querySelector("summary")?.focus();
+            }
+            onToggleQuietHud();
+          }}
+        >
+          Focus mode: {rpgPrefs.quietHud ? "On" : "Off"}
+        </button>
+        <p className="menu-message">Hide reward alerts and mute sounds while you code. You still earn XP and rewards.</p>
+        {rpgPrefs.quietHud && (
+          <>
+            {(["dossier", "depot"] as const).map((panel) => (
+              <button key={panel} onClick={() => {
+                if (detailsRef.current) {
+                  detailsRef.current.open = false;
+                  detailsRef.current.querySelector("summary")?.focus();
+                }
+                onRewardPanel(panel);
+              }}>
+                {panel === "dossier" ? "Engineer dossier" : "Orders and supply depot"}
+              </button>
+            ))}
+          </>
+        )}
+        <hr className="menu-divider" />
         <button onClick={download}>Download a backup</button>
         <button onClick={() => fileInput.current?.click()}>Restore from a backup</button>
         <input
@@ -585,6 +1015,9 @@ function ProgressMenu({
           }}
         >
           Replay control room guide
+        </button>
+        <button type="button" onClick={onToggleSound}>
+          Sound effects: {rpgPrefs.soundEnabled ? "On" : "Off"}{rpgPrefs.quietHud && rpgPrefs.soundEnabled && " (muted)"}
         </button>
         <button
           onClick={() => {

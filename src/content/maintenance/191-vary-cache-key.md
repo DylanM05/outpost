@@ -6,7 +6,7 @@ symbol: equipment
 scene: tests
 skills: cdn-caching
 reviewSkill: cdn-caching
-prerequisite: lifecycle-tiering
+prerequisite: origin-shield
 ---
 
 ## Briefing

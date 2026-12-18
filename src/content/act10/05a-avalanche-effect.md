@@ -18,11 +18,12 @@ Read the program and predict **every line it prints**.
 
 ## Concept
 
-Every cryptographic hash function (SHA-256, SHA-3, BLAKE2) guarantees four core properties:
+Five properties help explain how SHA-256 works and what makes it useful.
 1. **Fixed output size:** SHA-256 *always* outputs 256 bits = `32` bytes = `64` hex characters — whether you hash `b""` or a 10 GB disk image.
 2. **Deterministic:** the same input always yields the exact same digest.
-3. **Avalanche effect / preimage resistance:** changing one character completely scrambles roughly half the output bits, and you can't invert the digest back to the input.
-4. **Collision resistance:** finding two different inputs with the same SHA-256 digest is computationally infeasible.
+3. **Avalanche effect** means that flipping one input bit changes roughly half of the digest bits on average.
+4. **Preimage resistance** means that given a digest, finding any input that hashes to it is computationally difficult. Diffusion alone cannot establish this property.
+5. **Collision resistance:** finding two different inputs with the same SHA-256 digest is computationally infeasible.
 
 ## Hints
 

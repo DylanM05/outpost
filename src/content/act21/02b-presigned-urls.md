@@ -13,6 +13,12 @@ Rather than proxying gigabytes of video through your API server, backend apps is
 
 ## Concept
 
+Both sides must build the same message before checking its signature. A change to the path or expiry changes what the link authorizes. An expired link must fail even if the signature still matches.
+
+## Objective
+
+Implement `presign_url(base_url, method, path, expires, secret)` and `verify_presigned_url(url, method, now, secret)` returning `bool`.
+
 Given a `secret: str`:
 - Canonical string to sign: `f"{method.upper()}\n{path}\n{expires}"` encoded as UTF-8.
 - Signature: `hmac.new(secret.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()`.
@@ -24,10 +30,6 @@ Given a `secret: str`:
   - Extract single `expires` and `sig` parameters; fail (`False`) if missing, malformed, or `now > expires` (strictly valid when `now <= expires`).
   - Recompute the expected HMAC using `(method.upper(), parts.path, expires)` and compare with `hmac.compare_digest(actual_sig, expected_sig)`!
 
-## Objective
-
-Implement `presign_url(base_url, method, path, expires, secret)` and `verify_presigned_url(url, method, now, secret)` returning `bool`.
-
 ## Hints
 
 1. Always bind `method.upper()` into the canonical signed string so a `GET` download URL cannot be abused to `PUT` or `DELETE` the same object!
@@ -35,27 +37,10 @@ Implement `presign_url(base_url, method, path, expires, secret)` and `verify_pre
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-from urllib.parse import parse_qs, urlsplit
-
-
-def _sign(method, path, expires, secret):
-    msg = f"{method.upper()}\n{path}\n{expires}".encode("utf-8")
-    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-
-
-def presign_url(base_url, method, path, expires, secret):
-    base = base_url.rstrip("/")
-    norm_path = path if path.startswith("/") else "/" + path
-    sig = _sign(method, norm_path, int(expires), secret)
-    return f"{base}{norm_path}?expires={int(expires)}&sig={sig}"
-
-
-def verify_presigned_url(url, method, now, secret):
-    # Parse path + query params, check expiry (now <= expires), and verify HMAC with compare_digest.
-    pass
+```diff
+-    if now > expires:
++    # Check whether the final second belongs to the validity window.
++    if now >= expires:
 ```
 
 ## Starter: standard
@@ -82,6 +67,8 @@ def verify_presigned_url(url, method, now, secret):
 ## Checks
 
 ```python
+expect("a URL is still valid at its stated expiry", lambda: get("verify_presigned_url")(get("presign_url")("https://ridge.local", "GET", "/log", 10, "key"), "GET", 10, "key"), True)
+
 def _roundtrip():
     u = get("presign_url")("https://cdn.outpost.local/", "get", "clips/a.mp4", 2000, "top-secret")
     ok = get("verify_presigned_url")(u, "GET", 1500, "top-secret")

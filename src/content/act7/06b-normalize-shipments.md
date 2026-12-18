@@ -42,28 +42,10 @@ Two SQLite idioms every backend developer uses:
 
 ## Starter: guided
 
-```python
-def setup_vault(conn):
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS depots (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL UNIQUE
-        )
-        """
-    )
-    # Create shipments with FOREIGN KEY depot_id REFERENCES depots(id), sku, quantity > 0.
-    conn.commit()
-
-
-def shipment_manifest(conn):
-    return []
-
-
-def depot_totals(conn):
-    # Remember LEFT JOIN, COUNT(s.id), and COALESCE(SUM(s.quantity), 0)!
-    return []
+```diff
+-        LEFT JOIN shipments s ON s.depot_id = d.id
++        -- What happens to a depot that has no shipments yet?
++        JOIN shipments s ON s.depot_id = d.id
 ```
 
 ## Starter: standard

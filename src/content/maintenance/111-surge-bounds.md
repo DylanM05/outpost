@@ -18,8 +18,8 @@ During a rolling deployment, two safety rails keep the service alive: at least `
 Write `rollout_bounds(desired, max_surge, max_unavailable)` where all three arguments are non-negative integers.
 
 Return `(min_available, max_total)` where:
-- `min_available = max(0, desired - max_unavailable)`
-- `max_total = desired + max_surge`
+- `min_available` is the fewest ready pods allowed after accounting for unavailable pods. It cannot go below zero.
+- `max_total` includes the desired replicas and any extra pods allowed during rollout.
 
 Raise `ValueError` if any argument is negative, or if `desired > 0` and both `max_surge == 0` and `max_unavailable == 0` (which would deadlock any rollout!).
 

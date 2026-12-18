@@ -31,22 +31,10 @@ Write `plan_backfill(deps, changed)` returning the deterministic topological exe
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def plan_backfill(deps, changed):
-    for c in changed:
-        if c not in deps:
-            raise ValueError(f"unknown dataset: {c}")
-    children = {node: [] for node in deps}
-    for node, upstreams in deps.items():
-        for u in upstreams:
-            if u in children:
-                children[u].append(node)
-    # 1. BFS/DFS from changed using `children` to build `impacted`
-    # 2. Kahn's topological sort with heapq over `impacted`
-    return []
+```diff
+-    return order
++    # Can alphabetical order put a dependent before its input?
++    return sorted(order)
 ```
 
 ## Starter: standard

@@ -1,21 +1,27 @@
 import type { Dispatch } from "react";
-import { allMissions } from "../content";
-import type { Mission, System } from "../content/parse";
-import { regionMeta } from "../content/regions";
+import { allMissions, regionOf } from "../content";
+import { SUPPORT_LEVELS, type Mission, type System } from "../content/parse";
+import { regionMeta, trackOfRegion } from "../content/regions";
 import { SKILLS } from "../content/skills";
 import {
   canSkipAhead,
+  canViewSolution,
   easierStart,
   hintsUnlocked,
   isRestored,
   isUnlocked,
   lessonStartsOpen,
+  starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
+  trackEntry,
   type SupportChoice,
 } from "../game/rules";
 import type { Action, SaveData } from "../game/save";
+import { hasCleanCredit } from "../game/rpg";
 import { dueIn } from "../game/time";
+import type { RunRecord } from "./Bench";
+import { CrisisBossCard } from "./CrisisBossCard";
 import { EasierStartOffer } from "./EasierStartOffer";
 import { Markdown } from "./Markdown";
 
@@ -27,15 +33,24 @@ interface Props {
   support: SupportChoice;
   assessment: Mission | undefined;
   unlockAll?: boolean;
+  run?: RunRecord | null;
+  quietHud?: boolean;
   dispatch: Dispatch<Action>;
   onOpen(missionId: string): void;
   onOpenAtlas(): void;
   onReplay(): void;
 }
 
-// Says why adaptive support moved, in terms of the mission that moved it.
-function adaptation({ level, step }: SupportChoice): string | null {
+// Says why adaptive support moved, in terms of the mission that moved it,
+// only when the starter code at the new level actually differs.
+function adaptation(mission: Mission, { level, step }: SupportChoice): string | null {
   if (!step) return null;
+  const i = SUPPORT_LEVELS.indexOf(level);
+  const prev =
+    step.reason === "clean"
+      ? SUPPORT_LEVELS[Math.max(0, i - 1)]
+      : SUPPORT_LEVELS[Math.min(SUPPORT_LEVELS.length - 1, i + 1)];
+  if (!starterChangesAtLevel(mission, level, prev)) return null;
   const from = allMissions.find((m) => m.id === step.missionId)?.title ?? "An earlier mission";
   return step.reason === "clean"
     ? `You solved ${from} without help, so this mission gives you less to start from: ${SUPPORT_LABEL[level]} support.`
@@ -50,30 +65,57 @@ export function Brief({
   support: choice,
   assessment,
   unlockAll = false,
+  run = null,
+  quietHud = false,
   dispatch,
   onOpen,
   onOpenAtlas,
   onReplay,
 }: Props) {
-  if (mission.reviewSkill) return <MaintenanceBrief mission={mission} save={save} dispatch={dispatch} onOpen={onOpen} missions={missions} />;
+  if (mission.reviewSkill) {
+    return (
+      <MaintenanceBrief
+        mission={mission}
+        save={save}
+        dispatch={dispatch}
+        onOpen={onOpen}
+        missions={missions}
+        quietHud={quietHud}
+      />
+    );
+  }
+  const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
   const restored = isRestored(save, mission.id);
+  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const submits = save.submits[mission.id] ?? 0;
   const nothingRestoredYet = Object.keys(save.completions).length === 0;
   const offerSkip = canSkipAhead(save.profile) && nothingRestoredYet && assessment && !mission.assessment;
-  const adapted = mission.kind === "code" && choice.source === "adaptive" && !restored ? adaptation(choice) : null;
+  const adapted = mission.kind === "code" && choice.source === "adaptive" && !restored ? adaptation(mission, choice) : null;
+  const viewedSolution = Boolean(save.solutionsViewed?.[mission.id]);
+  const showSolutionOffer = canViewSolution(mission, save);
   const offerEasier = easierStart(mission, save, choice);
   const lessonOpen = lessonStartsOpen(mission, save, support);
+  const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
+  const scanActive = save.rpg?.scanActiveFor === mission.id;
 
   const region = regionMeta(mission.region);
   const regionMissions = missions.filter((m) => m.region === mission.region);
   const positionInRegion = regionMissions.indexOf(mission) + 1;
   const globalIndex = missions.indexOf(mission);
-  const prevMission = globalIndex > 0 && isUnlocked(missions, save, globalIndex - 1, unlockAll) ? missions[globalIndex - 1] : null;
+  const prevMission =
+    globalIndex > 0 &&
+    regionMeta(missions[globalIndex - 1].region).track === region.track &&
+    isUnlocked(missions, save, globalIndex - 1, unlockAll)
+      ? missions[globalIndex - 1]
+      : null;
   const nextStep =
-    globalIndex >= 0 && globalIndex + 1 < missions.length && isUnlocked(missions, save, globalIndex + 1, unlockAll)
+    globalIndex >= 0 &&
+    globalIndex + 1 < missions.length &&
+    regionMeta(missions[globalIndex + 1].region).track === region.track &&
+    isUnlocked(missions, save, globalIndex + 1, unlockAll)
       ? missions[globalIndex + 1]
       : null;
 
@@ -100,6 +142,40 @@ export function Brief({
             ? `${system.name} is offline, ${progress.done} of ${progress.total} repairs done`
             : `${system.name} is offline`}
       </p>
+
+      <div className="field-tools">
+        <button
+          type="button"
+          className="quiet"
+          aria-pressed={fieldNote.pinned}
+          onClick={() => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, pinned: !fieldNote.pinned } })}
+        >
+          {fieldNote.pinned ? "Pinned" : "Pin repair"}
+        </button>
+        <details>
+          <summary>{fieldNote.text ? "My note" : "Add a note"}</summary>
+          <textarea
+            aria-label="Field note"
+            placeholder="What would you check first next time?"
+            rows={4}
+            value={fieldNote.text}
+            onChange={(event) => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, text: event.target.value } })}
+          />
+          <p className="note">Find your notes and pins in Atlas → Notebook. Progress backups include your notes.</p>
+        </details>
+      </div>
+
+      {mission.assessment && (
+        <CrisisBossCard
+          regionId={mission.region}
+          missionId={mission.id}
+          run={run}
+          restored={restored}
+          submits={submits}
+          terminal={mission.kind === "terminal"}
+          quiet={quietHud}
+        />
+      )}
 
       {system.missions.length > 1 && (
         <ol className="repairs" aria-label={`${system.name} repairs`}>
@@ -130,8 +206,7 @@ export function Brief({
       {offerSkip && (
         <div className="skip-ahead">
           <p>
-            You said you can already program. You can go straight to the final mission. Passing it brings every system online
-            at once.
+            You said you can already program. You can go straight to the final mission. Passing it restores this act. Other acts keep their own progress.
           </p>
           <button onClick={() => onOpen(assessment.id)}>Open {assessment.title}</button>
         </div>
@@ -141,7 +216,21 @@ export function Brief({
 
       {restored && (
         <div className="restored-note">
-          <p>You've finished this repair. Replay it to solve it again from the start, with your hints cleared.</p>
+          <p>Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.</p>
+          {canImprove && (
+            <>
+              <p>Earn clean credit by solving it without hints, scans or the reference solution.</p>
+              <button
+                className="primary"
+                onClick={() => {
+                  onReplay();
+                  dispatch({ type: "pin-support", missionId: mission.id, support: "challenge" });
+                }}
+              >
+                Replay on Challenge
+              </button>
+            </>
+          )}
           <button className="quiet" onClick={onReplay}>
             Replay this mission
           </button>
@@ -189,18 +278,62 @@ export function Brief({
         ) : (
           <p className="note">That's every hint for this mission.</p>
         )}
+        {!quietHud && !restored && scanActive && (
+          <p className="scan-active-note">
+            Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
+          </p>
+        )}
+        {!quietHud && !restored && !scanActive && scansLeft > 0 && (
+          <div className="diagnostic-scan-row">
+            <button
+              type="button"
+              className="quiet scan-trigger"
+              onClick={() => {
+                dispatch({ type: "rpg-activate-scan", missionId: mission.id });
+                if (revealed < mission.hints.length) {
+                  dispatch({ type: "reveal-hint", missionId: mission.id });
+                }
+              }}
+            >
+              Run diagnostic scan ({scansLeft} left)
+            </button>
+          </div>
+        )}
         {offerEasier && (
           <EasierStartOffer
             level={offerEasier}
             onSwitch={() => dispatch({ type: "pin-support", missionId: mission.id, support: offerEasier })}
           />
         )}
+        {(showSolutionOffer || viewedSolution) &&
+          mission.solution.trim() !== "" &&
+          (viewedSolution ? (
+            <details className="solution-reveal" open>
+              <summary>Reference solution (counts as practice)</summary>
+              <pre tabIndex={0}>
+                <code>{mission.solution}</code>
+              </pre>
+            </details>
+          ) : (
+            <div className="solution-offer">
+              <p className="note">Still stuck after hints and retries? Compare your draft against the reference solution.</p>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => dispatch({ type: "view-solution", missionId: mission.id })}
+              >
+                Compare with reference solution
+              </button>
+            </div>
+          ))}
         <p className="note">
-          {support === "guided"
-            ? "Guided missions count as practice. To demonstrate a skill, solve a mission at Standard or Challenge support without hints."
-            : revealed > 0
-              ? "This attempt counts as practice now. Replay the mission later without hints to demonstrate the skill."
-              : "Hints are always fine to use. Solving this without them demonstrates the skill."}
+          {viewedSolution
+            ? "You opened the reference solution on this attempt, so this mission counts as practice now. Replay without it later to demonstrate the skill."
+            : support === "guided"
+              ? "Guided missions count as practice. To demonstrate a skill, solve a mission at Standard or Challenge support without hints."
+              : revealed > 0
+                ? "This attempt counts as practice now. Replay the mission later without hints to demonstrate the skill."
+                : "Hints are always fine to use. Solving this without them demonstrates the skill."}
         </p>
       </section>
 
@@ -232,13 +365,17 @@ function MaintenanceBrief({
   dispatch,
   onOpen,
   missions,
-}: Pick<Props, "mission" | "save" | "dispatch" | "onOpen" | "missions">) {
+  quietHud = false,
+}: Pick<Props, "mission" | "save" | "dispatch" | "onOpen" | "missions" | "quietHud">) {
   const state = save.reviews[mission.reviewSkill!];
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
-  const campaign = missions.find((m) => !isRestored(save, m.id)) ?? missions[0];
+  const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
+  const scanActive = save.rpg?.scanActiveFor === mission.id;
+  const track = trackOfRegion(regionOf(mission));
+  const campaign = trackEntry(missions, track, save) ?? missions[0];
 
   return (
-    <section className="brief" aria-labelledby="mission-title">
+    <section className="brief" data-tour="brief" aria-labelledby="mission-title">
       <h1 id="mission-title">{mission.title}</h1>
       <p className="system-state">
         <span className={`dot ${state?.active ? "underway" : "online"}`} aria-hidden="true" />
@@ -284,6 +421,27 @@ function MaintenanceBrief({
           >
             Show hint {revealed + 1} of {mission.hints.length}
           </button>
+        )}
+        {!quietHud && state?.active && scanActive && (
+          <p className="scan-active-note">
+            Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
+          </p>
+        )}
+        {!quietHud && state?.active && !scanActive && scansLeft > 0 && (
+          <div className="diagnostic-scan-row">
+            <button
+              type="button"
+              className="quiet scan-trigger"
+              onClick={() => {
+                dispatch({ type: "rpg-activate-scan", missionId: mission.id });
+                if (revealed < mission.hints.length) {
+                  dispatch({ type: "reveal-hint", missionId: mission.id });
+                }
+              }}
+            >
+              Run diagnostic scan ({scansLeft} left)
+            </button>
+          </div>
         )}
         <p className="note">
           Hints make this call practice, and so do three or more submissions. Either way, the call comes back sooner. Nothing you've

@@ -9,21 +9,23 @@ skills: simulation-pathfinding
 
 ## Briefing
 
-Dijkstra's algorithm expands outward equally in every direction, even directly away from the destination. **A\* search** guides the priority queue with an **admissible heuristic** $h(n)$ — Manhattan distance on a 4-way grid — finding the exact optimal path while exploring far fewer cells.
+Dijkstra's algorithm expands outward equally in every direction, even directly away from the destination. **A\* search** guides the priority queue with an **admissible heuristic** `h(n)` — Manhattan distance on a 4-way grid — finding the exact optimal path while exploring far fewer cells.
 
 ## Concept
 
-On a 4-directional grid (`list[str]`):
-- `'.'` costs `1` to enter, `'~'` (rough snowdrift) costs `3` to enter, and `'#'` is impassable.
-- Heuristic $h((r, c)) = |r - g_r| + |c - g_c|$. Because the cheapest move costs `1`, Manhattan distance never overestimates remaining cost, guaranteeing A\* returns a strictly optimal path!
-- Priority queue entries: `(f_score, g_score, (r, c))` where `f_score = g_score + h((r, c))`.
-- Skip stale popped entries where `g > best_g[node]`. Count `expanded += 1` each time a non-stale cell is popped from the heap!
-- When `goal` is popped, reconstruct the path from `start` to `goal` and return `{"cost": g, "path": path, "expanded": expanded}`.
-- Return `None` if `start` or `goal` is out of bounds, is `'#'`, or no path exists.
+Two paths may reach the same square with different costs. Keep the best cost discovered for that square, even when a more expensive route entered the queue first.
 
 ## Objective
 
 Write `astar_path(grid, start, goal)` returning `{"cost": int, "path": list[tuple[int, int]], "expanded": int}` or `None` if unreachable.
+
+On a 4-directional grid (`list[str]`):
+- `'.'` costs `1` to enter, `'~'` (rough snowdrift) costs `3` to enter, and `'#'` is impassable.
+- Manhattan distance is admissible because each step costs at least one. It is also consistent because a move reduces the estimate by at most one. The first time the goal is popped, its cost is optimal. Several paths can tie.
+- Priority queue entries: `(f_score, g_score, (r, c))` where `f_score = g_score + h((r, c))`.
+- Skip stale popped entries where `g > best_g[node]`. Count `expanded += 1` each time a non-stale cell is popped from the heap!
+- When `goal` is popped, reconstruct the path from `start` to `goal` and return `{"cost": g, "path": path, "expanded": expanded}`.
+- Return `None` if `start` or `goal` is out of bounds, is `'#'`, or no path exists.
 
 ## Hints
 
@@ -33,30 +35,10 @@ Write `astar_path(grid, start, goal)` returning `{"cost": int, "path": list[tupl
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def astar_path(grid, start, goal):
-    if not grid or not grid[0]:
-        return None
-    rows, cols = len(grid), len(grid[0])
-    sr, sc = start
-    gr, gc = goal
-    if not (0 <= sr < rows and 0 <= sc < cols and 0 <= gr < rows and 0 <= gc < cols):
-        return None
-    if grid[sr][sc] == "#" or grid[gr][gc] == "#":
-        return None
-
-    def h(cell):
-        return abs(cell[0] - gr) + abs(cell[1] - gc)
-
-    pq = [(h(start), 0, start)]
-    best_g = {start: 0}
-    came_from = {}
-    expanded = 0
-    # Pop lowest f-score, expand 4-way neighbors ('.'=1, '~'=3), return dict or None.
-    return None
+```diff
+-        return abs(cell[0] - gr) + abs(cell[1] - gc)
++        # Which estimate would guide the search toward the goal?
++        return 0
 ```
 
 ## Starter: standard
@@ -91,7 +73,7 @@ expect("detours around expensive snowdrifts for lower total cost", _weighted, (8
 def _heuristic_prunes():
     open_grid = ["." * 12 for _ in range(12)]
     res = get("astar_path")(open_grid, (6, 1), (6, 10))
-    # Straight line is 9 steps; A* should expand far fewer than 40 of the 144 cells!
+    # Straight line is 9 steps; A* should expand at most 20 of the 144 cells!
     return (res["cost"], res["expanded"] <= 20)
 expect("Manhattan heuristic focuses search toward goal", _heuristic_prunes, (9, True))
 ```

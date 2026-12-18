@@ -18,7 +18,7 @@ Write `count_climbs(n, memo=None)` that returns the number of distinct sequences
 - `count_climbs(0)` is `1` (one way to stay at 0: take no hops).
 - Negative `n` returns `0`.
 - For `n > 0`: `count_climbs(n) = count_climbs(n - 1) + count_climbs(n - 2) + count_climbs(n - 3)`.
-- Use recursion with a memo dictionary so `count_climbs(60)` finishes in microseconds.
+- Have `count_climbs` call itself and share a memo dictionary across recursive calls.
 
 ```python
 count_climbs(3)  # 4: (1+1+1), (1+2), (2+1), (3)
@@ -47,7 +47,7 @@ def count_climbs(n, memo=None):
     return memo[n]
 ```
 
-Remember the shared-default-argument lesson from the workshop: write `memo=None` (never `memo={}`) and initialize `memo = {}` inside the function, or keep a private helper with a fresh dict!
+Python creates a default argument once when it defines the function. A default of `memo={}` would share results across independent calls. Use `None` and create a fresh dictionary on the first call, then pass it to each recursive call.
 
 With memoization, each value `0..n` is solved once, turning `O(3ⁿ)` exponential time into `O(n)` linear time.
 
@@ -98,11 +98,7 @@ expect_recursive("count_climbs(4)", "count_climbs", (4,), 7)
 expect("count_climbs(0)", lambda: get("count_climbs")(0), 1)
 expect("count_climbs(3)", lambda: get("count_climbs")(3), 4)
 expect("count_climbs(10)", lambda: get("count_climbs")(10), 274)
-```
 
-## Hidden checks
-
-```python
 def _ref_climbs(n):
     a, b, c = 1, 1, 2
     if n < 0:
@@ -137,6 +133,11 @@ fast = check(
     lambda: _out14.error is None and _hits[0] <= 80,
     f"count_climbs(14) made {_hits[0]:,} calls. Cache each n in a dictionary so it's only computed once.",
 )
+```
+
+## Hidden checks
+
+```python
 if fast:
     expect("count_climbs(60)", lambda: get("count_climbs")(60), _ref_climbs(60))
     expect("count_climbs(-2)", lambda: get("count_climbs")(-2), 0)
@@ -164,4 +165,4 @@ def count_climbs(n, memo=None):
 
 ## Restored
 
-One dictionary turned a century-long calculation into sixty additions. The supply ledger now counts ascent plans up the full ridge in an instant.
+One dictionary turned a century-long calculation into sixty cached results. The supply ledger now counts ascent plans up the full ridge in an instant.

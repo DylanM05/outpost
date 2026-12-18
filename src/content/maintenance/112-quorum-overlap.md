@@ -11,17 +11,11 @@ prerequisite: vector-clocks
 
 ## Briefing
 
-Operators can configure replication factor `N`, write quorum `W`, and read quorum `R`. A typo that makes `W + R <= N` silently permits stale reads!
+The station replicates each record across several nodes. If a read can contact a set of nodes that missed the last write, it may return stale data.
 
 ## Objective
 
-Write `is_strong_quorum(n, w, r)` returning `True` if the configuration guarantees every read overlaps with every write, and `False` otherwise.
-
-A configuration is a valid strong quorum iff:
-- `n >= 1`
-- `1 <= w <= n`
-- `1 <= r <= n`
-- `w + r > n`
+Write `is_strong_quorum(n, w, r)`. There are `n` replicas. A write reaches any `w` of them and a read contacts any `r`. Return `True` only if every possible read shares at least one replica with every possible write. Return `False` if any count is below one or either quorum exceeds the replica count.
 
 ## Concept
 
@@ -29,8 +23,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check all four inequalities — remember that `w > n` or `r == 0` is invalid even if `w + r > n`!
-2. For example, `(n=3, w=2, r=2)` gives `2 + 2 = 4 > 3` (`True`), whereas `(n=4, w=2, r=2)` gives `2 + 2 = 4 <= 4` (`False`).
+1. After choosing the write replicas, how many remain for a read that avoids all of them?
 
 ## Starter
 

@@ -51,6 +51,24 @@ def _bad():
     except ValueError:
         return True
 expect("invalid prefix raises ValueError", _bad, True)
+
+def _bad_octet():
+    try:
+        get("subnet_bounds")("10.0.0.256/24")
+        return False
+    except ValueError:
+        return True
+
+check("rejects out-of-range octet", _bad_octet)
+
+def _short_ip():
+    try:
+        get("subnet_bounds")("10.0.0/24")
+        return False
+    except ValueError:
+        return True
+
+check("requires all four octets", _short_ip)
 ```
 
 ## Solution

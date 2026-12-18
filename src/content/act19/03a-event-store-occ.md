@@ -13,16 +13,18 @@ In an **event-sourced** system, current state is computed by replaying an append
 
 ## Concept
 
+Two writers read the same stream version. Once one appends, the other has an outdated view. Rejecting that second append lets the caller reload and decide whether its change still makes sense.
+
+## Objective
+
+Implement `EventStore` with `version(stream_id)`, `append(stream_id, expected_version, new_events)`, and `read(stream_id, after_version=0)`.
+
 Each `stream_id` stores an ordered list of events, 1-indexed by version (`1, 2, 3, ...`; an empty/unseen stream is at version `0`):
 - `version(stream_id)` -> `len(streams.get(stream_id, []))`
 - `append(stream_id, expected_version, new_events)`:
   - If `self.version(stream_id) != expected_version`: raise `RuntimeError("concurrency conflict")` without appending anything!
   - Otherwise append each event in `new_events` as `{"version": v, "type": ev["type"], "data": ev.get("data", {})}` and return the new stream version.
 - `read(stream_id, after_version=0)`: return all events in `stream_id` with `version > after_version`.
-
-## Objective
-
-Implement `EventStore` with `version(stream_id)`, `append(stream_id, expected_version, new_events)`, and `read(stream_id, after_version=0)`.
 
 ## Hints
 
@@ -31,23 +33,10 @@ Implement `EventStore` with `version(stream_id)`, `append(stream_id, expected_ve
 
 ## Starter: guided
 
-```python
-class EventStore:
-    def __init__(self):
-        self.streams = {}
-
-    def version(self, stream_id):
-        return len(self.streams.get(stream_id, []))
-
-    def append(self, stream_id, expected_version, new_events):
-        current = self.version(stream_id)
-        if current != expected_version:
-            raise RuntimeError(f"version conflict: expected {expected_version}, actual {current}")
-        # Append versioned copies of new_events and return new version
-        return current
-
-    def read(self, stream_id, after_version=0):
-        return []
+```diff
+-        return list(stream[start:])
++        # Which events did the caller already consume?
++        return list(stream)
 ```
 
 ## Starter: standard
@@ -75,6 +64,8 @@ class EventStore:
 ## Checks
 
 ```python
+expect("a new stream begins at version zero", lambda: get("EventStore")().version("crew"), 0)
+
 def _occ():
     es = get("EventStore")()
     v1 = es.append("acct-1", 0, [{"type": "Opened", "data": {"owner": "Ada"}}, {"type": "Deposited", "data": {"cents": 500}}])

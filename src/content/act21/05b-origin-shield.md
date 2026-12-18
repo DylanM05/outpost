@@ -13,6 +13,12 @@ When a popular video's cache entry expires, 500 edge nodes can miss at the exact
 
 ## Concept
 
+If three clients ask for the same missing object at once, a single origin request can supply all three. Another object arriving in that batch needs its own result.
+
+## Objective
+
+Implement `OriginShield(fetcher, ttl)` with `fetch_batch(requests, now)` and `origin_calls`.
+
 Model an asynchronous-style batch of incoming requests arriving at a CDN shield:
 Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload from origin (and may be expensive):
 - `fetch_batch(requests, now)`:
@@ -25,32 +31,17 @@ Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload 
   - Return a list of `{"req_id": req_id, "key": key, "value": value, "source": source}` in the original request order.
 - Also track `self.origin_calls` (total number of times `fetcher` was actually invoked!).
 
-## Objective
-
-Implement `OriginShield(fetcher, ttl)` with `fetch_batch(requests, now)` and `origin_calls`.
-
 ## Hints
 
 1. Inside `fetch_batch`, keep a per-batch `in_flight = {}` dict mapping `key -> value`: if `key in in_flight`, return `source = "COALESCED"` without calling `fetcher` again!
-2. Check fresh cache BEFORE `in_flight`? Wait — if you store into `self.cache` at the end of the batch (or check `in_flight` first before `self.cache`!), then subsequent requests in the *same* batch report `"COALESCED"` while requests in a *later* batch report `"CACHE"`! Checking `in_flight` first makes that super clean.
+2. Check `in_flight` before `self.cache` (or write new entries into `self.cache` at the end of the batch): that way later requests in the *same* batch report `"COALESCED"`, while requests in a *later* batch within `ttl` report `"CACHE"`.
 
 ## Starter: guided
 
-```python
-class OriginShield:
-    def __init__(self, fetcher, ttl):
-        if ttl < 0:
-            raise ValueError("ttl must be non-negative")
-        self.fetcher = fetcher
-        self.ttl = ttl
-        self.cache = {}       # key -> (value, stored_at)
-        self.origin_calls = 0
-
-    def fetch_batch(self, requests, now):
-        in_flight = {}
-        results = []
-        # For each (req_id, key): check in_flight -> COALESCED, else fresh cache -> CACHE, else fetch once -> ORIGIN.
-        return results
+```diff
+-                source = "COALESCED"
++                # Was this result cached before the batch started?
++                source = "CACHE"
 ```
 
 ## Starter: standard
@@ -72,6 +63,8 @@ class OriginShield:
 ## Checks
 
 ```python
+expect("an empty batch needs no origin fetch", lambda: get("OriginShield")(str, 10).fetch_batch([], 0), [])
+
 def _coalesce():
     calls = []
     def origin(k):
@@ -114,6 +107,11 @@ expect("ttl=0 still coalesces within a batch but does not cache across batches",
     ["ORIGIN"],
     2,
 ))
+def _separate_values():
+    shield = get("OriginShield")(lambda k: f"data:{k}", ttl=30)
+    rows = shield.fetch_batch([("1", "a"), ("2", "b"), ("3", "a")], now=10)
+    return [(x["key"], x["value"]) for x in rows]
+expect("coalesced requests receive the right object", _separate_values, [("a", "data:a"), ("b", "data:b"), ("a", "data:a")])
 ```
 
 ## Solution

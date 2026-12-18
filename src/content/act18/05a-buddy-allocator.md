@@ -4,14 +4,20 @@ title: Split and coalesce blocks with a Binary Buddy allocator
 system: Buddy slab
 symbol: controller
 scene: tests
-skills: os-filesystems
+skills: virtual-memory
 ---
 
 ## Briefing
 
-Linux's page-frame allocator manages physical RAM in power-of-two blocks (`1, 2, 4, 8, ...` pages) using the **Binary Buddy system**. Every block of size $S$ at aligned address `addr` has a unique buddy at `addr ^ S` — making coalescing on `free()` an $O(\log N)$ XOR check!
+Linux's page-frame allocator manages physical RAM in power-of-two blocks (`1, 2, 4, 8, ...` pages) using the **Binary Buddy system**. Every block of size `S` at aligned address `addr` has a unique buddy at `addr ^ S` — making coalescing on `free()` an `O(log N)` XOR check!
 
 ## Concept
+
+In an eight-unit arena, splitting the left half creates two blocks of size two at offsets 0 and 2. They can merge again. Blocks at offsets 2 and 4 are adjacent but came from different parents.
+
+## Objective
+
+Implement `BuddyAllocator(total_size)` (validate `total_size >= 1` and power of two, else `ValueError`) with `alloc(size)`, `free(addr)`, and `free_blocks()` returning `{size: sorted(addrs)}` for all non-empty free lists.
 
 Given `total_size` (a positive power of two):
 - Maintain `free_lists[size]`: a set of starting addresses of free blocks of power-of-two size `size`. Initially `free_lists[total_size] = {0}`.
@@ -31,10 +37,6 @@ Given `total_size` (a positive power of two):
      - Otherwise `break`!
   3. Add `addr` to `free_lists[size]`.
 
-## Objective
-
-Implement `BuddyAllocator(total_size)` (validate `total_size >= 1` and power of two, else `ValueError`) with `alloc(size)`, `free(addr)`, and `free_blocks()` returning `{size: sorted(addrs)}` for all non-empty free lists.
-
 ## Hints
 
 1. Check power of two with `total_size >= 1 and (total_size & (total_size - 1)) == 0`.
@@ -42,32 +44,10 @@ Implement `BuddyAllocator(total_size)` (validate `total_size >= 1` and power of 
 
 ## Starter: guided
 
-```python
-class BuddyAllocator:
-    def __init__(self, total_size):
-        if total_size < 1 or (total_size & (total_size - 1)) != 0:
-            raise ValueError("total_size must be a positive power of two")
-        self.total_size = total_size
-        self.free_lists = {}
-        s = 1
-        while s <= total_size:
-            self.free_lists[s] = set()
-            s <<= 1
-        self.free_lists[total_size].add(0)
-        self.allocated = {}
-
-    def alloc(self, size):
-        if size < 1:
-            raise ValueError("size must be >= 1")
-        # Round size up to power of two, find smallest available block, split down, return addr (or None)
-        return None
-
-    def free(self, addr):
-        # Pop allocated block, coalesce with XOR buddies while buddy is free, insert into free_lists
-        pass
-
-    def free_blocks(self):
-        return {s: sorted(addrs) for s, addrs in self.free_lists.items() if addrs}
+```diff
+-                addr = min(addr, buddy)
++                # Which address starts the combined block?
++                addr = max(addr, buddy)
 ```
 
 ## Starter: standard
@@ -95,6 +75,8 @@ class BuddyAllocator:
 ## Checks
 
 ```python
+expect("the initial block spans the arena", lambda: get("BuddyAllocator")(16).free_blocks(), {16: [0]})
+
 def _split_and_merge():
     b = get("BuddyAllocator")(64)
     a1 = b.alloc(10)  # rounds to 16 -> splits 64 -> 32+32 -> 16+16+32 -> returns 0
@@ -186,4 +168,4 @@ class BuddyAllocator:
 
 ## Restored
 
-The binary buddy allocator splits power-of-two blocks cleanly and merges freed XOR buddies in $O(\log N)$ steps.
+The binary buddy allocator splits power-of-two blocks cleanly and merges freed XOR buddies in `O(log N)` steps.

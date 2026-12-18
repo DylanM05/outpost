@@ -56,12 +56,14 @@ class Drone:
     speed = 40
 
     def fly(self, minutes):
-        # Take minutes off this drone's battery, using self.battery.
-        print("flying for", minutes, "minutes")
+        # The second flight should start with the charge left after the first.
+        self.battery = Drone.battery - minutes
 
 
 kite = Drone()
 kite.fly(30)
+print(kite.battery)
+kite.fly(15)
 print(kite.battery)
 ```
 

@@ -42,20 +42,10 @@ Notice the two real-world deployment guardrails:
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-def route_canary(request_key, stable_target, canary_target, canary_percent):
-    if not (0 <= canary_percent <= 100):
-        raise ValueError("canary_percent must be 0..100")
-    bucket = int.from_bytes(hashlib.sha256(str(request_key).encode("utf-8")).digest()[:4], "big") % 100
-    return canary_target if bucket < canary_percent else stable_target
-
-
-def canary_decision(stable_statuses, canary_statuses, max_error_delta=0.02, min_samples=10):
-    # TODO: check min_samples, compare 5xx rates against max_error_delta -> hold / rollback / promote
-    pass
+```diff
+-    return "promote"
++    # What happens when the sample is large enough and the error rate is acceptable?
++    return "hold"
 ```
 
 ## Starter: standard

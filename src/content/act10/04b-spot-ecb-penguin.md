@@ -23,7 +23,7 @@ Write two functions:
 
 Why is detecting repeated blocks enough to spot ECB in real traffic?
 
-With a secure mode like CBC (with random IV) or CTR/GCM (with unique nonce), the probability of two 16-byte ciphertext blocks matching by chance in a normal message is astronomically small (around $2^{-128}$). In ECB mode, any repeated 16-byte header, padding, whitespace, or structured JSON field leaks immediately as an identical 16-byte ciphertext block!
+With a secure mode like CBC (with random IV) or CTR/GCM (with unique nonce), the probability of two 16-byte ciphertext blocks matching by chance in a normal message is astronomically small (around `2^-128`). In ECB mode, any repeated 16-byte header, padding, whitespace, or structured JSON field leaks immediately as an identical 16-byte ciphertext block!
 
 ## Hints
 
@@ -32,19 +32,10 @@ With a secure mode like CBC (with random IV) or CTR/GCM (with unique nonce), the
 
 ## Starter: guided
 
-```python
-def has_repeated_blocks(ciphertext, block_size=16):
-    blocks = [
-        ciphertext[i : i + block_size]
-        for i in range(0, len(ciphertext) - block_size + 1, block_size)
-    ]
-    # TODO: return True if any block appears more than once
-    pass
-
-
-def find_ecb_ciphertexts(ciphertexts, block_size=16):
-    # TODO: return sorted indices i where has_repeated_blocks(ciphertexts[i], block_size) is True
-    pass
+```diff
+-    return [i for i, ct in enumerate(ciphertexts) if has_repeated_blocks(ct, block_size)]
++    # What is the index of the first sample?
++    return [i for i, ct in enumerate(ciphertexts, 1) if has_repeated_blocks(ct, block_size)]
 ```
 
 ## Starter: standard

@@ -13,6 +13,12 @@ Between grid waypoints, drones fly in continuous 2D space using **steering behav
 
 ## Concept
 
+Steering toward the target and steering away from an obstacle can reinforce one another. Check the speed of the combined vector. Limiting each component separately can still leave a diagonal motion too fast.
+
+## Objective
+
+Write `steer_velocity(pos, target, obstacles, max_speed, avoid_radius)` returning the clamped `(vx, vy)` velocity tuple. Raise `ValueError` if `max_speed < 0` or `avoid_radius <= 0`.
+
 Given `pos = (px, py)`, `target = (tx, ty)`, `obstacles = [(ox, oy), ...]`, `max_speed >= 0`, and `avoid_radius > 0`:
 1. **Seek vector:** Let `dx = tx - px`, `dy = ty - py`, `d = hypot(dx, dy)`.
    - If `d > 0`: `vx = (dx / d) * max_speed`, `vy = (dy / d) * max_speed`.
@@ -26,10 +32,6 @@ Given `pos = (px, py)`, `target = (tx, ty)`, `obstacles = [(ox, oy), ...]`, `max
    - Scale `(vx, vy)` by `max_speed / speed`.
 4. Return `(vx, vy)`.
 
-## Objective
-
-Write `steer_velocity(pos, target, obstacles, max_speed, avoid_radius)` returning the clamped `(vx, vy)` velocity tuple. Raise `ValueError` if `max_speed < 0` or `avoid_radius <= 0`.
-
 ## Hints
 
 1. Remember the repulsion vector points **away** from the obstacle: `(px - ox, py - oy)`, not `(ox - px, oy - py)`!
@@ -37,21 +39,10 @@ Write `steer_velocity(pos, target, obstacles, max_speed, avoid_radius)` returnin
 
 ## Starter: guided
 
-```python
-import math
-
-
-def steer_velocity(pos, target, obstacles, max_speed, avoid_radius):
-    if max_speed < 0 or avoid_radius <= 0:
-        raise ValueError("invalid steering limits")
-    px, py = pos
-    tx, ty = target
-    dx, dy = tx - px, ty - py
-    dist_t = math.hypot(dx, dy)
-    vx = (dx / dist_t) * max_speed if dist_t > 0 else 0.0
-    vy = (dy / dist_t) * max_speed if dist_t > 0 else 0.0
-    # Add repulsion from each obstacle inside avoid_radius, then clamp to max_speed.
-    pass
+```diff
+-            vy += (ry / dist) * strength
++            # Does the vertical force point away from the obstacle?
++            vy -= (ry / dist) * strength
 ```
 
 ## Starter: standard
@@ -106,6 +97,7 @@ def _bad_params():
     except ValueError:
         return True
 expect("rejects non-positive avoid_radius", _bad_params, True)
+check("obstacle on the right pushes left", lambda: get("steer_velocity")((0, 0), (0, 10), [(2, 0)], 10.0, 4.0)[0] < 0)
 ```
 
 ## Solution

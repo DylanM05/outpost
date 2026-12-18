@@ -11,7 +11,7 @@ prerequisite: who-may-change-it
 
 ## Briefing
 
-Protected endpoints read tokens from `Authorization: Bearer <token>`. Malformed headers (`Basic ...`, missing token, extra spaces) must return `None` instead of crashing or letting bad credentials slip through.
+Protected endpoints read tokens from `Authorization: Bearer <token>`. Malformed headers (`Basic ...`, missing token, extra fields) must return `None` instead of crashing or letting bad credentials slip through.
 
 ## Objective
 
@@ -54,6 +54,8 @@ expect("Basic auth rejected", lambda: get("extract_bearer")({"Authorization": "B
 expect("missing header returns None", lambda: get("extract_bearer")({}), None)
 expect("Bearer with no token returns None", lambda: get("extract_bearer")({"Authorization": "Bearer   "}), None)
 expect("extra token segment rejected", lambda: get("extract_bearer")({"Authorization": "Bearer a b"}), None)
+expect("ignores unrelated headers", lambda: get("extract_bearer")({"X-Note": "Bearer abc"}), None)
+expect("accepts multiple spaces in the real header", lambda: get("extract_bearer")({"X-Note": "Bearer abc", "Authorization": "Bearer   xyz"}), "xyz")
 ```
 
 ## Solution

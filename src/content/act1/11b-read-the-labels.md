@@ -17,7 +17,7 @@ Write `read_label(label)`. Return a tuple containing the kind, in lowercase with
 
 ```python
 read_label(" FUEL-12 ")  # ("fuel", 12)
-read_label("Seed-40")    # ("seed", 40)
+read_label("tools-1")    # ("tools", 1)
 ```
 
 ## Concept
@@ -53,12 +53,13 @@ The pieces are still strings, so use `int()` to turn digits into a number.
 def read_label(label):
     clean = label.strip()
     parts = clean.split("-")
+    # Compare the kind from the two labels. The depot uses lowercase keys.
     kind = parts[0]
-    quantity = parts[1]
-    # kind should be lowercase, and quantity should be an int.
+    quantity = int(parts[1])
     return (kind, quantity)
 
 
+print(read_label("tools-1"))
 print(read_label(" FUEL-12 "))
 ```
 
@@ -79,13 +80,13 @@ def read_label(label):
 
 ```python
 expect('read_label(" FUEL-12 ")', lambda: get("read_label")(" FUEL-12 "), ("fuel", 12))
-expect('read_label("Seed-40")', lambda: get("read_label")("Seed-40"), ("seed", 40))
+expect('read_label("tools-1")', lambda: get("read_label")("tools-1"), ("tools", 1))
 ```
 
 ## Hidden checks
 
 ```python
-expect('read_label("tools-1")', lambda: get("read_label")("tools-1"), ("tools", 1))
+expect('read_label("Seed-40")', lambda: get("read_label")("Seed-40"), ("seed", 40))
 expect('read_label("   WATER-250")', lambda: get("read_label")("   WATER-250"), ("water", 250))
 expect('read_label("Medical-3   ")', lambda: get("read_label")("Medical-3   "), ("medical", 3))
 ```

@@ -46,6 +46,7 @@ expect("handles empty newer segment", lambda: get("merge_pair")([], [("a", 1)]),
 ```python
 expect("preserves None tombstone from newer over older live value", lambda: get("merge_pair")([("k", None)], [("k", "old")]), [("k", None)])
 expect("both empty returns empty", lambda: get("merge_pair")([], []), [])
+expect("alternates between both sorted segments", lambda: get("merge_pair")([("a", 1), ("c", 3)], [("b", 2), ("d", 4)]), [("a", 1), ("b", 2), ("c", 3), ("d", 4)])
 ```
 
 ## Solution
@@ -75,4 +76,4 @@ def merge_pair(newer, older):
 
 ## Restored
 
-Two-way SSTable compaction merges segments in $O(n + m)$ time with newest-wins deduplication.
+Two-way SSTable compaction merges segments in `O(n + m)` time with newest-wins deduplication.

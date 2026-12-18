@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { missions } from "../content";
+import type { Language, MissionKind } from "../content/parse";
 import { REGIONS } from "../content/regions";
+import { fileNameFor } from "./Bench";
 import { MOD_KEY } from "./Results";
 
 const TOUR_KEY = "outpost.tour.v1";
@@ -30,46 +32,60 @@ export interface TourStep {
   tip: string;
 }
 
-export const TOUR_STEPS: readonly TourStep[] = [
+export function tourStepsFor(language: Language = "python", kind: MissionKind = "code", quiet = false, review = false): readonly TourStep[] {
+  const fileName = fileNameFor(language);
+  const bench = kind === "predict" ? {
+    title: "Predict the output",
+    body: `Read the program in ${fileName}. Type each line of output in Your prediction, including spaces and blank lines.`,
+    tip: `Check prediction (${MOD_KEY}+Enter) submits your answer. The results mark which lines match.`,
+  } : kind === "terminal" ? {
+    title: "Check your terminal work",
+    body: "Type commands in the Linux terminal. Check tests your work without recording a submission.",
+    tip: "Submit runs all checks. If the briefing asks for a report, fill it in before submitting.",
+  } : {
+    title: "Run examples, then submit",
+    body: `Write your solution in ${fileName}. Use Run (${MOD_KEY}+Enter) to test the visible examples without recording an attempt.`,
+    tip: `Submit (${MOD_KEY}+Shift+Enter) runs the full checks and records your attempt.`,
+  };
+  return [
   {
     id: "brief",
     target: "brief",
     pane: "brief",
     title: "Read the briefing and objective",
-    body: "Start on the left. Each mission explains the broken system, opens a short lesson when you need it, and states the exact objective to pass.",
-    tip: "Hints live at the bottom of this panel, along with Previous and Next buttons to step through unlocked repairs.",
+    body: review ? "This maintenance call revisits a skill from an earlier repair. Read the objective and try it from memory."
+      : "Read the objective to see what the repair needs. Open the lesson for a worked example or scroll down for hints.",
+    tip: review ? "You can return to the campaign and resume the call later with your draft intact."
+      : "Pin a repair or add a note to find it later in the Atlas notebook.",
   },
-  {
-    id: "bench",
-    target: "bench-controls",
-    pane: "bench",
-    title: "Run examples, then submit",
-    body: `Write your solution in main.py. Click Run (${MOD_KEY}+Enter) as often as you like to test against the visible examples and inspect printed output.`,
-    tip: `When everything looks right, click Submit (${MOD_KEY}+Shift+Enter) to run the hidden checks and bring the repair online.`,
-  },
+  { id: "bench", target: "bench-controls", pane: "bench", ...bench },
   {
     id: "board",
     target: "mimic-board",
     pane: "plant",
-    title: "Track and click systems on the mimic board",
+    title: "Choose a system on the board",
     body: "Every lamp on this schematic is a system in the current region, with a pip underneath for each repair it needs. Click any ready or lit lamp to jump straight there.",
-    tip: "When a mission has a live visualization—like a Git graph, file tree, or grid search—it appears right above the board.",
+    tip: "Some repairs show a live Git graph, file tree or sorting animation above the board.",
   },
   {
     id: "atlas",
     target: "region-switcher",
     title: "Switch acts or search with the Station Atlas",
-    body: `Click the region plate here—or press ${MOD_KEY}+K from anywhere—to open the Station Atlas across all ${REGIONS.length} acts and ${missions.length} missions.`,
-    tip: "Use the Atlas search bar to jump directly to any unlocked mission, system, or topic like SQL, Git, or B-trees.",
+    body: `Press ${MOD_KEY}+K or select Atlas to search ${missions.length} missions across ${REGIONS.length} acts. Search also finds your notes.`,
+    tip: "Choose Projects to preview a final assignment and find repairs that teach its skills.",
   },
   {
     id: "tools",
     target: "topbar-tools",
     title: "Support, Skills, and Progress",
-    body: "Support adapts how much starter code you receive as you solve missions cleanly. Skills tracks what you've demonstrated, retained, and calibrated.",
-    tip: "Open Progress anytime to switch Day or Night shift, download a backup, or change your experience answers.",
+    body: quiet ? "Use Support to adjust starter code. Skills shows what you have practiced, demonstrated and retained."
+      : "Orders suggests your next repair and lists rewards. Select your portrait to set a weekly goal or download a completed project.",
+    tip: "Open Progress anytime to switch Day/Night shift, toggle Focus mode or sound effects, or save a backup.",
   },
-];
+  ];
+}
+
+export const TOUR_STEPS: readonly TourStep[] = tourStepsFor("python");
 
 interface Rect {
   top: number;
@@ -80,17 +96,22 @@ interface Rect {
 
 interface Props {
   open: boolean;
+  language?: Language;
+  kind?: MissionKind;
+  quiet?: boolean;
+  review?: boolean;
   onClose(): void;
   onFocusPane?: (pane: "brief" | "bench" | "plant") => void;
 }
 
-export function ControlRoomTour({ open, onClose, onFocusPane }: Props) {
+export function ControlRoomTour({ open, language = "python", kind, quiet, review, onClose, onFocusPane }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const [viewport, setViewport] = useState({ width: 1280, height: 800 });
 
-  const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
-  const isLast = stepIndex === TOUR_STEPS.length - 1;
+  const steps = useMemo(() => tourStepsFor(language, kind, quiet, review), [language, kind, quiet, review]);
+  const step = steps[stepIndex] ?? steps[0];
+  const isLast = stepIndex === steps.length - 1;
 
   useEffect(() => {
     if (open) setStepIndex(0);
@@ -151,7 +172,7 @@ export function ControlRoomTour({ open, onClose, onFocusPane }: Props) {
           markTourSeen();
           onClose();
         } else {
-          setStepIndex((i) => Math.min(i + 1, TOUR_STEPS.length - 1));
+          setStepIndex((i) => Math.min(i + 1, steps.length - 1));
         }
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -160,7 +181,7 @@ export function ControlRoomTour({ open, onClose, onFocusPane }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, isLast, onClose]);
+  }, [open, isLast, steps.length, onClose]);
 
   if (!open) return null;
 
@@ -193,7 +214,7 @@ export function ControlRoomTour({ open, onClose, onFocusPane }: Props) {
       <div className="tour-card" style={cardStyle}>
         <div className="tour-head">
           <span className="act-plate">
-            Step {stepIndex + 1} of {TOUR_STEPS.length}
+            Step {stepIndex + 1} of {steps.length}
           </span>
           <button type="button" className="link tour-skip" onClick={finish}>
             Skip tour
@@ -216,7 +237,7 @@ export function ControlRoomTour({ open, onClose, onFocusPane }: Props) {
             className="primary"
             onClick={() => {
               if (isLast) finish();
-              else setStepIndex((i) => Math.min(i + 1, TOUR_STEPS.length - 1));
+              else setStepIndex((i) => Math.min(i + 1, steps.length - 1));
             }}
           >
             {isLast ? "Start repairing" : "Next"}

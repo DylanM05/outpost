@@ -18,7 +18,7 @@ Example: `"relay.ridge.local"` encodes as:
 - Each label must be `1..63` ASCII bytes (empty labels like `"a..b"` are invalid!).
 - A trailing root dot (like `"relay.ridge.local."`) is optional and stripped before splitting.
 - The encoded wire representation (including length bytes and trailing `0x00`) must not exceed `255` bytes.
-- Decoding walks from index `0`: read length byte `L`; if `L == 0`, stop and return `".".join(labels)` (and verify there are no trailing garbage bytes — or accept `offset` cleanly!); if `L > 63` or `pos + L >= len(data)`, raise `ValueError`.
+- Read each length byte `L`. Zero ends the name and any trailing bytes are an error. Reject lengths over 63 or fewer than `L` remaining bytes. A root terminator is required.
 
 ## Objective
 
@@ -33,36 +33,10 @@ Implement two functions:
 
 ## Starter: guided
 
-```python
-def encode_qname(domain):
-    text = domain[:-1] if domain.endswith(".") else domain
-    if not text:
-        return b"\x00"
-    out = bytearray()
-    for label in text.split("."):
-        # Validate label length (1..63) and ASCII, append length byte + lowercase bytes
-        pass
-    out.append(0)
-    if len(out) > 255:
-        raise ValueError("domain exceeds 255 wire bytes")
-    return bytes(out)
-
-
-def decode_qname(wire):
-    if not isinstance(wire, (bytes, bytearray)) or not wire:
-        raise ValueError("empty wire data")
-    labels = []
-    i = 0
-    while i < len(wire):
-        length = wire[i]
-        i += 1
-        if length == 0:
-            if i != len(wire):
-                raise ValueError("trailing bytes after root terminator")
-            return ".".join(labels)
-        # Validate length <= 63 and i + length <= len(wire), decode ASCII label
-        break
-    raise ValueError("unterminated QNAME")
+```diff
+-        raw = label.lower().encode("ascii")
++        # Should mixed-case input change the encoded name?
++        raw = label.encode("ascii")
 ```
 
 ## Starter: standard
@@ -95,6 +69,7 @@ expect("root domain encodes and decodes cleanly", lambda: (get("encode_qname")("
 def _bad():
     for fn, arg in [
         ("encode_qname", "a..b"),
+        ("encode_qname", ".".join(["a" * 63] * 4)),
         ("encode_qname", "a" * 64 + ".local"),
         ("decode_qname", b"\x05abc"),
         ("decode_qname", b"\x01a\x00\x01"),

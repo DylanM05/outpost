@@ -30,28 +30,10 @@ Return the winning `next_hop` string, or `None` if no route matches `dest_ip`.
 
 ## Starter: guided
 
-```python
-def _parse_ipv4(addr):
-    parts = addr.split(".")
-    if len(parts) != 4:
-        raise ValueError("invalid IPv4")
-    out = 0
-    for p in parts:
-        n = int(p)
-        if n < 0 or n > 255:
-            raise ValueError("invalid octet")
-        out = (out << 8) | n
-    return out
-
-
-def route_lookup(table, dest_ip):
-    dest = _parse_ipv4(dest_ip)
-    best_key = None
-    best_hop = None
-    for cidr, next_hop, metric in table:
-        # Parse cidr, test (dest & mask) == (net & mask), pick smallest (-prefix, metric, next_hop)
-        pass
-    return best_hop
+```diff
+-            key = (-prefix, metric, next_hop)
++            # For equal prefixes, which metric wins?
++            key = (-prefix, -metric, next_hop)
 ```
 
 ## Starter: standard

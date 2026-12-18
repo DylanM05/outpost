@@ -11,18 +11,21 @@ skills: object-storage
 
 Large video telemetry files cannot be uploaded reliably in a single HTTP request — if the link drops at 95%, the whole transfer restarts. S3-style **multipart uploads** split a file into independently retriable numbered parts, validate each part's checksum on commit, and assemble the final object atomically.
 
+This simulation uses the SHA-256 digest of the assembled bytes as the final ETag. Real S3 multipart ETags follow different rules.
+
 ## Concept
 
-Implement `MultipartManager`:
+Part numbers describe assembly order. Arrival order can differ. If two uploads both send part 1, their upload IDs tell you which set of parts to update.
+
+## Objective
+
+Implement `MultipartManager` with `create_upload`, `upload_part`, `complete_upload`, `abort_upload`, and `get_object`.
+
 - `create_upload(key)` -> creates a new pending upload session and returns a unique `upload_id` string (e.g. `"u1"`, `"u2"`, ...).
 - `upload_part(upload_id, part_number, data: bytes)` -> requires existing `upload_id`, integer `part_number >= 1`, and `isinstance(data, bytes)` (raise `KeyError` on unknown `upload_id`, `ValueError` on invalid `part_number`, `TypeError` on non-bytes). Stores/replaces that part and returns its SHA-256 hex digest (`etag`).
 - `complete_upload(upload_id, manifest)` -> `manifest` is a list of `(part_number, expected_etag)` pairs in **strictly increasing** `part_number` order (raise `ValueError` if empty, unsorted/duplicate, any part is missing, or any `expected_etag` does not match the uploaded part's digest!). On success, concatenates the listed parts in order, stores `objects[key] = assembled_bytes`, deletes the pending upload session, and returns `{"key": key, "size": len(assembled_bytes), "etag": sha256(assembled_bytes).hexdigest()}`.
 - `abort_upload(upload_id)` -> deletes the pending upload session and returns `True` if it existed, else `False`.
 - `get_object(key)` -> returns assembled `bytes` or `None`.
-
-## Objective
-
-Implement `MultipartManager` with `create_upload`, `upload_part`, `complete_upload`, `abort_upload`, and `get_object`.
 
 ## Hints
 
@@ -31,33 +34,10 @@ Implement `MultipartManager` with `create_upload`, `upload_part`, `complete_uplo
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class MultipartManager:
-    def __init__(self):
-        self._seq = 0
-        self.uploads = {}   # upload_id -> {"key": key, "parts": {num: (data, etag)}}
-        self.objects = {}   # key -> bytes
-
-    def create_upload(self, key):
-        self._seq += 1
-        uid = f"u{self._seq}"
-        self.uploads[uid] = {"key": key, "parts": {}}
-        return uid
-
-    def upload_part(self, upload_id, part_number, data):
-        pass
-
-    def complete_upload(self, upload_id, manifest):
-        pass
-
-    def abort_upload(self, upload_id):
-        return self.uploads.pop(upload_id, None) is not None
-
-    def get_object(self, key):
-        return self.objects.get(key)
+```diff
+-            "size": len(assembled),
++            # Is the size measured in parts or bytes?
++            "size": len(manifest),
 ```
 
 ## Starter: standard
@@ -94,6 +74,8 @@ class MultipartManager:
 ## Checks
 
 ```python
+expect("an unfinished upload is invisible", lambda: get("MultipartManager")().get_object("missing"), None)
+
 def _multipart_ok():
     m = get("MultipartManager")()
     uid = m.create_upload("videos/clip.mp4")
@@ -133,6 +115,16 @@ def _bad_etag_and_order():
     ok = m.complete_upload(uid, [(1, e1), (2, e2)])
     return (bad_etag, bad_order, ok["size"], m.get_object("log.bin"))
 expect("rejects mismatched ETags and unsorted manifests without losing session", _bad_etag_and_order, (True, True, 6, b"aaabbb"))
+def _interleaved():
+    m = get("MultipartManager")()
+    a = m.create_upload("a")
+    b = m.create_upload("b")
+    a1 = m.upload_part(a, 1, b"one")
+    b1 = m.upload_part(b, 1, b"two")
+    m.complete_upload(a, [(1, a1)])
+    m.complete_upload(b, [(1, b1)])
+    return m.get_object("a"), m.get_object("b")
+expect("concurrent uploads keep independent parts", _interleaved, (b"one", b"two"))
 ```
 
 ## Solution

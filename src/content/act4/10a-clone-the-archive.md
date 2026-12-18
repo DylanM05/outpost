@@ -25,7 +25,7 @@ Clone the archive's `stations` repository into `~/stations`.
 git clone /srv/archive/stations.git
 ```
 
-The copy has every commit and every branch. Git also sets up the place you cloned from as the remote `origin`, fetches its branches as `origin/main` and so on, and checks out `main` for you to work on. It's everything from the last three missions, in one command.
+A normal clone copies the history and creates remote-tracking names for the other branches. Git also sets up the place you cloned from as the remote `origin`, fetches its branches as `origin/main` and so on, and checks out `main` for you to work on. It's everything from the last three missions, in one command.
 
 The new folder is named after the repository, without `.git`: here, `stations`, inside the folder you're in. To choose a different name, add it at the end: `git clone /srv/archive/stations.git settings`.
 

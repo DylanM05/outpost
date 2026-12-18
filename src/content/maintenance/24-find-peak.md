@@ -47,7 +47,6 @@ expect("find_peak([1, 5, 2])", lambda: get("find_peak")([1, 5, 2]), 1)
 
 ```python
 peak_pos = 37_412
-plain = list(range(peak_pos)) + list(range(peak_pos, 50_000 - peak_pos - 1, -1))
 # Build clean strictly increasing then strictly decreasing 50,000-element ridge
 plain = list(range(peak_pos)) + [peak_pos] + [peak_pos - i for i in range(1, 50_000 - peak_pos)]
 ridge = tracked(plain)

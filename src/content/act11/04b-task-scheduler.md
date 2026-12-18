@@ -37,31 +37,10 @@ When a generator finishes with `return 42`, Python raises `StopIteration(42)` â€
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-class Scheduler:
-    def __init__(self):
-        self._queue = deque()
-
-    def spawn(self, name, gen):
-        self._queue.append((name, gen))
-
-    def run(self):
-        results = {}
-        while self._queue:
-            name, gen = self._queue.popleft()
-            try:
-                next(gen)
-                # TODO: re-enqueue (name, gen)
-            except StopIteration as done:
-                # TODO: store ("ok", done.value)
-                pass
-            except Exception as exc:
-                # TODO: store ("error", str(exc))
-                pass
-        return results
+```diff
+-            name, gen = self._queue.popleft()
++            # Which end of the ready queue holds the longest waiting task?
++            name, gen = self._queue.pop()
 ```
 
 ## Starter: standard
@@ -89,6 +68,8 @@ class Scheduler:
 ## Checks
 
 ```python
+expect("an empty schedule has no results", lambda: get("Scheduler")().run(), {})
+
 S = get("Scheduler")
 def test_interleave_and_isolation():
     log = []

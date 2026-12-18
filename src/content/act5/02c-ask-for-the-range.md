@@ -55,11 +55,13 @@ class Drone:
         self.battery = self.battery - minutes
 
     def range_km(self):
-        # Return this drone's range, rather than printing it.
-        print(self.battery * self.speed / 60)
+        # Which battery reading changes when this drone flies?
+        return Drone.battery * self.speed / 60
 
 
 kite = Drone()
+print(kite.range_km())
+kite.fly(45)
 print(kite.range_km())
 ```
 

@@ -9,7 +9,7 @@ skills: analytical-storage
 
 ## Briefing
 
-How do you pick a perfectly uniform random sample of `k = 5` log lines from a stream whose total length `N` you don't know ahead of time — and can't fit in RAM? Vitter's **Algorithm R (Reservoir Sampling)** does it in one pass using $O(k)$ memory!
+How do you pick a perfectly uniform random sample of `k = 5` log lines from a stream whose total length `N` you don't know ahead of time — and can't fit in RAM? **Algorithm R (Reservoir Sampling)** does it in one pass using `O(k)` memory!
 
 ## Concept
 
@@ -20,7 +20,7 @@ For each item at 0-based stream index `i = 0, 1, 2, ...`:
   - If `j < k`: replace `reservoir[j] = item`!
   - Otherwise discard `item`.
 
-By induction, after seeing `i + 1` items, EVERY item seen so far has exact probability `k / (i + 1)` of sitting in `reservoir`!
+After seeing `i + 1` items, each has probability `min(1, k / (i + 1))` of being in the reservoir, assuming uniform draws. Until it fills, the reservoir holds every item.
 
 ## Objective
 
@@ -90,6 +90,7 @@ def _neg():
     except ValueError:
         return True
 expect("negative k raises ValueError", _neg, True)
+expect("draw equal to k skips replacement", lambda: get("reservoir_sample")([1, 2, 3], 2, lambda lo, hi: 2), [1, 2])
 ```
 
 ## Solution
@@ -113,4 +114,4 @@ def reservoir_sample(stream, k, randint_fn):
 
 ## Restored
 
-One-pass reservoir sampling now captures unbiased snapshots of unbounded streams in $O(k)$ memory.
+One-pass reservoir sampling now captures unbiased snapshots of unbounded streams in `O(k)` memory.

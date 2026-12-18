@@ -138,7 +138,8 @@ expect("python3 drones.py still runs the test flight", lambda: run("python3 dron
 ## Hidden checks
 
 ```python
-expect("Importing drones prints nothing", lambda: run("python3 -c 'import drones'", "~/workshop").out, "")
+imported = run("python3 -c 'import drones'", "~/workshop")
+expect("Importing drones succeeds without printing", (imported.code, imported.out), (0, ""))
 ```
 
 ## Solution

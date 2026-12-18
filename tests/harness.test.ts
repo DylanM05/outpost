@@ -9,10 +9,10 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-function run(code: string, checks = "", hidden = ""): RunResult {
+function run(code: string, checks = "", hidden = "", setup = ""): RunResult {
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden)) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
   } finally {
     runMission.destroy();
   }
@@ -103,6 +103,17 @@ test("long values are shortened in failure messages", () => {
   const result = run("def f():\n    return list(range(1000))", 'expect("f()", lambda: get("f")(), [])');
   expect(result.checks[0].detail.length).toBeLessThan(200);
   expect(result.checks[0].detail).toContain("…");
+});
+
+test("long answers show the first difference even when both ends match", () => {
+  const result = run("", `
+prefix = "north " * 40
+suffix = " ridge" * 40
+expect("route", lambda: prefix + "east" + suffix, prefix + "west" + suffix)
+`);
+  const detail = result.checks[0].detail;
+  expect(detail).toMatch(/Expected ….*west.*…, got ….*east.*…/);
+  expect(detail.length).toBeLessThan(260);
 });
 
 test("caps runaway output", () => {
@@ -258,4 +269,61 @@ test("non-finite floats like inf and nan serialize to valid JSON", () => {
   expect(result.error).toBeNull();
   expect(result.checks[0].passed).toBe(false);
   expect(result.events[0].data.got).toBe("inf");
+});
+
+test("the recursion trace preserves keyword arguments", () => {
+  const result = run("def down(n):\n    return down(n=n-1) if n else 0", 'expect_recursive("down(1)", "down", (1,), 0)');
+  expect(result.checks[0].passed).toBe(true);
+  expect(result.events[0].data.calls).toMatchObject([{ call: "down(1)" }, { call: "down(n=0)" }]);
+});
+
+test("CLI checks launch fresh scripts with distinct files, streams and exit codes", () => {
+  const code = [
+    "import sys",
+    "from pathlib import Path",
+    "if __name__ == '__main__':",
+    "    if len(sys.argv) != 2: sys.exit('need one path')",
+    "    path = Path(sys.argv[1])",
+    "    if not path.exists(): sys.exit(3)",
+    "    print(path.read_text(encoding='utf-8'))",
+    "    print(sys.argv[0], file=sys.stderr)",
+  ].join("\n");
+  const checks = String.raw`expect("file", lambda: run_cli(["logs/a b"], {"logs/a b": "Café"}), (0, "Café\n", "main.py\n"))
+expect("no carryover", lambda: run_cli(["logs/a b"]), (3, "", ""))
+expect("usage", lambda: run_cli([]), (1, "", "need one path\n"))`;
+  const result = run(code, checks, "", "python-cli");
+  expect(result.error).toBeNull();
+  expect(result.checks).toHaveLength(3);
+  expect(result.checks.filter(row => !row.passed)).toEqual([]);
+});
+
+test("a failed command restores the working directory and streams for later checks", () => {
+  const code = "import sys\nif len(sys.argv) > 1: raise ValueError('no signal')\nprint('ok')";
+  const checks = String.raw`expect("failure", lambda: run_cli(["bad"]), (0, "", ""))
+expect("recovery", lambda: run_cli([]), (0, "ok\n", ""))`;
+  const result = run(code, checks, "", "python-cli");
+  expect(result.checks[0].detail).toContain("no signal");
+  expect(result.checks[1].passed).toBe(true);
+  expect(run("print('ready')").stdout).toBe("ready\n");
+});
+
+test("plot checks import a guarded desktop program and preserve long visible drawings", () => {
+  const code = "def line(c, i): c.create_line(i, 0, i, 10, fill='#ffc35b', width=4)\nif __name__ == '__main__': raise RuntimeError('desktop only')";
+  const checks = "c = Plotter()\nfor i in range(82): get('line')(c, i)\nshow_plot(c)\nexpect('count', lambda: len(c.lines), 82)";
+  const result = run(code, checks, checks, "python-canvas");
+  expect(result.error).toBeNull();
+  expect(result.checks.map(row => row.passed)).toEqual([true, true]);
+  const strokes = result.events.filter(e => e.kind === "plot").flatMap(e => e.data.lines);
+  expect(strokes).toHaveLength(82);
+  expect(strokes.at(-1)).toEqual([81, 0, 81, 10, "#ffc35b", 4]);
+});
+
+test("commands can be checked against generated text and binary files before cleanup", () => {
+  const code = "from pathlib import Path\nPath('site').mkdir()\nPath('site/data').write_bytes(Path('a').read_bytes())\nPath('site/x').write_text('café', encoding='utf-8')";
+  const checks = String.raw`result = run_cli([], {"a": b"\x00\xff"}, ["site/data", "site/x", "missing"])
+expect("status", lambda: result[:3], (0, "", ""))
+check("contents", lambda: result[3] == {"site/data": b"\x00\xff", "site/x": "café".encode()})`;
+  const runResult = run(code, checks, "", "python-cli");
+  expect(runResult.error).toBeNull();
+  expect(runResult.checks.map(row => row.passed)).toEqual([true, true]);
 });

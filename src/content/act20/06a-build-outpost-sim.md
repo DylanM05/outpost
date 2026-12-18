@@ -14,6 +14,12 @@ Bring the entire observatory online in a single `OutpostSim`: deterministic fixe
 
 ## Concept
 
+After a drone crosses a cell boundary, its reported position and the spatial index must agree. Test both its old neighborhood and its new one before adding more drones.
+
+## Objective
+
+Implement `OutpostSim` with `spawn_drone`, `position`, `step`, `nearby_drones`, `can_see`, and `route_between`.
+
 `OutpostSim(grid, cell_size=4.0, dt=1.0)` models a world of width `W = len(grid[0])` and height `H = len(grid)` where `grid` is a list of strings (`'.'` open cost 1, `'~'` rough cost 3, `'#'` wall):
 - **`spawn_drone(drone_id, x, y, vx=0.0, vy=0.0)`:** Registers (or resets) a drone at `(x, y)` with velocity `(vx, vy)` inside `[0, W] x [0, H]` (raise `ValueError` if out of bounds) and indexes it in the internal spatial hash grid of size `cell_size`.
 - **`position(drone_id)`:** Returns `(x, y)` for `drone_id` (raise `KeyError` if unknown).
@@ -25,10 +31,6 @@ Bring the entire observatory online in a single `OutpostSim`: deterministic fixe
 - **`nearby_drones(drone_id, radius)`:** Uses the spatial hash grid to return a **sorted** list of *other* drone IDs (excluding `drone_id` itself) within Euclidean distance `<= radius` of `drone_id`.
 - **`can_see(id_a, id_b)`:** Maps each drone's continuous position `(x, y)` to its grid cell `(min(H - 1, max(0, int(y))), min(W - 1, max(0, int(x))))` and checks Bresenham line-of-sight on `grid` (blocking on `'#'` cells AND diagonal double-wall corner pinches!).
 - **`route_between(start_cell, goal_cell)`:** Runs A\* (4-way, `'.'=1`, `'~'=3`, `'#'` wall, Manhattan heuristic) and returns the optimal list of `(r, c)` tuples from `start_cell` to `goal_cell`, or `None` if unreachable.
-
-## Objective
-
-Implement `OutpostSim` with `spawn_drone`, `position`, `step`, `nearby_drones`, `can_see`, and `route_between`.
 
 ## Hints
 

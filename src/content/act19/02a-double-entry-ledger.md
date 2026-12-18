@@ -36,30 +36,10 @@ Implement `DoubleEntryLedger` with:
 
 ## Starter: guided
 
-```python
-class DoubleEntryLedger:
-    def __init__(self):
-        self.balances = {}
-        self.no_overdraft = set()
-        self.tx_ids = set()
-        self.journal = []
-
-    def open_account(self, name, no_overdraft=False):
-        if name in self.balances:
-            raise ValueError(f"account already exists: {name}")
-        self.balances[name] = 0
-        if no_overdraft:
-            self.no_overdraft.add(name)
-
-    def post(self, tx_id, legs):
-        # Validate tx_id, legs non-empty, zero-sum, valid accounts, non-zero int deltas, no overdrafts, then commit
-        pass
-
-    def balance(self, name):
-        return self.balances[name]
-
-    def trial_balance(self):
-        return sum(self.balances.values())
+```diff
+-        return sum(self.balances.values())
++        # How should credits offset debits in a trial balance?
++        return sum(abs(value) for value in self.balances.values())
 ```
 
 ## Starter: standard

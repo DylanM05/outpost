@@ -61,7 +61,11 @@ check(
 )
 check(
     "You made the nested folders with mkdir -p",
-    lambda: any(arguments.startswith("-p") for arguments in calls("mkdir")),
+    lambda: any(
+        any(opt == "--parents" or re.fullmatch(r"-[vp]*p[vp]*", opt) for opt in args)
+        and any(path.rstrip("/").endswith("fragile/mounts") for path in args)
+        for line in history() for program, args in _parse(line) if program == "mkdir"
+    ),
     "Use the -p option so one mkdir makes fragile and mounts together.",
 )
 ```

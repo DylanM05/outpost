@@ -48,23 +48,10 @@ A shallow copy of a list (`stations[:]`) makes a new list, but the dictionaries 
 
 ## Starter: guided
 
-```python
-def apply_offset(stations, delta):
-    # Bug: this changes every dictionary in the caller's list in place.
-    for station in stations:
-        station["temp"] = station["temp"] + delta
-    return stations
-
-
-def add_station(stations, name, temp):
-    # Bug: this appends to the caller's list in place.
-    stations.append({"name": name, "temp": temp})
-    return stations
-
-
-base = [{"name": "North", "temp": -10}]
-print(apply_offset(base, -4))
-print(base)
+```diff
+-    return [dict(station) for station in stations] + [{"name": name, "temp": temp}]
++    # Which station is missing from this copy?
++    return [dict(station) for station in stations]
 ```
 
 ## Starter: standard

@@ -21,7 +21,7 @@ Write a class `SSTable`:
   - Store `self.entries = sorted(pairs, key=lambda kv: kv[0])` (assuming unique keys).
   - Build a **sparse index** `self.index`: list of `(key, pos)` for `pos = 0, stride, 2*stride, ...` (`len(self.index) == ceil(len(entries) / stride)`).
 - `get(self, key)` — returns `(True, value)` if `key` exists in `self.entries`, else `(False, None)`! (Returning a `(found, value)` tuple lets the caller tell `"key not in this SSTable"` apart from `"key was deleted with tombstone value None"`!)
-  - Use binary search on `self.index` (or `self.entries`) so lookups run in $O(\log N)$ time!
+  - Use binary search on `self.index` (or `self.entries`) so lookups run in `O(log N)` time!
 - `scan(self, low, high)` — returns a list of `(key, value)` tuples for all entries where `low <= key <= high`, in ascending key order (using `bisect_left` to jump straight to `low` without scanning earlier keys!).
 
 ## Concept
@@ -37,25 +37,10 @@ Because if SSTable #2 (newer) contains `("freq", None)` (a deletion tombstone) a
 
 ## Starter: guided
 
-```python
-import bisect
-
-
-class SSTable:
-    def __init__(self, items, stride=4):
-        pairs = items.items() if isinstance(items, dict) else items
-        self.entries = sorted(pairs, key=lambda kv: kv[0])
-        self.stride = max(1, stride)
-        self.index = [(self.entries[i][0], i) for i in range(0, len(self.entries), self.stride)]
-        self._index_keys = [k for k, _ in self.index]
-
-    def get(self, key):
-        # TODO: locate block via bisect_right on self._index_keys, then search block [start : start + stride]
-        pass
-
-    def scan(self, low, high):
-        # TODO: return all (k, v) with low <= k <= high in sorted order
-        pass
+```diff
+-                return True, v
++                # A tombstone is a recorded entry. How is it different from a missing key?
++                return v is not None, v
 ```
 
 ## Starter: standard

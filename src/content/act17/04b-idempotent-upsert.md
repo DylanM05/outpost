@@ -13,15 +13,17 @@ Change Data Capture (CDC) streams replay batches on retries and deliver updates 
 
 ## Concept
 
+A deletion still has a version. If version 8 deletes a row and a delayed update arrives with version 7, forgetting the deletion would bring the row back.
+
+## Objective
+
+Write `apply_cdc(events)` returning a dict `{key: value}` representing the final live table snapshot. Raise `ValueError` for any event whose `"op"` is neither `"upsert"` nor `"delete"`.
+
 Each CDC event dict has:
 `{"key": str, "op": "upsert" | "delete", "ts": int, "seq": int, "value": any}` (`"value"` optional for `"delete"`).
 Maintain per-key state keeping the event with the **largest `(ts, seq)`** tuple!
 - If an incoming event has `(ts, seq) <= current_version[key]`, ignore it (stale or duplicate replay!).
 - After folding all events, emit only live keys whose winning event has `op == "upsert"` (omitting keys whose newest event was `"delete"`!).
-
-## Objective
-
-Write `apply_cdc(events)` returning a dict `{key: value}` representing the final live table snapshot. Raise `ValueError` for any event whose `"op"` is neither `"upsert"` nor `"delete"`.
 
 ## Hints
 
@@ -30,18 +32,10 @@ Write `apply_cdc(events)` returning a dict `{key: value}` representing the final
 
 ## Starter: guided
 
-```python
-def apply_cdc(events):
-    latest = {}
-    for ev in events:
-        op = ev["op"]
-        if op not in ("upsert", "delete"):
-            raise ValueError(f"unknown op: {op}")
-        ver = (ev["ts"], ev["seq"])
-        key = ev["key"]
-        # Update latest[key] only if ver is strictly newer
-        pass
-    return {k: val for k, (_, op, val) in latest.items() if op == "upsert"}
+```diff
+-        if prev is None or ver > prev[0]:
++        # What if an older event arrives after a newer one?
++        if prev is None or ver != prev[0]:
 ```
 
 ## Starter: standard
@@ -59,6 +53,8 @@ def apply_cdc(events):
 ## Checks
 
 ```python
+expect("an empty change feed starts with no rows", lambda: get("apply_cdc")([]), {})
+
 def _cdc():
     evs = [
         {"key": "a", "op": "upsert", "ts": 10, "seq": 1, "value": "v1"},

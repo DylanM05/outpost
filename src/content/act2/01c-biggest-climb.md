@@ -52,13 +52,14 @@ def biggest_climb(elevations):
     lowest = elevations[0]
     best = 0
     for elevation in elevations:
-        # The climb that ends here is elevation - lowest. Keep it if it's
-        # the biggest so far, then update lowest if this point is lower.
-        print(elevation, lowest)
+        lowest = min(lowest, elevation)
+        # What happens to the best climb when the trail goes downhill?
+        best = elevation - lowest
     return best
 
 
 print(biggest_climb([40, 10, 30, 20, 60]))
+print(biggest_climb([12, 18, 9, 15, 30, 21]))
 ```
 
 ## Starter: standard

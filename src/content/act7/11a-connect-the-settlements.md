@@ -31,7 +31,7 @@ SettlementBridge(conn, valley_transport, valley_url, valley_token, api_secret, w
    - Calls `valley_transport("GET", f"{valley_url.rstrip('/')}/catalog?page={page}", headers={"Authorization": f"Bearer {valley_token}", "Accept": "application/json"}, body=None)` starting at `page = 1`.
    - Retries each page up to 3 attempts on `429` or `5xx` statuses; raises `PermissionError` on `401` and `RuntimeError` on any other non-`200` failure.
    - Each `200` body is JSON `{"items": [{"sku": ..., "name": ..., "category": ..., "quantity": ...}, ...], "next_page": <int or None>}`.
-   - Upserts every received item into `catalog` (`ON CONFLICT(sku) DO UPDATE SET name=excluded.name, category=excluded.category, quantity=excluded.quantity`), commits, and returns the total number of items synced.
+   - Upserts every received item into `catalog` (`ON CONFLICT(sku) DO UPDATE SET name=excluded.name, category=excluded.category, quantity=excluded.quantity`), commits, and returns the total number of items synced. Valley’s snapshot replaces local quantities, even after local orders. A real exchange would reconcile pending orders before overwriting stock.
 3. **`handle(self, request)`** returns `{"status": int, "headers": {"Content-Type": "application/json"}, "body": <json str>}` for:
    - **`GET /catalog`**: optional `?category=<name>` query parameter; returns `200` with JSON list of `{"sku", "name", "category", "quantity"}` dicts ordered by `sku ASC`.
    - **`POST /orders`**: requires valid `Authorization: Bearer <token>` signed with `api_secret` (same `<base64url(json)>.<hmac_sha256_hex>` format from the gatehouse, with `exp > now_fn()` and `"sub"` claim; `401` otherwise). JSON body `{"sku": str, "quantity": int}` (`quantity > 0`, `400` otherwise). Returns `404` if SKU not in `catalog`, `409` if insufficient stock, or atomically decrements `catalog.quantity`, inserts into `orders`, commits, and returns `201` with `{"id": ..., "user": claims["sub"], "sku": sku, "quantity": quantity}`.
@@ -221,7 +221,7 @@ class SettlementBridge:
         return {k.lower(): v for k, v in request.get("headers", {}).items()}
 
     def _verify_token(self, token):
-        if not isinstance(token, str) or token.count(".") != 1:
+        if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
             return None
         p, sig = token.split(".")
         expected = hmac.new(self.api_secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()

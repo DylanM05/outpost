@@ -21,11 +21,12 @@ export interface MaintenanceCall {
   state: ReviewState;
 }
 
-const independent = (c: Completion) => !c.viaAssessment && c.support !== "guided" && c.hintsUsed === 0;
+const independent = (c: Completion) =>
+  !c.viaAssessment && !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0;
 
 // Old saves need no migration timestamp: the completed prerequisite supplies it.
 // Merely opening the game never changes a due date.
-export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: SaveData): MaintenanceCall[] {
+export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: Pick<SaveData, "completions" | "reviews">): MaintenanceCall[] {
   const skills = [...new Set(reviews.map((m) => m.reviewSkill!))];
   return skills.flatMap((skill) => {
     const variants = reviews.filter((m) => m.reviewSkill === skill);
@@ -40,9 +41,11 @@ export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: 
       round: 0, step: 0, dueAt: new Date(Date.parse(completed.at) + DAY).toISOString(),
       active: false, missionId: variants[0].id, independentAt: evidence,
     };
-    const mission = state.active
-      ? variants.find((m) => m.id === state.missionId) ?? variants[state.round % variants.length]
-      : variants[state.round % variants.length];
+    const lastIndex = variants.findIndex((m) => m.id === state.missionId);
+    // A pool can grow between visits. Keep the saved task as the anchor.
+    const position = lastIndex < 0 ? state.round
+      : state.active || state.round === 0 ? lastIndex : lastIndex + 1;
+    const mission = variants[position % variants.length];
     return [{ skill, mission, state }];
   }).sort((a, b) => Date.parse(a.state.dueAt) - Date.parse(b.state.dueAt) || a.skill.localeCompare(b.skill));
 }

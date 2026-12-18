@@ -18,17 +18,12 @@ Trace the event-time watermark loop below and predict **every line it prints**.
 
 ## Concept
 
-Watch how `watermark` only moves **forward** (`max(watermark, ts - lateness)`):
-- `ts=10` -> `watermark = max(0, 10 - 5) = 5` (accepted)
-- `ts=12` -> `watermark = max(5, 12 - 5) = 7` (accepted)
-- `ts=6` -> `6 < watermark (7)` -> **late, dropped!**
-- `ts=20` -> `watermark = max(7, 20 - 5) = 15` (accepted)
-- `ts=15` -> `15 >= watermark (15)` -> **accepted!** (strictly `< watermark` is late)
+The watermark only moves forward. With lateness 5, the first event at 10 moves it from 0 to 5. The next event at 12 moves it to 7. Check each incoming timestamp against the current watermark before advancing it.
 
 ## Hints
 
-1. Check each event against the *current* watermark before updating the watermark.
-2. Only `ts=6` is strictly less than the current watermark (`7`) when it arrives.
+1. Keep a column for the watermark before each event.
+2. What does the strict comparison do when an event lands exactly on the watermark?
 
 ## Program
 

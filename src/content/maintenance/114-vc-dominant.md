@@ -63,6 +63,8 @@ expect(
     [({"a": 2}, "branch1"), ({"a": 1, "b": 1}, "branch2")],
 )
 expect("empty list returns empty", lambda: get("prune_obsolete")([]), [])
+equal = [({"a": 1}, "x"), ({"a": 1, "b": 0}, "y"), ({"a": 1}, "z")]
+expect("equal clocks keep every version", lambda: get("prune_obsolete")(equal), list(equal))
 ```
 
 ## Solution

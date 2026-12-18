@@ -43,31 +43,10 @@ Notice the three ACID guarantees this ~40-line class delivers:
 
 ## Starter: guided
 
-```python
-class MVCCStore:
-    def __init__(self):
-        self._ts = 0
-        self._versions = {}
-
-    def begin(self):
-        return {"snapshot_ts": self._ts, "writes": {}, "closed": False}
-
-    def get(self, tx, key):
-        if key in tx["writes"]:
-            return tx["writes"][key]
-        # TODO: return newest committed version with ts <= tx["snapshot_ts"], else None
-        pass
-
-    def put(self, tx, key, value):
-        if tx["closed"]:
-            raise RuntimeError("transaction already closed")
-        tx["writes"][key] = value
-
-    def commit(self, tx):
-        if tx["closed"]:
-            raise RuntimeError("transaction already closed")
-        # TODO: check First-Committer-Wins on every key in tx["writes"], then atomically commit at self._ts + 1
-        pass
+```diff
+-            if ts <= tx["snapshot_ts"]:
++            # Does a snapshot include the commit at its own timestamp?
++            if ts < tx["snapshot_ts"]:
 ```
 
 ## Starter: standard
@@ -98,6 +77,8 @@ class MVCCStore:
 ## Checks
 
 ```python
+expect("the first transaction starts at timestamp zero", lambda: get("MVCCStore")().begin()["snapshot_ts"], 0)
+
 MVCC = get("MVCCStore")
 def test_snapshot_and_conflict():
     db = MVCC()
@@ -143,6 +124,18 @@ def test_disjoint_writes_both_commit():
     return (db.get(t3, "x"), db.get(t3, "y"))
 
 expect("concurrent transactions writing disjoint keys both commit cleanly", test_disjoint_writes_both_commit, (1, 2))
+db = MVCC()
+tx = db.begin()
+db.put(tx, "a", 1)
+expect("first commit returns timestamp 1", lambda: db.commit(tx), 1)
+def _closed(fn):
+    try:
+        fn()
+    except RuntimeError:
+        return True
+    return False
+check("committed handle rejects writes", lambda: _closed(lambda: db.put(tx, "a", 2)))
+check("committed handle rejects another commit", lambda: _closed(lambda: db.commit(tx)))
 ```
 
 ## Solution

@@ -49,28 +49,10 @@ Each helper defends against a specific class of web attack:
 
 ## Starter: guided
 
-```python
-import html
-import os
-
-
-def safe_join(root, user_path):
-    if not user_path or user_path.startswith(("/", "\\")) or "\x00" in user_path:
-        raise ValueError("invalid path")
-    base = os.path.normpath(root)
-    target = os.path.normpath(os.path.join(base, user_path))
-    # Verify target stays strictly inside base + "/", else raise ValueError.
-    return target
-
-
-def escape_html(text):
-    return ""
-
-
-def apply_security_headers(headers, origin=None, allowed_origins=()):
-    out = dict(headers)
-    # Add X-Content-Type-Options, X-Frame-Options, Strict-Transport-Security, and safe CORS.
-    return out
+```diff
+-    return html.escape(text, quote=True)
++    # Whitespace can be part of the original text.
++    return html.escape(text, quote=True).strip()
 ```
 
 ## Starter: standard
@@ -100,6 +82,8 @@ def apply_security_headers(headers, origin=None, allowed_origins=()):
 ## Checks
 
 ```python
+expect("escaping preserves spaces around ordinary text", lambda: get("escape_html")(" ridge "), " ridge ")
+
 expect("safe_join allows nested relative file", lambda: get("safe_join")("/srv/exports", "2026/nov.csv"), "/srv/exports/2026/nov.csv")
 
 def _raises(fn):

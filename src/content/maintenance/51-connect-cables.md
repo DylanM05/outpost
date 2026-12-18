@@ -11,11 +11,11 @@ prerequisite: urgent-repairs
 
 ## Briefing
 
-Splicing two cable lengths `a` and `b` together takes `a + b` minutes and produces one cable of length `a + b`. To splice a bundle of cables into one single cable in the **minimum** total time, always splice the two **shortest** cables next — a classic min-heap problem!
+Splicing cables of lengths `a` and `b` costs `a + b` minutes and creates one cable of length `a + b`. Each later splice involving that cable charges for its length again.
 
 ## Objective
 
-Write `min_splice_time(lengths)`. Return the minimum total minutes to connect all cables into one (`0` if there are 0 or 1 cables).
+Write `min_splice_time(lengths)`. Leave `lengths` unchanged. Return the minimum total minutes to connect all cables into one (`0` if there are 0 or 1 cables).
 
 ```python
 min_splice_time([2, 4, 3])  # 14: splice 2+3=5 (5 min), then 5+4=9 (9 min) -> total 14
@@ -27,8 +27,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Copy `lengths` into a list and call `heapq.heapify(heap)`.
-2. While `len(heap) > 1`: pop the two smallest `a` and `b`, add `a + b` to `total`, and `heapq.heappush(heap, a + b)`.
+1. Which cables should you pay for repeatedly? Try the example with the longest two cables first.
+2. Make a heap from a copy of the lengths. Each round, remove the two shortest cables and put their combined length back.
 
 ## Starter
 

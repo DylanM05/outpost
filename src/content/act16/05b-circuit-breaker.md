@@ -13,6 +13,12 @@ When a downstream database stalls, retrying endlessly piles up waiting threads a
 
 ## Concept
 
+A failed request and a blocked request mean different things. The first reached the service. The second tells you only that the circuit was open. After the cooldown a probe gives you fresh evidence.
+
+## Objective
+
+Implement `CircuitBreaker(failure_threshold=3, recovery_timeout=30.0)` with `state(now)`, `allow_request(now)`, `record_success(now)`, and `record_failure(now)`.
+
 Three states: `"closed"`, `"open"`, `"half_open"`.
 Parameters: `failure_threshold` (`>= 1`) and `recovery_timeout` (`> 0`).
 - Starts `"closed"` with `failures = 0`.
@@ -26,10 +32,6 @@ Parameters: `failure_threshold` (`>= 1`) and `recovery_timeout` (`> 0`).
   - If currently `"half_open"`: probe failed -> immediately trip back `"open"`, `opened_at = now`, `probe_in_flight = False`.
   - If currently `"closed"`: increment `failures += 1`; if `failures >= failure_threshold`, trip `"open"` with `opened_at = now`.
 
-## Objective
-
-Implement `CircuitBreaker(failure_threshold=3, recovery_timeout=30.0)` with `state(now)`, `allow_request(now)`, `record_success(now)`, and `record_failure(now)`.
-
 ## Hints
 
 1. Call a small `_check_cooldown(now)` helper at the start of `state(now)`, `allow_request(now)`, and `record_failure(now)` so expired `"open"` breakers seamlessly become `"half_open"`.
@@ -37,37 +39,10 @@ Implement `CircuitBreaker(failure_threshold=3, recovery_timeout=30.0)` with `sta
 
 ## Starter: guided
 
-```python
-class CircuitBreaker:
-    def __init__(self, failure_threshold=3, recovery_timeout=30.0):
-        if failure_threshold < 1 or recovery_timeout <= 0:
-            raise ValueError("invalid circuit breaker parameters")
-        self.failure_threshold = failure_threshold
-        self.recovery_timeout = recovery_timeout
-        self._state = "closed"
-        self.failures = 0
-        self.opened_at = None
-        self.probe_in_flight = False
-
-    def _refresh(self, now):
-        if self._state == "open" and now - self.opened_at >= self.recovery_timeout:
-            self._state = "half_open"
-            self.probe_in_flight = False
-
-    def state(self, now):
-        self._refresh(now)
-        return self._state
-
-    def allow_request(self, now):
-        self._refresh(now)
-        # Allow when closed; allow one probe when half_open; deny when open
-        return False
-
-    def record_success(self, now):
-        pass
-
-    def record_failure(self, now):
-        pass
+```diff
+-            self.probe_in_flight = True
++            # Can a second probe start before the first finishes?
++            self.probe_in_flight = False
 ```
 
 ## Starter: standard

@@ -39,26 +39,13 @@ Notice why `recover_wal` stops at the first bad frame and returns `valid_bytes`:
 
 ## Starter: guided
 
-```python
-import zlib
-
-
-def encode_wal_record(payload):
-    raw = payload.encode("utf-8") if isinstance(payload, str) else payload
-    crc = zlib.crc32(raw) & 0xFFFFFFFF
-    return len(raw).to_bytes(4, "big") + crc.to_bytes(4, "big") + raw
-
-
-def recover_wal(stream):
-    records = []
-    pos = 0
-    n = len(stream)
-    while pos + 8 <= n:
-        length = int.from_bytes(stream[pos : pos + 4], "big")
-        stored_crc = int.from_bytes(stream[pos + 4 : pos + 8], "big")
-        # TODO: check enough bytes remain and CRC matches; else break!
-        break
-    return {"records": records, "valid_bytes": pos}
+```diff
+-        if end > n:
+-            break
++        if end > n:
++            # Does a truncated record belong to the valid prefix?
++            pos = n
++            break
 ```
 
 ## Starter: standard

@@ -10,7 +10,7 @@ skills: asymmetric-crypto
 
 ## Briefing
 
-A drone only has the 32-byte Merkle root of a 10,000-chunk map — not the other 9,999 chunks. To prove that a single chunk belongs to the archive, the station sends the chunk plus a **Merkle proof**: just the $\log_2 N$ sibling hashes along the path up to the root!
+A drone only has the 32-byte Merkle root of a 10,000-chunk map — not the other 9,999 chunks. To prove that a single chunk belongs to the archive, the station sends the chunk plus a **Merkle proof**: just the `log₂ N` sibling hashes along the path up to the root!
 
 ## Objective
 
@@ -25,7 +25,7 @@ Write `verify_merkle_proof(chunk, proof, expected_root)`:
 
 ## Concept
 
-Why does `side` (`"L"` vs `"R"`) matter? Because hash concatenation is **not commutative**: `sha256(A + B) != sha256(B + A)`! Knowing whether each sibling sat on the left or right lets the verifier reconstruct the exact root in $O(\log N)$ hashes — only 20 hashes to verify a chunk inside a million-chunk archive.
+Why does `side` (`"L"` vs `"R"`) matter? Because hash concatenation is **not commutative**: `sha256(A + B) != sha256(B + A)`! Knowing whether each sibling sat on the left or right lets the verifier reconstruct the exact root in `O(log N)` hashes — only 20 hashes to verify a chunk inside a million-chunk archive.
 
 ## Hints
 

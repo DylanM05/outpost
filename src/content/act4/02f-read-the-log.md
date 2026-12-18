@@ -11,7 +11,7 @@ skills: git-history
 
 ## Briefing
 
-To show the ridge what a history is good for, the valley has sent a copy of the repository for its own beacon program, into `~/valley-beacon`. Five people have worked on it since September. This winter the valley's beacon went quiet, and the valley wants to know who turned its power down, to ask them why.
+To show the ridge what a history is good for, the valley has sent a copy of the repository for its own beacon program, into `~/valley-beacon`. Four people have worked on it since September. This winter the valley's beacon went quiet, and the valley wants to know who turned its power down, to ask them why.
 
 ## Objective
 
@@ -24,7 +24,7 @@ Use `git log` in `~/valley-beacon` to find out who lowered the beacon's power, a
 ```text
 commit 2d9e4c1a7b0f3e8d5c6a9b2f1e4d7c0a3b6e9f2d
 Author: Ines Varga <ines@valley.archive>
-Date:   Sun Sep 14 10:02:00 2026 +0000
+Date:   Mon Sep 14 10:02:00 2026 +0000
 
     Add the valley beacon program
 ```

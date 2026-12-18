@@ -51,27 +51,10 @@ Notice `validate=True` on `base64.b64decode`: without it, Python silently ignore
 
 ## Starter: guided
 
-```python
-import base64
-
-
-def pack_frame(payload):
-    raw = payload.encode("utf-8") if isinstance(payload, str) else payload
-    encoded = base64.b64encode(raw).decode("ascii")
-    return f"b64:{encoded}"
-
-
-def unpack_frame(frame):
-    if not isinstance(frame, str) or ":" not in frame:
-        raise ValueError("missing encoding prefix")
-    scheme, data = frame.split(":", 1)
-    if scheme == "b64":
-        # TODO: decode data with validate=True
-        pass
-    if scheme == "hex":
-        # TODO: reject whitespace and decode hex with bytes.fromhex
-        pass
-    raise ValueError(f"unknown scheme: {scheme}")
+```diff
+-        return bytes.fromhex(data)
++        # Do two hex characters represent one byte or two?
++        return data.encode("ascii")
 ```
 
 ## Starter: standard

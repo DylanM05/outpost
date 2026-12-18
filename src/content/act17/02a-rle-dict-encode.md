@@ -26,31 +26,15 @@ Implement two functions:
 
 ## Hints
 
-1. Maintain `index = {}` alongside `vocab = []` for $O(1)$ dictionary lookup.
+1. Maintain `index = {}` alongside `vocab = []` for `O(1)` dictionary lookup.
 2. In `encode_column`, if `runs` is non-empty and `runs[-1][0] == code`, replace `runs[-1]` with `(code, runs[-1][1] + 1)`; otherwise append `(code, 1)`.
 
 ## Starter: guided
 
-```python
-def encode_column(values):
-    vocab = []
-    lookup = {}
-    runs = []
-    for val in values:
-        if val not in lookup:
-            lookup[val] = len(vocab)
-            vocab.append(val)
-        code = lookup[val]
-        # Extend last run if same code, else append (code, 1)
-        pass
-    return {"dict": vocab, "runs": runs}
-
-
-def decode_column(encoded):
-    vocab = encoded["dict"]
-    out = []
-    # Expand each (code, count) into out
-    return out
+```diff
+-        out.extend([vocab[code]] * count)
++        # How many copies did the run represent?
++        out.append(vocab[code])
 ```
 
 ## Starter: standard

@@ -17,7 +17,7 @@ Before anyone retunes the south beacon, its settings need a backup. If the new f
 In `~/relay`:
 
 - Copy `config/beacon.conf` to `config/beacon.conf.bak`.
-- Copy the whole `config` folder to `~/backups/config-2026-11-15`.
+- Then copy the whole `config` folder, including the new `.bak` file, to `~/backups/config-2026-11-15`.
 
 ## Concept
 
@@ -70,6 +70,15 @@ expect(
     lambda: listing("~/backups/config-2026-11-15"),
     ["beacon.conf", "beacon.conf.bak", "heartbeat.conf", "radio.conf"],
     "Copy the folder itself with cp -r config ~/backups/config-2026-11-15, after making the .bak file.",
+)
+check(
+    "The backup contains the original settings",
+    lambda: all(read("~/backups/config-2026-11-15/" + name) == text for name, text in {
+        "beacon.conf": "beacon=south\nfrequency=147.360\npower=low\n",
+        "beacon.conf.bak": "beacon=south\nfrequency=147.360\npower=low\n",
+        "heartbeat.conf": "interval=120\n",
+        "radio.conf": "callsign=KR-RELAY-1\nmode=narrow\n",
+    }.items()),
 )
 ```
 

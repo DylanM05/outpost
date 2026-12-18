@@ -25,7 +25,7 @@ Write `parse_pipeline(stream)` accepting `stream: bytes`:
 
 ## Concept
 
-Notice the critical distinction between **incomplete** (wait for more bytes from TCP!) and **malformed** (reject with `400 Bad Request` and close the connection!). Every production HTTP server (`nginx`, `uvicorn`, Go's `net/http`) splits those two states cleanly — and strictly forbids mixing `Content-Length` + `Transfer-Encoding` on the same request.
+Keep incomplete bytes until the rest arrive. Reject malformed requests instead of waiting for data that cannot fix them. This parser also rejects requests with both `Content-Length` and `Transfer-Encoding` to avoid conflicting message boundaries.
 
 ## Hints
 
@@ -37,54 +37,10 @@ Notice the critical distinction between **incomplete** (wait for more bytes from
 
 ## Starter: guided
 
-```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-class _Incomplete(Exception):
-    pass
-
-
-def _decode_chunked_at(raw, start):
-    out = bytearray()
-    pos = start
-    while True:
-        crlf = raw.find(b"\r\n", pos)
-        if crlf == -1:
-            raise _Incomplete()
-        size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
-            raise ValueError("invalid chunk size")
-        try:
-            size = int(size_bytes, 16)
-        except ValueError as exc:
-            raise ValueError("invalid hex chunk size") from exc
-        pos = crlf + 2
-        if size == 0:
-            if len(raw) - pos < 2:
-                raise _Incomplete()
-            if raw[pos : pos + 2] != b"\r\n":
-                raise ValueError("missing final CRLF")
-            return bytes(out), pos + 2
-        end = pos + size
-        if len(raw) < end + 2:
-            raise _Incomplete()
-        if raw[end : end + 2] != b"\r\n":
-            raise ValueError("missing chunk CRLF")
-        out.extend(raw[pos:end])
-        pos = end + 2
-
-
-def parse_pipeline(stream):
-    requests = []
-    pos = 0
-    while pos < len(stream):
-        end_head = stream.find(b"\r\n\r\n", pos)
-        if end_head == -1:
-            break
-        # TODO: parse request line, headers, reject CL+TE together, handle chunked vs Content-Length, stop on _Incomplete
-        break
-    return requests, stream[pos:]
+```diff
+-    return requests, stream[pos:]
++    # Who will need the incomplete bytes when the next chunk arrives?
++    return requests, b""
 ```
 
 ## Starter: standard
@@ -126,6 +82,13 @@ check("rejects CL + TE smuggling combination", rejects_cl_te)
 partial_chunk = b"POST /c HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"
 expect("incomplete chunked body stays buffered", lambda: get("parse_pipeline")(partial_chunk), ([], partial_chunk))
 expect("empty stream returns ([], b'')", lambda: get("parse_pipeline")(b""), ([], b""))
+def _invalid_size():
+    try:
+        get("parse_pipeline")(b"POST / HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n0x1\r\na\r\n0\r\n\r\n")
+    except ValueError:
+        return True
+    return False
+check("chunk length must contain only hex digits", _invalid_size)
 ```
 
 ## Solution
@@ -186,7 +149,7 @@ def _decode_chunked_at(raw, start):
         if crlf == -1:
             raise _Incomplete()
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)

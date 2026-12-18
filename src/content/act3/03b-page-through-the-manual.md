@@ -38,7 +38,7 @@ While `less` is open, your keys go to `less`, not the shell. Press `q` to get th
 ## Hints
 
 1. Run `less manuals/relay-manual.txt` from your home folder.
-2. Type `/reset` and press Enter to jump to the first match. Press `n` for the next one if it isn't the procedure.
+2. Type `/RESET` and press Enter to jump to the first match. Press `n` for the next one if it isn't the procedure.
 3. The procedure gives a standby code: three numbers separated by dashes. Press `q` to leave `less`, then report it.
 
 ## Setup

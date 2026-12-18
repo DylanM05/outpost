@@ -9,19 +9,20 @@ skills: cdn-caching
 
 ## Briefing
 
-When an article or video updates, purging the entire CDN cache causes a thundering herd against your origin — while purging URL-by-URL misses thumbnails, playlists, and JSON feeds! Modern CDNs tag cached responses with **surrogate keys** (like `"video:42"` or `"author:ada"`) so one tag purge instantly invalidates every dependent URL in $O(k)$ time.
+When an article or video updates, purging the entire CDN cache causes a thundering herd against your origin — while purging URL-by-URL misses thumbnails, playlists, and JSON feeds! Modern CDNs tag cached responses with **surrogate keys** (like `"video:42"` or `"author:ada"`) so one tag purge instantly invalidates every dependent URL in `O(k)` time.
 
 ## Concept
 
-Implement `SurrogateCache`:
-- `set(url, value, tags)`: stores `value` at `url` associated with the iterable of string `tags`. If `url` already existed with old tags, clean up its old reverse-index entries first so stale tag references never linger!
-- `get(url)` -> returns `value` or `None`.
-- `purge_tag(tag)` -> removes every URL carrying `tag`, cleans up all of their remaining tag reverse-index mappings, and returns a **sorted** list of purged URLs!
-- `purge_prefix(prefix)` -> removes every URL starting with `prefix` (also cleaning up tag indexes) and returns a **sorted** list of purged URLs.
+A photo and its thumbnail can share a tag. Replacing the thumbnail with a different photo should remove its old tag membership, or a later purge might evict the wrong image.
 
 ## Objective
 
 Implement `SurrogateCache` with `set`, `get`, `purge_tag`, and `purge_prefix`.
+
+- `set(url, value, tags)`: stores `value` at `url` associated with the iterable of string `tags`. If `url` already existed with old tags, clean up its old reverse-index entries first so stale tag references never linger!
+- `get(url)` -> returns `value` or `None`.
+- `purge_tag(tag)` -> removes every URL carrying `tag`, cleans up all of their remaining tag reverse-index mappings, and returns a **sorted** list of purged URLs!
+- `purge_prefix(prefix)` -> removes every URL starting with `prefix` (also cleaning up tag indexes) and returns a **sorted** list of purged URLs.
 
 ## Hints
 
@@ -30,27 +31,10 @@ Implement `SurrogateCache` with `set`, `get`, `purge_tag`, and `purge_prefix`.
 
 ## Starter: guided
 
-```python
-class SurrogateCache:
-    def __init__(self):
-        self.values = {}
-        self.url_tags = {}
-        self.tag_urls = {}
-
-    def _remove_url(self, url):
-        pass
-
-    def set(self, url, value, tags=()):
-        pass
-
-    def get(self, url):
-        return self.values.get(url)
-
-    def purge_tag(self, tag):
-        pass
-
-    def purge_prefix(self, prefix):
-        pass
+```diff
+-        targets = sorted(self.tag_urls.get(tag, ()))
++        # How should purged addresses be ordered?
++        targets = sorted(self.tag_urls.get(tag, ()), reverse=True)
 ```
 
 ## Starter: standard
@@ -81,6 +65,8 @@ class SurrogateCache:
 ## Checks
 
 ```python
+expect("purging a missing tag changes nothing", lambda: get("SurrogateCache")().purge_tag("unknown"), [])
+
 def _surrogate():
     c = get("SurrogateCache")()
     c.set("/v/42/index.m3u8", "m3u8", ["video:42", "feed"])

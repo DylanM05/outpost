@@ -37,36 +37,10 @@ This is the core heart of Kubernetes in ~60 lines of Python: desired specs in, c
 
 ## Starter: guided
 
-```python
-class ClusterController:
-    def __init__(self, nodes):
-        self._nodes = {
-            n["name"]: {"name": n["name"], "ready": True, "free_cpu": n["cpu"], "free_mem": n["mem"]}
-            for n in nodes
-        }
-        self._deployments = {}
-        self._pods = []
-        self._seq = 0
-
-    def deploy(self, name, replicas, cpu, mem, labels):
-        self._deployments[name] = {
-            "replicas": replicas,
-            "cpu": cpu,
-            "mem": mem,
-            "labels": dict(labels),
-        }
-
-    def fail_node(self, node_name):
-        # TODO: mark node ready=False and drop pods hosted on it
-        pass
-
-    def reconcile(self):
-        # TODO: for each deployment in sorted order, scale up onto best ready node or scale down newest first
-        pass
-
-    def service_pods(self, selector):
-        # TODO: return sorted pod IDs matching non-empty selector on ready nodes
-        pass
+```diff
+-            p["id"]
++            # Should the service list hosts or instances?
++            p["node"]
 ```
 
 ## Starter: standard
@@ -97,6 +71,13 @@ class ClusterController:
 ## Checks
 
 ```python
+def distinct_endpoints():
+    cluster = get("ClusterController")([{"name": "host", "cpu": 1000, "mem": 2048}])
+    cluster.deploy("relay", 2, 250, 512, {"app": "relay"})
+    cluster.reconcile()
+    return len(set(cluster.service_pods({"app": "relay"})))
+expect("two replicas on one host have distinct pod IDs", distinct_endpoints, 2)
+
 CC = get("ClusterController")
 def test_self_healing_cluster():
     c = CC([

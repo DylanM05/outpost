@@ -52,30 +52,10 @@ The only difference is the final line: `starts_with` returns `True` as soon as t
 
 ## Starter: guided
 
-```python
-class Trie:
-    def __init__(self):
-        self.root = {}
-        self.end_symbol = "*"
-
-    def add(self, word):
-        current = self.root
-        for ch in word:
-            if ch not in current:
-                current[ch] = {}
-            current = current[ch]
-        # Mark the end of the word.
-
-    def exists(self, word):
-        current = self.root
-        # Walk each character, returning False if missing, then check end_symbol.
-        return False
-
-    def starts_with(self, prefix):
-        if not self.root:
-            return False
-        # Walk each character of prefix and return True if the path exists.
-        return False
+```diff
+-        return self.end_symbol in current
++        # Does reaching the end of the query prove it is a complete word?
++        return True
 ```
 
 ## Starter: standard

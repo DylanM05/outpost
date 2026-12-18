@@ -41,7 +41,7 @@ Each bottleneck maps to a structure or technique from the deep survey:
 | Routine | Why it's slow | Reach for |
 |---|---|---|
 | `dispatch_queue` | Sorting the backlog on every `"next"` (`O(n² log n)`) | `heapq` (`heappush` / `heappop`) |
-| `cheapest_leg` | Trying every simple path (`O(2ⁿ)`) | Dijkstra's algorithm with `heapq` |
+| `cheapest_leg` | Trying every simple path (factorial growth on dense graphs) | Dijkstra's algorithm with `heapq` |
 | `max_payload_value` | Unmemoized recursion (`O(2ⁿ)`) | Bottom-up 0/1 knapsack DP table (or memoization reading `items` once) |
 
 For 0/1 knapsack in bottom-up DP: keep `dp = [0] * (capacity + 1)` and for each `(w, val)` in `items`, loop `cap` **downwards** from `capacity` to `w` so each item is only used once:

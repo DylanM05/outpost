@@ -13,6 +13,12 @@ Every process believes it owns contiguous RAM from `0x0000` upward. The CPU's Me
 
 ## Concept
 
+An address points to a page and a position within that page. Translation changes the page number and preserves the offset. Two adjacent bytes on the same page should still be adjacent after translation.
+
+## Objective
+
+Write `translate_address(page_dir, vaddr, is_write=False, is_user=True)` implementing the two-level walk and permission checks below.
+
 Use a clean 16-bit virtual address layout (`page_size = 256` bytes, so 8-bit offset):
 - `dir_idx = (vaddr >> 12) & 0xF` (top 4 bits)
 - `tbl_idx = (vaddr >> 8) & 0xF` (middle 4 bits)
@@ -28,10 +34,6 @@ Checks in order:
 4. If `is_write` is `True` and `not entry["writable"]` -> raise `PermissionError("read-only page")`.
 5. Return `(entry["frame"] << 8) | offset`!
 
-## Objective
-
-Write `translate_address(page_dir, vaddr, is_write=False, is_user=True)` implementing the two-level walk and permission checks above.
-
 ## Hints
 
 1. Extract `dir_idx = (vaddr >> 12) & 0xF`, `tbl_idx = (vaddr >> 8) & 0xF`, `offset = vaddr & 0xFF`.
@@ -39,17 +41,10 @@ Write `translate_address(page_dir, vaddr, is_write=False, is_user=True)` impleme
 
 ## Starter: guided
 
-```python
-def translate_address(page_dir, vaddr, is_write=False, is_user=True):
-    if not (0 <= vaddr <= 0xFFFF):
-        raise ValueError("virtual address out of 16-bit range")
-    dir_idx = (vaddr >> 12) & 0xF
-    tbl_idx = (vaddr >> 8) & 0xF
-    offset = vaddr & 0xFF
-    table = page_dir.get(dir_idx)
-    entry = table.get(tbl_idx) if table else None
-    # Check present, user privilege, writable permission, then return (frame << 8) | offset
-    return 0
+```diff
+-    return (entry["frame"] << 8) | offset
++    # Which bits locate a byte within the frame?
++    return entry["frame"] << 8
 ```
 
 ## Starter: standard

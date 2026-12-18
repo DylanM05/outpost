@@ -15,7 +15,7 @@ Now wire the first four HTTP endpoints of the **Supply Exchange API** on top of 
 
 Complete `ExchangeApp(conn, secret, now_fn)` (your `ExchangeStore`, `make_token`, and `verify_token` helpers are provided). `handle(self, request)` takes `{"method": str, "path": str, "headers": dict, "body": str}` and returns `{"status": int, "headers": {"Content-Type": "application/json"}, "body": <json str>}` for these four routes:
 
-1. **`POST /register`**: JSON body `{"username": str, "password": str}` (optional `"role"`, defaults to `"operator"`).
+1. **`POST /register`**: JSON body `{"username": str, "password": str}` (always assign `"operator"` on the server and ignore any role supplied by the caller).
    - `400` if invalid JSON or missing/empty username or password.
    - `409` if username already exists.
    - `201` with `{"id": ..., "username": ..., "role": ...}` on success.
@@ -45,123 +45,10 @@ Notice how every layer we built snaps together cleanly:
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-import secrets
-import sqlite3
-
-ROUNDS = 1000
-
-
-def _derive(password, salt):
-    salt_bytes = salt.encode("utf-8")
-    digest = hmac.new(salt_bytes, password.encode("utf-8"), hashlib.sha256).digest()
-    for _ in range(ROUNDS):
-        digest = hashlib.sha256(digest + salt_bytes).digest()
-    return digest.hex()
-
-
-def hash_password(password):
-    salt = secrets.token_hex(16)
-    return f"{salt}${_derive(password, salt)}"
-
-
-def verify_password(password, stored):
-    if not isinstance(stored, str) or "$" not in stored:
-        return False
-    parts = stored.split("$")
-    if len(parts) != 2 or not parts[0] or not parts[1]:
-        return False
-    return hmac.compare_digest(_derive(password, parts[0]), parts[1])
-
-
-def make_token(claims, secret, ttl_seconds, now):
-    body = dict(claims)
-    body["exp"] = now + ttl_seconds
-    raw = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    p = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-    sig = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
-    return f"{p}.{sig}"
-
-
-def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
-        return None
-    p, sig = token.split(".")
-    expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
-        return None
-    try:
-        claims = json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)).decode("utf-8"))
-    except Exception:
-        return None
-    if not isinstance(claims, dict) or claims.get("exp", 0) <= now:
-        return None
-    return claims
-
-
-class ExchangeStore:
-    def __init__(self, conn):
-        self.conn = conn
-        self.conn.execute("PRAGMA foreign_keys = ON")
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'operator')"
-        )
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS listings (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL, quantity INTEGER NOT NULL CHECK (quantity >= 0))"
-        )
-        self.conn.commit()
-
-    def register_user(self, username, password, role="operator"):
-        if not username or not password:
-            return (False, "invalid credentials")
-        try:
-            cur = self.conn.execute("INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)", (username, hash_password(password), role))
-            self.conn.commit()
-            return (True, {"id": cur.lastrowid, "username": username, "role": role})
-        except sqlite3.IntegrityError:
-            self.conn.rollback()
-            return (False, "username taken")
-
-    def authenticate_user(self, username, password):
-        row = self.conn.execute("SELECT id, username, password_hash, role FROM users WHERE username = ?", (username,)).fetchone()
-        if row is None or not verify_password(password, row[2]):
-            return None
-        return {"id": row[0], "username": row[1], "role": row[3]}
-
-
-class ExchangeApp:
-    def __init__(self, conn, secret, now_fn=lambda: 1000):
-        self.store = ExchangeStore(conn)
-        self.conn = conn
-        self.secret = secret
-        self.now_fn = now_fn
-
-    def _resp(self, status, data):
-        return {"status": status, "headers": {"Content-Type": "application/json"}, "body": json.dumps(data)}
-
-    def _read_json(self, request):
-        try:
-            data = json.loads(request.get("body", ""))
-            return data if isinstance(data, dict) else None
-        except (json.JSONDecodeError, TypeError):
-            return None
-
-    def _current_user(self, request):
-        headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-        auth = headers.get("authorization", "")
-        if not auth.startswith("Bearer "):
-            return None
-        return verify_token(auth[7:], self.secret, self.now_fn())
-
-    def handle(self, request):
-        method = request["method"].upper()
-        path = request["path"].split("?", 1)[0]
-        # Implement POST /register, POST /login, GET /listings, POST /listings, and 404 fallback.
-        return self._resp(404, {"error": "not found"})
+```diff
+-            return self._resp(201, result)
++            # Which status tells the client a new account was created?
++            return self._resp(200, result)
 ```
 
 ## Starter: standard
@@ -209,7 +96,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -310,7 +197,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -395,6 +282,7 @@ expect("GET /listings is sorted by sku ASC", lambda: [x["sku"] for x in _call("G
 clock[0] = 5000  # past 1000 + 3600 expiry
 expect("expired token rejected on POST /listings with 401", lambda: _call("POST", "/listings", {"sku": "LAMP", "name": "Lamp", "quantity": 1}, token=tok)[0], 401)
 expect("unknown path returns 404", lambda: _call("GET", "/nope")[0], 404)
+expect("public registration always assigns operator", lambda: _call("POST", "/register", {"username": "pax", "password": "pw", "role": "admin"})[1]["role"], "operator")
 ```
 
 ## Solution
@@ -442,7 +330,7 @@ def make_token(claims, secret, ttl_seconds, now):
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     p, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), p.encode("ascii"), hashlib.sha256).hexdigest()
@@ -521,8 +409,7 @@ class ExchangeApp:
                 return self._resp(400, {"error": "invalid body"})
             if not body["username"] or not body["password"]:
                 return self._resp(400, {"error": "username and password required"})
-            role = body.get("role", "operator")
-            ok, result = self.store.register_user(body["username"], body["password"], role)
+            ok, result = self.store.register_user(body["username"], body["password"])
             if not ok:
                 return self._resp(409, {"error": result})
             return self._resp(201, result)

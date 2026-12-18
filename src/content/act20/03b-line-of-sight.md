@@ -13,6 +13,12 @@ On a tile map, two walls meeting diagonally at a corner (`#.` over `.#`) form a 
 
 ## Concept
 
+A clear start and end tell you little about the squares between them. Try drawing a horizontal line through one blocked square before trying a diagonal.
+
+## Objective
+
+Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unobstructed line of sight between `start = (r0, c0)` and `end = (r1, c1)` on `grid`, else `False`.
+
 Given a rectangular `grid` (list of equal-length strings where `'#'` is a wall and `'.'` is open) and two cells `start = (r0, c0)` and `end = (r1, c1)`:
 1. If `start` or `end` is out of bounds, or either cell is `'#'`, return `False`.
 2. Trace integer grid cells from `(r0, c0)` to `(r1, c1)` using Bresenham's algorithm.
@@ -21,10 +27,6 @@ Given a rectangular `grid` (list of equal-length strings where `'#'` is a wall a
    - If the step moved **diagonally** from `(pr, pc)` to `(r, c)` (both `r != pr` and `c != pc`), check the two shared corner neighbors `(pr, c)` and `(r, pc)`: if **both** are `'#'`, the beam is pinched off by touching corners — return `False`!
 4. If the beam reaches `end` unobstructed, return `True`.
 
-## Objective
-
-Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unobstructed line of sight between `start = (r0, c0)` and `end = (r1, c1)` on `grid`, else `False`.
-
 ## Hints
 
 1. Check bounds `0 <= r < len(grid)` and `0 <= c < len(grid[0])` first (and handle empty `grid` safely by returning `False`).
@@ -32,19 +34,10 @@ Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unob
 
 ## Starter: guided
 
-```python
-def has_line_of_sight(grid, start, end):
-    if not grid or not grid[0]:
-        return False
-    rows, cols = len(grid), len(grid[0])
-    r0, c0 = start
-    r1, c1 = end
-    if not (0 <= r0 < rows and 0 <= c0 < cols and 0 <= r1 < rows and 0 <= c1 < cols):
-        return False
-    if grid[r0][c0] == "#" or grid[r1][c1] == "#":
-        return False
-    # Trace Bresenham cells from (r0, c0) to (r1, c1), blocking on walls or diagonal pinches.
-    pass
+```diff
+-            if grid[pr][c] == "#" and grid[r][pc] == "#":
++            # Is one blocked side enough to close a diagonal gap?
++            if grid[pr][c] == "#" or grid[r][pc] == "#":
 ```
 
 ## Starter: standard
@@ -62,6 +55,8 @@ def has_line_of_sight(grid, start, end):
 ## Checks
 
 ```python
+expect("a single blocked side leaves room for a diagonal", lambda: get("has_line_of_sight")([".#", ".."], (0, 0), (1, 1)), True)
+
 _MAP = [
     ".....",
     "..#..",
@@ -71,7 +66,7 @@ _MAP = [
 expect("clear horizontal sightline", lambda: get("has_line_of_sight")(_MAP, (0, 0), (0, 4)), True)
 expect("wall blocks sightline", lambda: get("has_line_of_sight")(_MAP, (1, 0), (1, 4)), False)
 expect("diagonal wall pinch blocks beam", lambda: get("has_line_of_sight")(_MAP, (1, 1), (2, 2)), False)
-expect("diagonal around single wall is clear", lambda: get("has_line_of_sight")(_MAP, (0, 1), (1, 2)), False)
+expect("line ending on a wall is blocked", lambda: get("has_line_of_sight")(_MAP, (0, 1), (1, 2)), False)
 ```
 
 ## Hidden checks

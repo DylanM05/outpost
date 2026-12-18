@@ -4,13 +4,16 @@ import { isSkillId, type SkillId } from "./skills";
 export const SUPPORT_LEVELS = ["guided", "standard", "challenge"] as const;
 export type SupportLevel = (typeof SUPPORT_LEVELS)[number];
 
+export const LANGUAGES = ["python", "javascript", "sql", "typescript", "go", "c"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 // code: write a program that passes tests. predict: read a program and type
 // exactly what it prints, without running it. terminal: work in the relay
 // terminal, a real Linux shell, until the machine is in the right state.
 const KINDS = ["code", "predict", "terminal"] as const;
 export type MissionKind = (typeof KINDS)[number];
 
-const SCENES = ["console", "tests", "drone", "work", "sort", "calls", "grid", "files", "repo"] as const;
+const SCENES = ["console", "tests", "drone", "work", "sort", "calls", "grid", "plot", "arcade", "shore", "files", "repo"] as const;
 export type Scene = (typeof SCENES)[number];
 
 const SYMBOLS = ["equipment", "instrument", "controller"] as const;
@@ -21,6 +24,7 @@ export interface Mission {
   // The region folder the mission was loaded from; empty for maintenance calls.
   region: string;
   kind: MissionKind;
+  language: Language;
   title: string;
   system: string;
   symbol: SchematicSymbol;
@@ -72,6 +76,27 @@ function oneOf<T extends string>(options: readonly T[], value: string): value is
   return (options as readonly string[]).includes(value);
 }
 
+// A Guided diff replaces one contiguous group of whole lines. Ambiguous or
+// stale edits must fail at load time instead of handing out a solved starter.
+function guidedRepair(solution: string, diff: string, fail: (message: string) => never): string {
+  const lines = diff.replace(/\n$/, "").split("\n");
+  const split = lines.findIndex(line => line.startsWith("+"));
+  if (split < 1 || !lines.slice(0, split).every(line => line.startsWith("-")) ||
+      !lines.slice(split).every(line => line.startsWith("+"))) {
+    fail("Guided diff needs removed lines (-) followed by replacement lines (+)");
+  }
+  // Include both line boundaries so a short edit cannot match part of a line.
+  const block = (part: string[]) => "\n" + part.map(line => line.slice(1)).join("\n") + "\n";
+  const before = block(lines.slice(0, split));
+  const after = block(lines.slice(split));
+  const source = "\n" + solution;
+  const start = source.indexOf(before);
+  if (start < 0 || start !== source.lastIndexOf(before) || before === after) {
+    fail("Guided diff must change one unique block of the solution");
+  }
+  return (source.slice(0, start) + after + source.slice(start + before.length)).slice(1);
+}
+
 export function parseMission(source: string, file: string, region = ""): Mission {
   const fail = (message: string): never => {
     throw new Error(`${file}: ${message}`);
@@ -104,6 +129,9 @@ export function parseMission(source: string, file: string, region = ""): Mission
   const kind = meta.get("kind") ?? "code";
   if (!oneOf(KINDS, kind)) fail(`kind must be one of ${KINDS.join(", ")}`);
 
+  const language = meta.get("language") ?? "python";
+  if (!oneOf(LANGUAGES, language)) fail(`language must be one of ${LANGUAGES.join(", ")}`);
+
   const skills = field("skills").split(",").map((s) => s.trim());
   for (const skill of skills) if (!isSkillId(skill)) fail(`unknown skill "${skill}"`);
 
@@ -124,6 +152,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
     id: field("id"),
     region,
     kind: kind as MissionKind,
+    language: language as Language,
     title: field("title"),
     system: field("system"),
     symbol: symbol as SchematicSymbol,
@@ -145,6 +174,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
     return {
       ...common,
       ...noTerminal,
+      setup: optionalCode("setup") ?? "",
       starters: { guided: "", standard: "", challenge: "" },
       checks: "",
       hiddenChecks: "",
@@ -173,8 +203,12 @@ export function parseMission(source: string, file: string, region = ""): Mission
     };
   }
 
+  const solution = code("solution");
   const shared = optionalCode("starter");
-  const guided = optionalCode("starter: guided") ?? shared ?? fail(`needs "## Starter" or "## Starter: guided"`);
+  const sourceCode = optionalCode("starter: guided") ?? shared ?? fail(`needs "## Starter" or "## Starter: guided"`);
+  const guided = sections.get("starter: guided")?.startsWith("```diff\n")
+    ? guidedRepair(solution, sourceCode, fail)
+    : sourceCode;
   return {
     ...common,
     starters: {
@@ -184,10 +218,11 @@ export function parseMission(source: string, file: string, region = ""): Mission
     },
     checks: code("checks"),
     hiddenChecks: optionalCode("hidden checks") ?? "",
-    solution: code("solution"),
+    solution,
     program: "",
     expectedOutput: "",
     ...noTerminal,
+    setup: optionalCode("setup") ?? "",
   };
 }
 

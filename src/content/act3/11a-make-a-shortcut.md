@@ -26,7 +26,7 @@ alias ll='ls -la'
 
 After that, typing `ll relay` runs `ls -la relay`. The quotes keep `ls -la` together as one value, and there are no spaces around the `=`, just like a variable.
 
-`alias` on its own lists every alias the shell knows. Yours already has two: `~/.bashrc` sets `ls` to `ls --color=auto`, which is why folders show in blue.
+`alias` on its own lists every alias the shell knows. For example, `~/.bashrc` sets `ls` to `ls --color=auto`, which is why folders show in blue.
 
 An alias typed at the prompt lasts until the shell ends. To keep it, put the same line in `~/.bashrc`, and `source` it or start a new shell.
 

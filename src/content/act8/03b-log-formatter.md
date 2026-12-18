@@ -19,7 +19,7 @@ Write a `StructuredLogger(min_level="INFO", clock=lambda: "2026-11-20T00:00:00Z"
 - `log(self, level, event, **fields)`:
   - Severity order: `DEBUG` (10) < `INFO` (20) < `WARN` (30) < `ERROR` (40).
   - Normalize `level = level.upper()`. If its severity is below `min_level`, ignore it and return `None`.
-  - Redact any key in `fields` (recursively in dicts/lists) whose lowercase name contains `"password"`, `"secret"`, `"token"`, `"authorization"`, or `"api_key"` with `"[REDACTED]"`.
+  - Redact any key in `fields` (recursively in dicts/lists) whose lowercase name contains `"password"`, `"secret"`, `"token"`, `"authorization"`, `"api_key"`, or `"cookie"` with `"[REDACTED]"`.
   - Build a dict `{"ts": self.clock(), "level": level, "event": event, **redacted_fields}` and encode it with `json.dumps(..., sort_keys=True, separators=(",", ":"))`.
   - Append the string to `self.lines` and return it.
 - Convenience methods `debug(event, **fields)`, `info(event, **fields)`, `warn(event, **fields)`, `error(event, **fields)` that delegate to `log(...)`.
@@ -43,45 +43,10 @@ Putting **redaction inside the logger itself** is defense in depth: even when a 
 
 ## Starter: guided
 
-```python
-import json
-
-LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-SENSITIVE = ("password", "secret", "token", "authorization", "api_key")
-
-
-def _redact(value):
-    if isinstance(value, dict):
-        return {
-            k: ("[REDACTED]" if any(w in str(k).lower() for w in SENSITIVE) else _redact(v))
-            for k, v in value.items()
-        }
-    if isinstance(value, list):
-        return [_redact(item) for item in value]
-    return value
-
-
-class StructuredLogger:
-    def __init__(self, min_level="INFO", clock=lambda: "2026-11-20T00:00:00Z"):
-        self.min_rank = LEVELS[min_level.upper()]
-        self.clock = clock
-        self.lines = []
-
-    def log(self, level, event, **fields):
-        # Skip below min_rank; redact fields; serialize compact sorted JSON; append and return.
-        return None
-
-    def debug(self, event, **fields):
-        return self.log("DEBUG", event, **fields)
-
-    def info(self, event, **fields):
-        return self.log("INFO", event, **fields)
-
-    def warn(self, event, **fields):
-        return self.log("WARN", event, **fields)
-
-    def error(self, event, **fields):
-        return self.log("ERROR", event, **fields)
+```diff
+-        if LEVELS[norm] < self.min_rank:
++        # Is the configured minimum itself included?
++        if LEVELS[norm] <= self.min_rank:
 ```
 
 ## Starter: standard
@@ -118,6 +83,13 @@ class StructuredLogger:
 ## Checks
 
 ```python
+def minimum_level():
+    logger = get("StructuredLogger")("INFO")
+    logger.info("online")
+    return len(logger.lines)
+
+expect("a message at the minimum level reaches the log", minimum_level, 1)
+
 import json as _json
 
 lg = get("StructuredLogger")(min_level="INFO", clock=lambda: "2026-11-20T12:00:00Z")
@@ -138,6 +110,9 @@ lg2 = get("StructuredLogger")(min_level="WARN", clock=lambda: "T1")
 expect("INFO skipped at WARN threshold", lambda: lg2.info("ok"), None)
 expect("WARN emitted at WARN threshold", lambda: _json.loads(lg2.warn("slow", ms=420))["level"], "WARN")
 expect("lowercase level argument accepted", lambda: _json.loads(lg2.log("error", "boom"))["level"], "ERROR")
+nested = lg.error("batch", rows=[{"Api_Token": "private", "Cookie": "session", "id": 1}])
+expect("redacts mixed-case secrets inside lists", lambda: _json.loads(nested)["rows"], [{"Api_Token": "[REDACTED]", "Cookie": "[REDACTED]", "id": 1}])
+expect("stores the same redacted line", lambda: lg.lines[-1], nested)
 ```
 
 ## Solution
@@ -146,7 +121,7 @@ expect("lowercase level argument accepted", lambda: _json.loads(lg2.log("error",
 import json
 
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-SENSITIVE = ("password", "secret", "token", "authorization", "api_key")
+SENSITIVE = ("password", "secret", "token", "authorization", "api_key", "cookie")
 
 
 def _redact(value):

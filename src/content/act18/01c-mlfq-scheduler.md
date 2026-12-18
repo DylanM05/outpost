@@ -13,24 +13,21 @@ Real kernels don't know a job's future burst length ahead of time! A **Multi-Lev
 
 ## Concept
 
-`quanta` gives the per-level time slice (e.g. `[2, 4, 8]` for 3 priority levels `0, 1, 2`; `0` is highest priority!).
-Rules for `MlfqScheduler(quanta, boost_interval=None)`:
-- `add(pid)`: enqueue `pid` at the back of level `0` (highest priority).
-- `step()`: run the single next scheduled slice:
-  1. If all queues are empty, return `None`.
-  2. Pick the highest-priority (smallest `level`) non-empty queue, pop `pid` from its front, and let `slice_len = quanta[level]`.
-  3. Record `self.time += slice_len` (or caller passes remaining work — even cleaner: `add(pid, burst)` so `MlfqScheduler` tracks exact remaining ticks!).
-  - Let's make `add(pid, burst)` take remaining burst ticks!
-  - Run `ran = min(quanta[level], rem[pid])`, advance `self.time += ran`, `rem[pid] -= ran`.
-  - If `rem[pid] > 0`:
-    - If `ran == quanta[level]` (used its full quantum!), demote to `min(level + 1, len(quanta) - 1)` and append to that queue.
-    - Otherwise re-append to the same `level`.
-  - After running, if `boost_interval` is set and `self.time - self.last_boost >= boost_interval`: **priority boost!** Move all remaining queued jobs from every level `> 0` (in order `level 1, 2, ...`, preserving FIFO order within each level) to the back of `level 0`, and set `self.last_boost = self.time`!
-  - Return `(pid, level, ran, self.time)` (the `level` at which it ran).
+A time slice limits how long a task can run before the scheduler chooses again. A task with one tick left in a four-tick slice advances the clock by one.
 
 ## Objective
 
 Implement `MlfqScheduler(quanta, boost_interval=None)` with `add(pid, burst)` and `step()` returning `(pid, level, ran, end_time)` (or `None` when no jobs remain).
+
+`quanta` gives the per-level time slice (e.g. `[2, 4, 8]` for 3 priority levels `0, 1, 2`; `0` is highest priority!).
+Rules for `MlfqScheduler(quanta, boost_interval=None)`:
+- `add(pid, burst)` queues the job at the back of level 0 with `burst` ticks remaining.
+- `step()` returns `None` if every queue is empty. Otherwise:
+  1. Pop the front job from the lowest numbered nonempty level.
+  2. Run it for `ran = min(quanta[level], rem[pid])` ticks. Add `ran` to the clock and subtract it from the remaining work.
+  3. If work remains, append the job to level `min(level + 1, len(quanta) - 1)`.
+  4. If a boost interval is set and `self.time - self.last_boost >= boost_interval`, append all lower queues to level 0 in ascending level order. Preserve FIFO order within each and set `self.last_boost = self.time`.
+  5. Return `(pid, level, ran, self.time)` using the level where the job ran.
 
 ## Hints
 
@@ -39,30 +36,10 @@ Implement `MlfqScheduler(quanta, boost_interval=None)` with `add(pid, burst)` an
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-class MlfqScheduler:
-    def __init__(self, quanta, boost_interval=None):
-        if not quanta or any(q < 1 for q in quanta):
-            raise ValueError("quanta must be non-empty positive ints")
-        self.quanta = list(quanta)
-        self.boost_interval = boost_interval
-        self.queues = [deque() for _ in self.quanta]
-        self.rem = {}
-        self.time = 0
-        self.last_boost = 0
-
-    def add(self, pid, burst):
-        if burst < 1:
-            raise ValueError("burst must be >= 1")
-        self.rem[pid] = burst
-        self.queues[0].append(pid)
-
-    def step(self):
-        # Find highest-priority non-empty queue, run min(quantum, rem), demote if full quantum used, apply boost if due
-        return None
+```diff
+-        if self.boost_interval is not None and self.time - self.last_boost >= self.boost_interval:
++        # Consider a slice ending exactly on the boost interval.
++        if self.boost_interval is not None and self.time - self.last_boost > self.boost_interval:
 ```
 
 ## Starter: standard

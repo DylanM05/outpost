@@ -47,18 +47,10 @@ Notice why `body = rest[:content_length]` slices to exact `content_length` rathe
 
 ## Starter: guided
 
-```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-def parse_request(raw):
-    if b"\r\n\r\n" not in raw:
-        raise ValueError("incomplete HTTP header block")
-    head, rest = raw.split(b"\r\n\r\n", 1)
-    lines = head.split(b"\r\n")
-    # TODO: parse lines[0] as request line, lines[1:] as headers
-    # TODO: require 'host', validate 'content-length', slice exact body bytes
-    pass
+```diff
+-        "body": rest[:cl],
++        # How much of the remaining input belongs to the body?
++        "body": rest[:0],
 ```
 
 ## Starter: standard

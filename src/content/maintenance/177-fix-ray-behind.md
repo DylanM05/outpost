@@ -11,7 +11,7 @@ prerequisite: line-of-sight
 
 ## Briefing
 
-A sensor raycaster is reporting phantom wall hits directly **behind** the drone because it forgot to enforce $t \ge 0$ along the ray direction.
+A sensor raycaster is reporting phantom wall hits directly **behind** the drone because it forgot to enforce `t ≥ 0` along the ray direction.
 
 ## Objective
 

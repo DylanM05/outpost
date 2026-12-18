@@ -13,6 +13,12 @@ Before granting a process extra tape drives or GPU slots, the kernel can simulat
 
 ## Concept
 
+To test a proposed order, imagine letting the first process finish. It returns the resources it held. A second process that could not finish initially may now have enough.
+
+## Objective
+
+Write `find_safe_sequence(available, allocation, maximum)` returning the deterministic safe execution list of `pid`s (picking the lexicographically smallest eligible `pid` at each step), or `None` if unsafe.
+
 Given:
 - `available`: list of currently free counts per resource type (length `m`)
 - `allocation`: dict `pid -> list[int]` of resources currently held by each process
@@ -24,10 +30,6 @@ Start with `work = list(available)` and `finished = set()`:
 - When found, simulate it finishing: add its held resources back (`work[r] += allocation[pid][r]`), mark it finished, and append `pid` to `sequence`!
 - If every process finishes (`len(sequence) == len(allocation)`), the state is **SAFE** — return `sequence`!
 - If no remaining process can satisfy its `need`, the state is **UNSAFE** — return `None`.
-
-## Objective
-
-Write `find_safe_sequence(available, allocation, maximum)` returning the deterministic safe execution list of `pid`s (picking the lexicographically smallest eligible `pid` at each step), or `None` if unsafe.
 
 ## Hints
 

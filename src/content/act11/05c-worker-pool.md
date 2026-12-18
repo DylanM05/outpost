@@ -38,27 +38,10 @@ Why pass `factory` functions instead of pre-started generators? So tasks don't a
 
 ## Starter: guided
 
-```python
-from collections import deque
-
-
-def run_pool(task_specs, max_concurrent):
-    if max_concurrent < 1:
-        raise ValueError("max_concurrent must be >= 1")
-    pending = deque(task_specs)
-    active = deque()
-    results = {}
-    peak_active = 0
-
-    while active or pending:
-        while len(active) < max_concurrent and pending:
-            name, factory = pending.popleft()
-            active.append((name, factory()))
-        peak_active = max(peak_active, len(active))
-        # TODO: popleft from active, step next(gen), handle yield / StopIteration / Exception
-        break
-
-    return {"results": results, "peak_active": peak_active}
+```diff
+-        peak_active = max(peak_active, len(active))
++        # Does the last group always have the most workers?
++        peak_active = len(active)
 ```
 
 ## Starter: standard
@@ -79,6 +62,8 @@ def run_pool(task_specs, max_concurrent):
 ## Checks
 
 ```python
+expect("an idle pool has no active workers", lambda: get("run_pool")([], 2), {"results": {}, "peak_active": 0})
+
 def test_pool_cap():
     in_flight = [0]
     observed_peak = [0]

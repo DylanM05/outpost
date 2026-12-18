@@ -50,34 +50,12 @@ Because every left child is smaller and every right child is larger:
 
 ## Starter: guided
 
-```python
-class BSTNode:
-    def __init__(self, val=None):
-        self.val = val
-        self.left = None
-        self.right = None
-
-    def insert(self, val):
-        if self.val is None:
-            self.val = val
-            return
-        if val == self.val:
-            return
-        # Route val < self.val to self.left and val > self.val to self.right.
-
-    def exists(self, val):
-        if self.val is None:
-            return False
-        if val == self.val:
-            return True
-        # Follow self.left or self.right.
-        return False
-
-    def get_min(self):
-        return None
-
-    def get_max(self):
-        return None
+```diff
+-            current = current.right
+-        return current.val
++            current = current.right
++        # Which node did the loop reach?
++        return self.val
 ```
 
 ## Starter: standard

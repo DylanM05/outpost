@@ -11,7 +11,7 @@ prerequisite: loading-order
 
 ## Briefing
 
-Someone broke the rack's in-place insertion sort: it leaves the smallest straggler stuck in the wrong slot and drops an item when sorting descending lists. Fix it in place without using `sorted()` or `.sort()`.
+The rack's insertion sort leaves the first item in place, even when a smaller item arrives. Find the boundary that stops the sort too early.
 
 ## Objective
 
@@ -28,8 +28,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check the `while` condition: `j` must be allowed to reach `0` (`j >= 0`), not stop at `j > 0`!
-2. Shift `items[j + 1] = items[j]` before decrementing `j`, and drop `key` into `items[j + 1]`.
+1. Trace the starter on `[2, 1]`. Does it compare the two entries?
+2. Allow the loop to inspect index zero. Stop before a negative index can wrap around to the last item.
 
 ## Starter
 

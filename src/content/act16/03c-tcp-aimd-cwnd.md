@@ -16,7 +16,7 @@ If every sender blasted packets at full link speed, routers would drop everythin
 Track two positive integers (measured in MSS segments): `cwnd` (starts at `1`) and `ssthresh` (initial slow-start threshold, e.g. `16`).
 Simulate a list of RTT events:
 - `"ack"` (full RTT acknowledged cleanly):
-  - If `cwnd < ssthresh`: **Slow Start** — double `cwnd` (`cwnd = min(cwnd * 2, ssthresh)`? Actually classic TCP Reno doubles `cwnd *= 2` while `cwnd < ssthresh`, and once `cwnd >= ssthresh` adds `1`! Let's specify exact rule clearly: if `cwnd < ssthresh`, `cwnd = min(cwnd * 2, ssthresh)` or `cwnd *= 2` — wait: classic textbook RFC 5681: if `cwnd < ssthresh`: `cwnd *= 2`, else: `cwnd += 1`. That's crystal clear and unambiguous!).
+  - If `cwnd < ssthresh`, double `cwnd`, even if the result exceeds the threshold. Otherwise add one. This model updates once per round trip and approximates per-ACK growth.
 - `"fast_retransmit"` (3 duplicate ACKs — mild loss):
   - `ssthresh = max(2, cwnd // 2)`
   - `cwnd = ssthresh`
@@ -37,22 +37,10 @@ Return `{"cwnd": cwnd, "ssthresh": ssthresh, "history": history}` where `history
 
 ## Starter: guided
 
-```python
-def simulate_cwnd(events, ssthresh=16):
-    cwnd = 1
-    history = []
-    for event in events:
-        if event == "ack":
-            # Slow start if cwnd < ssthresh, else congestion avoidance (+1)
-            pass
-        elif event == "fast_retransmit":
-            pass
-        elif event == "timeout":
-            pass
-        else:
-            raise ValueError(f"unknown event: {event}")
-        history.append(cwnd)
-    return {"cwnd": cwnd, "ssthresh": ssthresh, "history": history}
+```diff
+-            cwnd = 1
++            # Does a timeout have the same effect as a fast retransmit?
++            cwnd = ssthresh
 ```
 
 ## Starter: standard

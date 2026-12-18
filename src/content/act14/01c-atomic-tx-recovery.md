@@ -44,23 +44,10 @@ Buffering per-transaction write sets and applying them atomically at the exact `
 
 ## Starter: guided
 
-```python
-def replay_transactions(records):
-    db = {}
-    pending = {}
-    for rec in records:
-        kind = rec[0]
-        tx = rec[1]
-        if kind == "BEGIN":
-            pending[tx] = []
-        elif kind in ("PUT", "DEL"):
-            pending.setdefault(tx, []).append(rec)
-        elif kind == "ABORT":
-            pending.pop(tx, None)
-        elif kind == "COMMIT":
-            # TODO: apply buffered PUT/DEL ops for tx in order to db
-            pass
-    return db
+```diff
+-                    db[op[2]] = op[3]
++                    # Which committed write wins if a key already exists?
++                    db.setdefault(op[2], op[3])
 ```
 
 ## Starter: standard
@@ -78,6 +65,8 @@ def replay_transactions(records):
 ## Checks
 
 ```python
+expect("an unfinished transaction stays invisible", lambda: get("replay_transactions")([("BEGIN", 1), ("PUT", 1, "x", 9)]), {})
+
 wal = [
     ("BEGIN", 1),
     ("PUT", 1, "x", 1),

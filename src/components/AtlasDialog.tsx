@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ProjectPlan } from "./ProjectPlan";
+import { Markdown } from "./Markdown";
+import { bossForRegion } from "../content/bosses";
+import { FrontierMap } from "./FrontierMap";
 import { systemsIn } from "../content";
 import type { Mission } from "../content/parse";
-import { REGIONS, regionMeta } from "../content/regions";
+import { REGIONS, regionMeta, TRACKS, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS } from "../content/skills";
 import { isRestored, isUnlocked, regionEntry, systemProgress, type SystemState } from "../game/rules";
-import type { SaveData } from "../game/save";
+import { downloadFile, type SaveData } from "../game/save";
 
 interface Props {
   open: boolean;
@@ -15,6 +19,45 @@ interface Props {
   unlockAll?: boolean;
   onClose(): void;
   onOpen(missionId: string): void;
+}
+
+export function searchAtlas(missions: Mission[], save: SaveData, query: string, notebook: boolean, unlockAll: boolean) {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed && !notebook) return [];
+  const tokens = trimmed.split(/\s+/);
+  const matches: { mission: Mission; index: number; unlocked: boolean; done: boolean }[] = [];
+  for (let i = 0; i < missions.length; i++) {
+    const m = missions[i];
+    const note = save.notebook?.[m.id];
+    if (notebook && !note) continue;
+    if (!notebook && matches.length >= 60 && m.title.toLowerCase() !== trimmed) continue;
+    const meta = regionMeta(m.region);
+    const haystack = [
+      m.title,
+      note?.text ?? "",
+      m.system,
+      meta.act,
+      meta.name,
+      meta.summary,
+      ...m.skills.map((s) => SKILLS[s]?.name ?? s),
+    ]
+      .join(" ")
+      .toLowerCase();
+    if (tokens.every((t) => haystack.includes(t))) {
+      matches.push({
+        mission: m,
+        index: i,
+        unlocked: isUnlocked(missions, save, i, unlockAll),
+        done: isRestored(save, m.id),
+      });
+    }
+  }
+  const rank = (mission: Mission) => {
+    if (trimmed && mission.title.toLowerCase() === trimmed) return 2;
+    return notebook && save.notebook?.[mission.id]?.pinned ? 1 : 0;
+  };
+  matches.sort((a, b) => rank(b.mission) - rank(a.mission));
+  return notebook ? matches : matches.slice(0, 60);
 }
 
 function regionState(missions: Mission[], regionId: string, save: SaveData, unlockAll: boolean): {
@@ -58,15 +101,19 @@ function kindBadge(mission: Mission): string | null {
 export function AtlasDialog({ open, currentRegion, currentMissionId, missions, save, unlockAll = false, onClose, onOpen }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const [selectedTrack, setSelectedTrack] = useState<TrackId>(() => trackOfRegion(currentRegion));
   const [selectedRegion, setSelectedRegion] = useState(currentRegion);
+  const [notebook, setNotebook] = useState(false);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     if (open) {
+      setSelectedTrack(trackOfRegion(currentRegion));
       setSelectedRegion(currentRegion);
       setQuery("");
+      setNotebook(false);
       if (!element.open) element.showModal();
       window.requestAnimationFrame(() => searchInput.current?.focus());
     } else if (element.open) {
@@ -84,43 +131,58 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     [missions, save, unlockAll],
   );
 
+  const visibleRegionStats = useMemo(
+    () => regionStats.filter((r) => r.region.track === selectedTrack),
+    [regionStats, selectedTrack],
+  );
+
+  const selectTrack = (track: TrackId) => {
+    setSelectedTrack(track);
+    const inTrack = regionStats.filter((r) => r.region.track === track);
+    const currentInTrack = inTrack.find((r) => r.region.id === currentRegion);
+    const firstActive = inTrack.find((r) => r.state === "underway") ?? inTrack.find((r) => r.state === "ready");
+    setSelectedRegion((currentInTrack ?? firstActive ?? inTrack[0])?.region.id ?? currentRegion);
+  };
+
   const totalDone = useMemo(() => missions.filter((m) => isRestored(save, m.id)).length, [missions, save]);
   const regionsOnline = regionStats.filter((r) => r.state === "online").length;
 
   const trimmed = query.trim().toLowerCase();
-  const searchMatches = useMemo(() => {
-    if (!trimmed) return [];
-    const tokens = trimmed.split(/\s+/);
-    const matches: { mission: Mission; index: number; unlocked: boolean; done: boolean }[] = [];
-    for (let i = 0; i < missions.length; i++) {
-      const m = missions[i];
-      const meta = regionMeta(m.region);
-      const haystack = [
-        m.title,
-        m.system,
-        meta.act,
-        meta.name,
-        meta.summary,
-        ...m.skills.map((s) => SKILLS[s]?.name ?? s),
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (tokens.every((t) => haystack.includes(t))) {
-        matches.push({
-          mission: m,
-          index: i,
-          unlocked: isUnlocked(missions, save, i, unlockAll),
-          done: isRestored(save, m.id),
-        });
-      }
-      if (matches.length >= 60) break;
-    }
-    return matches;
-  }, [trimmed, missions, save, unlockAll]);
+  const searchMatches = useMemo(
+    () => searchAtlas(missions, save, trimmed, notebook, unlockAll),
+    [trimmed, notebook, missions, save, unlockAll],
+  );
 
-  const activeEntry = regionStats.find((r) => r.region.id === selectedRegion) ?? regionStats[0];
+  const [viewMode, setViewMode] = useState<"map" | "list" | "projects">("map");
+
+  const defeatedRegions = useMemo(() => {
+    const defeated = new Set(save.rpg?.bossesDefeated ?? []);
+    if (defeated.size === 0) return [];
+    return missions.filter((m) => m.assessment && defeated.has(m.id)).map((m) => m.region);
+  }, [missions, save.rpg?.bossesDefeated]);
+
+  const activeEntry =
+    visibleRegionStats.find((r) => r.region.id === selectedRegion) ?? visibleRegionStats[0] ?? regionStats[0];
   const activeSystems = systemsIn(activeEntry.region.id);
-  const previousRegion = activeEntry.index > 0 ? REGIONS[activeEntry.index - 1] : null;
+  const crisis = bossForRegion(activeEntry.region.id);
+  const latestRepair = useMemo(() => {
+    let latest: Mission | undefined;
+    let latestTime = -Infinity;
+    for (const mission of missions) {
+      if (mission.region !== activeEntry.region.id) continue;
+      const completion = save.completions[mission.id]?.find((entry) => !entry.viaAssessment);
+      if (!completion) continue;
+      if (mission.assessment && activeEntry.state === "online") return mission;
+      const time = Date.parse(completion.at);
+      if (time > latestTime) {
+        latestTime = time;
+        latest = mission;
+      }
+    }
+    return latest;
+  }, [activeEntry, missions, save.completions]);
+  const trackIdx = visibleRegionStats.findIndex((r) => r.region.id === activeEntry.region.id);
+  const previousRegion = visibleRegionStats.slice(0, trackIdx).findLast(entry => !entry.region.sideProject)?.region;
 
   const jumpTo = (missionId: string) => {
     onOpen(missionId);
@@ -158,7 +220,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
           id="atlas-search"
           type="search"
           value={query}
-          placeholder="Jump to a mission, system, region, or skill…"
+          placeholder={notebook ? "Search pins and notes…" : "Search missions, regions, skills or notes…"}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && trimmed) {
@@ -170,21 +232,91 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
             }
           }}
         />
+        <button
+          type="button"
+          className={`filter-pill${notebook ? " active" : ""}`}
+          aria-pressed={notebook}
+          onClick={() => setNotebook(!notebook)}
+        >
+          Notebook ({Object.keys(save.notebook ?? {}).length})
+        </button>
         {trimmed && (
           <span className="atlas-search-count" role="status">
-            {searchMatches.length === 60 ? "60+ matches" : `${searchMatches.length} ${searchMatches.length === 1 ? "match" : "matches"}`}
+            {!notebook && searchMatches.length === 60 ? "60+ matches" : `${searchMatches.length} ${searchMatches.length === 1 ? "match" : "matches"}`}
           </span>
         )}
       </div>
 
-      {trimmed ? (
+      {!trimmed && !notebook && (
+        <div className="atlas-nav-bar">
+          <div className="atlas-tracks" role="tablist" aria-label="Learning paths">
+            {TRACKS.map((track) => {
+              const stats = regionStats.filter((r) => r.region.track === track.id);
+              const doneCount = stats.filter((r) => r.state === "online").length;
+              const active = track.id === selectedTrack;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`${track.name} ${doneCount}/${stats.length} ${stats.length === 1 ? "act" : "acts"}`}
+                  className={`atlas-track-tab${active ? " active" : ""}`}
+                  onClick={() => selectTrack(track.id)}
+                >
+                  <span className="atlas-track-name">{track.name}</span>
+                  <span className="atlas-track-short">{track.shortName}</span>
+                  <span className="atlas-track-count">
+                    {doneCount}/{stats.length} {stats.length === 1 ? "act" : "acts"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="atlas-view-toggle" role="group" aria-label="Atlas view mode">
+            {(["map", "list", "projects"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`filter-pill${viewMode === mode ? " active" : ""}`}
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+              >
+                {mode === "map" ? "Map" : mode === "list" ? "List" : "Projects"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {trimmed || notebook ? (
         <div className="atlas-results">
+          {notebook && searchMatches.length > 0 && (
+            <button className="quiet notebook-export" onClick={() => {
+              const entries = searchMatches.map(({ mission }) => {
+                const note = save.notebook?.[mission.id];
+                const meta = regionMeta(mission.region);
+                return [
+                  `${meta.act} · ${meta.name} / ${mission.system}`,
+                  `${note?.pinned ? "[Pinned] " : ""}${mission.title}`,
+                  note?.text,
+                ].filter(Boolean).join("\n");
+              });
+              downloadFile(entries.join("\n\n") + "\n", "outpost-notebook.txt");
+            }}>
+              {trimmed ? "Download matching entries" : "Download notebook"} (.txt)
+            </button>
+          )}
           {searchMatches.length === 0 ? (
-            <p className="atlas-empty">No missions match "{query.trim()}". Try a region name, system, or topic like SQL, Git, or B-tree.</p>
+            <p className="atlas-empty">
+              {notebook && !trimmed ? "Pin a repair or write a note in its briefing. It will appear here." :
+                notebook ? "No saved repairs match this search." : `No missions match "${query.trim()}". Try a region name or skill.`}
+            </p>
           ) : (
             <ul className="atlas-result-list">
               {searchMatches.map(({ mission, unlocked, done }) => {
                 const meta = regionMeta(mission.region);
+                const note = save.notebook?.[mission.id];
                 const badge = kindBadge(mission);
                 const current = mission.id === currentMissionId;
                 return (
@@ -196,7 +328,8 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                     >
                       <span className={`dot ${done ? "online" : unlocked ? "ready" : "locked"}`} aria-hidden="true" />
                       <span className="atlas-result-main">
-                        <span className="atlas-result-title">{mission.title}</span>
+                        <span className="atlas-result-title">{note?.pinned && <span className="tag">Pinned</span>} {mission.title}</span>
+                        {note?.text && <span className="atlas-note">{note.text}</span>}
                         <span className="atlas-result-meta">
                           <span className="act-plate">{meta.act}</span>
                           <span>{meta.name}</span>
@@ -217,35 +350,56 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
           )}
         </div>
       ) : (
-        <div className="atlas-grid">
-          <nav className="atlas-regions" aria-label="Regions">
-            {regionStats.map(({ region, state, systemsOnline, systemsTotal }) => {
-              const selected = region.id === activeEntry.region.id;
-              const isCurrent = region.id === currentRegion;
-              return (
-                <button
-                  key={region.id}
-                  className={`atlas-region-btn ${state}${selected ? " selected" : ""}`}
-                  aria-pressed={selected}
-                  onClick={() => setSelectedRegion(region.id)}
-                >
-                  <span className={`dot ${state}`} aria-hidden="true" />
-                  <span className="atlas-region-text">
-                    <span className="atlas-region-top">
-                      <span className="act-plate">{region.act}</span>
-                      <span className="atlas-region-name">{region.name}</span>
-                      {isCurrent && <span className="tag current-tag">Here</span>}
+        <div className={`atlas-grid${viewMode === "map" ? " map-mode" : ""}`}>
+          {viewMode === "map" ? (
+            <FrontierMap
+              track={selectedTrack}
+              regions={visibleRegionStats}
+              selectedRegion={activeEntry.region.id}
+              currentRegion={currentRegion}
+              bossesDefeated={defeatedRegions}
+              onSelectRegion={setSelectedRegion}
+            />
+          ) : (
+            <nav className="atlas-regions" aria-label="Regions">
+              {visibleRegionStats.map(({ region, state, systemsOnline, systemsTotal }) => {
+                const selected = region.id === activeEntry.region.id;
+                const isCurrent = region.id === currentRegion;
+                return (
+                  <button
+                    key={region.id}
+                    className={`atlas-region-btn ${state}${selected ? " selected" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() => setSelectedRegion(region.id)}
+                  >
+                    <span className={`dot ${state}`} aria-hidden="true" />
+                    <span className="atlas-region-text">
+                      <span className="atlas-region-top">
+                        <span className="act-plate">{region.act}</span>
+                        <span className="atlas-region-name">{region.name}</span>
+                        {isCurrent && <span className="tag current-tag">Here</span>}
+                      </span>
+                      <span className="atlas-region-sub">{region.summary}</span>
                     </span>
-                    <span className="atlas-region-sub">{region.summary}</span>
-                  </span>
-                  <span className="atlas-region-count">
-                    {systemsOnline}/{systemsTotal}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+                    <span className="atlas-region-count">
+                      {systemsOnline}/{systemsTotal}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
+          {viewMode === "projects" ? (
+            <ProjectPlan
+              key={activeEntry.region.id}
+              missions={missions}
+              region={activeEntry.region.id}
+              save={save}
+              unlockAll={unlockAll}
+              onOpen={jumpTo}
+            />
+          ) : (
           <section className="atlas-detail" aria-labelledby="atlas-region-heading">
             <header className="atlas-detail-head">
               <div>
@@ -273,6 +427,17 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                 </p>
               )}
             </header>
+
+            <section className={`station-report ${activeEntry.state}`} aria-label="Station report">
+              <img src={crisis.emblemSrc} alt="" width={48} height={48} />
+              <div>
+                <strong>
+                  {activeEntry.state === "online" ? `Region online · ${activeEntry.region.name}`
+                    : latestRepair ? `Last repair · ${latestRepair.title}` : crisis.title}
+                </strong>
+                {latestRepair ? <Markdown source={latestRepair.restored} /> : <p>{crisis.subtitle}</p>}
+              </div>
+            </section>
 
             <ol className="atlas-systems">
               {activeSystems.map((system, idx) => {
@@ -319,6 +484,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
               })}
             </ol>
           </section>
+          )}
         </div>
       )}
     </dialog>

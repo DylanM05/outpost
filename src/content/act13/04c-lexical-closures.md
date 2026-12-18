@@ -42,38 +42,10 @@ Look at the difference between **lexical scoping** (`parent=captured_env`) and t
 
 ## Starter: guided
 
-```python
-class Env:
-    def __init__(self, bindings=None, parent=None):
-        self.bindings = dict(bindings or {})
-        self.parent = parent
-
-    def lookup(self, name):
-        if name in self.bindings:
-            return self.bindings[name]
-        if self.parent is not None:
-            return self.parent.lookup(name)
-        raise NameError(f"undefined: {name}")
-
-
-def eval_lang(node, env):
-    tag = node[0]
-    if tag == "num":
-        return node[1]
-    if tag == "var":
-        return env.lookup(node[1])
-    if tag == "add":
-        return eval_lang(node[1], env) + eval_lang(node[2], env)
-    if tag == "let":
-        # TODO: evaluate node[2], bind node[1] in child Env, evaluate node[3]
-        pass
-    if tag == "fn":
-        # TODO: return closure capturing current env
-        pass
-    if tag == "call":
-        # TODO: eval fn_expr & args in caller env, run body in child of captured_env!
-        pass
-    raise ValueError(f"unknown node: {tag}")
+```diff
+-        arg_vals = [eval_lang(arg, env) for arg in arg_exprs]
++        # Where should argument expressions be evaluated before the function body runs?
++        arg_vals = [eval_lang(arg, captured_env) for arg in arg_exprs]
 ```
 
 ## Starter: standard
@@ -99,6 +71,18 @@ def eval_lang(node, env):
 ## Checks
 
 ```python
+def caller_argument():
+    # Capture x = 10, then call the function with the caller's x = 7.
+    expr = (
+        "let", "x", ("num", 10),
+        ("let", "f", ("fn", ["y"], ("add", ("var", "x"), ("var", "y"))),
+            ("let", "x", ("num", 7),
+                ("call", ("var", "f"), [("var", "x")]))),
+    )
+    return get("eval_lang")(expr, get("Env")())
+
+expect("arguments use the caller's bindings and free variables use the closure's", caller_argument, 17)
+
 Env = get("Env")
 ev = get("eval_lang")
 

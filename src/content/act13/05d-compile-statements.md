@@ -42,7 +42,7 @@ Supported statement nodes:
 
 ## Concept
 
-Single-pass jump backpatching is how real bytecode compilers (including CPython's compiler and Lua's compiler) turn arbitrarily nested `if`/`else`/`while` trees into flat linear jump offsets in $O(N)$ time!
+Single-pass jump backpatching is how real bytecode compilers (including CPython's compiler and Lua's compiler) turn arbitrarily nested `if`/`else`/`while` trees into flat linear jump offsets in `O(N)` time!
 
 ## Hints
 
@@ -51,49 +51,10 @@ Single-pass jump backpatching is how real bytecode compilers (including CPython'
 
 ## Starter: guided
 
-```python
-BIN_OPS = {
-    "+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV",
-    "==": "EQ", "!=": "NEQ", "<": "LT", "<=": "LE", ">": "GT", ">=": "GE",
-}
-
-
-def compile_program(stmts):
-    code = []
-
-    def emit_expr(node):
-        tag = node[0]
-        if tag == "num":
-            code.append(("PUSH", node[1]))
-        elif tag == "var":
-            code.append(("LOAD", node[1]))
-        elif tag == "neg":
-            emit_expr(node[1])
-            code.append(("NEG",))
-        elif tag == "bin":
-            emit_expr(node[2])
-            emit_expr(node[3])
-            code.append((BIN_OPS[node[1]],))
-
-    def emit_stmt(stmt):
-        tag = stmt[0]
-        if tag == "assign":
-            emit_expr(stmt[2])
-            code.append(("STORE", stmt[1]))
-        elif tag == "print":
-            emit_expr(stmt[1])
-            code.append(("PRINT",))
-        elif tag == "if":
-            # TODO: emit cond, placeholder JMP_IF_FALSE, then_stmts, optional JMP + else_stmts, backpatch!
-            pass
-        elif tag == "while":
-            # TODO: record loop_start, emit cond, placeholder JMP_IF_FALSE, body, JMP loop_start, backpatch!
-            pass
-
-    for s in stmts:
-        emit_stmt(s)
-    code.append(("HALT",))
-    return code
+```diff
+-            code.append(("JMP", loop_start))
++            # At the end of the loop body, which instruction tests the condition?
++            code.append(("JMP", len(code) + 1))
 ```
 
 ## Starter: standard
@@ -111,6 +72,8 @@ def compile_program(stmts):
 ## Checks
 
 ```python
+expect("a program with no statements halts immediately", lambda: get("compile_program")([]), [("HALT",)])
+
 def _exec(code):
     stack, env, out, ip = [], {}, [], 0
     for _ in range(5000):
@@ -189,6 +152,8 @@ stmts = [
     ]),
 ]
 expect("nested if/else inside while hits both branches accurately", lambda: _exec(get("compile_program")(stmts)), [0, 100, 2])
+no_else = [("if", ("num", 0), [("print", ("num", 1))], []), ("print", ("num", 2))]
+expect("false branch without else resumes at the next statement", lambda: _exec(get("compile_program")(no_else)), [2])
 ```
 
 ## Solution

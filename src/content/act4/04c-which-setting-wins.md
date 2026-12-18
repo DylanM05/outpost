@@ -80,6 +80,11 @@ git add checklist.txt
 ## Checks
 
 ```python
+check(
+    "The local email override is gone",
+    lambda: config("user.email", "~/tools", scope="local", all=True) == [],
+    "Remove the local setting so future changes to your global email take effect here too.",
+)
 expect(
     "~/tools uses your email",
     lambda: config("user.email", "~/tools"),

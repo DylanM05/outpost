@@ -66,6 +66,11 @@ sample = [
     "06:14 ERROR heater circuit open",
     "06:20 ERROR heater circuit open",
 ]
+expect("Count one fault", lambda: get("diagnose")(["07:01 ERROR pump stalled"]), {"pump": 1})
+expect("Ignore routine readings", lambda: get("diagnose")(["07:02 INFO pump running", "07:03 WARN core warm"]), {})
+expect("Keep separate counts for each system", lambda: get("diagnose")([
+    "07:04 ERROR core stalled", "07:05 ERROR pump stalled", "07:06 ERROR core stalled"
+]), {"core": 2, "pump": 1})
 expect("diagnose(the example log)", lambda: get("diagnose")(sample), {"heater": 2})
 expect("diagnose([])", lambda: get("diagnose")([]), {})
 ```

@@ -79,9 +79,26 @@ expect(
     "Count them with grep FAULT logs/week.log | wc -l.",
     reveal=False,
 )
+def counts_faults(line):
+    stage = []
+    filtered = False
+    for token in _tokens(line) + [";"]:
+        if token not in ("|", "|&", "||", "&&", ";", "&", "(", ")"):
+            stage.append(token)
+            continue
+        for name, args in _parse(shlex.join(stage)):
+            if filtered and name == "wc" and ("-l" in args or "--lines" in args):
+                return True
+            if name == "grep" and any("FAULT" in arg.upper() for arg in args):
+                filtered = True
+        if token not in ("|", "|&"):
+            filtered = False
+        stage = []
+    return False
+
 check(
     "You counted with a pipe into wc",
-    lambda: any("|" in line and "wc" in [program for program, _ in _parse(line)] for line in history()),
+    lambda: any(counts_faults(line) for line in history()),
     "Connect grep to wc -l with |, in one command.",
 )
 ```

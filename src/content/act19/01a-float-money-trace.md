@@ -18,14 +18,12 @@ Trace the float vs. integer-cent comparison below and predict **every line it pr
 
 ## Concept
 
-In IEEE 754 binary64:
-- `0.1 + 0.2 == 0.3` evaluates to `False`!
-- Adding `0.1` ten times in a loop accumulates binary rounding error (`0.9999999999999999`), so `total == 1.0` is `False`, whereas integer cents `10 + 20 + 75 == 105` is always exact (`True`)!
+A decimal fraction such as 0.1 has a repeating binary expansion. Storing it in a float rounds it to a nearby representable number. Each addition can round again. Integer cents represent whole cents exactly.
 
 ## Hints
 
-1. Check all three boolean comparisons: `0.1 + 0.2 == 0.3` (`False`), adding `0.1` ten times in a float accumulator (`total == 1.0` -> `False`), and integer cents `cents == 105` (`True`).
-2. `f"${cents // 100}.{cents % 100:02d}"` formats `105` cents as `"$1.05"`.
+1. Compare the stored values before considering how they look when printed. Ten successive additions can round differently from one multiplication.
+2. The `:02d` format prints the cents remainder as two digits, adding a leading zero when needed.
 
 ## Program
 

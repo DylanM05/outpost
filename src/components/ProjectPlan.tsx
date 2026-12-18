@@ -1,0 +1,59 @@
+import { reviewMissions } from "../content";
+import { bossForRegion } from "../content/bosses";
+import { regionMeta } from "../content/regions";
+import { projectPlan } from "../game/projects";
+import { ProjectSubmission } from "./ProjectSubmission";
+import { Markdown } from "./Markdown";
+
+type Props = Omit<Parameters<typeof projectPlan>[0], "reviews"> & { onOpen(id: string): void };
+
+export function ProjectPlan({ onOpen, ...options }: Props) {
+  const plan = projectPlan({ ...options, reviews: reviewMissions });
+  if (!plan) return <p className="atlas-empty">This act has no final project.</p>;
+  const { project, skills, proven, completed, unlocked, next, remaining } = plan;
+  const boss = bossForRegion(project.region);
+  const region = regionMeta(project.region);
+  return (
+    <section className="atlas-detail project-plan" aria-labelledby="project-title">
+      <header>
+        <img src={boss.emblemSrc} alt="" width={64} height={64} />
+        <div>
+          <span className="act-plate">{region.act} · {region.name}</span>
+          <h3 id="project-title">{project.title}</h3>
+        </div>
+      </header>
+      <details className="project-spec">
+        <summary>Read the project requirements</summary>
+        <Markdown source={project.objective} />
+      </details>
+      {unlocked ? (
+        <button className="primary" onClick={() => onOpen(project.id)}>
+          {completed ? "Review project" : project.id in options.save.drafts ? "Resume project" : "Start project"}
+        </button>
+      ) : next && (
+        <div className="project-route">
+          <p>{remaining} {remaining === 1 ? "repair" : "repairs"} left on the path to this project.</p>
+          <button className="primary" onClick={() => onOpen(next.id)}>Next repair · {next.title}</button>
+        </div>
+      )}
+      {completed && project.kind === "code" && (
+        <ProjectSubmission mission={project} save={options.save} />
+      )}
+      <h4>Project skills · {proven} of {skills.length} demonstrated or retained</h4>
+      <p className="muted">Solve a repair on Standard or Challenge without hints or the reference solution to demonstrate a skill.</p>
+      <ul className="project-skills">
+        {skills.map(({ id, name, evidence, practice }) => (
+          <li key={id}>
+            <div>
+              <strong>{name}</strong>
+              <span className={`project-evidence ${evidence}`}>{evidence}</span>
+            </div>
+            {practice ? (
+              <button className="quiet" onClick={() => onOpen(practice.id)}>Practice · {practice.title}</button>
+            ) : <span className="muted">No earlier repair available</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

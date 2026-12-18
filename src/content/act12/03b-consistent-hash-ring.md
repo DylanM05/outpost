@@ -28,7 +28,7 @@ Write a class `HashRing`:
 
 ## Concept
 
-Using `bisect_left` on the sorted ring gives **$O(\log(N \cdot R))$** routing lookups, and `replicas=32` virtual nodes smooth out hash clustering so every node gets a balanced share of keys!
+Using `bisect_left` on the sorted ring gives **`O(log(N · R))`** routing lookups, and `replicas=32` virtual nodes smooth out hash clustering so every node gets a balanced share of keys!
 
 ## Hints
 
@@ -38,39 +38,10 @@ Using `bisect_left` on the sorted ring gives **$O(\log(N \cdot R))$** routing lo
 
 ## Starter: guided
 
-```python
-import bisect
-import hashlib
-
-
-def _h(text):
-    return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
-
-
-class HashRing:
-    def __init__(self, nodes=(), replicas=32):
-        self.replicas = replicas
-        self._nodes = set()
-        self._ring = {}
-        self._keys = []
-        for n in nodes:
-            self.add_node(n)
-
-    def add_node(self, node):
-        if node in self._nodes:
-            return
-        self._nodes.add(node)
-        for i in range(self.replicas):
-            self._ring[_h(f"{node}#{i}")] = node
-        self._keys = sorted(self._ring)
-
-    def remove_node(self, node):
-        # TODO: remove node and its virtual points, refresh self._keys
-        pass
-
-    def get_node(self, key):
-        # TODO: bisect_left on self._keys (wrapping to 0) and return node name
-        pass
+```diff
+-            self._ring.pop(_h(f"{node}#{i}"), None)
++            # Compare this key with the virtual keys created during registration.
++            self._ring.pop(_h(node), None)
 ```
 
 ## Starter: standard

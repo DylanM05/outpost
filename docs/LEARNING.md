@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Kestrel Ridge has 39 campaign missions, the survey office 29, the relay line 43, the archive 56, the workshop 35, the deep survey 34, the exchange 31, the grid 20, your own outpost 8, the cipher room 21, the wire room 20, the cluster 16, the engine room 17, the storage vault 15, the signal tower 15, the packet floor 14, the telemetry lab 13, the iron room 13, the ledger house 12, the observatory 12, and the media depot 12 (475 campaign missions total). One hundred ninety-two maintenance tasks provide three variants each across all 64 browser-code skills spanning Acts I, II, and V–XXI. Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost runs four independent tracks — **Python & Systems** (Acts I–XXIV, 511 campaign missions), **JavaScript** (JS I–JS IV, 44 campaign missions), **TypeScript** (TS I–TS III, 36 campaign missions), and **SQL & Databases** (SQL I–SQL IV, 46 campaign missions) — for 637 campaign missions total across thirty-five acts. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -23,7 +23,7 @@ Calls appear in a separate queue, oldest due first, without naming the target co
 After completion:
 - A pass with no hints and at most two submissions advances the next gap to 3, then 7, then 21 days. Further clean successes keep the gap at 21 days.
 - A hinted pass or a pass after three or more submissions resets the next gap to one day and clears the independent baseline for the next retention assessment.
-- Each completed call rotates to the next authored task. After three variants, tasks repeat. This limited pool is an explicit constraint, not unlimited novelty.
+- Each completed call advances to the next task for that skill. The rotation starts over after three tasks, or four for dictionaries, asynchronous JavaScript, SQL joins, and TypeScript narrowing. The saved task ID determines where to resume when a pool grows.
 - Failed or abandoned attempts stay available, with drafts, hints and attempt counts preserved. They are not silently marked complete.
 - Dates are measured from actual completion. Returning late does not create a backlog of missed repetitions.
 - The global support choice does not change review difficulty; a player can request hints or return to teaching missions instead.

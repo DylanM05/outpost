@@ -1,0 +1,12 @@
+<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+ <rect width="80" height="80" fill="#182e31"/>
+ <g transform="rotate(26 40 40)" stroke="#091d21" stroke-width="2">
+  <path d="M32 6h16v67H32Z" fill="#bbd0c9"/>
+  <rect x="20" y="13" width="40" height="55" rx="4" fill="#354f55"/>
+  <rect x="21" y="17" width="38" height="8" rx="3" fill="#75ccb8"/>
+  <rect x="21" y="56" width="38" height="8" rx="3" fill="#75ccb8"/>
+  <g id="wire"><rect x="17" y="24" width="46" height="7" rx="3.5" fill="#c76d36"/><path d="M23 26h20" stroke="#ffcd7e" stroke-linecap="round"/></g>
+  <use href="#wire" y="6.5"/><use href="#wire" y="13"/><use href="#wire" y="19.5"/><use href="#wire" y="26"/>
+ </g>
+ <path d="m44 23-16 20h10l-3 15 17-22H42Z" fill="#fff3bd" stroke="#472e24" stroke-width="2" stroke-linejoin="round"/>
+</svg>

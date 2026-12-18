@@ -34,26 +34,10 @@ Implement two functions:
 
 ## Starter: guided
 
-```python
-def count_pairs(tokens):
-    counts = {}
-    for i in range(len(tokens) - 1):
-        pair = (tokens[i], tokens[i + 1])
-        # Increment counts[pair]
-        pass
-    return counts
-
-
-def merge_pair(tokens, pair, new_id):
-    out = []
-    i = 0
-    a, b = pair
-    while i < len(tokens):
-        # If tokens[i] == a and next element is b, append new_id and i += 2
-        # Otherwise append tokens[i] and i += 1
-        out.append(tokens[i])
-        i += 1
-    return out
+```diff
+-        counts[pair] = counts.get(pair, 0) + 1
++        # What if the same pair appears again?
++        counts[pair] = 1
 ```
 
 ## Starter: standard
@@ -90,6 +74,8 @@ def _no_mut():
     res = get("merge_pair")(src, (1, 2), 9)
     return (res, src)
 expect("does not mutate input list", _no_mut, ([9, 3], [1, 2, 3]))
+expect("skip unmatched leading tokens", lambda: get("merge_pair")([8, 1, 2, 9], (1, 2), 7), [8, 7, 9])
+expect("absent pair leaves tokens alone", lambda: get("merge_pair")([2, 1], (1, 2), 7), [2, 1])
 ```
 
 ## Solution

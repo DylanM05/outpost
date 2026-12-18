@@ -11,7 +11,7 @@ prerequisite: key-rotation
 
 ## Briefing
 
-Audit logs chain every entry's SHA-256 hash to the previous entry's hash (`hash = sha256(prev_hash + ":" + data)`), starting from `"0" * 64`. Editing any historical entry breaks every hash after it!
+Audit logs chain every entry's SHA-256 hash to the previous entry's hash (`hash = sha256(prev_hash + ":" + data)`), starting from `"0" * 64`. Changing a record invalidates its stored hash. To hide that change, someone would have to recompute the chain from that point onward. A trusted copy of the final hash lets you detect such a rewrite.
 
 ## Objective
 
@@ -63,6 +63,9 @@ expect("empty chain verifies True", lambda: get("verify_chain")([]), True)
 import hashlib
 bad_genesis = [{"prev": "1" * 64, "data": "x", "hash": hashlib.sha256(("1" * 64 + ":x").encode()).hexdigest()}]
 expect("wrong genesis prev verifies False", lambda: get("verify_chain")(bad_genesis), False)
+broken_link = mk(["boot", "rotate", "deploy"])
+broken_link[1]["prev"] = "0" * 64
+expect("rejects a changed middle link", lambda: get("verify_chain")(broken_link), False)
 ```
 
 ## Solution

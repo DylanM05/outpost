@@ -44,7 +44,7 @@ WHERE id NOT IN (SELECT depot_id FROM shipments WHERE depot_id IS NOT NULL)
 ORDER BY name ASC
 ```
 
-Watch the subtle SQL trap with `NOT IN`: if the subquery ever returns a `NULL`, `x NOT IN (1, NULL)` evaluates to `UNKNOWN` (not true) for *every* row! Filtering `WHERE depot_id IS NOT NULL` (or using `NOT EXISTS`) avoids that trap completely.
+With `x NOT IN (1, NULL)`, a match on 1 gives `FALSE` and every other value gives `UNKNOWN`. Neither passes a `WHERE` filter. Exclude nulls from the subquery or use `NOT EXISTS`.
 
 ## Hints
 
@@ -53,22 +53,10 @@ Watch the subtle SQL trap with `NOT IN`: if the subquery ever returns a `NULL`, 
 
 ## Starter: guided
 
-```python
-def above_average_skus(conn):
-    rows = conn.execute(
-        """
-        SELECT sku
-        FROM supplies
-        -- Filter where quantity > (SELECT AVG(quantity) FROM supplies)
-        ORDER BY sku ASC
-        """
-    ).fetchall()
-    return [r[0] for r in rows]
-
-
-def depots_without_shipments(conn):
-    # Return sorted names of depots whose id is not in shipments.depot_id.
-    return []
+```diff
+-        WHERE quantity > (SELECT AVG(quantity) FROM supplies)
++        -- Does a quantity equal to the average belong in this report?
++        WHERE quantity >= (SELECT AVG(quantity) FROM supplies)
 ```
 
 ## Starter: standard

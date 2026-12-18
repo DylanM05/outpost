@@ -13,6 +13,12 @@ In 1997, the Mars Pathfinder rover kept rebooting from **priority inversion**: a
 
 ## Concept
 
+A high-priority task can still wait behind a low-priority lock holder. Temporarily raising the holder’s priority helps it finish and release the lock. Follow the wait chain if the holder is blocked too.
+
+## Objective
+
+Write `effective_priorities(base_priority, holds, waiting_on)` returning a dict `{task: effective_int}` for every task in `base_priority`.
+
 Given:
 - `base_priority`: dict `task -> int` (higher integer = higher priority!)
 - `holds`: dict `mutex -> holder_task` (which task currently owns each mutex)
@@ -22,10 +28,6 @@ Compute each task's **effective priority**:
 - Start with `eff = dict(base_priority)`.
 - Whenever task `T` is waiting on mutex `M` held by `H`, `H` inherits `eff[H] = max(eff[H], eff[T])`!
 - Repeat to fixpoint (so if high-priority `A` waits on `B`, and `B` waits on `C`, `C` inherits `A`'s priority too — stopping safely even if there is a wait cycle!).
-
-## Objective
-
-Write `effective_priorities(base_priority, holds, waiting_on)` returning a dict `{task: effective_int}` for every task in `base_priority`.
 
 ## Hints
 

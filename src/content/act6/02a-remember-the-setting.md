@@ -31,9 +31,9 @@ Each call to `make_adder` creates a fresh inner function with its own `step`. Ca
 
 ## Hints
 
-1. `wind_alert` remembers `limit = 50`; `frost_alert` remembers `limit = 0`.
-2. Calling `wind_alert(60)` checks `60 >= 50` and returns `True`; calling `wind_alert(40)` returns `False`.
-3. `frost_alert` still uses its own `limit = 0`, unchanged by `wind_alert`.
+1. Each checker remembers its own label and limit.
+2. Compare 60 with the wind limit of 50 and the gust limit of 80.
+3. Follow the matching return statement and keep the punctuation in each f-string.
 
 ## Program
 

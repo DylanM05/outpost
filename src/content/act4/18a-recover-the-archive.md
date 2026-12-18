@@ -41,7 +41,7 @@ Don't reset the archive's history away, and don't force a push: the commits afte
 ## Hints
 
 1. `git log --stat` lists which files each commit touched. Look for the one that changed `valley.conf` and deleted `heartbeat.conf`.
-2. `git restore --source 693bedc~1 valley.conf heartbeat.conf` brings both back as they were just before it. `git show 693bedc~1:valley.conf > valley.conf` does the same for one file.
+2. In `git restore --source HASH~1 valley.conf heartbeat.conf`, replace `HASH` with the commit you found. The `~1` selects its parent.
 3. `git restore ridge.conf` throws away your edit. Then stage the two files, commit, and `git push`.
 
 ## Root setup

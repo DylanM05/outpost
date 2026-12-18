@@ -53,14 +53,14 @@ print(rations_each(10, 4))  # 2.5
 ## Starter: guided
 
 ```python
-# A function the terminal can call with any readings.
-# The indented line is its body. Replace the 0 with the arithmetic.
 def reserve_hours(charge, draw):
-    return 0
+    # The second bank has another half hour. Where did it go?
+    return charge // draw
 
 
 # Calling the function runs it. Try changing these numbers:
 print(reserve_hours(840, 35))
+print(reserve_hours(90, 60))
 ```
 
 ## Starter: standard

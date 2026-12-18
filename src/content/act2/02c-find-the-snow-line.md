@@ -32,7 +32,7 @@ Finding a boundary, rather than an exact value, takes a small change to binary s
 - If it's at or above the limit, the answer is `mid` or somewhere before it. So move `high` **to** `mid`, not past it: `mid` might be the answer.
 - When `low` and `high` meet, that's the answer.
 
-This version reads one item per step, which is why the budget is tighter than in exact search.
+Read the middle height once per step. Halving a million positions takes at most 20 steps, leaving five reads to spare.
 
 ## Hints
 
@@ -51,8 +51,7 @@ def first_at_least(heights, limit):
         if heights[mid] < limit:
             low = mid + 1
         else:
-            # mid qualifies, but an earlier height might too.
-            # Replace this line: move high to mid instead of stopping.
+            # This height qualifies. Can the same height occur earlier?
             return mid
     return low
 
@@ -91,9 +90,9 @@ expect(
 expect("first_at_least([200, 900], 1500)", lambda: get("first_at_least")([200, 900], 1500), 2)
 ridge = tracked([i // 3 for i in range(1000)])
 expect_within(
-    "first_at_least(1,000 heights, 200)",
-    lambda: get("first_at_least")(ridge, 200),
-    600,
+    "first_at_least(1,000 heights, 250)",
+    lambda: get("first_at_least")(ridge, 250),
+    750,
     ridge,
     12,
     "Narrow the range by half on every step, reading one height per step.",
@@ -103,6 +102,15 @@ expect_within(
 ## Hidden checks
 
 ```python
+ridge = tracked([i // 3 for i in range(1000)])
+expect_within(
+    "first_at_least(1,000 heights, 200)",
+    lambda: get("first_at_least")(ridge, 200),
+    600,
+    ridge,
+    12,
+    "Narrow the range by half on every step, reading one height per step.",
+)
 expect("first_at_least([], 10)", lambda: get("first_at_least")([], 10), 0)
 expect("first_at_least([10, 20], 5)", lambda: get("first_at_least")([10, 20], 5), 0)
 expect("first_at_least([10, 20], 20)", lambda: get("first_at_least")([10, 20], 20), 1)

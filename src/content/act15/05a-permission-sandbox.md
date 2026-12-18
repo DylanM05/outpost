@@ -17,6 +17,8 @@ Two mandatory layers of defense at tool dispatch time:
 1. **Role allowlist:** Every `role` (e.g. `"viewer"`, `"operator"`) has an explicit set of permitted tool names. Anything not listed is rejected with `{"ok": False, "error": "permission denied"}`.
 2. **Path jail:** If `args` includes a `"path"` string, normalize it with `posixpath.normpath(path)`. It must be an absolute path equal to `root` or strictly inside `root + "/"` — blocking both `..` traversal AND sibling-prefix tricks like `/srv/outpost_private/key`!
 
+This model compares path strings only. Real filesystem access also needs protection against symlinks and changes between checking and opening the file.
+
 ## Objective
 
 Implement `GuardedRegistry(handlers, role_allowlists, allowed_root="/srv/outpost")`:
@@ -36,29 +38,10 @@ Implement `GuardedRegistry(handlers, role_allowlists, allowed_root="/srv/outpost
 
 ## Starter: guided
 
-```python
-import posixpath
-
-
-class GuardedRegistry:
-    def __init__(self, handlers, role_allowlists, allowed_root="/srv/outpost"):
-        self.handlers = dict(handlers)
-        self.allowlists = {role: set(names) for role, names in role_allowlists.items()}
-        self.root = posixpath.normpath(allowed_root)
-
-    def _path_allowed(self, path):
-        if not isinstance(path, str) or not path.startswith("/"):
-            return False
-        norm = posixpath.normpath(path)
-        prefix = "/" if self.root == "/" else self.root + "/"
-        return norm == self.root or norm.startswith(prefix)
-
-    def call(self, role, tool_name, args):
-        # 1. Check role allowlist
-        # 2. Check handler exists
-        # 3. If "path" in args, check _path_allowed
-        # 4. Call handler and return {"ok": True, "result": ...}
-        return {"ok": False, "error": "not implemented"}
+```diff
+-            return {"ok": False, "error": "permission denied"}
++            # Does the role lack access or is the tool missing?
++            return {"ok": False, "error": "unknown tool"}
 ```
 
 ## Starter: standard
@@ -83,6 +66,9 @@ class GuardedRegistry:
 ## Checks
 
 ```python
+expect("an allowed tool returns its result", lambda: get("GuardedRegistry")({"read": lambda args: 42}, {"crew": ["read"]}).call("crew", "read", {}), {"ok": True, "result": 42})
+expect("a blocked tool reports permission denied", lambda: get("GuardedRegistry")({"read": lambda args: 42}, {}).call("guest", "read", {}), {"ok": False, "error": "permission denied"})
+
 def _checks():
     reg = get("GuardedRegistry")(
         {"read_log": lambda a: f"read:{a['path']}", "reboot": lambda a: "rebooted"},

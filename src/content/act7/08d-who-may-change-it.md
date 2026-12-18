@@ -49,41 +49,10 @@ Always check ownership against the **verified token's `sub` claim** — never ag
 
 ## Starter: guided
 
-```python
-import base64
-import hashlib
-import hmac
-import json
-
-
-def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
-        return None
-    payload_b64, sig = token.split(".")
-    expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
-        return None
-    try:
-        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
-        claims = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-    except Exception:
-        return None
-    if not isinstance(claims, dict) or claims.get("exp", 0) <= now:
-        return None
-    return claims
-
-
-def authenticate(request, secret, now):
-    headers = {k.lower(): v for k, v in request.get("headers", {}).items()}
-    auth = headers.get("authorization", "")
-    # Require "Bearer <token>" and verify with verify_token.
-    return None
-
-
-def authorize_order_action(request, order_owner, secret, now):
-    claims = authenticate(request, secret, now)
-    # Return 401 if None, 200 if admin or owner, 403 otherwise.
-    return (401, {"error": "unauthorized"})
+```diff
+-    if claims.get("role") == "admin" or claims.get("sub") == order_owner:
++    # Who else is allowed to manage an order?
++    if claims.get("sub") == order_owner:
 ```
 
 ## Starter: standard
@@ -96,7 +65,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -130,7 +99,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
@@ -186,7 +155,7 @@ import json
 
 
 def verify_token(token, secret, now):
-    if not isinstance(token, str) or token.count(".") != 1:
+    if not isinstance(token, str) or not token.isascii() or token.count(".") != 1:
         return None
     payload_b64, sig = token.split(".")
     expected = hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256).hexdigest()

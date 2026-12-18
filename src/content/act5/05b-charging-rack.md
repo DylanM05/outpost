@@ -74,21 +74,26 @@ class Rack:
         self._drones = []
 
     def dock(self, drone):
-        # Return False if every bay is full. Otherwise dock the drone and return True.
-        return False
+        if len(self._drones) >= self.bays:
+            return False
+        self._drones.append(drone)
+        return True
 
     def charge_all(self, minutes):
-        # Charge every docked drone, using its own charge method.
-        return
+        # Call each docked drone's charge method. What should an empty rack do?
+        for drone in self._drones:
+            pass
 
     def docked(self):
-        # Return a list of the docked drones' names.
-        return []
+        return [drone.name for drone in self._drones]
 
 
 rack = Rack(2)
-print(rack.dock(Drone("Kite", battery=20)))
+kite = Drone("Kite", battery=20)
+print(rack.dock(kite))
 print(rack.docked())
+rack.charge_all(30)
+print(kite.battery_left())
 ```
 
 ## Starter: standard
@@ -155,6 +160,13 @@ expect(
 ## Hidden checks
 
 ```python
+def charge_empty_rack():
+    rack = get("Rack")(2)
+    rack.charge_all(30)
+    return rack.docked()
+
+
+expect("Charging an empty rack leaves it empty", charge_empty_rack, [])
 expect("An empty rack's docked()", lambda: get("Rack")(3).docked(), [])
 
 

@@ -38,27 +38,10 @@ Raise `ValueError` if `token_count(system_prompt) + token_count(query) > max_tok
 
 ## Starter: guided
 
-```python
-def _wc(text):
-    return len(text.split())
-
-
-def pack_context(system_prompt, query, snippets, max_tokens):
-    used = _wc(system_prompt) + _wc(query)
-    if used > max_tokens:
-        raise ValueError("base prompt exceeds token budget")
-    seen = set()
-    included_ids = []
-    entries = []
-    for doc_id, text in snippets:
-        # Skip duplicates; format entry; pack if used + _wc(entry) <= max_tokens
-        pass
-    parts = [system_prompt, *entries, query]
-    return {
-        "included_ids": included_ids,
-        "tokens_used": used,
-        "prompt": "\n\n".join(parts),
-    }
+```diff
+-        "tokens_used": used,
++        # Is the budget always exhausted?
++        "tokens_used": max_tokens,
 ```
 
 ## Starter: standard
@@ -76,6 +59,8 @@ def pack_context(system_prompt, query, snippets, max_tokens):
 ## Checks
 
 ```python
+expect("an empty search contributes no document IDs", lambda: get("pack_context")("Help", "Where?", [], 10)["included_ids"], [])
+
 def _pack():
     snips = [
         ("m1", "Reset breaker B2 first"),
@@ -102,6 +87,7 @@ def _too_small():
         return True
 expect("raises ValueError when base prompt exceeds max_tokens", _too_small, True)
 expect("works with zero snippets", lambda: get("pack_context")("Sys", "Ask", [], 5), {"included_ids": [], "tokens_used": 2, "prompt": "Sys\n\nAsk"})
+expect("base prompt can fill the budget", lambda: get("pack_context")("Sys", "Ask", [], 2)["tokens_used"], 2)
 ```
 
 ## Solution

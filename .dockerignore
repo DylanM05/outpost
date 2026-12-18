@@ -4,3 +4,4 @@ public/pyodide
 public/vm
 .git
 .DS_Store
+public/clang

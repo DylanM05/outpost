@@ -52,17 +52,10 @@ Notice the `?` placeholders: the values are passed separately as a tuple, never 
 
 ## Starter: guided
 
-```python
-import sqlite3
-
-
-def add_supply(conn, sku, name, category="general", quantity=0):
-    try:
-        # Execute a parameterized INSERT, commit, and return (True, cur.lastrowid).
-        return (False, "not implemented")
-    except sqlite3.IntegrityError as exc:
-        conn.rollback()
-        return (False, str(exc))
+```diff
+-        return (True, cur.lastrowid)
++        # Does every insertion receive the same ID?
++        return (True, 1)
 ```
 
 ## Starter: standard
@@ -111,6 +104,11 @@ expect("negative quantity returns (False, reason)", lambda: get("add_supply")(co
 expect("NULL name rejected cleanly", lambda: get("add_supply")(conn, "BAD-2", None)[0], False)
 expect("quotes in name handled safely via parameters", lambda: get("add_supply")(conn, "O-1", "O'Neill's Lamp", "gear", 3), (True, 3), "Use ? placeholders so quotes inside text never break SQL.")
 expect("stored row matches", lambda: conn.execute("SELECT sku, name, category, quantity FROM supplies WHERE sku = ?", ("O-1",)).fetchone(), ("O-1", "O'Neill's Lamp", "gear", 3))
+def _rejects_cleanly():
+    result = get("add_supply")(conn, "BAD-3", "Fuel", "fuel", -1)
+    return (isinstance(result, tuple) and len(result) == 2 and result[0] is False
+            and isinstance(result[1], str) and bool(result[1]) and not conn.in_transaction)
+check("failed insert returns a reason and closes the transaction", _rejects_cleanly)
 ```
 
 ## Solution

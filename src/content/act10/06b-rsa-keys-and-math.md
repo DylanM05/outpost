@@ -30,9 +30,9 @@ Write five functions implementing textbook RSA arithmetic:
 
 ## Concept
 
-RSA works because Euler's theorem guarantees that when $e \cdot d \equiv 1 \pmod{\phi(n)}$:
+RSA works because Euler's theorem guarantees that when `e · d ≡ 1 (mod φ(n))`:
 
-$$(m^e)^d \equiv m \pmod n \quad \text{and} \quad (h^d)^e \equiv h \pmod n$$
+`(m^e)^d ≡ m (mod n) and (h^d)^e ≡ h (mod n)`
 
 Computing `d = pow(e, -1, phi)` is instant when you know `p` and `q` — and infeasible for anyone who only knows their product `n = p * q` (for real 2048-bit+ primes).
 
@@ -46,41 +46,10 @@ Computing `d = pow(e, -1, phi)` is instant when you know `p` and `q` — and inf
 
 ## Starter: guided
 
-```python
-import hashlib
-import math
-
-
-def rsa_keygen(p, q, e=65537):
-    if p == q:
-        raise ValueError("primes must be distinct")
-    n = p * q
-    phi = (p - 1) * (q - 1)
-    if math.gcd(e, phi) != 1:
-        raise ValueError("e must be coprime to phi")
-    d = pow(e, -1, phi)
-    return {"public": (e, n), "private": (d, n)}
-
-
-def rsa_encrypt(msg_int, public_key):
-    e, n = public_key
-    # TODO: check 0 <= msg_int < n and return pow(msg_int, e, n)
-    pass
-
-
-def rsa_decrypt(cipher_int, private_key):
-    d, n = private_key
-    return pow(cipher_int, d, n)
-
-
-def rsa_sign(message_bytes, private_key):
-    # TODO: hash message_bytes with sha256, convert to int % n, raise to d mod n
-    pass
-
-
-def rsa_verify(message_bytes, signature_int, public_key):
-    # TODO: compare pow(signature_int, e, n) to the same digest_int % n
-    pass
+```diff
+-    return pow(cipher_int, d, n)
++    # Which private-key operation recovers the message integer?
++    return cipher_int
 ```
 
 ## Starter: standard

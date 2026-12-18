@@ -9,9 +9,15 @@ skills: spatial-indexing
 
 ## Briefing
 
-Checking every drone against every other drone takes $O(n^2)$ work. A **spatial hash grid** buckets 2D entities into fixed-size cells keyed by `(floor(x / cell_size), floor(y / cell_size))` so a radius search only inspects the few neighboring cells intersecting the search circle.
+Checking every drone against every other drone takes `O(n²)` work. A **spatial hash grid** buckets 2D entities into fixed-size cells keyed by `(floor(x / cell_size), floor(y / cell_size))` so a radius search only inspects the few neighboring cells intersecting the search circle.
 
 ## Concept
+
+Cells narrow the candidate list. Two points in neighboring cells can be very close, and opposite corners of one cell can be far apart. Check actual distances before reporting a match.
+
+## Objective
+
+Implement `SpatialHashGrid(cell_size)` with `insert(entity_id, x, y)`, `remove(entity_id)`, and `query_radius(qx, qy, radius)` (raising `ValueError` if `cell_size <= 0` or `radius < 0`).
 
 For a grid with `cell_size > 0`:
 - Cell coordinate of `(x, y)` is `(math.floor(x / cell_size), math.floor(y / cell_size))`. Using `math.floor` (not `int()`) ensures negative coordinates bucket cleanly without a double-wide bucket around zero!
@@ -26,10 +32,6 @@ For a grid with `cell_size > 0`:
   - `min_cy = math.floor((qy - radius) / cell_size)` .. `max_cy = math.floor((qy + radius) / cell_size)`
   - Check only entities inside cells in that range, keep those with `(x - qx)**2 + (y - qy)**2 <= radius**2`, and return their IDs **sorted**.
 
-## Objective
-
-Implement `SpatialHashGrid(cell_size)` with `insert(entity_id, x, y)`, `remove(entity_id)`, and `query_radius(qx, qy, radius)` (raising `ValueError` if `cell_size <= 0` or `radius < 0`).
-
 ## Hints
 
 1. Use `math.floor` for both inserting and computing `min_cx..max_cx` / `min_cy..max_cy` so negative coordinates work identically to positive ones.
@@ -37,30 +39,10 @@ Implement `SpatialHashGrid(cell_size)` with `insert(entity_id, x, y)`, `remove(e
 
 ## Starter: guided
 
-```python
-import math
-
-
-class SpatialHashGrid:
-    def __init__(self, cell_size):
-        if cell_size <= 0:
-            raise ValueError("cell_size must be positive")
-        self.cell_size = cell_size
-        self.cells = {}
-        self.positions = {}
-        self.entity_cell = {}
-
-    def _cell(self, x, y):
-        return (math.floor(x / self.cell_size), math.floor(y / self.cell_size))
-
-    def insert(self, entity_id, x, y):
-        pass
-
-    def remove(self, entity_id):
-        pass
-
-    def query_radius(self, qx, qy, radius):
-        pass
+```diff
+-        found.sort()
++        # In which order should IDs be reported?
++        found.sort(reverse=True)
 ```
 
 ## Starter: standard
@@ -91,6 +73,8 @@ class SpatialHashGrid:
 ## Checks
 
 ```python
+expect("no nearby entities in an empty grid", lambda: get("SpatialHashGrid")(2).query_radius(0, 0, 3), [])
+
 def _basic_grid():
     g = get("SpatialHashGrid")(10.0)
     g.insert("d1", 2, 2)
@@ -130,6 +114,14 @@ def _bad_args():
         bad_r = True
     return (bad_cs, bad_r)
 expect("rejects non-positive cell_size and negative radius", _bad_args, (True, True))
+def _moved():
+    g = get("SpatialHashGrid")(10.0)
+    g.insert("a", 1, 1)
+    g.insert("a", 11, 1)
+    before = g.query_radius(6, 1, 10)
+    g.remove("a")
+    return before, g.query_radius(6, 1, 10)
+expect("moving and removing leaves no stale bucket entry", _moved, (["a"], []))
 ```
 
 ## Solution
@@ -193,4 +185,4 @@ class SpatialHashGrid:
 
 ## Restored
 
-The spatial vault now narrows proximity searches to just the surrounding grid buckets in $O(1)$ average time.
+The spatial vault now narrows proximity searches to just the surrounding grid buckets in `O(1)` average time.

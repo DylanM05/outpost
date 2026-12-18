@@ -54,28 +54,10 @@ Because every edge cost is positive, the first time a node is popped with its cu
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def cheapest_route(graph, start, goal):
-    best = {start: 0}
-    came_from = {start: None}
-    heap = [(0, start)]
-
-    while heap:
-        cost, node = heapq.heappop(heap)
-        if cost > best[node]:
-            continue
-        if node == goal:
-            # Rebuild the path from came_from and return (cost, path).
-            return (cost, [])
-        for neighbor, edge_cost in graph.get(node, []):
-            new_cost = cost + edge_cost
-            # If this is cheaper than best.get(neighbor), record it and heappush.
-            pass
-
-    return (-1, [])
+```diff
+-    return (-1, [])
++    # How does the caller distinguish an unreachable destination from a free trip?
++    return (0, [])
 ```
 
 ## Starter: standard

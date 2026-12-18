@@ -16,10 +16,10 @@ Upstream sensor exports arrive as messy string dictionaries (`{"ts": "1700", "te
 `schema` maps each required field name to `"int"`, `"float"`, `"str"`, or `"bool"`:
 - `"int"`: accept `int` (not `bool`!) or integer strings like `"42"` / `"-5"`.
 - `"float"`: accept `int`/`float` (not `bool`!, not NaN/inf!) or numeric strings like `"23.5"`.
-- `"str"`: accept non-`None` values converted via `str(v)` (Wait: reject `None` or missing required field!).
+- `"str"` accepts any non-null value and converts it with `str(v)`.
 - `"bool"`: accept `bool`, or strings `"true"`/`"1"` (`True`) and `"false"`/`"0"` (`False`) case-insensitively.
 
-If ANY required field is missing, `None`, or fails coercion, append `(row, reason)` to `dlq` instead of crashing! Extra fields not in `schema` are dropped cleanly so downstream tables always see exact columns.
+If ANY required field is missing, `None`, or fails coercion, append `{"row": row, "error": reason}` to `dlq` instead of crashing! Extra fields not in `schema` are dropped cleanly so downstream tables always see exact columns.
 
 ## Objective
 
@@ -34,34 +34,10 @@ Write `ingest_batch(rows, schema)` returning `{"valid": [...], "dlq": [...]}` wh
 
 ## Starter: guided
 
-```python
-import math
-
-
-def _coerce(value, kind):
-    if value is None:
-        raise ValueError("null value")
-    if kind == "bool":
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            low = value.strip().lower()
-            if low in ("true", "1"):
-                return True
-            if low in ("false", "0"):
-                return False
-        raise ValueError("invalid bool")
-    # Handle "int", "float", and "str"
-    raise ValueError(f"unsupported kind: {kind}")
-
-
-def ingest_batch(rows, schema):
-    valid = []
-    dlq = []
-    for row in rows:
-        # Coerce all fields in schema or append {"row": row, "error": str(exc)} to dlq
-        pass
-    return {"valid": valid, "dlq": dlq}
+```diff
+-    return {"valid": valid, "dlq": dlq}
++    # Where should the rejected rows go?
++    return {"valid": valid, "dlq": []}
 ```
 
 ## Starter: standard
@@ -82,6 +58,8 @@ def ingest_batch(rows, schema):
 ## Checks
 
 ```python
+expect("an empty batch produces no rows", lambda: get("ingest_batch")([], {}), {"valid": [], "dlq": []})
+
 def _batch():
     schema = {"ts": "int", "temp": "float", "ok": "bool", "node": "str"}
     rows = [

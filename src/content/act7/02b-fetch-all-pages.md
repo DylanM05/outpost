@@ -51,23 +51,10 @@ headers = {
 
 ## Starter: guided
 
-```python
-import json
-
-
-def fetch_catalog(transport, base_url, token):
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/json",
-    }
-    collected = []
-    page = 1
-    while page is not None:
-        url = f"{base_url.rstrip('/')}/items?page={page}"
-        resp = transport("GET", url, headers=headers)
-        # Handle 401, non-200 errors, parse JSON, append items, and advance page.
-        break
-    return collected
+```diff
+-        collected.extend(data["items"])
++        # Should each page add a list or its individual records?
++        collected.append(data["items"])
 ```
 
 ## Starter: standard

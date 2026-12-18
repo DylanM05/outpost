@@ -13,6 +13,12 @@ Replaying a million events from version `1` on every request would crawl. **Even
 
 ## Concept
 
+A snapshot at version 8 already includes event 8. Replaying from event 8 would count that change twice. Begin with the first event the snapshot has yet to include.
+
+## Objective
+
+Write `hydrate_state(initial_state, snapshots, events, apply_fn)` returning `{"version": int, "state": any, "replayed": int}` without mutating `initial_state` or any snapshot.
+
 Given:
 - `initial_state`: starting state if no snapshot exists
 - `snapshots`: list of `(version, state)` tuples (possibly empty or unsorted)
@@ -20,13 +26,9 @@ Given:
 - `apply_fn(state, event)` -> returns updated state
 
 Steps:
-1. If `snapshots` is non-empty, pick the snapshot with the **largest `version`** (remember to shallow-copy dicts/lists if needed — pass `copy.deepcopy(snap_state)` so the stored snapshot is never mutated!). Otherwise start at `(0, copy.deepcopy(initial_state))`.
+1. Start with the highest-version snapshot or version zero and the initial state. Use `copy.deepcopy` on the chosen state to protect nested values from mutation.
 2. Replay ONLY events with `ev_version > base_version` in ascending version order, counting `replayed += 1`.
 3. Return `{"version": final_version, "state": state, "replayed": replayed}`.
-
-## Objective
-
-Write `hydrate_state(initial_state, snapshots, events, apply_fn)` returning `{"version": int, "state": any, "replayed": int}` without mutating `initial_state` or any snapshot.
 
 ## Hints
 
@@ -35,20 +37,10 @@ Write `hydrate_state(initial_state, snapshots, events, apply_fn)` returning `{"v
 
 ## Starter: guided
 
-```python
-import copy
-
-
-def hydrate_state(initial_state, snapshots, events, apply_fn):
-    if snapshots:
-        base_ver, base_state = max(snapshots, key=lambda s: s[0])
-    else:
-        base_ver, base_state = 0, initial_state
-    state = copy.deepcopy(base_state)
-    version = base_ver
-    replayed = 0
-    # Replay events with ev_ver > base_ver in ascending order
-    return {"version": version, "state": state, "replayed": replayed}
+```diff
+-    return {"version": version, "state": state, "replayed": replayed}
++    # Does the final version tell us how much work the snapshot saved?
++    return {"version": version, "state": state, "replayed": version}
 ```
 
 ## Starter: standard
@@ -69,6 +61,8 @@ def hydrate_state(initial_state, snapshots, events, apply_fn):
 ## Checks
 
 ```python
+expect("an empty history replays no events", lambda: get("hydrate_state")({}, [], [], lambda state, event: state)["replayed"], 0)
+
 def _snap():
     snaps = [(2, {"bal": 150}), (4, {"bal": 220})]
     events = [(1, 100), (2, 50), (3, 100), (4, -30), (5, 80), (6, -20)]
@@ -90,6 +84,12 @@ def _no_snap():
     res = get("hydrate_state")(0, [], [(1, 10), (2, 25)], lambda s, d: s + d)
     return res
 expect("replays all events when no snapshots exist", _no_snap, {"version": 2, "state": 35, "replayed": 2})
+def _current():
+    saved = {"items": [1]}
+    res = get("hydrate_state")({}, [(2, saved)], [], lambda s, d: s)
+    res["state"]["items"].append(2)
+    return res["version"], res["replayed"], saved
+expect("current snapshot needs no replay and stays independent", _current, (2, 0, {"items": [1]}))
 ```
 
 ## Solution

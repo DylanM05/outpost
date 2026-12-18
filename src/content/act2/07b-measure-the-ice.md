@@ -59,7 +59,8 @@ The ridge map beside the board lights up each square in the order your code read
 ## Starter: guided
 
 ```python
-STEPS = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+# Check the directions. Can the search reach ice to the left?
+STEPS = [(-1, 0), (1, 0), (0, 1)]
 
 
 def patch_size(grid, r, c):
@@ -73,13 +74,14 @@ def patch_size(grid, r, c):
             nr = r + dr
             nc = c + dc
             if 0 <= nr < len(grid) and 0 <= nc < len(grid[nr]):
-                # If this neighbor is thin ice and not found yet,
-                # add it to found and to to_explore.
-                print("neighbor", nr, nc)
+                if grid[nr][nc] == "~" and (nr, nc) not in found:
+                    found.add((nr, nc))
+                    to_explore.append((nr, nc))
     return len(found)
 
 
 print(patch_size(["~~.", ".~.", "..~"], 0, 0))
+print(patch_size(["~~.", ".~.", "..~"], 1, 1))
 ```
 
 ## Starter: standard
@@ -117,6 +119,7 @@ def fill(grid, r, c, found):
 ```python
 small = tracked_grid(["~~.", ".~.", "..~"])
 expect_grid("patch_size(3 by 3 map, 0, 0)", lambda: get("patch_size")(small, 0, 0), 3, small)
+expect_grid("patch_size(3 by 3 map, 1, 1)", lambda: get("patch_size")(small, 1, 1), 3, small)
 pond = tracked_grid([
     "~~~..~~",
     "~.~..~.",
@@ -125,6 +128,11 @@ pond = tracked_grid([
     "~~#~~~~",
 ])
 expect_grid("patch_size(5 by 7 map, 0, 0)", lambda: get("patch_size")(pond, 0, 0), 8, pond, budget=5 * 35)
+```
+
+## Hidden checks
+
+```python
 rows = []
 for r in range(50):
     if r % 4 == 1:
@@ -142,11 +150,6 @@ expect_grid(
     budget=5 * 2500,
     hint="Use a list of squares to explore instead of recursion.",
 )
-```
-
-## Hidden checks
-
-```python
 expect_grid("patch_size(3 by 3 map, 2, 2)", lambda: get("patch_size")(small, 2, 2), 1, small)
 expect_grid("patch_size(3 by 3 map, 0, 2)", lambda: get("patch_size")(small, 0, 2), 0, small)
 expect_grid("patch_size(5 by 7 map, 4, 6)", lambda: get("patch_size")(pond, 4, 6), 4, pond)

@@ -1,6 +1,6 @@
 # Writing missions
 
-Each mission is one Markdown file in a region folder: `src/content/act1/` for Kestrel Ridge, `src/content/act2/` for the survey office, `src/content/act3/` for the relay line. Regions are listed in play order in `src/content/regions.ts`, and each opens once the previous region's last mission is done. Run `npm test` after any change: it runs every reference solution and starter through the real Python harness, checks that every predict program prints what its file says, and plays every terminal mission on the relay machine.
+Each mission is one Markdown file in a region folder: `src/content/act1/` for Kestrel Ridge, `src/content/act2/` for the survey office, `src/content/act3/` for the relay line. Regions are listed in play order in `src/content/regions.ts`, and each opens once the previous region's last mission is done. Run `npm test` after any change: it runs every reference solution and starter through the corresponding language runner, checks that every predict program prints what its file says, and plays every terminal mission on the relay machine.
 
 A region ends with one mission marked `assessment: true`, in a system of its own. Passing it restores the rest of that region, but not other regions.
 
@@ -48,6 +48,65 @@ assessment: true             # optional; only for an act's final independent mis
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
 
 If a support level's starter is missing, Standard falls back to Guided, and Challenge falls back to an empty file.
+
+### Guided repairs
+
+A dedicated Guided starter can be a complete program or a single edit to the reference solution. Use a `diff` fence for an edit. For example, if the solution includes `return total / count` inside a function, give the learner a rounding bug to investigate.
+
+````markdown
+## Starter: guided
+
+```diff
+-    return total / count
++    # What happens when the readings have a fractional average?
++    return total // count
+```
+````
+
+Copy one or more consecutive solution lines after `-`, including their indentation. Follow them with the replacement lines after `+`. The editor shows the resulting program, including the question. The loader rejects missing, repeated or unchanged blocks. If the original line appears twice, include a neighboring line on both sides of the edit to identify the right occurrence.
+
+Keep any separate Standard and Challenge starters in their usual language. Run and Submit use the same checks at every support level. Test a working example and a failing example on Run, then fix the bug with the question still in place and try Submit.
+
+### Python command-line projects
+
+Use a fenced `## Setup` containing `python-cli` to test an executable script. The runner compiles the program first. Each `run_cli(args, files)` call then runs it as `__main__` with a fresh namespace and temporary working directory in Pyodide. The caller supplies arguments after the script name and an optional mapping from relative paths to text or bytes. The result is `(exit_status, stdout, stderr)`. Check all three, including final newlines. Pass a nonempty third argument of output paths to receive a fourth result, a dictionary of existing requested files mapped to their raw bytes. An unhandled exception fails the current check. Modules remain loaded in the shared interpreter between runs.
+
+```python
+expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
+```
+
+### Python survey plots
+
+Use `scene: plot` and a fenced `## Setup` containing `python-canvas`. The browser imports the program under `__name__ == "survey"`. Put desktop-only Tk imports and startup inside a function called under the usual main guard. Checks can supply `canvas = Plotter()` to drawing functions. It records up to 512 four-coordinate `create_line` calls with a hex fill and numeric width. Inspect `canvas.lines` and call `show_plot(canvas)` once in the visible checks to send the drawing to the 320 by 240 preview. Test the desktop entry point separately.
+
+### C missions
+
+Set `language: c`. Predictions include a complete program with `int main(void)`. Coding exercises supply functions and their headers. The runner appends its own `main` with visible checks and hidden checks in separate scopes. Define required structs or enums in all starters when the task focuses on using the types. Specify the complete interface in the objective.
+
+```c
+int rail[] = {5, 0, 4};
+expect_int("First fault", first_blown(rail, 3), 1);
+check("Unchanged rail", rail[0] == 5, "Keep the original readings.");
+```
+
+Use `expect_int` for whole numbers representable as signed long long. Use `check` with a predicate for fractional values, strings or structural properties. Give each check a single-line name and hint. Avoid undefined behavior in examples and Guided mistakes. A successful run cannot establish memory safety or prove allocations were released.
+
+For small heap exercises add a fenced `## Setup` block containing `allocation-audit`. This wraps `malloc`, `calloc`, `realloc` and `free` for both learner code and check fixtures. Use `op_size(p)` before inspecting a returned block, `op_live` to count allocations and `op_invalid` to detect rejected releases. Set `op_fail_after = 0` to fail the next allocation, or `1` to fail the second. The injected failure is one-shot. Reset the setting to `-1` after a scenario. Keep fewer than 128 simultaneous blocks and avoid zero-byte resizes. This instrumentation is for feedback and does not detect arbitrary out-of-bounds accesses.
+
+### Go missions
+
+Set `language: go`. A prediction contains an executable `package main` with its own `func main()`. For coding exercises start the file with `package main` and define the functions requested in the objective. The runner appends its own `main` to execute checks. Keep the package line in every starter.
+
+Checks and hidden checks are Go statements in separate blocks. Use `expect(label, actual, expected)`. The runner compares the values with `reflect.DeepEqual`, so a nil slice and a non-nil empty slice are different. Specify that distinction in the objective if it matters, or compare the lengths for empty results.
+
+```go
+a, b := allocate(7, 3)
+expect("three board and four wait", []int{a, b}, []int{3, 4})
+```
+
+A Go mission can supply a companion package in a fenced `## Setup` section. Use a lowercase declaration such as `package tally`. Import it as `"ridge/tally"` in the editor. The runner mounts the file under an in-memory GOPATH. It does not run the Go module toolchain or download external dependencies.
+
+Each run uses a fresh interpreter. Keep inputs deterministic, bound any work in goroutines and avoid external services. Use the actual runner in the content tests to verify language features and imports.
 
 ## Predict mission format
 
@@ -259,6 +318,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 
 - **Test the boundaries in hidden checks.** Equal-to cases, empty lists, single items, and inputs that catch a `return` inside a loop.
 - **Make each starter fail.** The content tests enforce this, so a starter can't accidentally solve the mission.
+- **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one passing check and exactly one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
 - **Teach one new idea per mission**, and reuse earlier ones. An assessment can introduce a small tool (as `split()` does) if the Concept section explains it.
 - **Write the Restored text as a consequence in the world**, not as praise.
 - **Content is trusted.** Mission Markdown is rendered as HTML without sanitizing, which is fine for files shipped with the game. Community-written missions would need sanitizing first.
@@ -279,3 +339,9 @@ Maintenance does not add campaign lamps, unlock the next campaign repair, or get
 Creation tasks use an empty fenced `## Starter`; debugging and modification tasks can provide the existing faulty or outdated program. Do not include scaffolding that gives away the intended solution. Requirements must be complete enough to solve without a lesson; hidden checks must only test stated requirements. Give supportive progressive hints. The required Concept section is not displayed during maintenance.
 
 The scheduler handles dates, repeated attempts, and rotating variants. All review reference solutions and all starters run through the same Python content tests as campaign missions. Scheduler and rendering tests cover saves and the review interface. See [LEARNING.md](LEARNING.md) for exact evidence rules, current coverage, and limits.
+
+### Python arcade projects
+
+Add a fenced `## Setup` containing `python-arcade`. The Python worker loads the local pygame-ce wheel before starting its execution timer. Create offscreen surfaces for grading. Keep display initialization, event polling and the desktop loop behind an `if __name__ == "__main__":` guard.
+
+For an interactive project set `scene: arcade`. After visible checks pass, Play runs the tested source in a separate worker. A no-argument `Game` exposes `score`, `over`, `update(dt, axis)` and `draw(surface)`. The surface is 320 by 200 pixels. Each frame supplies elapsed seconds capped at 0.05 and an axis of -1, 0 or 1. Only the desktop entry point opens a window.

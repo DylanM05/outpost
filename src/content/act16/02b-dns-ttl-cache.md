@@ -13,7 +13,13 @@ Without local DNS caching, every request stalls waiting on upstream lookups. Wit
 
 ## Concept
 
-Store each `(name.lower(), rtype.upper())` key mapped to `(value, expires_at)`:
+At noon a cache stores a record for ten seconds. A read at 12:00:09 may reuse it. At 12:00:10 the record has expired, even if no other client has asked for it.
+
+## Objective
+
+Ignore case and the optional trailing root dot when matching names. Implement `DnsCache` with `put(name, rtype, value, ttl, now)`, `get(name, rtype, now)`, and `remaining_ttl(name, rtype, now)`.
+
+Store each `(name.rstrip(".").lower(), rtype.upper())` key mapped to `(value, expires_at)`:
 - On `put(name, rtype, value, ttl, now)`:
   - If `ttl <= 0`, do NOT cache (and evict any existing entry for that key!).
   - Otherwise store `expires_at = now + ttl`.
@@ -22,10 +28,6 @@ Store each `(name.lower(), rtype.upper())` key mapped to `(value, expires_at)`:
   - If valid (`now < expires_at`), return `(True, value)` — notice `value` can be `None` for a cached negative (`NXDOMAIN`) hit, which is why returning `(hit_bool, value)` distinguishes a cache miss `(False, None)` from a cached negative response `(True, None)`!
 - `remaining_ttl(name, rtype, now)` returns `max(0, expires_at - now)` on a live entry, or `0` on a miss.
 
-## Objective
-
-Implement `DnsCache` with `put(name, rtype, value, ttl, now)`, `get(name, rtype, now)`, and `remaining_ttl(name, rtype, now)`.
-
 ## Hints
 
 1. Normalize every lookup key with `(name.rstrip(".").lower(), rtype.upper())`.
@@ -33,25 +35,12 @@ Implement `DnsCache` with `put(name, rtype, value, ttl, now)`, `get(name, rtype,
 
 ## Starter: guided
 
-```python
-class DnsCache:
-    def __init__(self):
-        self.entries = {}
-
-    def _key(self, name, rtype):
-        return (name.rstrip(".").lower(), rtype.upper())
-
-    def put(self, name, rtype, value, ttl, now):
-        key = self._key(name, rtype)
-        # If ttl <= 0 remove key; otherwise store (value, now + ttl)
-        pass
-
-    def get(self, name, rtype, now):
-        # Return (True, value) if live, else evict & return (False, None)
-        return (False, None)
-
-    def remaining_ttl(self, name, rtype, now):
-        return 0
+```diff
+-        value, expires_at = entry
+-        if now >= expires_at:
++        value, expires_at = entry
++        # Check the exact expiration time.
++        if now > expires_at:
 ```
 
 ## Starter: standard

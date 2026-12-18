@@ -33,31 +33,10 @@ Implement `CountMinSketch(width, depth)` (validate `width >= 1`, `depth >= 1`, e
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class CountMinSketch:
-    def __init__(self, width, depth):
-        if width < 1 or depth < 1:
-            raise ValueError("width and depth must be >= 1")
-        self.width = width
-        self.depth = depth
-        self.table = [[0] * width for _ in range(depth)]
-
-    def _col(self, row, item):
-        digest = hashlib.blake2b(f"{row}:{item}".encode("utf-8"), digest_size=8).digest()
-        return int.from_bytes(digest, "big") % self.width
-
-    def add(self, item, count=1):
-        if count < 0:
-            raise ValueError("count must be >= 0")
-        # Increment self.table[r][self._col(r, item)] for each row
-        pass
-
-    def estimate(self, item):
-        # Return minimum count across all rows
-        return 0
+```diff
+-            self.table[r][self._col(r, item)] += count
++            # What should happen when the same item arrives twice?
++            self.table[r][self._col(r, item)] = count
 ```
 
 ## Starter: standard

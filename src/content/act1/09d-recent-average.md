@@ -13,7 +13,7 @@ The mast keeps every reading it has ever taken, but the night shift only cares a
 
 ## Objective
 
-Write `recent_average(readings, n)`. Return the average of the last `n` readings. If there are fewer than `n` readings, average all of them. `readings` always has at least one reading, and `n` is at least 1.
+Write `recent_average(readings, n)`. Return the average of the last `n` readings. Leave the original list unchanged. If there are fewer than `n` readings, average all of them. `readings` always has at least one reading, and `n` is at least 1.
 
 ```python
 recent_average([4, 8, 15, 16, 23, 42], 2)  # 32.5

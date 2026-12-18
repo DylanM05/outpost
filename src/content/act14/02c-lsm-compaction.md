@@ -10,7 +10,7 @@ skills: storage-engines
 
 ## Briefing
 
-As memtables keep flushing, SSTables pile up — containing stale versions of updated keys and `None` tombstones for deleted keys. **LSM compaction** merges multiple sorted SSTables into **one** clean sorted SSTable in $O(N \log K)$ time using a min-heap (just like merge-k-sorted-lists from Act VI!), keeping only the **newest** value for every duplicate key!
+As memtables keep flushing, SSTables pile up — containing stale versions of updated keys and `None` tombstones for deleted keys. **LSM compaction** merges multiple sorted SSTables into **one** clean sorted SSTable in `O(N log K)` time using a min-heap (just like merge-k-sorted-lists from Act VI!), keeping only the **newest** value for every duplicate key!
 
 ## Objective
 
@@ -35,24 +35,10 @@ Look how cleanly `heapq` solves tie-breaking across tables: push `(key, table_id
 
 ## Starter: guided
 
-```python
-import heapq
-
-
-def compact_sstables(tables, drop_tombstones=False):
-    heap = []
-    for t_idx, table in enumerate(tables):
-        if table:
-            k, v = table[0]
-            heapq.heappush(heap, (k, t_idx, 0, v))
-    out = []
-    last_key = object()
-    while heap:
-        key, t_idx, e_idx, val = heapq.heappop(heap)
-        # TODO: push next entry from tables[t_idx] if present
-        # TODO: emit (key, val) only for the first (newest) occurrence of key
-        pass
-    return out
+```diff
+-            if not (drop_tombstones and val is None):
++            # When must compaction retain a deletion marker?
++            if val is not None:
 ```
 
 ## Starter: standard
@@ -125,4 +111,4 @@ def compact_sstables(tables, drop_tombstones=False):
 
 ## Restored
 
-Stale overwrites and old tombstones merge away cleanly in a single $O(N \log K)$ pass.
+Stale overwrites and old tombstones merge away cleanly in a single `O(N log K)` pass.

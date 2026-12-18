@@ -17,7 +17,7 @@ If Task 1 acquires lock `A` while holding `B` and Task 2 acquires `B` while hold
 
 Write `has_lock_inversion(orders)` where `orders` is a list of lock-acquisition sequences (each a `list[str]`, e.g. `[["A", "B"], ["B", "C"], ["C", "A"]]` meaning task 1 locks `A` then `B`, task 2 locks `B` then `C`, task 3 locks `C` then `A`).
 
-Build the directed wait-for graph of edges `seq[i] -> seq[i + 1]` and return `True` if there is any **cycle** (possible deadlock!), or `False` if a consistent global lock order exists.
+Build the directed lock-order graph of edges `seq[i] -> seq[i + 1]` and return `True` if there is any **cycle** (possible deadlock!), or `False` if a consistent global lock order exists.
 
 ## Concept
 

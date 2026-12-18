@@ -13,18 +13,20 @@ Sensor readings arrive every second, while calibration offsets only update once 
 
 ## Concept
 
-Given two lists sorted ascending by timestamp:
-- `readings`: `[(ts, reading_val), ...]`
-- `calibrations`: `[(cal_ts, offset), ...]`
-
-Walk with two pointers (`j` tracks the newest calibration with `cal_ts <= ts`) in $O(n + m)$ time!
-- Advance `j` while `j + 1 < len(calibrations)` and `calibrations[j + 1][0] <= ts`.
-- If `calibrations` is non-empty and `calibrations[j][0] <= ts`: check optional `tolerance` (`ts - cal_ts <= tolerance` if `tolerance is not None`). If within tolerance, pair with `calibrations[j][1]`; else `None`.
-- Never match a calibration whose `cal_ts > ts`!
+A reading at second 12 can use the calibration from second 10. The one from second 13 is closer in time but was unavailable when the reading was taken.
 
 ## Objective
 
 Write `asof_join(readings, calibrations, tolerance=None)` returning `[(ts, reading_val, matched_offset_or_None), ...]` in the same order as `readings` (assuming both inputs are sorted ascending by timestamp).
+
+Given two lists sorted ascending by timestamp:
+- `readings`: `[(ts, reading_val), ...]`
+- `calibrations`: `[(cal_ts, offset), ...]`
+
+Walk with two pointers (`j` tracks the newest calibration with `cal_ts <= ts`) in `O(n + m)` time!
+- Advance `j` while `j + 1 < len(calibrations)` and `calibrations[j + 1][0] <= ts`.
+- If `calibrations` is non-empty and `calibrations[j][0] <= ts`: check optional `tolerance` (`ts - cal_ts <= tolerance` if `tolerance is not None`). If within tolerance, pair with `calibrations[j][1]`; else `None`.
+- Never match a calibration whose `cal_ts > ts`!
 
 ## Hints
 
@@ -33,17 +35,10 @@ Write `asof_join(readings, calibrations, tolerance=None)` returning `[(ts, readi
 
 ## Starter: guided
 
-```python
-def asof_join(readings, calibrations, tolerance=None):
-    out = []
-    j = -1
-    n = len(calibrations)
-    for ts, val in readings:
-        while j + 1 < n and calibrations[j + 1][0] <= ts:
-            j += 1
-        # Check j >= 0 and tolerance bound, then append (ts, val, matched_or_None)
-        out.append((ts, val, None))
-    return out
+```diff
+-        if j >= 0 and (tolerance is None or ts - calibrations[j][0] <= tolerance):
++        # When is the most recent calibration already too old?
++        if j >= 0:
 ```
 
 ## Starter: standard
@@ -99,4 +94,4 @@ def asof_join(readings, calibrations, tolerance=None):
 
 ## Restored
 
-Time-series streams join cleanly in $O(n + m)$ backward ASOF order with zero future-data leakage.
+Time-series streams join cleanly in `O(n + m)` backward ASOF order with zero future-data leakage.

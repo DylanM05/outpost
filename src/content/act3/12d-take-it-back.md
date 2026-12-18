@@ -70,4 +70,4 @@ echo "antenna checked" >> relay/shift-notes.txt
 
 ## Restored
 
-Your notes are yours again, and the next repair script will run as you, not as root.
+You own your shift notes again. You can add the next entry without sudo.

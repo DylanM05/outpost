@@ -26,7 +26,7 @@ Implement a class `SecureRadioLink`:
 - `__init__(self, initial_kid, passphrase, salt, rounds=200)`:
   - Derive a 32-byte master key from `(passphrase, salt, rounds)` (iterated HMAC-SHA256) and split it into distinct `enc_key` and `mac_key` subkeys for `initial_kid`.
   - Set `self.active_kid = initial_kid`.
-  - Track used outbound nonces (auto-generating a fresh unique `bytes` nonce per `send`, e.g. 12-byte counter or random `secrets.token_bytes(12)`) AND seen inbound `(kid, nonce)` pairs for replay protection.
+  - Track used outbound nonces (auto-generating a fresh unique `bytes` nonce per `send`, e.g. `secrets.token_bytes(16)` so independent senders do not restart the same counter) AND seen inbound `(kid, nonce)` pairs for replay protection.
 - `rotate_key(self, new_kid, passphrase, salt, rounds=200)`:
   - Derive and register a new key pair under `new_kid` (raise `ValueError` if `new_kid` already exists or was revoked) and make `new_kid` active.
 - `revoke_key(self, kid)`:
@@ -34,7 +34,7 @@ Implement a class `SecureRadioLink`:
 - `send(self, plaintext, aad=b"")`:
   - Accepts `plaintext` (`bytes` or `str`, UTF-8) and `aad` (`bytes`).
   - Generates a fresh unique nonce (`>= 12` bytes), encrypts with the active key's `enc_key` (counter-mode stream cipher), and computes a 32-byte HMAC-SHA256 tag over `kid`, `aad`, `nonce`, and `ciphertext` (length-prefixed so boundaries are unambiguous).
-  - Returns a transport-safe Base64/JSON string **or** dict — specifically return a JSON string with keys `"kid"`, `"nonce"` (hex), `"ciphertext"` (hex), and `"tag"` (hex).
+  - Returns a JSON string with keys `"kid"`, `"nonce"` (hex), `"ciphertext"` (hex), and `"tag"` (hex).
 - `receive(self, wire_frame, aad=b"")`:
   - Parses the JSON wire frame and decodes hex fields (raising `ValueError` on malformed frames, unknown/revoked `kid`, or bad hex).
   - Verifies the HMAC-SHA256 tag in constant time (`hmac.compare_digest`) **before** decrypting or recording the nonce.
@@ -82,7 +82,13 @@ bob = Link("k1", "ridge-winter-pass", b"salt-2026", rounds=50)
 f1 = alice.send(b"RELEASE 100L FUEL", aad=b"KR->VALLEY")
 f2 = alice.send(b"RELEASE 100L FUEL", aad=b"KR->VALLEY")
 
-check("wire frames are JSON strings with distinct nonces and ciphertexts", lambda: isinstance(f1, str) and f1 != f2 and json.loads(f1)["nonce"] != json.loads(f2)["nonce"])
+def _distinct_frames():
+    a, b = json.loads(f1), json.loads(f2)
+    return (isinstance(f1, str) and isinstance(f2, str)
+            and all(len(bytes.fromhex(f["nonce"])) >= 12 and len(bytes.fromhex(f["tag"])) == 32 for f in (a, b))
+            and bytes.fromhex(a["nonce"]) != bytes.fromhex(b["nonce"])
+            and bytes.fromhex(a["ciphertext"]) != bytes.fromhex(b["ciphertext"]))
+check("JSON frames use distinct nonces and ciphertexts with 32-byte tags", _distinct_frames)
 expect("bob decrypts valid frame", lambda: bob.receive(f1, aad=b"KR->VALLEY"), b"RELEASE 100L FUEL")
 
 def blocks_replay():

@@ -46,10 +46,10 @@ This is called a **many-time pad** (or **crib-dragging**) attack. It applies equ
 
 ## Starter: guided
 
-```python
-def recover_prefix(c1, c2, known_p1):
-    # TODO: XOR the first len(known_p1) bytes of c1, c2, and known_p1
-    pass
+```diff
+-    return bytes(a ^ b ^ p for a, b, p in zip(c1, c2, known_p1))
++    # Which byte of the known text has yet to be used?
++    return bytes(a ^ b for a, b, p in zip(c1, c2, known_p1))
 ```
 
 ## Starter: standard
@@ -67,6 +67,8 @@ def recover_prefix(c1, c2, known_p1):
 ## Checks
 
 ```python
+expect("an empty known prefix reveals no bytes", lambda: get("recover_prefix")(b"a", b"b", b""), b"")
+
 key = b"\xa1\x3b\x7c\x90\x14\xfe\x55\x82\x09\x6d\x44\xc3\x11\x7a\x99\x20\xab\xcd\xef\x01"
 p1 = b"FROM: KESTREL OK"
 p2 = b"CODE: WINTER-42!"

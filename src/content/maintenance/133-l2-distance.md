@@ -15,7 +15,7 @@ Some embedding indexes rank neighbors by straight-line Euclidean (L2) distance i
 
 ## Objective
 
-Write `euclidean_distance(a, b)` returning $\sqrt{\sum_i (a_i - b_i)^2}$ as a `float`.
+Write `euclidean_distance(a, b)` returning `sqrt(sum((a_i - b_i)²))` as a `float`.
 
 Raise `ValueError` if either vector is empty or if `len(a) != len(b)`.
 

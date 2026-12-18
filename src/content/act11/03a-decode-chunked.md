@@ -27,7 +27,7 @@ Write `decode_chunked(raw)` accepting `raw: bytes` and returning the reassembled
 
 - Repeatedly read a `<size-line>\r\n`:
   - Ignore any optional chunk extension after `";"` (e.g. `b"a;ext=1"` -> size `0xa` = `10`).
-  - Parse the trimmed hex size (`int(size_str, 16)`); raise `ValueError` on invalid hex or negative size.
+  - Require one or more ASCII hex digits after trimming, then convert with `int(size_str, 16)`. Raise `ValueError` for signs, prefixes, underscores or other invalid characters.
   - If `size == 0`: consume the terminating blank line `b"\r\n"` (raise `ValueError` if missing!) and return the joined body bytes.
   - Otherwise read exact `size` data bytes followed by `b"\r\n"` (raise `ValueError` if truncated or the chunk does not end with `b"\r\n"`!).
 
@@ -45,27 +45,10 @@ So binary chunks (which may contain `\r\n` inside the payload!) are framed stric
 
 ## Starter: guided
 
-```python
-def decode_chunked(raw):
-    out = bytearray()
-    pos = 0
-    while True:
-        crlf = raw.find(b"\r\n", pos)
-        if crlf == -1:
-            raise ValueError("unterminated chunk size line")
-        size_part = raw[pos:crlf].split(b";", 1)[0].strip()
-        try:
-            size = int(size_part, 16)
-        except ValueError as exc:
-            raise ValueError("invalid hex chunk size") from exc
-        if size < 0:
-            raise ValueError("negative chunk size")
-        pos = crlf + 2
-        if size == 0:
-            # TODO: verify trailing b"\r\n" and return bytes(out)
-            pass
-        # TODO: check chunk bytes + trailing b"\r\n", extend out, advance pos
-        break
+```diff
+-        size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
++        # Does the optional extension belong to the hexadecimal length?
++        size_bytes = raw[pos:crlf].strip()
 ```
 
 ## Starter: standard
@@ -102,6 +85,9 @@ def rejects(bad):
 check("missing final 0 chunk raises ValueError", lambda: rejects(b"3\r\nabc\r\n"))
 check("bad hex raises ValueError", lambda: rejects(b"ZZ\r\nab\r\n0\r\n\r\n"))
 check("missing CRLF after chunk data raises ValueError", lambda: rejects(b"3\r\nabcXX0\r\n\r\n"))
+check("hex size rejects Python prefixes", lambda: rejects(b"0x1\r\na\r\n0\r\n\r\n"))
+check("hex size rejects underscores", lambda: rejects(b"0_1\r\na\r\n0\r\n\r\n"))
+check("final blank line is required", lambda: rejects(b"0\r\n"))
 ```
 
 ## Solution
@@ -115,7 +101,7 @@ def decode_chunked(raw):
         if crlf == -1:
             raise ValueError("unterminated chunk size line")
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)

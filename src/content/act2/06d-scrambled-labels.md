@@ -30,7 +30,7 @@ Two labels have the same letters exactly when their sorted letters match: `sorte
 2. If the key isn't in the dictionary yet, start a new empty group for it.
 3. Append the label to its key's group.
 
-There's one catch. `sorted()` returns a list, and **a list can't be a dictionary key**. Keys have to be **hashable**, which means they can't change: a key that changed after it was filed would sit in the wrong drawer forever. Strings, numbers, and tuples can be keys. Lists, sets, and dictionaries can't, and trying gives `TypeError: unhashable type: 'list'`. `tuple(sorted(label))` turns the sorted letters into a tuple, which works.
+There's one catch. `sorted()` returns a list, and **a list can't be a dictionary key**. Keys must be **hashable**. Their hash must stay stable, and equal keys must have equal hashes. Strings and numbers work, as do tuples whose elements are all hashable. Lists, sets, and dictionaries can't, and trying gives `TypeError: unhashable type: 'list'`. `tuple(sorted(label))` turns the sorted letters into a tuple, which works.
 
 Dictionaries remember the order their keys were added, and `groups.values()` gives the values in that order. `list(groups.values())` turns them into a list of groups, first-seen first.
 
@@ -46,7 +46,7 @@ Dictionaries remember the order their keys were added, and `groups.values()` giv
 def group_labels(labels):
     groups = {}
     for label in labels:
-        key = sorted(label)  # A list can't be a key. Make it a tuple.
+        key = tuple(sorted(set(label)))  # What happens to repeated letters?
         if key not in groups:
             groups[key] = []
         groups[key].append(label)
@@ -94,6 +94,12 @@ expect(
     'group_labels(["tea", "pots", "eat", "stop", "ate", "rope"])',
     lambda: get("group_labels")(["tea", "pots", "eat", "stop", "ate", "rope"]),
     [["tea", "eat", "ate"], ["pots", "stop"], ["rope"]],
+)
+expect(
+    "Repeated letters matter",
+    lambda: get("group_labels")(["tea", "teaa", "eat"]),
+    [["tea", "eat"], ["teaa"]],
+    "Keep each occurrence of each letter in the key.",
 )
 alphabet = "abcdefghijklmnopqrstuvwxyz"
 plain = []

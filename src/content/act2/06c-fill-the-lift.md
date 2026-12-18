@@ -57,13 +57,15 @@ def lift_pair(weights, capacity):
     positions = {}
     for j in range(len(weights)):
         need = capacity - weights[j]
-        # If need is in positions, return its position and j.
-        # Then record this crate: positions[weights[j]] = j
-        print(j, weights[j], need)
+        # Which crates should be in positions when you look up a partner?
+        positions[weights[j]] = j
+        if need in positions:
+            return (positions[need], j)
     return (-1, -1)
 
 
 print(lift_pair([30, 55, 20, 45], 75))
+print(lift_pair([50], 100))
 ```
 
 ## Starter: standard
@@ -101,6 +103,7 @@ expect(
     accept=fits([30, 55, 20, 45], 75),
 )
 expect("lift_pair([30, 55], 100)", lambda: get("lift_pair")([30, 55], 100), (-1, -1))
+expect("lift_pair([50], 100)", lambda: get("lift_pair")([50], 100), (-1, -1), "A crate can't be paired with itself.")
 plain = [(i * 37) % 1000 + 2 for i in range(100)] + [3000, 2000]
 row = tracked(plain)
 expect_within(
@@ -118,7 +121,6 @@ expect_within(
 
 ```python
 expect("lift_pair([], 50)", lambda: get("lift_pair")([], 50), (-1, -1))
-expect("lift_pair([50], 100)", lambda: get("lift_pair")([50], 100), (-1, -1), "A crate can't be paired with itself.")
 expect(
     "lift_pair([50, 30, 50], 100)",
     lambda: get("lift_pair")([50, 30, 50], 100),

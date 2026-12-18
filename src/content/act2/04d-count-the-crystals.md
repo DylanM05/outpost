@@ -13,7 +13,7 @@ The surveyors are cataloguing ice crystals. The cave branches unpredictably: a c
 
 ## Objective
 
-Write `count_crystals(chamber)`. A chamber is a list. Each item in it is either a number, the crystals found at one spot, or another list: a side chamber, laid out the same way. Return the total number of crystals in the chamber and everything inside it.
+Write `count_crystals(chamber)` and have it call itself on each side chamber. A chamber is a list. Each item in it is either a number, the crystals found at one spot, or another list: a side chamber, laid out the same way. Return the total number of crystals in the chamber and everything inside it.
 
 ```python
 count_crystals([3, [2, 1], 4])      # 10
@@ -46,9 +46,9 @@ def count_crystals(chamber):
     total = 0
     for item in chamber:
         if isinstance(item, list):
-            # item is a side chamber: count its crystals with
-            # count_crystals, and add them to total.
-            print("side chamber:", item)
+            # A side chamber can contain more side chambers.
+            # Replace this placeholder with a call that counts them.
+            total += 0
         else:
             total += item
     return total
@@ -80,15 +80,15 @@ def count_crystals(chamber):
 ## Checks
 
 ```python
+expect_recursive("count_crystals([7, 8])", "count_crystals", ([7, 8],), 15, recurse=False)
 expect_recursive("count_crystals([3, [2, 1], 4])", "count_crystals", ([3, [2, 1], 4],), 10)
-expect_recursive("count_crystals([[], [[5]], 1])", "count_crystals", ([[], [[5]], 1],), 6)
 ```
 
 ## Hidden checks
 
 ```python
+expect_recursive("count_crystals([[], [[5]], 1])", "count_crystals", ([[], [[5]], 1],), 6)
 expect_recursive("count_crystals([])", "count_crystals", ([],), 0, recurse=False)
-expect_recursive("count_crystals([7, 8])", "count_crystals", ([7, 8],), 15, recurse=False)
 expect_recursive("count_crystals([[[[[[2]]]]]])", "count_crystals", ([[[[[[2]]]]]],), 2)
 expect_recursive("count_crystals([[1, [2, [3]]], [4]])", "count_crystals", ([[1, [2, [3]]], [4]],), 10)
 expect_recursive("count_crystals([[], [[]], 0])", "count_crystals", ([[], [[]], 0],), 0)

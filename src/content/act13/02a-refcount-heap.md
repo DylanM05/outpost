@@ -40,32 +40,10 @@ Watch what happens in the test when `A` links to `B` and `B` links back to `A`, 
 
 ## Starter: guided
 
-```python
-class RefCountHeap:
-    def __init__(self):
-        self._objs = {}
-
-    def alloc(self, obj_id):
-        if obj_id in self._objs:
-            raise ValueError(f"already allocated: {obj_id}")
-        self._objs[obj_id] = {"rc": 1, "children": []}
-
-    def link(self, parent_id, child_id):
-        self._objs[parent_id]["children"].append(child_id)
-        self._objs[child_id]["rc"] += 1
-
-    def inc_ref(self, obj_id):
-        self._objs[obj_id]["rc"] += 1
-
-    def dec_ref(self, obj_id):
-        # TODO: decrement rc; when 0, pop from _objs and recursively dec_ref live children
-        pass
-
-    def refcount(self, obj_id):
-        return self._objs[obj_id]["rc"] if obj_id in self._objs else 0
-
-    def live(self):
-        return sorted(self._objs)
+```diff
+-                    self.dec_ref(child)
++                    # Who releases the references held by the object that was just freed?
++                    pass
 ```
 
 ## Starter: standard
@@ -102,6 +80,13 @@ class RefCountHeap:
 ## Checks
 
 ```python
+def live_names():
+    heap = get("RefCountHeap")()
+    heap.alloc("z")
+    heap.alloc("a")
+    return heap.live()
+expect("report live IDs in sorted order", live_names, ["a", "z"])
+
 RC = get("RefCountHeap")
 def test_cascade_and_cycle_leak():
     h = RC()
@@ -152,6 +137,15 @@ def test_shared_child():
     return (mid, h.live())
 
 expect("shared child stays alive until last parent drops", test_shared_child, ((["p2", "shared"], 1), []))
+def _extra_ref():
+    h = RC()
+    h.alloc("a")
+    h.inc_ref("a")
+    h.dec_ref("a")
+    count = h.refcount("a")
+    h.dec_ref("a")
+    return count, h.live()
+expect("a second reference keeps the object alive until released", _extra_ref, (1, []))
 ```
 
 ## Solution

@@ -56,8 +56,8 @@ Defaults work the same way in `__init__` as in any function.
 
 ```python
 class Drone:
-    # Give speed a default of 40, and add a battery parameter with a default of 90.
-    def __init__(self, name, speed):
+    # Make it possible to override the initial battery too.
+    def __init__(self, name, speed=40):
         self.name = name
         self.speed = speed
         self.battery = 90
@@ -100,6 +100,7 @@ expect('Drone("Mule", battery=45).battery', lambda: get("Drone")("Mule", battery
 ## Hidden checks
 
 ```python
+expect("Keep each name", lambda: [get("Drone")("Kite").name, get("Drone")("Mule", 30, 40).name], ["Kite", "Mule"])
 expect('Drone("Mule", battery=45).speed', lambda: get("Drone")("Mule", battery=45).speed, 40)
 expect('Drone("Hawk", 60, 30).range_km()', lambda: get("Drone")("Hawk", 60, 30).range_km(), 30.0)
 ```

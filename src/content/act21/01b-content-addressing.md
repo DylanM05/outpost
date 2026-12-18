@@ -13,7 +13,12 @@ When five drones upload identical firmware images under different names, storing
 
 ## Concept
 
-Build `BlobStore`:
+Two filenames can point to identical bytes. Deleting one name should leave the other readable. This separates the lifetime of a name from the lifetime of its stored content.
+
+## Objective
+
+Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeError` if `data` is not `bytes`).
+
 - `put(key, data: bytes)` -> returns the lowercase SHA-256 hex digest of `data`:
   - If `key` already pointed to an older digest, decrement that old blob's refcount (and delete the blob if its refcount drops to `0`).
   - Store `data` under `digest` if not already present, and increment `digest`'s refcount.
@@ -22,10 +27,6 @@ Build `BlobStore`:
 - `delete(key)` -> removes `key`, decrements its blob's refcount (garbage-collecting the blob if refcount hits `0`), and returns `True` if `key` existed else `False`.
 - `stats()` -> returns `{"keys": len(key_map), "unique_blobs": len(blobs), "stored_bytes": sum(len(b) for b in blobs.values())}`.
 
-## Objective
-
-Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeError` if `data` is not `bytes`).
-
 ## Hints
 
 1. Check `if not isinstance(data, bytes): raise TypeError("data must be bytes")`.
@@ -33,35 +34,10 @@ Implement `BlobStore` with `put`, `get`, `delete`, and `stats` (raising `TypeErr
 
 ## Starter: guided
 
-```python
-import hashlib
-
-
-class BlobStore:
-    def __init__(self):
-        self.key_to_digest = {}
-        self.blobs = {}
-        self.refs = {}
-
-    def put(self, key, data):
-        if not isinstance(data, bytes):
-            raise TypeError("data must be bytes")
-        digest = hashlib.sha256(data).hexdigest()
-        # Handle overwriting an existing key, store blob, update refcounts.
-        pass
-
-    def get(self, key):
-        pass
-
-    def delete(self, key):
-        pass
-
-    def stats(self):
-        return {
-            "keys": len(self.key_to_digest),
-            "unique_blobs": len(self.blobs),
-            "stored_bytes": sum(len(b) for b in self.blobs.values()),
-        }
+```diff
+-            "unique_blobs": len(self.blobs),
++            # Do two names always occupy two storage slots?
++            "unique_blobs": len(self.key_to_digest),
 ```
 
 ## Starter: standard
@@ -95,6 +71,8 @@ class BlobStore:
 ## Checks
 
 ```python
+expect("an unknown key has no content", lambda: get("BlobStore")().get("lost"), None)
+
 def _dedup():
     s = get("BlobStore")()
     d1 = s.put("a.bin", b"firmware-v1")

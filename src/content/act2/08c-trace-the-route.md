@@ -55,8 +55,10 @@ def route(grid, start, goal):
         square = queue.popleft()
         if square == goal:
             path = []
-            # Walk back from the goal: append square, then move to
-            # came_from[square], until square is None. Then reverse path.
+            while square is not None:
+                path.append(square)
+                square = came_from[square]
+            # Which end of the route should come first?
             return path
         r, c = square
         for dr, dc in STEPS:
@@ -107,6 +109,8 @@ def route(grid, start, goal):
 ## Checks
 
 ```python
+walled = tracked_grid(["S.#.", "..#G"])
+expect_grid("route(goal walled off)", lambda: get("route")(walled, (0, 0), (1, 3)), [], walled)
 def is_route(rows, start, goal, moves):
     def accept(path):
         if not isinstance(path, list) or len(path) != moves + 1:
@@ -131,6 +135,11 @@ expect_grid(
     first,
     accept=is_route(first_rows, (0, 0), (2, 2), 4),
 )
+```
+
+## Hidden checks
+
+```python
 yard_rows = [
     "S...#...",
     ".##.#.#.",
@@ -147,15 +156,8 @@ expect_grid(
     yard,
     accept=is_route(yard_rows, (0, 0), (4, 7), 21),
 )
-```
-
-## Hidden checks
-
-```python
 alone = tracked_grid(["S"])
 expect_grid("route(start is the goal)", lambda: get("route")(alone, (0, 0), (0, 0)), [(0, 0)], alone)
-walled = tracked_grid(["S.#.", "..#G"])
-expect_grid("route(goal walled off)", lambda: get("route")(walled, (0, 0), (1, 3)), [], walled)
 open_rows = ["......", "......", "......"]
 plain = tracked_grid(open_rows)
 expect_grid(

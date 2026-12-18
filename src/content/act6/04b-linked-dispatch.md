@@ -52,35 +52,10 @@ Both operations touch a constant number of pointers — `O(1)` time regardless o
 
 ## Starter: guided
 
-```python
-class Node:
-    def __init__(self, val):
-        self.val = val
-        self.next = None
-
-
-class LinkedQueue:
-    def __init__(self):
-        self.head = None
-        self.tail = None
-        self._size = 0
-
-    def enqueue(self, val):
-        node = Node(val)
-        # Handle empty queue vs non-empty queue, and update self._size.
-        pass
-
-    def dequeue(self):
-        if self.head is None:
-            return None
-        # Save head.val, move head forward, clear tail if now empty, update _size.
-        return None
-
-    def peek(self):
-        return None if self.head is None else self.head.val
-
-    def size(self):
-        return self._size
+```diff
+-        return self.head.val
++        # Which parcel will leave the queue next?
++        return self.tail.val
 ```
 
 ## Starter: standard
@@ -154,6 +129,12 @@ for i in range(2000):
     q3.enqueue(i)
 out = [q3.dequeue() for _ in range(2000)]
 expect("handles 2,000 items in FIFO order", lambda: (out[0], out[-1], len(out), q3.size()), (0, 1999, 2000, 0))
+q4 = get("LinkedQueue")()
+q4.enqueue("A")
+q4.enqueue("B")
+expect("remove A while B remains", lambda: q4.dequeue(), "A")
+q4.enqueue("C")
+expect("appending after partial removal preserves B", lambda: (q4.dequeue(), q4.dequeue(), q4.size()), ("B", "C", 0))
 ```
 
 ## Solution

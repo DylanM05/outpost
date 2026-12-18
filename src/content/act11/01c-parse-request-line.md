@@ -44,21 +44,10 @@ Because `line.split()` silently collapses multiple spaces (`"GET   /   HTTP/1.1"
 
 ## Starter: guided
 
-```python
-def parse_request_line(line):
-    if isinstance(line, bytes):
-        try:
-            text = line.decode("ascii")
-        except UnicodeDecodeError as exc:
-            raise ValueError("non-ASCII request line") from exc
-    else:
-        text = line
-    parts = text.split(" ")
-    if len(parts) != 3:
-        raise ValueError("request line must have 3 space-separated parts")
-    method, target, version = parts
-    # TODO: validate uppercase ASCII method, target starting with '/', and version == "HTTP/1.1"
-    return {"method": method, "target": target, "version": "1.1"}
+```diff
+-    return {"method": method, "target": target, "version": "1.1"}
++    # Compare the wire version with the parsed field.
++    return {"method": method, "target": target, "version": "HTTP/1.1"}
 ```
 
 ## Starter: standard

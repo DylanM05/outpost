@@ -31,8 +31,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Sort `pods` with key `lambda p: (p["priority"], p["ready"], -p["created_at"], p["id"])` (`False < True` in Python!).
-2. Slice the first `max(0, count)` entries and extract `p["id"]`.
+1. Compare the fields in priority order using a tuple. Python sorts `False` before `True`.
 
 ## Starter
 

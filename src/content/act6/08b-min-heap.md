@@ -47,7 +47,7 @@ Because the tree is always completely filled level by level, its height is `logâ
 ## Hints
 
 1. In `pop()`: handle empty (`return None`) and single-item (`return self._data.pop()`) cleanly before moving the last item to index `0`.
-2. In `_sift_down(i)`: compare `left < n` and `right < n` carefully so you always swap with the *smaller* of the two children.
+2. When moving a value down from index `i`, compare `left < n` and `right < n` carefully so you always swap with the *smaller* of the two children.
 3. Implementing `__len__(self)` returning `len(self._data)` makes `len(heap)` work naturally.
 
 ## Starter: guided

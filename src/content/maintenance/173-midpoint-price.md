@@ -53,6 +53,15 @@ def _crossed():
     except ValueError:
         return True
 expect("crossed book raises ValueError", _crossed, True)
+
+def _locked():
+    try:
+        get("book_midpoint")([5], [5])
+        return False
+    except ValueError:
+        return True
+
+check("locked book raises ValueError", _locked)
 ```
 
 ## Solution

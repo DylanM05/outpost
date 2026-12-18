@@ -15,7 +15,7 @@ Now put everything together in a guided build: an **Authenticated Encryption (En
 Remember the four rules that prevent real-world cryptographic breaks:
 1. **Separate keys:** derive distinct `enc_key` and `mac_key` from the master secret (never use the same key for both!).
 2. **Unique nonces:** reject encrypting twice with the same nonce.
-3. **Encrypt-then-MAC:** compute the HMAC tag over `nonce + associated_data + ciphertext` (including the nonce and any unencrypted header/routing metadata!).
+3. **Encrypt-then-MAC:** compute the HMAC tag over the framed associated data, nonce and ciphertext in that order (including the nonce and any unencrypted header/routing metadata!).
 4. **Verify before decrypt:** check the tag in constant time (`hmac.compare_digest`) **first**, raising `ValueError` immediately on any mismatch without ever returning decrypted bytes.
 
 ## Objective
@@ -30,18 +30,16 @@ Write a class `AuthenticatedChannel`:
   - If `not nonce` or `nonce in self._used_nonces`, raise `ValueError`.
   - Record `nonce` in `self._used_nonces`.
   - Encrypt `plaintext` using counter-mode SHA-256 keystream (`sha256(enc_key + nonce + counter.to_bytes(4, "big"))`).
-  - Compute 32-byte tag `hmac.new(mac_key, len(aad).to_bytes(4, "big") + aad + nonce + ciphertext, hashlib.sha256).digest()`.
+  - Compute 32-byte tag `hmac.new(mac_key, len(aad).to_bytes(4, "big") + aad + len(nonce).to_bytes(4, "big") + nonce + ciphertext, hashlib.sha256).digest()`.
   - Return `{"nonce": nonce, "ciphertext": ciphertext, "tag": tag}`.
 - `open(self, packet, aad=b"")` — accepts `packet` dict (`nonce`, `ciphertext`, `tag`) and `aad: bytes`.
-  - Recompute the expected tag over `len(aad).to_bytes(4, "big") + aad + nonce + ciphertext` and compare with `hmac.compare_digest`.
+  - Recompute the expected tag over `len(aad).to_bytes(4, "big") + aad + len(nonce).to_bytes(4, "big") + nonce + ciphertext` and compare with `hmac.compare_digest`.
   - If the tag does not match (or any field is missing/not `bytes`), raise `ValueError` **without** decrypting.
   - Otherwise decrypt and return the original `plaintext` bytes.
 
 ## Concept
 
-Why length-prefix `aad` (`len(aad).to_bytes(4, "big") + aad + nonce + ciphertext`)?
-
-Without framing, `aad=b"ab", nonce=b"cd"` and `aad=b"a", nonce=b"bcd"` would concatenate to the identical bytes `b"abcd"`! Length-prefixing eliminates ambiguity between fields, and binding `aad` (Associated Data, like sender/receiver callsigns) ensures nobody can tamper with the unencrypted envelope either.
+Encode the byte lengths of the associated data and nonce before their respective fields. The ciphertext occupies all remaining bytes. This gives the receiver exactly one way to split the authenticated bytes. Use a vetted authenticated encryption library for real traffic.
 
 ## Hints
 
@@ -51,37 +49,10 @@ Without framing, `aad=b"ab", nonce=b"cd"` and `aad=b"a", nonce=b"bcd"` would con
 
 ## Starter: guided
 
-```python
-import hashlib
-import hmac
-
-
-def _stream_xor(key, nonce, data):
-    buf = bytearray()
-    counter = 0
-    while len(buf) < len(data):
-        buf.extend(hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest())
-        counter += 1
-    return bytes(d ^ k for d, k in zip(data, buf))
-
-
-class AuthenticatedChannel:
-    def __init__(self, master_key):
-        self._enc_key = hmac.new(master_key, b"enc", hashlib.sha256).digest()
-        self._mac_key = hmac.new(master_key, b"mac", hashlib.sha256).digest()
-        self._used_nonces = set()
-
-    def _tag(self, nonce, ciphertext, aad):
-        body = len(aad).to_bytes(4, "big") + aad + nonce + ciphertext
-        return hmac.new(self._mac_key, body, hashlib.sha256).digest()
-
-    def seal(self, nonce, plaintext, aad=b""):
-        # TODO: reject empty or reused nonce, encrypt plaintext, compute tag, return dict
-        pass
-
-    def open(self, packet, aad=b""):
-        # TODO: verify tag with hmac.compare_digest before decrypting
-        pass
+```diff
+-        return _stream_xor(self._enc_key, nonce, ciphertext)
++        # After verification, which bytes should the receiver read?
++        return ciphertext
 ```
 
 ## Starter: standard
@@ -163,6 +134,15 @@ def bad_tag_type():
     except ValueError:
         return True
 check("non-bytes tag raises ValueError", bad_tag_type)
+def _checks_boundaries():
+    original = c1.seal(b"fresh", b"dispatch")
+    changed = dict(original, nonce=original["nonce"] + original["ciphertext"][:1], ciphertext=original["ciphertext"][1:])
+    try:
+        c1.open(changed)
+    except ValueError:
+        return True
+    return False
+check("tag authenticates the boundary between nonce and ciphertext", _checks_boundaries)
 ```
 
 ## Solution
@@ -188,7 +168,7 @@ class AuthenticatedChannel:
         self._used_nonces = set()
 
     def _tag(self, nonce, ciphertext, aad):
-        body = len(aad).to_bytes(4, "big") + aad + nonce + ciphertext
+        body = len(aad).to_bytes(4, "big") + aad + len(nonce).to_bytes(4, "big") + nonce + ciphertext
         return hmac.new(self._mac_key, body, hashlib.sha256).digest()
 
     def seal(self, nonce, plaintext, aad=b""):

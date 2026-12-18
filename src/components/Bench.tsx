@@ -8,7 +8,7 @@ import type { RunnerStatus, RunOutcome } from "../python/runner";
 import { CodeEditor } from "./CodeEditor";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { EasierStartOffer } from "./EasierStartOffer";
-import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests } from "./Results";
+import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests, type RpgBannerReward } from "./Results";
 
 // The terminal and its emulator load only when a terminal mission opens.
 const TerminalBench = lazy(() => import("./TerminalBench").then((module) => ({ default: module.TerminalBench })));
@@ -22,6 +22,7 @@ export interface RunRecord {
   key: number;
   // Predict missions: what the player had typed when they checked.
   prediction?: string;
+  interactiveCode?: string;
 }
 
 export interface BenchProps {
@@ -42,6 +43,8 @@ export interface BenchProps {
   onOpen(missionId: string): void;
   confidence: Confidence | null;
   onConfidence(confidence: Confidence | null): void;
+  rpgReward?: RpgBannerReward | null;
+  quietHud?: boolean;
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
@@ -67,14 +70,33 @@ export function Bench(props: BenchProps) {
   }
 }
 
+export function fileNameFor(language: Mission["language"]): string {
+  if (language === "javascript") return "main.js";
+  if (language === "typescript") return "main.ts";
+  if (language === "sql") return "query.sql";
+  if (language === "c") return "main.c";
+  if (language === "go") return "main.go";
+  return "main.py";
+}
+
+function runtimeNameFor(language: Mission["language"]): string {
+  if (language === "javascript") return "JavaScript";
+  if (language === "typescript") return "TypeScript";
+  if (language === "sql") return "SQLite";
+  if (language === "c") return "C";
+  if (language === "go") return "Go";
+  return "Python";
+}
+
 function CodeBench(props: BenchProps) {
   const { mission, run, busy } = props;
   const error = run?.outcome.kind === "finished" ? run.outcome.result.error : null;
+  const fileName = fileNameFor(mission.language);
 
   return (
     <section className="bench" aria-label="Code">
       <div className="bench-head">
-        <span className="file-tab">main.py</span>
+        <span className="file-tab">{fileName}</span>
         <span className="support-note">
           {supportNote(props.support)}
         </span>
@@ -88,10 +110,18 @@ function CodeBench(props: BenchProps) {
         </button>
       </div>
 
+      {["sql", "go"].includes(mission.language) && mission.setup.trim() && (
+        <details className="sql-schema">
+          <summary>{mission.language === "go" ? "Provided Go package" : "Database schema & seed data"}</summary>
+          <pre>{mission.setup.trim()}</pre>
+        </details>
+      )}
+
       <CodeEditor
         docKey={mission.id}
         value={props.code}
-        label={`main.py for ${mission.title}`}
+        language={mission.language}
+        label={`${fileName} for ${mission.title}`}
         errorLine={error?.line ?? null}
         runKey={run?.key}
         onChange={props.onEdit}
@@ -119,7 +149,7 @@ function CodeBench(props: BenchProps) {
         {shouldShowConfidence(mission, props.support, props.completed) && (
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
-        <RunnerNote status={props.runnerStatus} busy={busy} />
+        <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
       </div>
 
       <div className="results" aria-live="polite">
@@ -132,11 +162,18 @@ function CodeBench(props: BenchProps) {
 function PredictBench(props: BenchProps) {
   const { mission, busy } = props;
   const check = () => props.onExecute("submit");
+  const fileName = fileNameFor(mission.language);
+  const displayProgram =
+    mission.language === "sql" && mission.setup.trim()
+      ? `${mission.setup.trim()}\n\n-- Query\n${mission.program}`
+      : mission.language === "go" && mission.setup.trim()
+        ? `// Provided package\n${mission.setup.trim()}\n\n// main.go\n${mission.program}`
+        : mission.program;
 
   return (
     <section className="bench" aria-label="Program and prediction">
       <div className="bench-head">
-        <span className="file-tab">main.py</span>
+        <span className="file-tab">{fileName}</span>
         <span className="support-note">Read only</span>
       </div>
 
@@ -144,7 +181,8 @@ function PredictBench(props: BenchProps) {
         className="compact"
         readOnly
         docKey={mission.id}
-        value={mission.program}
+        value={displayProgram}
+        language={mission.language}
         label={`Program for ${mission.title}, read only`}
         errorLine={null}
         runKey={undefined}
@@ -181,13 +219,13 @@ function PredictBench(props: BenchProps) {
       </div>
 
       <div className="controls" data-tour="bench-controls">
-        <button className="submit" onClick={check} disabled={busy !== null || props.completed}>
+        <button className="submit" onClick={check} disabled={busy !== null || props.completed || !props.code.trim()}>
           Check prediction <kbd>{MOD_KEY}+Enter</kbd>
         </button>
         {shouldShowConfidence(mission, props.support, props.completed) && (
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
-        <RunnerNote status={props.runnerStatus} busy={busy} />
+        <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
       </div>
 
       <div className="results" aria-live="polite">
@@ -212,20 +250,34 @@ function supportNote({ level, source }: SupportChoice): string {
   }
 }
 
-function RunnerNote({ status, busy }: { status: RunnerStatus; busy: RunMode | null }) {
-  if (status === "loading" && busy === null) return <span className="runner-state">Python is starting…</span>;
+function RunnerNote({ status, busy, language }: { status: RunnerStatus; busy: RunMode | null; language: Mission["language"] }) {
+  const runtime = runtimeNameFor(language);
+  if (status === "loading" && busy === null) return <span className="runner-state">{runtime} is starting…</span>;
   if (status === "unavailable") {
-    return <span className="runner-state fault">Python couldn't start. Reload the page to try again.</span>;
+    return <span className="runner-state fault">{runtime} couldn't start. Reload the page to try again.</span>;
   }
   return null;
 }
 
-function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, easierStart, onEasierStart }: BenchProps) {
+function CodeResults({
+  mission,
+  run,
+  busy,
+  runnerStatus,
+  systemOnline,
+  next,
+  onOpen,
+  easierStart,
+  onEasierStart,
+  rpgReward,
+  quietHud,
+}: BenchProps) {
+  const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
       <p className="status">
         {runnerStatus === "loading"
-          ? "Starting Python. The first run takes a few seconds."
+          ? `Starting ${runtime}. The first run takes a few seconds.`
           : busy === "submit"
             ? "Running every test, including the hidden ones…"
             : "Running your code…"}
@@ -242,7 +294,7 @@ function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onO
   }
 
   const { outcome, mode } = run;
-  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} />;
+  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} language={mission.language} />;
 
   const { result } = outcome;
   const testsFirst = mission.scene !== "console";
@@ -250,12 +302,19 @@ function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onO
   return (
     <>
       {mode === "submit" && passedAll(result) ? (
-        <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} />
+        <RestoredBanner
+          mission={mission}
+          systemOnline={systemOnline}
+          next={next}
+          onOpen={onOpen}
+          rpgReward={rpgReward}
+          quietHud={quietHud}
+        />
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
       {mode === "submit" && easierStart && <EasierStartOffer level={easierStart} onSwitch={onEasierStart} />}
-      {result.error && <ErrorBox error={result.error} />}
+      {result.error && <ErrorBox error={result.error} language={mission.language} />}
       {testsFirst && <Tests result={result} />}
       <Output result={result} />
       {!testsFirst && <Tests result={result} />}
@@ -263,11 +322,12 @@ function CodeResults({ mission, run, busy, runnerStatus, systemOnline, next, onO
   );
 }
 
-function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen }: BenchProps) {
+function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
+  const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
       <p className="status">
-        {runnerStatus === "loading" ? "Starting Python. The first check takes a few seconds." : "Running the program…"}
+        {runnerStatus === "loading" ? `Starting ${runtime}. The first check takes a few seconds.` : "Running the program…"}
       </p>
     );
   }
@@ -282,14 +342,14 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   }
 
   const { outcome } = run;
-  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} />;
+  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} language={mission.language} />;
 
   const { result } = outcome;
   if (result.error) {
     return (
       <>
         <p className="status">The program itself failed, so this mission has a fault. Please report it.</p>
-        <ErrorBox error={result.error} />
+        <ErrorBox error={result.error} language={mission.language} />
       </>
     );
   }
@@ -298,8 +358,15 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   if (comparison.passed) {
     return (
       <>
-        <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} />
-        <Output result={result} title="The program printed" />
+        <RestoredBanner
+          mission={mission}
+          systemOnline={systemOnline}
+          next={next}
+          onOpen={onOpen}
+          rpgReward={rpgReward}
+          quietHud={quietHud}
+        />
+        <Output result={result} title="The program printed" plain />
       </>
     );
   }

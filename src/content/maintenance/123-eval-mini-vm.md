@@ -84,6 +84,7 @@ def _underflow():
             pass
     return True
 expect("underflow and empty result raise ValueError", _underflow, True)
+expect("ADD sums two operands", lambda: get("eval_bytecode")([("PUSH", 2), ("PUSH", 3), ("ADD",)]), 5)
 ```
 
 ## Solution

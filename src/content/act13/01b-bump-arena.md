@@ -39,25 +39,10 @@ Why align allocations to 4- or 8-byte boundaries? Modern CPUs fetch 64-bit integ
 
 ## Starter: guided
 
-```python
-class Arena:
-    def __init__(self, capacity):
-        if capacity < 1:
-            raise ValueError("capacity must be >= 1")
-        self.capacity = capacity
-        self.offset = 0
-
-    def alloc(self, size, align=1):
-        if size < 1 or align < 1 or (align & (align - 1)) != 0:
-            raise ValueError("invalid size or alignment")
-        # TODO: compute aligned offset, check capacity, advance self.offset, return aligned
-        pass
-
-    def used(self):
-        return self.offset
-
-    def reset(self):
-        self.offset = 0
+```diff
+-        aligned = (self.offset + align - 1) & ~(align - 1)
++        # Does every allocation already start on an alignment boundary?
++        aligned = self.offset
 ```
 
 ## Starter: standard
