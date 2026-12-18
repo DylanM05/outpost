@@ -147,3 +147,17 @@ wc -l reports/relay6.txt
 ## Restored
 
 `KR-RELAY-6 online`. For the first time this winter, a message from Kestrel Ridge reaches the valley, and the valley answers. The relay line is whole.
+
+## Explain
+
+What does the `-h` in `grep -h FAULT relay6/logs/*.log` change?
+
+Model answer: When `grep` searches several files, it starts each match with the file name. `-h` leaves the names out, so the report holds only the log lines themselves.
+
+1. (correct) It leaves the file name off the start of each matching line.
+2. It shows `grep`'s help instead of searching.
+   Why not: Some tools use `-h` for help, but `grep` uses `--help`.
+3. It ignores upper and lower case.
+   Why not: That's `-i`, and it would let lines saying `fault` into the report.
+4. It also searches folders inside `logs`.
+   Why not: Use `grep -r` with a folder to search inside its subfolders.
