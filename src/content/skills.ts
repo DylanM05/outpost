@@ -572,6 +572,14 @@ export const SKILLS = {
     name: "Python text analysis",
     summary: "Read UTF-8 documents, count words and letters and rank results with predictable tie breaking.",
   },
+  "python-canvas": {
+    name: "Drawing with Tkinter",
+    summary: "Turn cell coordinates into lines and display a working maze in a desktop canvas.",
+  },
+  "python-maze": {
+    name: "Maze generation and solving",
+    summary: "Carve a connected maze using a seeded search, then backtrack through passages to find the exit.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

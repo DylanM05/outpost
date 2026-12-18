@@ -205,6 +205,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Paper Avalanche",
     subtitle: "Decades of handwritten notes have arrived as text files. Give the librarian a command that works on any volume.",
   },
+  act42: {
+    title: "Ice tunnel rescue",
+    threatName: "Whiteout",
+    subtitle: "The storm erased the survey stakes. Rebuild a connected tunnel map and guide the rescue team to the far exit.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",
