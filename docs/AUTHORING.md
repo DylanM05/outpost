@@ -1,6 +1,6 @@
 # Writing missions
 
-Each mission is one Markdown file in a region folder: `src/content/act1/` for Kestrel Ridge, `src/content/act2/` for the survey office, `src/content/act3/` for the relay line. Regions are listed in play order in `src/content/regions.ts`, and each opens once the previous region's last mission is done. Run `npm test` after any change: it runs every reference solution and starter through the real Python harness, checks that every predict program prints what its file says, and plays every terminal mission on the relay machine.
+Each mission is one Markdown file in a region folder: `src/content/act1/` for Kestrel Ridge, `src/content/act2/` for the survey office, `src/content/act3/` for the relay line. Regions are listed in play order in `src/content/regions.ts`, and each opens once the previous region's last mission is done. Run `npm test` after any change: it runs every reference solution and starter through the corresponding language runner, checks that every predict program prints what its file says, and plays every terminal mission on the relay machine.
 
 A region ends with one mission marked `assessment: true`, in a system of its own. Passing it restores the rest of that region, but not other regions.
 
@@ -66,6 +66,19 @@ A dedicated Guided starter can be a complete program or a single edit to the ref
 Copy one or more consecutive solution lines after `-`, including their indentation. Follow them with the replacement lines after `+`. The editor shows the resulting program, including the question. The loader rejects missing, repeated or unchanged blocks. If the original line appears twice, include a neighboring line on both sides of the edit to identify the right occurrence.
 
 Keep any separate Standard and Challenge starters in their usual language. Run and Submit use the same checks at every support level. Test a working example and a failing example on Run, then fix the bug with the question still in place and try Submit.
+
+### Go missions
+
+Set `language: go`. A prediction contains an executable `package main` with its own `func main()`. For coding exercises start the file with `package main` and define the functions requested in the objective. The runner appends its own `main` to execute checks. Keep the package line in every starter.
+
+Checks and hidden checks are Go statements in separate blocks. Use `expect(label, actual, expected)`. The runner compares the values with `reflect.DeepEqual`, so a nil slice and a non-nil empty slice are different. Specify that distinction in the objective if it matters, or compare the lengths for empty results.
+
+```go
+a, b := allocate(7, 3)
+expect("three board and four wait", []int{a, b}, []int{3, 4})
+```
+
+Each run uses a fresh interpreter. Keep inputs deterministic, bound any work in goroutines and avoid external services. Use the actual runner in the content tests to verify language features and imports.
 
 ## Predict mission format
 

@@ -37,3 +37,15 @@ test("Go cannot pass a partial run by exiting after a successful example", async
   const r = await runGoMission(module, 'package main\nimport "os"\nfunc halt() { os.Exit(0) }', 'expect("start", 1, 1)\nhalt()');
   expect(passedAll(r)).toBe(false);
 });
+
+test.each([
+  ["|| aboard[box.ID]", "", "A repeat scan never boards twice"],
+  ["box.KG > car.Limit", "box.KG >= car.Limit", "A corrected scan can board after a rejection"],
+  ["return manifest\n}", 'if len(scans) > 0 { scans[0].ID = "changed" }\n    return manifest\n}', "Cargo records remain intact"],
+])("the dispatch project rejects a broken load rule %s", async (before, after, label) => {
+  const { missionsById } = await import("../src/content");
+  const m = missionsById.get("go-storm-dispatch")!;
+  const result = await runGoMission(module, m.solution.replace(before, after), m.checks, m.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks).toContainEqual(expect.objectContaining({ label, passed: false }));
+});

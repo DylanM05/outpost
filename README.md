@@ -1,6 +1,6 @@
 # Outpost
 
-A self-hosted game where you learn to program by restoring an abandoned outpost. Every system at Kestrel Ridge runs on Python and every one of them is broken: you repair them by writing real code, and the outpost's schematic lights up as your code works.
+Outpost is a self-hosted programming game. Restore Kestrel Ridge with Python, JavaScript, TypeScript, SQL and Go. Each path starts unlocked and keeps its own progress. See the [curriculum coverage checklist](docs/CURRICULUM.md) for the courses and projects still in progress.
 
 It's playable entirely in the browser:
 
@@ -39,7 +39,8 @@ It's playable entirely in the browser:
 - **The freight yard (TS III)** adds 12 missions on template literal types, typed events and replaying records. Players build a two-bay ledger that counts each receipt once. Nine maintenance calls revisit the three skills.
 - **The records office (SQL IV)** adds 10 missions on cleaning records, calendar reports and effective-dated history. Players build a fuel bill from a radio log with misspelled callsigns, resent readings and a mid-month price change. Nine maintenance calls revisit the three skills.
 - **The chart room (JS IV)** adds 8 missions on generators, regular expressions and undo history. Players build a route plotter that reads a radio log one line at a time and replays its corrections. Nine maintenance calls revisit the three skills.
-- **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across all thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
+- **The freight lift (Go I)** introduces Go through 20 missions. Use functions, structs, interfaces, slices, maps and pointers to dispatch a car without double-counting cargo.
+- **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
 
 ## Set up your engineer
 
@@ -85,7 +86,7 @@ Pin a campaign repair or add a note in its briefing. Open **Station Atlas → No
 - **39 missions in thirteen systems**, in roughly the order Boot.dev teaches Python: output and comments, syntax and runtime errors, variables and arithmetic, types, functions and scope, decisions and boolean logic, `for` and `while` loops, `break` and `continue`, lists, looping by position with `range`, changing lists in place, slicing, nested loops and grids, strings, dictionaries, sets, debugging, and handling errors with `try`/`except`. A final independent mission combines them. Each system on the schematic needs two to four repairs before its lamp lights.
 - **Three kinds of mission.** Code missions have Run and Submit, as in Boot.dev: Run checks the examples, and Submit adds hidden tests for edge cases. Predict missions give you a program you can't run: you type exactly what it prints, and the game compares your prediction line by line without revealing the answer. Terminal missions give you a shell on a small Linux machine: you work with real commands, and Check looks at what you've done to the machine. A side panel maps your files and marks where the terminal is, or, in the archive, draws the Git repository you're working in, and your files survive a reload.
 - **Skill evidence that's kept separate from progress.** A skill counts as *demonstrated* only when you solve a mission without step-by-step code or hints, or demonstrate that skill in the final mission without hints. Guided play and hints count as practice. The Skills panel shows which is which.
-- **Spaced maintenance calls** revisit 106 skills across all thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills) with three or four distinct tasks per skill. Calls start a day after their prerequisite, return at wider intervals after independent successes, and return sooner after supported practice. They never block the campaign.
+- **Spaced maintenance calls** revisit 106 skills across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills) with three or four distinct tasks per skill. Calls start a day after their prerequisite, return at wider intervals after independent successes, and return sooner after supported practice. They never block the campaign.
 - **Retention evidence** records independent maintenance success at least a week after earlier independent evidence. Scheduling and attempts survive reloads and backup restores; old saves remain compatible.
 - **Errors explained in plain language**, with the failing line highlighted in the editor. Runaway loops are stopped after 5 seconds.
 - **Progress saved in the browser**, with backup download and restore.
@@ -123,8 +124,9 @@ The image is a static site served by nginx, and it builds the relay machine too.
 ## How it works
 
 - **Learner code never runs on the server.** Python runs in the player's browser through [Pyodide](https://pyodide.org) (Python 3.14 compiled to WebAssembly), inside a Web Worker. The worker is terminated and replaced if a run goes past its time limit. The Python runtime ships with the game, so nothing is loaded from a CDN, and a self-hosted copy works offline.
+- **Go runs locally** in a separate worker with [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly. The first Go visit downloads the interpreter from your own server (about 8.6 MB with gzip). Each run starts with fresh memory and a virtual filesystem. Interpreter diagnostics can differ from the Go compiler.
 - **The relay terminal is a real Linux machine running in the page.** [v86](https://github.com/copy/v86) emulates a 32-bit PC in WebAssembly, running a small Alpine Linux with bash, coreutils, nano, less, man pages, Python 3.14, pytest, and Git. The game downloads about 15 MB once: a saved state taken just after boot, so the terminal is ready in a few seconds. Each file of the system is then fetched only when something reads it. A check agent on the machine's second serial port, out of the player's sight, sets up each mission and checks it. The player's files are saved in the browser (IndexedDB) after every command. See [vm/](vm/) and [src/relay/](src/relay/).
-- **Missions are Markdown files** in region folders (`src/content/act1/` to `act35/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).
+- **Missions are Markdown files** in region folders (`src/content/act*/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).
 - **Progress lives in the browser's local storage.** There are no accounts yet, so a different browser or device starts fresh unless you restore a backup.
 
 ```
