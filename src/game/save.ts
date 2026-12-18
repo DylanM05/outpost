@@ -1,3 +1,4 @@
+import { isExplainRecord, type ExplainRecord } from "./explain";
 import { changeLocker, type LockerAction } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { titleForCommendation } from "../content/commendations";
@@ -62,6 +63,7 @@ export interface FieldNote {
 
 export interface SaveData {
   notebook?: Record<string, FieldNote>;
+  explanations?: Record<string, ExplainRecord>;
   version: 1;
   profile: Profile | null;
   currentMission: string | null;
@@ -84,6 +86,7 @@ export interface SaveData {
 
 export type Action =
   | LockerAction
+  | { type: "explain"; missionId: string; record: ExplainRecord }
   | { type: "review-start"; skill: SkillId; missionId: string; state: ReviewState; now?: string }
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
@@ -134,6 +137,8 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
 
 export function reducer(save: SaveData, action: Action): SaveData {
   switch (action.type) {
+    case "explain":
+      return { ...save, explanations: { ...(save.explanations ?? {}), [action.missionId]: action.record } };
     case "review-start": {
       const state = save.reviews[action.skill] ?? action.state;
       if (Date.parse(state.dueAt) > Date.parse(action.now ?? new Date().toISOString())) return save;
@@ -356,6 +361,10 @@ export function parseSave(raw: string): SaveData | null {
       const positions = data.lastMissionByTrack;
       if (!positions || typeof positions !== "object" || Array.isArray(positions) ||
           Object.values(positions).some((id) => typeof id !== "string")) return null;
+    }
+    if (data.explanations !== undefined) {
+      if (!data.explanations || typeof data.explanations !== "object" || Array.isArray(data.explanations) ||
+          Object.values(data.explanations).some((record) => !isExplainRecord(record))) return null;
     }
     if (data.notebook !== undefined) {
       if (!data.notebook || typeof data.notebook !== "object" || Array.isArray(data.notebook)) return null;

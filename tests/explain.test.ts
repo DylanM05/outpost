@@ -1,4 +1,7 @@
-import { expect, test } from "vitest";
+import { emptySave, parseSave, reducer } from "../src/game/save";
+import type { ExplainRecord } from "../src/game/explain";
+import { downloadProgress } from "../src/game/saveProtection";
+import { expect, test, vi } from "vitest";
 import { parseMission } from "../src/content/parse";
 
 function mission(explain: string | null, assessment = true) {
@@ -81,4 +84,51 @@ test.each([
   ["empty option", VALID.replace(/4\. Warnings.*/, "4. "), /option 4 needs text/],
 ])("an explain section with %s fails to load", (_, broken, error) => {
   expect(() => mission(broken)).toThrow(error);
+});
+
+const record: ExplainRecord = { choice: 1, correct: true, written: "it crashes", selfMark: "partly", at: "2026-12-18T12:00:00.000Z" };
+
+test("old saves without explanations load", () => {
+  const legacy = { ...emptySave() } as Record<string, unknown>;
+  delete legacy.explanations;
+  expect(parseSave(JSON.stringify(legacy))).not.toBeNull();
+});
+
+test("an explanation is saved without touching progress", () => {
+  const before = reducer(emptySave(), {
+    type: "submitted", missionId: "restart-outpost", passed: true, support: "challenge", alsoRestores: [],
+  });
+  const after = reducer(before, { type: "explain", missionId: "restart-outpost", record });
+  expect(after.explanations).toEqual({ "restart-outpost": record });
+  expect(after).toEqual({ ...before, explanations: after.explanations });
+  expect(after.completions).toBe(before.completions);
+  expect(after.reviews).toBe(before.reviews);
+  expect(after.rpg).toBe(before.rpg);
+});
+
+test("replay keeps the explanation and a backup round-trips it", () => {
+  const saved = reducer(emptySave(), { type: "explain", missionId: "restart-outpost", record });
+  const replayed = reducer(saved, { type: "replay", missionId: "restart-outpost" });
+  expect(parseSave(JSON.stringify(replayed))?.explanations?.["restart-outpost"]).toEqual(record);
+});
+
+test("malformed explanation records are rejected", () => {
+  for (const bad of [
+    null, { x: null }, { x: { ...record, choice: -1 } }, { x: { ...record, choice: 0.5 } },
+    { x: { ...record, choice: "1" } }, { x: { ...record, correct: "yes" } },
+    { x: { ...record, selfMark: "great" } }, { x: { ...record, at: "tomorrow" } },
+    { x: { ...record, written: 5 } }, [record],
+  ]) expect(parseSave(JSON.stringify({ ...emptySave(), explanations: bad }))).toBeNull();
+});
+
+test("a downloaded progress backup restores the explanation", async () => {
+  const link = { href: "", click() {} };
+  vi.stubGlobal("document", { createElement: () => link });
+  try {
+    downloadProgress(reducer(emptySave(), { type: "explain", missionId: "restart-outpost", record }));
+    const backup = await (await fetch(link.href)).text();
+    expect(parseSave(backup)?.explanations?.["restart-outpost"]).toEqual(record);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
