@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { runGoMission } from "../src/go/harness";
+import { passedAll } from "../src/python/harness";
+
+const module = await WebAssembly.compile(readFileSync("node_modules/@browserrun/go/yaegi.wasm"));
+
+test("Go predictions run as ordinary programs and preserve Unicode", async () => {
+  const r = await runGoMission(module, 'package main\nimport "fmt"\nfunc main() { fmt.Println("ridge ⚡", 7) }');
+  expect(r.error).toBeNull();
+  expect(r.stdout).toBe("ridge ⚡ 7\n");
+});
+
+test("Go reports individual checks independently from learner output", async () => {
+  const r = await runGoMission(module, `package main
+import "fmt"
+func cells(x int) []int { fmt.Println(x); return []int{x, x+1} }`,
+    'expect("first", cells(1), []int{1,2})', 'expect("next", cells(3), []int{3,5})');
+  expect(r.error).toBeNull();
+  expect(r.stdout).toBe("1\n3\n");
+  expect(r.checks).toEqual([
+    { label: "first", passed: true, detail: "", hidden: false },
+    { label: "next", passed: false, detail: expect.stringContaining("3, 4"), hidden: true },
+  ]);
+  expect(passedAll(r)).toBe(false);
+});
+
+test("Go maps diagnostics to the editor and discards interpreter internals", async () => {
+  const r = await runGoMission(module, "package main\nfunc fuel() int {\nreturn missing\n}", 'expect("fuel", fuel(), 1)');
+  expect(r.error).toMatchObject({ line: 3, message: expect.stringContaining("missing") });
+  const panic = await runGoMission(module, 'package main\nfunc main() { panic("ice") }');
+  expect(panic.error).toMatchObject({ phase: "runtime", message: expect.stringContaining("ice") });
+  expect(panic.error?.message).not.toContain("goroutine");
+});
+
+test("Go cannot pass a partial run by exiting after a successful example", async () => {
+  const r = await runGoMission(module, 'package main\nimport "os"\nfunc halt() { os.Exit(0) }', 'expect("start", 1, 1)\nhalt()');
+  expect(passedAll(r)).toBe(false);
+});
