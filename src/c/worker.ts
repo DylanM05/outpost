@@ -20,7 +20,11 @@ async function load() {
       },
     });
   }
-  return loadClang(new URL("/clang/", self.location.href).href);
+  const compiler = await loadClang(new URL("/clang/", self.location.href).href);
+  // The linker is fetched on first use. Keep its download outside the time limit.
+  const probe = await compiler.run("int main(void) { return 0; }");
+  if (probe.exitCode !== 0) throw new Error(probe.errors[0] ?? "Could not start the C linker.");
+  return compiler;
 }
 
 const ready = load();

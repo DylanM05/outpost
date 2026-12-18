@@ -38,6 +38,7 @@ const BACKGROUND_OPTIONS: { id: Background; label: string }[] = [
   { id: "typescript", label: "TypeScript" },
   { id: "sql", label: "SQL" },
   { id: "go", label: "Go" },
+  { id: "c", label: "C" },
   { id: "other-language", label: "Another programming language" },
   { id: "terminal", label: "A terminal or command line" },
   { id: "git", label: "Git" },

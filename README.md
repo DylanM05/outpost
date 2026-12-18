@@ -1,6 +1,6 @@
 # Outpost
 
-Outpost is a self-hosted programming game. Restore Kestrel Ridge with Python, JavaScript, TypeScript, SQL and Go. Each path starts unlocked and keeps its own progress. See the [curriculum coverage checklist](docs/CURRICULUM.md) for the courses and projects still in progress.
+Outpost is a self-hosted programming game. Restore Kestrel Ridge with Python, JavaScript, TypeScript, SQL, Go and C. Each path starts unlocked and keeps its own progress. See the [curriculum coverage checklist](docs/CURRICULUM.md) for the courses and projects still in progress.
 
 It's playable entirely in the browser:
 
@@ -125,6 +125,7 @@ The image is a static site served by nginx, and it builds the relay machine too.
 ## How it works
 
 - **Learner code never runs on the server.** Python runs in the player's browser through [Pyodide](https://pyodide.org) (Python 3.14 compiled to WebAssembly), inside a Web Worker. The worker is terminated and replaced if a run goes past its time limit. The Python runtime ships with the game, so nothing is loaded from a CDN, and a self-hosted copy works offline.
+- **C runs locally** with Clang and the WebAssembly linker in an isolated worker. The first C visit loads about 28 MB of compressed compiler and system assets from your server. Programs target 32-bit WASI.
 - **Go runs locally** in a separate worker with [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly. The first Go visit downloads the interpreter from your own server (about 8.6 MB with gzip). Each run starts with fresh memory and a virtual filesystem. Interpreter diagnostics can differ from the Go compiler.
 - **The relay terminal is a real Linux machine running in the page.** [v86](https://github.com/copy/v86) emulates a 32-bit PC in WebAssembly, running a small Alpine Linux with bash, coreutils, nano, less, man pages, Python 3.14, pytest, and Git. The game downloads about 15 MB once: a saved state taken just after boot, so the terminal is ready in a few seconds. Each file of the system is then fetched only when something reads it. A check agent on the machine's second serial port, out of the player's sight, sets up each mission and checks it. The player's files are saved in the browser (IndexedDB) after every command. See [vm/](vm/) and [src/relay/](src/relay/).
 - **Missions are Markdown files** in region folders (`src/content/act*/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).

@@ -1,7 +1,7 @@
 // Tracks group regions into independent learning paths. The first region of
 // every track is open from day one, so players can start on either path or
 // jump back and forth freely without losing their place.
-export type TrackId = "python" | "javascript" | "typescript" | "sql" | "go";
+export type TrackId = "python" | "javascript" | "typescript" | "sql" | "go" | "c";
 
 export interface Track {
   id: TrackId;
@@ -40,6 +40,12 @@ export const TRACKS: readonly Track[] = [
     name: "Go",
     shortName: "Go",
     summary: "Go from values and functions to interfaces, concurrency and backend services.",
+  },
+  {
+    id: "c",
+    name: "C",
+    shortName: "C",
+    summary: "Compile C programs and manage arrays, pointers, records and memory.",
   },
 ];
 
@@ -93,6 +99,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act33", track: "typescript", act: "TS III", name: "The freight yard", summary: "Template literal types, typed events, and replayable ledgers" },
   { id: "act36", track: "go", act: "Go I", name: "The freight lift", summary: "Go functions, structs, slices, maps and pointers" },
   { id: "act37", track: "go", act: "Go II", name: "Signal works", summary: "Go packages, states, channels, locks and generics" },
+  { id: "act38", track: "c", act: "C I", name: "The switchyard", summary: "C functions, arrays, pointers, structs, strings and bit flags" },
 ];
 
 export function regionMeta(id: string): Region {

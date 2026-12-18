@@ -151,19 +151,19 @@ test("the chart room opens after the JS III runtime for returning players", () =
   expect(room.at(-1)?.id).toBe("js-route-plotter");
 });
 
-test("Go starts independently and preserves its support and position through a backup", () => {
-  const first = trackEntry(missions, "go", player("new"))!;
-  expect(first.language).toBe("go");
+test.each(["go", "c"] as const)("%s starts independently and preserves its support and position through a backup", track => {
+  const first = trackEntry(missions, track, player("new"))!;
+  expect(first.language).toBe(track);
   const next = missions[missions.indexOf(first) + 1];
   expect(isUnlocked(missions, player("new"), missions.indexOf(next))).toBe(false);
   const save = player("new", [first.id]);
   const restored = parseSave(JSON.stringify({
     ...save,
-    profile: { ...save.profile, trackSupport: { go: "guided" } },
-    lastMissionByTrack: { go: next.id },
+    profile: { ...save.profile, trackSupport: { [track]: "guided" } },
+    lastMissionByTrack: { [track]: next.id },
   }))!;
-  expect(restored.profile?.trackSupport?.go).toBe("guided");
-  expect(resumeTrack(missions, "go", restored)).toBe(next);
+  expect(restored.profile?.trackSupport?.[track]).toBe("guided");
+  expect(resumeTrack(missions, track, restored)).toBe(next);
 });
 
 test("the first Go project opens Signal works without requiring another path", () => {

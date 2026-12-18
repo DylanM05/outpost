@@ -8,6 +8,11 @@ interface Prompt {
 }
 
 export const placement: Record<TrackId, [Prompt, Prompt, Prompt]> = {
+  c: [
+    { code: '#include <stdio.h>\nint main(void) {\n    int pairs = 9 / 2;\n    printf("%d\\n", pairs);\n    return 0;\n}', answer: "4", why: "Integer division discards the fractional part of 4.5." },
+    { code: '#include <stdio.h>\nint main(void) {\n    int cells[] = {1, 4, 7};\n    int *p = &cells[1];\n    *p += 3;\n    printf("%d\\n", cells[1]);\n    return 0;\n}', answer: "7", why: "p points at the second cell. Adding 3 through the pointer changes 4 to 7." },
+    { code: '#include <stdio.h>\nint main(void) {\n    char tag[] = "ABC";\n    printf("%zu\\n", sizeof tag);\n    return 0;\n}', answer: "4", why: "The three characters and the terminating zero byte occupy four bytes in the array." },
+  ],
   go: [
     { code: 'package main\nimport "fmt"\nfunc main() {\n    load := 7\n    load += 4\n    fmt.Println(load)\n}', answer: "11", why: "The short declaration sets load to 7. Adding 4 leaves 11." },
     { code: 'package main\nimport "fmt"\nfunc main() {\n    a := []int{2, 5, 9}\n    b := a[1:]\n    b[0]++\n    fmt.Println(a[1])\n}', answer: "6", why: "The two slices share storage. The first element of b is the second element of a." },

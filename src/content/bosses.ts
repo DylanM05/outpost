@@ -190,6 +190,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Duplicate Cargo",
     subtitle: "Repeated scans and an overweight crate threaten the last dispatch before the pass closes.",
   },
+  act38: {
+    title: "Switchyard blackout",
+    threatName: "The Cascade",
+    subtitle: "One overloaded line could bring down the entire yard. Isolate every fault before the next train arrives.",
+  },
   act37: {
     title: "Signal works outage",
     threatName: "Echo Storm",

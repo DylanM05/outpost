@@ -38,6 +38,7 @@ import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
 import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
 import { PythonRunner, type RunnerStatus } from "../python/runner";
+import { CRunner } from "../c/runner";
 import { GoRunner } from "../go/runner";
 import { JsRunner } from "../js/runner";
 import { TsRunner } from "../ts/runner";
@@ -61,12 +62,12 @@ import { maintenanceCalls } from "../game/maintenance";
 
 // One interpreter per language for the whole session. Created lazily, outside
 // React state, so StrictMode's double render doesn't start a second worker.
-const runners = new Map<Language, PythonRunner | JsRunner | TsRunner | GoRunner>();
+const runners = new Map<Language, PythonRunner | JsRunner | TsRunner | GoRunner | CRunner>();
 function runnerFor(language: Language) {
   const key = language === "sql" ? "python" : language;
   const existing = runners.get(key);
   if (existing) return existing;
-  const constructors = { python: PythonRunner, javascript: JsRunner, typescript: TsRunner, go: GoRunner };
+  const constructors = { python: PythonRunner, javascript: JsRunner, typescript: TsRunner, go: GoRunner, c: CRunner };
   const runner = new constructors[key]();
   runners.set(key, runner);
   return runner;

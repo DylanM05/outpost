@@ -4314,7 +4314,7 @@ button.frontier-node:hover:not(:disabled) {
   .atlas-nav-bar { padding: 0 12px 8px; gap: 6px; }
   .atlas-nav-bar .atlas-tracks {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     gap: 4px;
   }

@@ -66,6 +66,11 @@ const TS_EXPLANATIONS: Record<string, string> = {
 };
 
 export function explainError(type: string, language: Language = "python"): string {
+  if (language === "c") {
+    return type === "Clang error"
+      ? "Check the first compiler diagnostic, including the line before it. Match the required function signature and include any headers you use."
+      : "The program stopped during execution. Check array bounds, pointer lifetimes and exit calls.";
+  }
   if (language === "go") {
     return type === "Go panic"
       ? "The program started but stopped while running. Check the values at the failing operation."

@@ -520,6 +520,26 @@ export const SKILLS = {
     name: "Go type parameters",
     summary: "Write reusable functions over slices and constrain keys to comparable values.",
   },
+  "c-values": {
+    name: "C types and arithmetic",
+    summary: "Read formatted output and choose the correct numeric types for whole and fractional measurements.",
+  },
+  "c-control": {
+    name: "C control flow",
+    summary: "Compose functions with early returns, loops and careful boundary conditions.",
+  },
+  "c-arrays": {
+    name: "C arrays and strings",
+    summary: "Use explicit lengths, stay within capacity and leave space for a string terminator.",
+  },
+  "c-records": {
+    name: "C structs and pointers",
+    summary: "Distinguish a copy of a record from its address and update the caller’s data safely.",
+  },
+  "c-bits": {
+    name: "C enumerations and flags",
+    summary: "Model distinct states with an enum and use bit masks to read and change independent settings.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

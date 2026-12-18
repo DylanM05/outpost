@@ -67,6 +67,18 @@ Copy one or more consecutive solution lines after `-`, including their indentati
 
 Keep any separate Standard and Challenge starters in their usual language. Run and Submit use the same checks at every support level. Test a working example and a failing example on Run, then fix the bug with the question still in place and try Submit.
 
+### C missions
+
+Set `language: c`. Predictions include a complete program with `int main(void)`. Coding exercises supply functions and their headers. The runner appends its own `main` with visible checks and hidden checks in separate scopes. Define required structs or enums in all starters when the task focuses on using the types. Specify the complete interface in the objective.
+
+```c
+int rail[] = {5, 0, 4};
+expect_int("First fault", first_blown(rail, 3), 1);
+check("Unchanged rail", rail[0] == 5, "Keep the original readings.");
+```
+
+Use `expect_int` for whole numbers representable as signed long long. Use `check` with a predicate for fractional values, strings or structural properties. Give each check a single-line name and hint. Avoid undefined behavior in examples and Guided mistakes. A successful run cannot establish memory safety or prove allocations were released.
+
 ### Go missions
 
 Set `language: go`. A prediction contains an executable `package main` with its own `func main()`. For coding exercises start the file with `package main` and define the functions requested in the objective. The runner appends its own `main` to execute checks. Keep the package line in every starter.
