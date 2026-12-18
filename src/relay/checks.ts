@@ -589,7 +589,8 @@ def tests_in(folder, timeout=20):
 
 def _seed(name, files, into_home=False):
     root = os.path.join("/var/lib/outpost/originals", name)
-    os.makedirs(root, mode=0o700, exist_ok=True)
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root, mode=0o700)
     for path, text in files.items():
         target = os.path.join(root, path)
         os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -597,7 +598,13 @@ def _seed(name, files, into_home=False):
             file.write(text)
     if into_home:
         project = os.path.join(HOME, name)
+        # A failed workspace restore may have left a partial project behind.
+        if os.path.islink(project) or os.path.isfile(project):
+            os.unlink(project)
+        elif os.path.isdir(project):
+            shutil.rmtree(project)
         shutil.copytree(root, project)
+        os.chmod(project, 0o755)
         subprocess.run(["chown", "-R", "ranger:ranger", project], check=True)
 
 

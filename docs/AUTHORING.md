@@ -264,7 +264,9 @@ Checks always have the current fixture, even after restoring older work. Use `or
 buggy = copy_of("~/weather-post", {
     "weatherpost/alerts.py": original("weather-post/weatherpost/alerts.py"),
 })
-check("The test catches the old bug", tests_in(buggy).get("test_gale", "").startswith("failed"))
+before = tests_in(buggy)
+caught = before.get("test_gale", "").startswith("failed:") or before.get("test_alerts.py", "").startswith("failed: ImportError")
+check("The test catches the old bug", tests_in("~/weather-post").get("test_gale") == "passed" and caught)
 ```
 
 ### Checks run in the machine

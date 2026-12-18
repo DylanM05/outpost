@@ -1,4 +1,7 @@
-const files = import.meta.glob<string>("./fixtures/**/*", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>(
+  ["./fixtures/**/*", "!./fixtures/**/__pycache__/**", "!./fixtures/**/*.pyc"],
+  { query: "?raw", import: "default", eager: true },
+);
 
 const projects = new Map<string, Record<string, string>>();
 for (const [path, text] of Object.entries(files)) {

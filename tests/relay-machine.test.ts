@@ -73,6 +73,14 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
     expect(await machine.call('result = run("cat /var/lib/outpost/originals/demo/README.md").code')).not.toBe(0);
   });
 
+  it("replaces a partial project when a workspace restore fails", async () => {
+    await machine.reset();
+    await machine.call(setupCode("mkdir demo && touch demo/stale.py"));
+    await machine.call(seedCode("demo", { "README.md": "fresh" }, true));
+    expect(await machine.call('result = [read("demo/README.md"), exists("demo/stale.py"), owner("demo")]'))
+      .toEqual(["fresh", false, "ranger"]);
+  });
+
   it("refreshes originals without replacing a saved workspace", async () => {
     await machine.reset();
     await machine.call(setupCode("mkdir demo && echo edited > demo/README.md"));

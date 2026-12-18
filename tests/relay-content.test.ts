@@ -71,6 +71,27 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     expect(solved.filter((c) => !c.passed)).toEqual([]);
   }, 300_000);
 
+  it("fix-the-gale distinguishes a calm-only test from one using a new constant", async () => {
+    const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
+    await prepare(mission);
+    const regression = async () => (await checks(mission, "")).find(c => c.label === "The test catches the original bug");
+    await machine.call(setupCode(mission.solution
+      .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
+      .replace('"GALE" in classify(day)', "classify(day) == []")));
+    expect(await regression()).toMatchObject({ passed: false });
+
+    await machine.call(setupCode(`cd weather-post
+echo 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py
+cat > test_alerts.py <<'EOF'
+from weatherpost.alerts import GALE_MS, classify
+from weatherpost.summary import DaySummary
+
+def test_warning():
+    assert "GALE" in classify(DaySummary("2026-12-02", 3, 6, 4, GALE_MS + 1))
+EOF`));
+    expect(await regression()).toMatchObject({ passed: true });
+  }, 300_000);
+
   it("coast-filter restores the local server and accepts a saved, two-step pipeline", async () => {
     const mission = terminalMissions.find(m => m.id === "coast-filter")!;
     await prepare(mission);
