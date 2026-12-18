@@ -77,6 +77,11 @@ function until(test, what, seconds = 180) {
       if (test()) {
         clearInterval(timer);
         resolve();
+      } else if (shell.includes("end Kernel panic")) {
+        // A panic never recovers, so stop now instead of waiting out the clock.
+        clearInterval(timer);
+        const hint = debug ? "" : "\nRerun with OUTPOST_VM_DEBUG=1 to see the boot messages before the panic.";
+        reject(new Error(`The relay machine's kernel panicked while waiting for ${what}.\nShell: ${shell.slice(-1500)}${hint}`));
       } else if (Date.now() > deadline) {
         clearInterval(timer);
         const hint = shell || agent ? "" : "\nThe machine printed nothing. Rerun with OUTPOST_VM_DEBUG=1 to see the kernel's messages.";
