@@ -165,3 +165,14 @@ test("Go starts independently and preserves its support and position through a b
   expect(restored.profile?.trackSupport?.go).toBe("guided");
   expect(resumeTrack(missions, "go", restored)).toBe(next);
 });
+
+test("the first Go project opens Signal works without requiring another path", () => {
+  const lift = missions.filter(m => m.region === "act36");
+  const radio = missions.filter(m => m.region === "act37");
+  const before = player("new", lift.slice(0, -1).map(m => m.id));
+  expect(regionEntry(missions, "act37", before)).toBeNull();
+  const after = player("new", lift.map(m => m.id));
+  expect(campaignContinuation(missions, after, lift.at(-1)!)).toBe(radio[0]);
+  expect(trackEntry(missions, "go", after)).toBe(radio[0]);
+  expect(radio.at(-1)?.assessment).toBe(true);
+});

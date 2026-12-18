@@ -17,7 +17,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Relational queries](https://www.boot.dev/courses/learn-sql) | Acts 28–30 and 34 | Audit every SQL chapter and add missing query practice |
 | [JavaScript](https://www.boot.dev/courses/learn-javascript) | Acts 25–27 and 35 | Verify core language chapters separately from framework exercises |
 | [TypeScript](https://www.boot.dev/courses/learn-typescript) | Acts 31–33 | Audit advanced type features and project tooling |
-| [Go](https://www.boot.dev/courses/learn-golang) | Act 36 | Add modules, channels, synchronization, generics and enumerated states |
+| [Go](https://www.boot.dev/courses/learn-golang) | Acts 36–37 | Verify against the full chapter objectives and add local module tooling practice |
 | [C](https://www.boot.dev/courses/learn-c) | — | Build a C runtime and a path from types to pointers, unions and allocation |
 | [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | — | Implement stack, heap, ownership and collection exercises in C |
 | [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |

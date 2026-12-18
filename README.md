@@ -40,6 +40,7 @@ It's playable entirely in the browser:
 - **The records office (SQL IV)** adds 10 missions on cleaning records, calendar reports and effective-dated history. Players build a fuel bill from a radio log with misspelled callsigns, resent readings and a mid-month price change. Nine maintenance calls revisit the three skills.
 - **The chart room (JS IV)** adds 8 missions on generators, regular expressions and undo history. Players build a route plotter that reads a radio log one line at a time and replays its corrections. Nine maintenance calls revisit the three skills.
 - **The freight lift (Go I)** introduces Go through 20 missions. Use functions, structs, interfaces, slices, maps and pointers to dispatch a car without double-counting cargo.
+- **Signal works (Go II)** adds 15 missions on packages, typed constants, channels, goroutines, locks and generics. The final project routes storm warnings and handles simultaneous operator claims.
 - **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
 
 ## Set up your engineer
