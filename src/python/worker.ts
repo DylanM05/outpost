@@ -1,6 +1,7 @@
 // Runs learner code off the main thread. The runner terminates this worker if
 // a run goes past its time limit, which is how infinite loops are stopped.
 import type { PyodideInterface } from "pyodide";
+import { preparePackages } from "./packages";
 import { HARNESS_PY } from "./harness";
 
 export type WorkerRequest = {
@@ -32,7 +33,7 @@ const indexURL = new URL(`${import.meta.env.BASE_URL}pyodide/`, scope.location.o
 
 async function boot(): Promise<PyodideInterface> {
   const { loadPyodide } = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as typeof import("pyodide");
-  const pyodide = await loadPyodide({ indexURL });
+  const pyodide = await loadPyodide({ indexURL, packageBaseUrl: indexURL });
   pyodide.setStdin({ error: true });
   pyodide.runPython(HARNESS_PY);
   return pyodide;
@@ -47,6 +48,12 @@ ready.then(
 scope.onmessage = async (event) => {
   const { id, code, checks, hidden, mode, setup } = event.data;
   const pyodide = await ready;
+  try {
+    if (mode !== "sql") await preparePackages(pyodide, setup);
+  } catch (err) {
+    scope.postMessage({ type: "failed", id, message: "Could not load the lesson package. " + String(err) });
+    return;
+  }
   scope.postMessage({ type: "started", id });
   const runMission = pyodide.globals.get(mode === "sql" ? "run_sql_mission" : "run_mission");
   try {

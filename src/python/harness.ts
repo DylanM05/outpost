@@ -655,7 +655,7 @@ def _cli_case(program, args, files=None, collect=()):
 def run_mission(user_code, check_code, hidden_code="", setup=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
-    namespace = {"__name__": "survey" if setup.strip() == "python-canvas" else "__main__"}
+    namespace = {"__name__": {"python-canvas": "survey", "python-arcade": "arcade"}.get(setup.strip(), "__main__")}
     real_stdout = sys.stdout
     sys.stdout = program_out
     try:

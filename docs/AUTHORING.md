@@ -339,3 +339,9 @@ Maintenance does not add campaign lamps, unlock the next campaign repair, or get
 Creation tasks use an empty fenced `## Starter`; debugging and modification tasks can provide the existing faulty or outdated program. Do not include scaffolding that gives away the intended solution. Requirements must be complete enough to solve without a lesson; hidden checks must only test stated requirements. Give supportive progressive hints. The required Concept section is not displayed during maintenance.
 
 The scheduler handles dates, repeated attempts, and rotating variants. All review reference solutions and all starters run through the same Python content tests as campaign missions. Scheduler and rendering tests cover saves and the review interface. See [LEARNING.md](LEARNING.md) for exact evidence rules, current coverage, and limits.
+
+### Python arcade projects
+
+Add a fenced `## Setup` containing `python-arcade`. The Python worker loads the local pygame-ce wheel before starting its execution timer. Create offscreen surfaces for grading. Keep display initialization, event polling and the desktop loop behind an `if __name__ == "__main__":` guard.
+
+For an interactive project set `scene: arcade`. After visible checks pass, Play runs the tested source in a separate worker. A no-argument `Game` exposes `score`, `over`, `update(dt, axis)` and `draw(surface)`. The surface is 320 by 200 pixels. Each frame supplies elapsed seconds capped at 0.05 and an axis of -1, 0 or 1. Only the desktop entry point opens a window.

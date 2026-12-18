@@ -397,7 +397,10 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
             target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
           );
     setBusy(null);
-    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction });
+    const arcadeCode = target.scene === "arcade" && outcome.kind === "finished" &&
+      !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
+      outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
+    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction, arcadeCode });
     if (mode !== "submit") {
       setLastReward(null);
       return;

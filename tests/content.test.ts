@@ -1,6 +1,7 @@
 // Runs every mission's reference solution and starter code through the real
 // harness, so a broken mission fails here instead of in front of a player.
 import { readFileSync } from "node:fs";
+import { preparePackages } from "../src/python/packages";
 import { loadClang, runCMission } from "../src/c/harness";
 import { runGoMission } from "../src/go/harness";
 import { loadPyodide, type PyodideInterface } from "pyodide";
@@ -19,7 +20,7 @@ let clang: ReturnType<typeof loadClang> | undefined;
 let go: Promise<WebAssembly.Module> | undefined;
 
 beforeAll(async () => {
-  pyodide = await loadPyodide();
+  pyodide = await loadPyodide({ packageCacheDir: "public/pyodide" });
   pyodide.runPython(HARNESS_PY);
 });
 
@@ -46,6 +47,7 @@ async function run(language: Language, code: string, checks: string, hidden = ""
       runSqlMission.destroy();
     }
   }
+  await preparePackages(pyodide, setup);
   const runMission = pyodide.globals.get("run_mission");
   try {
     return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;

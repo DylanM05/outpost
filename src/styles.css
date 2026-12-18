@@ -4737,3 +4737,21 @@ button.frontier-node:hover:not(:disabled) {
   accent-color: var(--ok);
 }
 .plot-controls .quiet { min-height: 40px; }
+
+.skiff-game { display: grid; gap: 10px; padding-block: 12px; }
+.skiff-game header, .skiff-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.skiff-game :is(h2, p) { margin: 0; }
+.skiff-game output { font: 13px var(--mono); }
+.skiff-screen { position: relative; background: #102737; border: 3px solid var(--rule); border-radius: 5px; }
+.skiff-screen canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.skiff-screen strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f2e7c7;
+  background: rgb(10 31 48 / 70%);
+  pointer-events: none;
+}
+.skiff-controls button { flex: 1; min-height: 44px; touch-action: none; user-select: none; }
+.skiff-controls button:active:not(:disabled) { background: var(--signal); color: var(--signal-ink); }

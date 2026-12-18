@@ -22,6 +22,7 @@ export interface RunRecord {
   key: number;
   // Predict missions: what the player had typed when they checked.
   prediction?: string;
+  arcadeCode?: string;
 }
 
 export interface BenchProps {

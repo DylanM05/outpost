@@ -13,7 +13,7 @@ export type Language = (typeof LANGUAGES)[number];
 const KINDS = ["code", "predict", "terminal"] as const;
 export type MissionKind = (typeof KINDS)[number];
 
-const SCENES = ["console", "tests", "drone", "work", "sort", "calls", "grid", "plot", "files", "repo"] as const;
+const SCENES = ["console", "tests", "drone", "work", "sort", "calls", "grid", "plot", "arcade", "files", "repo"] as const;
 export type Scene = (typeof SCENES)[number];
 
 const SYMBOLS = ["equipment", "instrument", "controller"] as const;
