@@ -79,6 +79,8 @@ check("Unchanged rail", rail[0] == 5, "Keep the original readings.");
 
 Use `expect_int` for whole numbers representable as signed long long. Use `check` with a predicate for fractional values, strings or structural properties. Give each check a single-line name and hint. Avoid undefined behavior in examples and Guided mistakes. A successful run cannot establish memory safety or prove allocations were released.
 
+For small heap exercises add a fenced `## Setup` block containing `allocation-audit`. This wraps `malloc`, `calloc`, `realloc` and `free` for both learner code and check fixtures. Use `op_size(p)` before inspecting a returned block, `op_live` to count allocations and `op_invalid` to detect rejected releases. Set `op_fail_after = 0` to fail the next allocation, or `1` to fail the second. The injected failure is one-shot. Reset the setting to `-1` after a scenario. Keep fewer than 128 simultaneous blocks and avoid zero-byte resizes. This instrumentation is for feedback and does not detect arbitrary out-of-bounds accesses.
+
 ### Go missions
 
 Set `language: go`. A prediction contains an executable `package main` with its own `func main()`. For coding exercises start the file with `package main` and define the functions requested in the objective. The runner appends its own `main` to execute checks. Keep the package line in every starter.

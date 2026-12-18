@@ -31,11 +31,11 @@ const ready = load();
 ready.then(() => send({ type: "ready" }), err => send({ type: "boot-failed", message: String(err) }));
 
 self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
-  const { id, code, checks, hidden } = data;
+  const { id, code, checks, hidden, setup } = data;
   try {
     const compiler = await ready;
     send({ type: "started", id });
-    const result = await runCMission(compiler, code, checks, hidden);
+    const result = await runCMission(compiler, code, checks, hidden, setup);
     send({ type: "result", id, json: JSON.stringify(result) });
   } catch (err) {
     send({ type: "failed", id, message: String(err) });

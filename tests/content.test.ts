@@ -26,7 +26,7 @@ beforeAll(async () => {
 async function run(language: Language, code: string, checks: string, hidden = "", setup = ""): Promise<RunResult> {
   if (language === "c") {
     clang ??= loadClang();
-    return runCMission(await clang, code, checks, hidden);
+    return runCMission(await clang, code, checks, hidden, setup);
   }
   if (language === "go") {
     go ??= WebAssembly.compile(readFileSync("node_modules/@browserrun/go/yaegi.wasm"));

@@ -1,3 +1,4 @@
+import audit from "./audit.c?raw";
 import { createCompiler, type Compiler } from "@live-codes/clang-wasm";
 import type { CheckResult, RunError, RunResult } from "../python/harness";
 
@@ -51,8 +52,9 @@ function failure(error: RunError, stdout = ""): RunResult {
   };
 }
 
-export async function runCMission(compiler: Compiler, code: string, checks = "", hidden = ""): Promise<RunResult> {
+export async function runCMission(compiler: Compiler, code: string, checks = "", hidden = "", setup = ""): Promise<RunResult> {
   const marker = "outpost-" + crypto.getRandomValues(new Uint32Array(4)).join("-") + ":";
+  if (setup.trim() === "allocation-audit") code = audit + code;
   const source = checks ? withChecks(code, checks, hidden, marker) : code;
   let result;
   try {

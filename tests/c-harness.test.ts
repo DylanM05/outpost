@@ -38,3 +38,22 @@ test("traps and premature exits cannot clear a C lesson", async () => {
   expect(passedAll(exit)).toBe(false);
   expect(exit.error?.phase).toBe("runtime");
 });
+
+test("allocation audit counts blocks, simulates failure and detects invalid frees", async () => {
+  const result = await runCMission(compiler, '#include <stdlib.h>\nint *new_int(void) { return calloc(1, sizeof(int)); }',
+    'int *p = new_int(); check("one", op_live == 1 && op_size(p) == sizeof(int) && *p == 0, "");' +
+    'op_fail_after = 0; check("failure", !realloc(p, 8) && op_size(p) == sizeof(int), "");' +
+    'p = realloc(p, 8); check("resize", op_size(p) == 8 && op_live == 1, ""); free(p);' +
+    'int value = 5; free(&value); check("bad free", op_invalid == 1 && op_live == 0, "");',
+    'op_fail_after = 1; void *a = malloc(3); void *b = malloc(3);' +
+    'check("second request", a && !b && op_live == 1, ""); free(a);', "allocation-audit");
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(row => !row.passed)).toEqual([]);
+  expect(result.checks).toHaveLength(5);
+});
+
+test("allocation audit preserves the learner's line numbers", async () => {
+  const result = await runCMission(compiler, "int sample(void) {\n return unknown;\n}",
+    'expect_int("sample", sample(), 3);', "", "allocation-audit");
+  expect(result.error).toMatchObject({ phase: "syntax", line: 2 });
+});
