@@ -1,7 +1,11 @@
 import type { Mission } from "../content/parse";
 import { JOB_READY_ROUTE, isOnRoute, type RouteStop } from "../content/route";
 import { isRestored, isUnlocked } from "./rules";
-import type { SaveData } from "./save";
+import type { Profile, SaveData } from "./save";
+
+export function followsRoute(profile: Profile | null): boolean {
+  return profile?.route !== "off";
+}
 
 export interface RouteProgress {
   stopsDone: number;

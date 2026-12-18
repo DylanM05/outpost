@@ -42,6 +42,7 @@ export interface Profile {
   trackSupport?: Partial<Record<TrackId, SupportLevel>>;
   // Set when the player fixes one level for every mission instead.
   fixedSupport?: SupportLevel;
+  route?: "job-ready" | "off";
 }
 
 export interface Completion {
@@ -88,6 +89,7 @@ export type Action =
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
+  | { type: "set-route"; route: "job-ready" | "off" }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
   | { type: "view-solution"; missionId: string }
   | { type: "open"; missionId: string }
@@ -185,6 +187,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const fixedSupport = action.support === "adaptive" ? undefined : action.support;
       return { ...save, profile: { ...save.profile, fixedSupport } };
     }
+    case "set-route":
+      if (!save.profile) return save;
+      return { ...save, profile: { ...save.profile, route: action.route } };
     case "pin-support":
       // Dropping the draft loads the new level's starter. The editor keeps
       // the replaced code in its undo history.
@@ -377,6 +382,9 @@ export function parseSave(raw: string): SaveData | null {
       for (const value of Object.values(data.solutionsViewed)) {
         if (typeof value !== "boolean") return null;
       }
+    }
+    if (data.profile && data.profile.route !== "job-ready" && data.profile.route !== "off") {
+      delete data.profile.route;
     }
     if (data.profile?.trackSupport !== undefined) {
       const ts = data.profile.trackSupport;

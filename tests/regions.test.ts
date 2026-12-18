@@ -105,13 +105,18 @@ test("path positions survive backups and respect a change in experience", () => 
   expect(parseSave(JSON.stringify({ ...saved, lastMissionByTrack: { python: 1 } }))).toBeNull();
 });
 
+// These track-order assertions cover Continue with the job-ready route switched off.
+function offRoute(save: SaveData) {
+  return reducer(save, { type: "set-route", route: "off" });
+}
+
 test("the dispatch station follows the original TypeScript project without changing earlier progress", () => {
   const first = missions.filter(m => m.region === "act31");
   const second = missions.filter(m => m.region === "act32");
   const before = player("new", first.slice(0, -1).map(m => m.id));
   expect(regionEntry(missions, "act32", before)).toBeNull();
   const returning = player("new", first.map(m => m.id));
-  expect(campaignContinuation(missions, returning, first.at(-1)!)).toBe(second[0]);
+  expect(campaignContinuation(missions, offRoute(returning), first.at(-1)!)).toBe(second[0]);
   expect(trackEntry(missions, "typescript", returning)).toBe(second[0]);
   expect(second).toHaveLength(12);
   expect(second.at(-1)?.assessment).toBe(true);
@@ -123,7 +128,7 @@ test("the freight yard opens after the dispatch console for returning players", 
   const yard = missions.filter(m => m.region === "act33");
   expect(regionEntry(missions, "act33", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
   const returning = player("new", prior.map(m => m.id));
-  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(yard[0]);
+  expect(campaignContinuation(missions, offRoute(returning), prior.at(-1)!)).toBe(yard[0]);
   expect(trackEntry(missions, "typescript", returning)).toBe(yard[0]);
   expect(yard).toHaveLength(12);
   expect(yard.at(-1)?.assessment).toBe(true);
@@ -134,7 +139,7 @@ test("the records office opens after the SQL III warehouse for returning players
   const office = missions.filter(m => m.region === "act34");
   expect(regionEntry(missions, "act34", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
   const returning = player("new", prior.map(m => m.id));
-  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(office[0]);
+  expect(campaignContinuation(missions, offRoute(returning), prior.at(-1)!)).toBe(office[0]);
   expect(trackEntry(missions, "sql", returning)).toBe(office[0]);
   expect(office).toHaveLength(10);
   expect(office.at(-1)?.id).toBe("sql-fuel-bill");
@@ -145,7 +150,7 @@ test("the chart room opens after the JS III runtime for returning players", () =
   const room = missions.filter(m => m.region === "act35");
   expect(regionEntry(missions, "act35", player("new", prior.slice(0, -1).map(m => m.id)))).toBeNull();
   const returning = player("new", prior.map(m => m.id));
-  expect(campaignContinuation(missions, returning, prior.at(-1)!)).toBe(room[0]);
+  expect(campaignContinuation(missions, offRoute(returning), prior.at(-1)!)).toBe(room[0]);
   expect(trackEntry(missions, "javascript", returning)).toBe(room[0]);
   expect(room).toHaveLength(8);
   expect(room.at(-1)?.id).toBe("js-route-plotter");
@@ -172,7 +177,7 @@ test("the first Go project opens Signal works without requiring another path", (
   const before = player("new", lift.slice(0, -1).map(m => m.id));
   expect(regionEntry(missions, "act37", before)).toBeNull();
   const after = player("new", lift.map(m => m.id));
-  expect(campaignContinuation(missions, after, lift.at(-1)!)).toBe(radio[0]);
+  expect(campaignContinuation(missions, offRoute(after), lift.at(-1)!)).toBe(radio[0]);
   expect(trackEntry(missions, "go", after)).toBe(radio[0]);
   expect(radio.at(-1)?.assessment).toBe(true);
 });
@@ -183,7 +188,7 @@ test("finishing the switchyard opens the recorder without other tracks", () => {
   const before = player("new", yard.slice(0, -1).map(m => m.id));
   expect(regionEntry(missions, "act39", before)).toBeNull();
   const after = player("new", yard.map(m => m.id));
-  expect(campaignContinuation(missions, after, yard.at(-1)!)).toBe(recorder[0]);
+  expect(campaignContinuation(missions, offRoute(after), yard.at(-1)!)).toBe(recorder[0]);
   expect(trackEntry(missions, "c", after)).toBe(recorder[0]);
   expect(recorder.at(-1)?.assessment).toBe(true);
 });
@@ -197,7 +202,7 @@ test("the logbook opens alongside Git and keeps its own lesson order", () => {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
-  expect(campaignContinuation(missions, after, relay.at(-1)!)).toBe(lab[0]);
+  expect(campaignContinuation(missions, offRoute(after), relay.at(-1)!)).toBe(lab[0]);
   expect(isUnlocked(missions, after, missions.indexOf(lab[1]))).toBe(false);
   expect(isUnlocked(missions, after, missions.indexOf(lab.at(-1)!))).toBe(false);
 });
@@ -228,6 +233,6 @@ test("the Go field guide unlocks after the coastal client and ends in a playable
   const before = player("new", client.slice(0, -1).map(m => m.id));
   const after = player("new", client.map(m => m.id));
   expect(regionEntry(missions, "act48", before)).toBeNull();
-  expect(campaignContinuation(missions, after, client.at(-1)!)).toBe(guide[0]);
+  expect(campaignContinuation(missions, offRoute(after), client.at(-1)!)).toBe(guide[0]);
   expect(guide.at(-1)).toMatchObject({ assessment: true, scene: "shore" });
 });

@@ -2,6 +2,7 @@ import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
 import type { Completion, Experience, Profile, SaveData } from "./save";
+import { followsRoute, routeNext } from "./route";
 
 export const SUPPORT_FOR_EXPERIENCE: Record<Experience, SupportLevel> = {
   new: "guided",
@@ -249,6 +250,10 @@ export function campaignContinuation(
     ? missions.findIndex((m) => m.id === current.prerequisite)
     : missions.indexOf(current);
   if (from < 0) return nextMission(missions, save, -1, unlockAll);
+  if (followsRoute(save.profile) && !current.reviewSkill) {
+    const next = routeNext(missions, save, current, unlockAll);
+    if (next) return next;
+  }
   const track = trackOfRegion(missions[from].region);
   const anchor = current.reviewSkill ? missions.findLastIndex((m) => trackOfRegion(m.region) === track) : from;
   return nextMission(missions, save, anchor, unlockAll) ?? nextMission(missions, save, -1, unlockAll);
