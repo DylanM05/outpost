@@ -237,6 +237,8 @@ function PredictBench(props: BenchProps) {
 
 function supportNote({ level, source }: SupportChoice): string {
   switch (source) {
+    case "no-help":
+      return "Challenge support, no-help mode";
     case "assessment":
       return "Independent mission";
     case "maintenance":

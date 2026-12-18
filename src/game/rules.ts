@@ -141,17 +141,26 @@ export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId,
   return { level, step };
 }
 
+export function inBlindRun(mission: Mission, save: SaveData): boolean {
+  return save.blindRun?.missionIds.includes(mission.id) ?? false;
+}
+
+export function noHelpActive(mission: Mission, save: SaveData): boolean {
+  return !mission.reviewSkill && (save.noHelp?.enabled === true || inBlindRun(mission, save));
+}
+
 export interface SupportChoice {
   level: SupportLevel;
   // Why this level: the mission type, a per-mission switch, the player's
   // fixed choice, or adaptation from their history.
-  source: "assessment" | "maintenance" | "mission" | "fixed" | "adaptive";
+  source: "assessment" | "maintenance" | "mission" | "fixed" | "adaptive" | "no-help";
   step: SupportStep | null;
 }
 
 export function supportChoice(mission: Mission, save: SaveData, catalog: Mission[]): SupportChoice {
   if (mission.assessment) return { level: "challenge", source: "assessment", step: null };
   if (mission.reviewSkill) return { level: "challenge", source: "maintenance", step: null };
+  if (noHelpActive(mission, save)) return { level: "challenge", source: "no-help", step: null };
   const pinned = save.missionSupport[mission.id];
   if (pinned) return { level: pinned, source: "mission", step: null };
   const fixed = save.profile?.fixedSupport;
@@ -174,7 +183,7 @@ export function supportChoice(mission: Mission, save: SaveData, catalog: Mission
 // After several failed submissions, the level that would give this mission a
 // more complete starting point, if there is one.
 export function easierStart(mission: Mission, save: SaveData, choice: SupportChoice): SupportLevel | null {
-  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || isRestored(save, mission.id)) return null;
+  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || noHelpActive(mission, save) || isRestored(save, mission.id)) return null;
   if ((save.submits[mission.id] ?? 0) < STUCK_SUBMITS) return null;
   const level = moreSupport(choice.level);
   return mission.starters[level] !== mission.starters[choice.level] ? level : null;
@@ -183,7 +192,7 @@ export function easierStart(mission: Mission, save: SaveData, choice: SupportCho
 // Available after exhausting every hint and several failed submissions so a
 // genuinely stuck learner can inspect the reference solution (as practice).
 export function canViewSolution(mission: Mission, save: SaveData): boolean {
-  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || isRestored(save, mission.id)) return false;
+  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || noHelpActive(mission, save) || isRestored(save, mission.id)) return false;
   if (!mission.solution.trim()) return false;
   const submits = save.submits[mission.id] ?? 0;
   const revealed = save.hintsRevealed[mission.id] ?? 0;
@@ -210,12 +219,12 @@ export function codeFor(mission: Mission, save: SaveData, catalog: Mission[]): s
 // through, unless the player is at Challenge. A collapsed lesson stays one
 // click away, and the final mission's reference is always collapsed.
 export function lessonStartsOpen(mission: Mission, save: SaveData, support: SupportLevel): boolean {
-  if (mission.assessment) return false;
+  if (mission.assessment || noHelpActive(mission, save)) return false;
   return support === "guided" || (support === "standard" && !isRestored(save, mission.id));
 }
 
 export function hintsUnlocked(mission: Mission, save: SaveData): boolean {
-  return !mission.assessment || (save.submits[mission.id] ?? 0) >= ASSESSMENT_HINT_THRESHOLD;
+  return (!mission.assessment && !noHelpActive(mission, save)) || (save.submits[mission.id] ?? 0) >= ASSESSMENT_HINT_THRESHOLD;
 }
 
 // The next mission worth playing after `from` within the same track: the first
