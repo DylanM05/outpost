@@ -604,6 +604,30 @@ export const SKILLS = {
     name: "Game state",
     summary: "Spawn objects, resolve encounters, update scoring and manage the end of a run.",
   },
+  "data-intake": {
+    name: "Record formats",
+    summary: "Read, convert and validate dates, CSV fields, JSON documents and Parquet columns.",
+  },
+  "data-frames": {
+    name: "Pandas tables",
+    summary: "Inspect labeled Series and DataFrames, select rows and calculate columns.",
+  },
+  "data-quality": {
+    name: "Cleaning and integration",
+    summary: "Repair invalid values, deduplicate records and validate joins without losing unmatched rows.",
+  },
+  "data-models": {
+    name: "Analytical models",
+    summary: "Define the meaning of a row, aggregate measures and pivot summaries.",
+  },
+  "data-events": {
+    name: "Event analysis",
+    summary: "Sequence events and measure conversion, return visits and changes over time.",
+  },
+  "data-polars": {
+    name: "Polars expressions",
+    summary: "Build and run column expressions and lazy queries with Polars.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

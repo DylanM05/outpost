@@ -655,6 +655,7 @@ def _cli_case(program, args, files=None, collect=()):
 def run_mission(user_code, check_code, hidden_code="", setup=""):
     program_out = _CappedOutput()
     result = {"stdout": "", "stdoutTruncated": False, "error": None, "checks": [], "events": []}
+    cli = setup.strip() in {"python-cli", "python-pandas-cli"}
     namespace = {"__name__": {"python-canvas": "survey", "python-arcade": "arcade"}.get(setup.strip(), "__main__")}
     real_stdout = sys.stdout
     sys.stdout = program_out
@@ -665,7 +666,7 @@ def run_mission(user_code, check_code, hidden_code="", setup=""):
             result["error"] = {"phase": "syntax", "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno}
         else:
             try:
-                if setup.strip() != "python-cli":
+                if not cli:
                     exec(compiled, namespace)
             except SystemExit:
                 result["error"] = {"phase": "runtime", "type": "SystemExit", "message": "the program called exit() before the checks could run", "line": None}
@@ -678,7 +679,7 @@ def run_mission(user_code, check_code, hidden_code="", setup=""):
             # Anything printed while the checks call learner functions is discarded.
             sys.stdout = _CappedOutput()
             extra = None
-            if setup.strip() == "python-cli":
+            if cli:
                 extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
             _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra)
     finally:

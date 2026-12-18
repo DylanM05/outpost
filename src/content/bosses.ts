@@ -220,6 +220,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Breakup",
     subtitle: "The ice sheet is breaking apart. Guide a rescue skiff through the channel and collect the drifting beacons.",
   },
+  act45: {
+    title: "The return ledger",
+    threatName: "Inflated counts",
+    subtitle: "Dispatch needs a weekly retention report. Reconcile duplicate visits before the next shipment leaves.",
+  },
   act38: {
     title: "Switchyard blackout",
     threatName: "The Cascade",

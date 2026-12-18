@@ -72,6 +72,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act6", track: "python", act: "Act VI", name: "The deep survey", summary: "Functional tools, data structures, and DP" },
   { id: "act42", track: "python", act: "Lab II", name: "The ice tunnels", sideProject: true, summary: "Draw, generate and solve a maze with Python and Tkinter" },
   { id: "act43", track: "python", act: "Lab III", name: "The field press", sideProject: true, summary: "Publish a tree of Markdown notes as a static site with Python" },
+  { id: "act45", track: "python", act: "Lab IV", name: "The dispatch desk", sideProject: true, summary: "Clean shipment records, reconcile manifests and measure return visits with Pandas and Polars" },
   { id: "act7", track: "python", act: "Act VII", name: "The exchange", summary: "HTTP clients, SQLite, and web APIs" },
   { id: "act8", track: "python", act: "Act VIII", name: "The grid", summary: "Containers, CI/CD, and web security" },
   { id: "act9", track: "python", act: "Act IX", name: "Your own outpost", summary: "Pub/sub architecture and capstone" },

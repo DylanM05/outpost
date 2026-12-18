@@ -49,3 +49,6 @@ async function provision(name) {
   console.log("[copy-pyodide] verified and installed " + file_name);
 }
 await provision("pygame-ce");
+await provision("pandas");
+await provision("pyarrow");
+await provision("polars");
