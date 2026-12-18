@@ -1,5 +1,7 @@
 // Runs every mission's reference solution and starter code through the real
 // harness, so a broken mission fails here instead of in front of a player.
+import { readFileSync } from "node:fs";
+import { runGoMission } from "../src/go/harness";
 import { loadPyodide, type PyodideInterface } from "pyodide";
 import { beforeAll, describe, expect, test } from "vitest";
 import { allMissions, missions, reviewMissions, systems, systemsIn } from "../src/content";
@@ -12,6 +14,7 @@ import { runTsMission } from "../src/ts/harness";
 import { HARNESS_PY, passedAll, type RunResult } from "../src/python/harness";
 
 let pyodide: PyodideInterface;
+let go: Promise<WebAssembly.Module> | undefined;
 
 beforeAll(async () => {
   pyodide = await loadPyodide();
@@ -19,6 +22,10 @@ beforeAll(async () => {
 });
 
 async function run(language: Language, code: string, checks: string, hidden = "", setup = ""): Promise<RunResult> {
+  if (language === "go") {
+    go ??= WebAssembly.compile(readFileSync("node_modules/@browserrun/go/yaegi.wasm"));
+    return runGoMission(await go, code, checks, hidden);
+  }
   if (language === "javascript") {
     return runJsMission(code, checks, hidden);
   }

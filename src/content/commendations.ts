@@ -56,7 +56,7 @@ export const COMMENDATIONS: readonly CommendationDef[] = [
   {
     id: "polyglot",
     name: "Four-Stack Engineer",
-    description: "Complete at least one mission in Python, JS, TS, and SQL.",
+    description: "Complete a mission in each of four different paths.",
     title: "Polyglot Tech",
   },
   {

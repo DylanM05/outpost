@@ -4,7 +4,7 @@ import { isIndependent } from "../game/rules";
 import { downloadFile, type SaveData } from "../game/save";
 
 const extensions: Record<Language, string> = {
-  python: "py", javascript: "js", typescript: "ts", sql: "sql",
+  python: "py", javascript: "js", typescript: "ts", sql: "sql", go: "go",
 };
 
 export function ProjectSubmission({ mission, save }: { mission: Mission; save: SaveData }) {

@@ -74,7 +74,8 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
   ];
 
   const trackCounts = useMemo(() => {
-    const c: Record<TrackFilter, number> = { all: report.length, python: 0, javascript: 0, typescript: 0, sql: 0 };
+    const c = Object.fromEntries(TRACKS.map(t => [t.id, 0])) as Record<TrackFilter, number>;
+    c.all = report.length;
     for (const s of report) {
       for (const t of tracksOf(s)) c[t]++;
     }

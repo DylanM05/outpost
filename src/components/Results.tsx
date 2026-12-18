@@ -131,7 +131,7 @@ export function RunProblem({
         ? "TypeScript"
         : language === "sql"
           ? "SQLite"
-          : "Python";
+          : language === "go" ? "Go" : "Python";
   return (
     <div className="fault-box">
       <h3>{runtimeLabel} stopped unexpectedly</h3>

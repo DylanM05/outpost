@@ -66,6 +66,11 @@ const TS_EXPLANATIONS: Record<string, string> = {
 };
 
 export function explainError(type: string, language: Language = "python"): string {
+  if (language === "go") {
+    return type === "Go panic"
+      ? "The program started but stopped while running. Check the values at the failing operation."
+      : "Start with package main. Check that your function name, arguments and return types match the objective.";
+  }
   const table =
     language === "javascript"
       ? JS_EXPLANATIONS

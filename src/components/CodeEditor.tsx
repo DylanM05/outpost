@@ -1,4 +1,5 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { go } from "@codemirror/lang-go";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
@@ -161,7 +162,7 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
         ? javascript({ typescript: true })
         : lang === "sql"
           ? sqlLanguage
-          : python();
+          : lang === "go" ? go() : python();
   const extensions: Extension[] = [
     lineNumbers(),
     highlightActiveLineGutter(),

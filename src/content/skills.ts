@@ -480,6 +480,26 @@ export const SKILLS = {
     name: "Undo and redo history",
     summary: "Keep applied and undone actions on two stacks, clear redo on a new action, and merge small edits into one step.",
   },
+  "go-values": {
+    name: "Go values and control flow",
+    summary: "Read typed values, format messages and choose a branch at the right boundary.",
+  },
+  "go-functions": {
+    name: "Go functions and errors",
+    summary: "Define function signatures, unpack several results and handle errors before using values.",
+  },
+  "go-structs": {
+    name: "Go structs and methods",
+    summary: "Group related fields, attach behavior to values and use interfaces to accept different implementations.",
+  },
+  "go-collections": {
+    name: "Go loops, slices and maps",
+    summary: "Process a stream in order, build a new slice and separate missing keys from zero readings.",
+  },
+  "go-pointers": {
+    name: "Go pointers",
+    summary: "Distinguish copies from shared state, check for nil and update a value through a pointer.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

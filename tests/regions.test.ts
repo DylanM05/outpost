@@ -150,3 +150,18 @@ test("the chart room opens after the JS III runtime for returning players", () =
   expect(room).toHaveLength(8);
   expect(room.at(-1)?.id).toBe("js-route-plotter");
 });
+
+test("Go starts independently and preserves its support and position through a backup", () => {
+  const first = trackEntry(missions, "go", player("new"))!;
+  expect(first.language).toBe("go");
+  const next = missions[missions.indexOf(first) + 1];
+  expect(isUnlocked(missions, player("new"), missions.indexOf(next))).toBe(false);
+  const save = player("new", [first.id]);
+  const restored = parseSave(JSON.stringify({
+    ...save,
+    profile: { ...save.profile, trackSupport: { go: "guided" } },
+    lastMissionByTrack: { go: next.id },
+  }))!;
+  expect(restored.profile?.trackSupport?.go).toBe("guided");
+  expect(resumeTrack(missions, "go", restored)).toBe(next);
+});

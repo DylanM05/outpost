@@ -185,6 +185,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Runaway Redo",
     subtitle: "Garbled radio lines and stale redo steps are pushing the survey route off the map.",
   },
+  act36: {
+    title: "Freight lift overload",
+    threatName: "Duplicate Cargo",
+    subtitle: "Repeated scans and an overweight crate threaten the last dispatch before the pass closes.",
+  },
 };
 
 export const BOSSES: Record<string, BossDef> = Object.fromEntries(

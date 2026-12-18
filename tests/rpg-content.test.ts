@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 import { AVATARS, avatarById, isAvatarId } from "../src/content/avatars";
 import { BOSSES, bossForRegion } from "../src/content/bosses";
@@ -23,7 +24,7 @@ test("commendations catalog defines 12 unique badges and equippable titles", () 
   expect(titleForCommendation("unknown")).toBeNull();
 });
 
-test("boss catalog covers all 31 regions with matching track emblems", () => {
+test("boss catalog covers all regions with matching track emblems", () => {
   expect(Object.keys(BOSSES).length).toBe(REGIONS.length);
   for (const region of REGIONS) {
     const boss = bossForRegion(region.id);
@@ -32,6 +33,7 @@ test("boss catalog covers all 31 regions with matching track emblems", () => {
     expect(boss.threatName.trim().length).toBeGreaterThan(3);
     expect(boss.title.trim().length).toBeGreaterThan(3);
     expect(boss.subtitle.trim().length).toBeGreaterThan(3);
+    expect(existsSync("public" + boss.emblemSrc)).toBe(true);
     expect(boss.emblemSrc).toBe(`/art/bosses/${region.track}-crisis.webp`);
   }
   expect(bossForRegion("missing-region").regionId).toBe("act1");

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
 import { REGIONS, regionMeta, regionsInTrack, TRACKS, type TrackId } from "../content/regions";
-import { SUPPORT_LEVELS, type SupportLevel } from "../content/parse";
+import { SUPPORT_LEVELS, type Language, type SupportLevel } from "../content/parse";
 import { comparePrediction } from "../game/predict";
 import {
   codeFor,
@@ -38,6 +38,7 @@ import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
 import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
 import { PythonRunner, type RunnerStatus } from "../python/runner";
+import { GoRunner } from "../go/runner";
 import { JsRunner } from "../js/runner";
 import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
@@ -60,12 +61,16 @@ import { maintenanceCalls } from "../game/maintenance";
 
 // One interpreter per language for the whole session. Created lazily, outside
 // React state, so StrictMode's double render doesn't start a second worker.
-let sharedRunner: PythonRunner | null = null;
-const getRunner = () => (sharedRunner ??= new PythonRunner());
-let sharedJsRunner: JsRunner | null = null;
-const getJsRunner = () => (sharedJsRunner ??= new JsRunner());
-let sharedTsRunner: TsRunner | null = null;
-const getTsRunner = () => (sharedTsRunner ??= new TsRunner());
+const runners = new Map<Language, PythonRunner | JsRunner | TsRunner | GoRunner>();
+function runnerFor(language: Language) {
+  const key = language === "sql" ? "python" : language;
+  const existing = runners.get(key);
+  if (existing) return existing;
+  const constructors = { python: PythonRunner, javascript: JsRunner, typescript: TsRunner, go: GoRunner };
+  const runner = new constructors[key]();
+  runners.set(key, runner);
+  return runner;
+}
 
 let runCount = 0;
 
@@ -80,9 +85,7 @@ interface Props {
 }
 
 export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHud }: Props) {
-  const [pyRunnerStatus, setPyRunnerStatus] = useState<RunnerStatus>("loading");
-  const [jsRunnerStatus, setJsRunnerStatus] = useState<RunnerStatus>("ready");
-  const [tsRunnerStatus, setTsRunnerStatus] = useState<RunnerStatus>("ready");
+  const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [energized, setEnergized] = useState<string | null>(null);
@@ -151,8 +154,6 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, []);
 
-  useEffect(() => getRunner().subscribe(setPyRunnerStatus), []);
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -171,17 +172,9 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
   const selected = allMissions.find((m) => m.id === save.currentMission);
   const mission = selected?.reviewSkill && save.reviews[selected.reviewSkill]?.missionId !== selected.id
     ? missions[index] : selected ?? missions[index];
-  const isJsMission = mission.language === "javascript";
-  const isTsMission = mission.language === "typescript";
   useEffect(() => {
-    if (!isJsMission) return;
-    return getJsRunner().subscribe(setJsRunnerStatus);
-  }, [isJsMission]);
-  useEffect(() => {
-    if (!isTsMission) return;
-    return getTsRunner().subscribe(setTsRunnerStatus);
-  }, [isTsMission]);
-  const runnerStatus = isJsMission ? jsRunnerStatus : isTsMission ? tsRunnerStatus : pyRunnerStatus;
+    if (mission.kind !== "terminal") return runnerFor(mission.language).subscribe(setRunnerStatus);
+  }, [mission.kind, mission.language]);
   const { completions, reviews } = save;
   const calls = useMemo(
     () => maintenanceCalls(missions, reviewMissions, { completions, reviews }),
@@ -396,22 +389,12 @@ export function Game({ save, profile, dispatch, initialDebugMode, initialQuietHu
     const outcome =
       target.kind === "terminal"
         ? await relay.check(target, mode, code)
-        : target.language === "javascript"
-          ? predicting
-            ? await getJsRunner().run(target.program, "")
-            : await getJsRunner().run(code, target.checks, mode === "submit" ? target.hiddenChecks : "")
-          : target.language === "typescript"
-            ? predicting
-              ? await getTsRunner().run(target.program, "")
-              : await getTsRunner().run(code, target.checks, mode === "submit" ? target.hiddenChecks : "")
-            : predicting
-            ? await getRunner().run(target.program, "", "", target.language === "sql" ? { mode: "sql", setup: target.setup } : undefined)
-            : await getRunner().run(
-                code,
-                target.checks,
-                mode === "submit" ? target.hiddenChecks : "",
-                target.language === "sql" ? { mode: "sql", setup: target.setup } : undefined,
-              );
+        : await runnerFor(target.language).run(
+            predicting ? target.program : code,
+            predicting ? "" : target.checks,
+            !predicting && mode === "submit" ? target.hiddenChecks : "",
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : undefined,
+          );
     setBusy(null);
     setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction });
     if (mode !== "submit") {

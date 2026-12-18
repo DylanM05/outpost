@@ -17,12 +17,12 @@ import {
   type RpgState,
   type RpgSubmitContext,
 } from "./rpg";
-import type { TrackId } from "../content/regions";
+import { TRACKS, type TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
 import type { SupportLevel } from "../content/parse";
 
 export type Experience = "new" | "tutorials" | "small-programs" | "experienced";
-export type Background = "python" | "javascript" | "typescript" | "sql" | "other-language" | "terminal" | "git";
+export type Background = TrackId | "other-language" | "terminal" | "git";
 export type Confidence = "unsure" | "likely" | "certain";
 
 export interface ConfidenceRecord {
@@ -382,7 +382,7 @@ export function parseSave(raw: string): SaveData | null {
       const ts = data.profile.trackSupport;
       if (!ts || typeof ts !== "object" || Array.isArray(ts)) return null;
       for (const [track, level] of Object.entries(ts)) {
-        if (!["python", "javascript", "typescript", "sql"].includes(track)) return null;
+        if (!TRACKS.some(t => t.id === track)) return null;
         if (level !== "guided" && level !== "standard" && level !== "challenge") return null;
       }
     }
