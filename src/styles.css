@@ -4323,6 +4323,12 @@ button.frontier-node:hover:not(:disabled) {
   .atlas-track-name, .atlas-track-count { display: none; }
 }
 
+/* Extra project rows need enough height for each station and its outline. */
+.frontier-map.track-python { min-height: calc(86px * var(--map-rows)); }
+@media (max-width: 540px) {
+  .frontier-map.track-python { min-height: calc(64px * var(--map-rows)); }
+}
+
 /* Short routes have room for the station name even on a phone. */
 .frontier-map:not(.track-python) .frontier-node {
   width: min(22cqw, 140px);

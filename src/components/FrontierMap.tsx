@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Region, TrackId } from "../content/regions";
 import type { SystemState } from "../game/rules";
 
@@ -22,6 +23,8 @@ interface NodeCoord {
   y: number;
 }
 
+const COLUMNS = 6;
+
 function layoutNodes(track: TrackId, count: number): NodeCoord[] {
   if (count <= 1) return [{ x: 50, y: 48 }];
   if (count === 3 && (track === "javascript" || track === "sql")) {
@@ -39,7 +42,7 @@ function layoutNodes(track: TrackId, count: number): NodeCoord[] {
     });
   }
 
-  const cols = Math.min(6, count);
+  const cols = Math.min(COLUMNS, count);
   const rows = Math.ceil(count / cols);
   const coords: NodeCoord[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -74,6 +77,7 @@ export function FrontierMap({
   return (
     <div
       className={`frontier-map track-${track}`}
+      style={{ "--map-rows": Math.ceil(regions.length / COLUMNS) } as CSSProperties}
       role="region"
       aria-label="Kestrel Ridge visual station map"
     >

@@ -16,7 +16,7 @@ import { Plant } from "../src/components/Plant";
 import { Output, Tests } from "../src/components/Results";
 import { SkillsDialog } from "../src/components/SkillsDialog";
 import { missions, reviewMissions, systemsIn } from "../src/content";
-import { regionMeta, regionsInTrack } from "../src/content/regions";
+import { regionMeta, regionsInTrack, TRACKS } from "../src/content/regions";
 import { emptySave } from "../src/game/save";
 
 test("topbar uses a compact region switcher and track switcher instead of inline region buttons", () => {
@@ -384,15 +384,11 @@ test("DossierDialog renders identity, 6 avatars, 84 heatmap cells, 12 commendati
     expect(html).toContain(">Claim<");
   });
 
-test("AtlasDialog defaults to FrontierMap across Python (24), JS (4), SQL (4), and TS (3)", () => {
-  const cases = [
-    { region: "act1", expectedNodes: 24 },
-    { region: "act25", expectedNodes: 4 },
-    { region: "act28", expectedNodes: 4 },
-    { region: "act31", expectedNodes: 3 },
-  ];
-
-  for (const { region, expectedNodes } of cases) {
+test("AtlasDialog renders every region on each track’s default frontier map", () => {
+  for (const { id } of TRACKS) {
+    const path = regionsInTrack(id);
+    const region = path[0].id;
+    const expectedNodes = path.length;
     const html = renderToStaticMarkup(
       <AtlasDialog
         open
