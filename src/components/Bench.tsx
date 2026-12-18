@@ -155,7 +155,6 @@ function CodeBench(props: BenchProps) {
 
       <div className="results" aria-live="polite">
         <CodeResults {...props} />
-        {!props.run && !props.busy && props.afterRestored}
       </div>
     </section>
   );
@@ -232,7 +231,6 @@ function PredictBench(props: BenchProps) {
 
       <div className="results" aria-live="polite">
         <PredictResults {...props} />
-        {!props.run && !props.busy && props.afterRestored}
       </div>
     </section>
   );
@@ -290,11 +288,8 @@ function CodeResults({
   }
 
   if (!run) {
-    return (
-      <p className="status muted">
-        Press Run to try your code against the examples. Press Submit when you're ready to finish the repair.
-      </p>
-    );
+    if (afterRestored) return <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} rpgReward={rpgReward} quietHud={quietHud}>{afterRestored}</RestoredBanner>;
+    return <p className="status muted">Press Run to try your code against the examples. Press Submit when you're ready to finish the repair.</p>;
   }
 
   const { outcome, mode } = run;
@@ -339,12 +334,8 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   }
 
   if (!run) {
-    return (
-      <p className="status muted">
-        Work out what the program prints, type it above, then check your prediction. There's no Run button here: tracing
-        the code in your head is the exercise.
-      </p>
-    );
+    if (afterRestored) return <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} rpgReward={rpgReward} quietHud={quietHud}>{afterRestored}</RestoredBanner>;
+    return <p className="status muted">Work out what the program prints, type it above, then check your prediction. There's no Run button here: tracing the code in your head is the exercise.</p>;
   }
 
   const { outcome } = run;
