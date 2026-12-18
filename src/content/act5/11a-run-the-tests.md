@@ -18,6 +18,8 @@ Run the tests in `~/workshop` with pytest, and report the name of the test that 
 
 ## Concept
 
+You've written `assert` lines at the power router and the survey office. pytest runs files full of them, one test function at a time.
+
 A **test** is code that checks other code. With **pytest**, Python's most widely used testing tool, a test is a function whose name starts with `test_`, in a file whose name starts with `test_`:
 
 ```python
