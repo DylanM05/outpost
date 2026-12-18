@@ -39,6 +39,7 @@ import { parseSave, type Action, type Confidence, type Profile, type SaveData } 
 import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
 import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
+import { leaveCorrectCheck, scoreVerdict, verdictFeedback } from "../game/inspect";
 import { PythonRunner, type RunnerStatus } from "../python/runner";
 import { CRunner } from "../c/runner";
 import { GoRunner } from "../go/runner";
@@ -390,6 +391,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     const predicting = target.kind === "predict";
     if (predicting && !code.trim()) return;
     const mode: RunMode = predicting ? "submit" : requested;
+    const inspecting = target.kind === "code" && target.inspection !== null && save.verdicts?.[target.id] === undefined;
+    if (inspecting && mode === "submit") return;
     const prediction = predicting ? code : undefined;
     const chosenConfidence = mode === "submit" ? confidence : null;
     setBusy(mode);
@@ -397,11 +400,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       target.kind === "terminal"
         ? await relay.check(target, mode, code)
         : await runnerFor(target.language).run(
-            predicting ? target.program : code,
-            predicting ? "" : target.checks,
-            !predicting && mode === "submit" ? target.hiddenChecks : "",
+            predicting ? target.program : inspecting ? target.starters.standard : code,
+            predicting || inspecting ? "" : target.checks,
+            !predicting && !inspecting && mode === "submit" ? target.hiddenChecks : "",
             target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
           );
+    if (outcome.kind === "finished" && target.kind === "code" && target.inspection && !inspecting) {
+      outcome.result.checks.unshift(leaveCorrectCheck(target.inspection, target.starters.standard, code));
+    }
     setBusy(null);
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
@@ -418,6 +424,11 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       (predicting
         ? outcome.result.error === null && comparePrediction(code, outcome.result.stdout).passed
         : passedAll(outcome.result));
+    recordSubmission(passed, chosenConfidence);
+  }
+
+  function recordSubmission(passed: boolean, chosenConfidence: Confidence | null) {
+    const target = mission;
     // Passing a region's final mission restores the rest of that region.
     const alsoRestores =
       passed && target.assessment
@@ -455,6 +466,18 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       const finishesSystem = targetSystem.missions.every((m) => m === target || isRestored(save, m.id));
       if (finishesSystem) setEnergized(targetSystem.name);
     }
+  }
+
+  function onVerdict(flagged: number[]) {
+    if (!mission.inspection || busy || save.verdicts?.[mission.id]) return null;
+    const score = scoreVerdict(mission.inspection.faults, flagged);
+    dispatch({ type: "verdict", missionId: mission.id, flagged, correct: score.correct });
+    if (score.correct) {
+      setLastRun(null);
+      setLastReward(null);
+      if (!mission.inspection.faults.length) recordSubmission(true, null);
+    }
+    return verdictFeedback(mission.inspection, score);
   }
 
   return (
@@ -752,7 +775,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           next={campaignContinuation(missions, save, mission, debugMode)}
           onEdit={(updated) => dispatch({ type: "edit", missionId: mission.id, code: updated })}
           onReset={() => dispatch({ type: "reset-code", missionId: mission.id })}
-          onExecute={(mode) => void execute(mode)}
+          onExecute={execute}
           onOpen={open}
           confidence={confidence}
           onConfidence={setConfidence}
@@ -763,6 +786,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             const level = easierStart(mission, save, support);
             if (level) dispatch({ type: "pin-support", missionId: mission.id, support: level });
           }}
+          verdict={mission.inspection ? save.verdicts?.[mission.id] : undefined}
+          onVerdict={onVerdict}
         />
         <Plant
           missions={missions}
