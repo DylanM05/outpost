@@ -312,3 +312,11 @@ test("the field press catches flattened asset paths before submission", async ()
   expect(result.error).toBeNull();
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Both illustrations"]);
 });
+
+test("ice drift catches a score reset on a simultaneous collision at submission", async () => {
+  const m = missions.find(m => m.id === "skiff-ice-drift")!;
+  const broken = m.solution.replace("self.score += points", "self.score = points");
+  const result = await run("python", broken, m.checks, m.hiddenChecks, m.setup);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual(["Last collection before loss"]);
+});

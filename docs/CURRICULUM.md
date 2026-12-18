@@ -22,7 +22,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [C memory management](https://www.boot.dev/courses/learn-memory-management-c) | Acts 39–40 cover ownership, runtime objects, arenas, reference counting and mark-and-sweep | Verify depth against the individual chapter objectives |
 | [AI-assisted development](https://www.boot.dev/courses/learn-ai-coding) | — | Practice context selection, code review, test design and evaluation |
 | [Python text analysis](https://www.boot.dev/courses/build-bookbot-python) | Act 41, The logbook | Setup, analysis and CLI report implemented. Tested with Pyodide and local Python 3. |
-| [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | — | Build an original Pygame game with input, collision, timing and scoring |
+| [Python arcade project](https://www.boot.dev/courses/build-asteroids-python) | Act 44, The ice channel | Setup, surfaces, movement, collisions, scoring and a playable loop implemented. Tested the same inputs under Pyodide and desktop pygame-ce. |
 | [Python agent project](https://www.boot.dev/courses/build-ai-agent-python) | Act 15 | Connect tools, validation, model responses and a complete task loop |
 | [Python site builder](https://www.boot.dev/courses/build-static-site-generator-python) | Acts 13 and 43 | Recursive rendering, Markdown, templates, relative links, asset copying and local publication implemented. External hosting remains optional. |
 | [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2, 20 and 42 | Seeded generation, recursive search, stroke replay and a desktop Tkinter project implemented and tested. |
