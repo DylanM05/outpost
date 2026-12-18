@@ -12,11 +12,12 @@ File names set the order. The number is the system and the letter is the mission
 
 To add a mission to a system, give it the next letter. To add a system, give it a new number. Players' progress is keyed by `id`, so renaming files is safe, but changing an `id` after release isn't.
 
-## Three kinds of mission
+## Kinds of mission
 
 - **Code missions** (the default): the player writes a program, Run checks it against the examples, and Submit adds hidden tests.
 - **Predict missions** (`kind: predict`): the player reads a program they can't run, types exactly what it prints, and checks the prediction. Use them to practice tracing code: variables changing, which branch runs, scope, loop order. Aim for programs where the obvious guess is wrong in one specific, teachable way.
 - **Terminal missions** (`kind: terminal`): the player works in the relay terminal, a real Linux shell, and Check and Submit look at what they've done to the machine. See [Terminal missions](#terminal-missions).
+- **Inspection missions** are code missions where the player flags faults before making a repair. See [Inspection missions](#inspection-missions).
 
 ## Code mission format
 
@@ -48,6 +49,30 @@ assessment: true             # optional; only for an act's final independent mis
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
 
 If a support level's starter is missing, Standard falls back to Guided, and Challenge falls back to an empty file.
+
+### Inspection missions
+
+Use `inspect: stated` to show the fault count or `inspect: unstated` to keep it hidden. Give every support level the same fenced `## Starter`. Make the code look right at a glance and run without crashing. State the intended behaviour in the Objective. Include a short printed example so Run gives the player something to check before the editor opens.
+
+List each fault in one fenced text block. Count starter lines from 1, including blanks. Ranges include both ends and must not overlap. Flagging any line in a range finds that fault. The note appears when the player gets the verdict right.
+
+````markdown
+## Faults
+
+```text
+2: The total starts over each time.
+5-6: These lines run before the loop finishes.
+```
+````
+
+The solution may change only fault lines. Write checks that catch the original mistake. For a fault-free change use `inspect: unstated`, put only `none` inside the text block and copy the starter exactly into the solution. Both must pass. Choosing **No faults** finishes the mission immediately.
+
+| Python missions | Count shown | Faults |
+| --- | --- | --- |
+| Acts I–II | Yes | 1 |
+| Acts III–V and labs between them | Yes | 1–3 |
+| Acts VI–VIII | Usually hidden | At least 1 |
+| Act IX onward | Usually hidden | Allow a fault-free change about once in five inspections |
 
 ### Guided repairs
 
@@ -317,7 +342,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 ## Guidelines
 
 - **Test the boundaries in hidden checks.** Equal-to cases, empty lists, single items, and inputs that catch a `return` inside a loop.
-- **Make each starter fail.** The content tests enforce this, so a starter can't accidentally solve the mission.
+- **Make each starter fail unless the inspection is fault-free.** The content tests enforce this, so a starter can't accidentally solve the mission.
 - **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one passing check and exactly one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
 - **Teach one new idea per mission**, and reuse earlier ones. An assessment can introduce a small tool (as `split()` does) if the Concept section explains it.
 - **Write the Restored text as a consequence in the world**, not as praise.
