@@ -149,17 +149,70 @@ export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId,
   return { level, step };
 }
 
+export function inBlindRun(mission: Mission, save: SaveData): boolean {
+  return save.blindRun?.missionIds.includes(mission.id) ?? false;
+}
+
+export function noHelpActive(mission: Mission, save: SaveData): boolean {
+  return !mission.reviewSkill && (save.noHelp?.enabled === true || inBlindRun(mission, save));
+}
+
+export interface NoHelpStats { started: number; passed: number; clean: number }
+
+export function noHelpStats(save: SaveData): NoHelpStats {
+  const ids = new Set(Object.keys(save.noHelpStarted ?? {}));
+  let passed = 0;
+  let clean = 0;
+  for (const [id, entries] of Object.entries(save.completions)) {
+    const latest = entries.findLast(c => c.noHelp === true);
+    if (!latest) continue;
+    ids.add(id);
+    passed++;
+    if (solvedCleanly(latest)) clean++;
+  }
+  return { started: ids.size, passed, clean };
+}
+
+export function blindReplayMissions(missions: Mission[], region: string): Mission[] {
+  return missions.filter(m => m.region === region && !m.reviewSkill && (m.kind === "code" || m.kind === "predict"));
+}
+
+export function canStartBlindReplay(missions: Mission[], save: SaveData, region: string): boolean {
+  if (save.blindRun) return false;
+  const list = blindReplayMissions(missions, region);
+  return list.length > 0 && list.every(m => isRestored(save, m.id));
+}
+
+export function blindPassed(save: SaveData, missionId: string): Completion | null {
+  const run = save.blindRun;
+  if (!run?.missionIds.includes(missionId)) return null;
+  // Append-only history keeps runs distinct even when the device clock moves backwards.
+  const offset = run.completionCounts?.[missionId];
+  return save.completions[missionId]?.find((c, index) => c.blind === true &&
+    (offset === undefined ? Date.parse(c.at) >= Date.parse(run.startedAt) : index >= offset)) ?? null;
+}
+
+export function blindProgress(save: SaveData): { done: number; total: number } {
+  const ids = save.blindRun?.missionIds ?? [];
+  return { done: ids.filter(id => blindPassed(save, id)).length, total: ids.length };
+}
+
+export function shownAsRestored(mission: Mission, save: SaveData): boolean {
+  return isRestored(save, mission.id) && (!inBlindRun(mission, save) || !!blindPassed(save, mission.id));
+}
+
 export interface SupportChoice {
   level: SupportLevel;
   // Why this level: the mission type, a per-mission switch, the player's
   // fixed choice, or adaptation from their history.
-  source: "assessment" | "maintenance" | "mission" | "fixed" | "adaptive";
+  source: "assessment" | "maintenance" | "mission" | "fixed" | "adaptive" | "no-help";
   step: SupportStep | null;
 }
 
 export function supportChoice(mission: Mission, save: SaveData, catalog: Mission[]): SupportChoice {
   if (mission.assessment) return { level: "challenge", source: "assessment", step: null };
   if (mission.reviewSkill) return { level: "challenge", source: "maintenance", step: null };
+  if (noHelpActive(mission, save)) return { level: "challenge", source: "no-help", step: null };
   const pinned = save.missionSupport[mission.id];
   if (pinned) return { level: pinned, source: "mission", step: null };
   const fixed = save.profile?.fixedSupport;
@@ -182,7 +235,7 @@ export function supportChoice(mission: Mission, save: SaveData, catalog: Mission
 // After several failed submissions, the level that would give this mission a
 // more complete starting point, if there is one.
 export function easierStart(mission: Mission, save: SaveData, choice: SupportChoice): SupportLevel | null {
-  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || isRestored(save, mission.id)) return null;
+  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || noHelpActive(mission, save) || isRestored(save, mission.id)) return null;
   if ((save.submits[mission.id] ?? 0) < STUCK_SUBMITS) return null;
   const level = moreSupport(choice.level);
   return mission.starters[level] !== mission.starters[choice.level] ? level : null;
@@ -191,7 +244,7 @@ export function easierStart(mission: Mission, save: SaveData, choice: SupportCho
 // Available after exhausting every hint and several failed submissions so a
 // genuinely stuck learner can inspect the reference solution (as practice).
 export function canViewSolution(mission: Mission, save: SaveData): boolean {
-  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || isRestored(save, mission.id)) return false;
+  if (mission.kind !== "code" || mission.assessment || mission.reviewSkill || noHelpActive(mission, save) || isRestored(save, mission.id)) return false;
   if (!mission.solution.trim()) return false;
   const submits = save.submits[mission.id] ?? 0;
   const revealed = save.hintsRevealed[mission.id] ?? 0;
@@ -213,12 +266,12 @@ export function codeFor(mission: Mission, save: SaveData, catalog: Mission[]): s
 // The briefing always opens on Objective. This rule adds a Read lesson
 // shortcut there. The Lesson or Reference tab is available at every level.
 export function lessonStartsOpen(mission: Mission, save: SaveData, support: SupportLevel): boolean {
-  if (mission.assessment) return false;
+  if (mission.assessment || noHelpActive(mission, save)) return false;
   return support === "guided" || (support === "standard" && !isRestored(save, mission.id));
 }
 
 export function hintsUnlocked(mission: Mission, save: SaveData): boolean {
-  return !mission.assessment || (save.submits[mission.id] ?? 0) >= ASSESSMENT_HINT_THRESHOLD;
+  return (!mission.assessment && !noHelpActive(mission, save)) || (save.submits[mission.id] ?? 0) >= ASSESSMENT_HINT_THRESHOLD;
 }
 
 // The next mission worth playing after `from` within the same track: the first
@@ -248,6 +301,12 @@ export function nextMission(missions: Mission[], save: SaveData, from: number, u
 export function campaignContinuation(
   missions: Mission[], save: SaveData, current: Mission, unlockAll = false,
 ): Mission | null {
+  const ids = save.blindRun?.missionIds;
+  if (ids?.includes(current.id)) {
+    const pos = ids.indexOf(current.id);
+    const next = [...ids.slice(pos + 1), ...ids.slice(0, pos)].find(id => !blindPassed(save, id));
+    return missions.find(m => m.id === next) ?? null;
+  }
   const from = current.reviewSkill
     ? missions.findIndex((m) => m.id === current.prerequisite)
     : missions.indexOf(current);

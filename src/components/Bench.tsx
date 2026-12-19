@@ -49,6 +49,7 @@ export interface BenchProps {
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
+  timer?: ReactNode;
   verdict?: number[];
   onVerdict(flagged: number[]): string | null;
   afterRestored?: ReactNode;
@@ -196,6 +197,7 @@ function CodeBench(props: BenchProps) {
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
         <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
+        {props.timer}
       </div>
 
       <div className="results" aria-live="polite">
@@ -276,6 +278,7 @@ function PredictBench(props: BenchProps) {
           <ConfidencePicker value={props.confidence} disabled={busy !== null} onChange={props.onConfidence} />
         )}
         <RunnerNote status={props.runnerStatus} busy={busy} language={mission.language} />
+        {props.timer}
       </div>
 
       <div className="results" aria-live="polite">
@@ -291,6 +294,8 @@ function PredictBench(props: BenchProps) {
 
 function supportNote({ level, source }: SupportChoice): string {
   switch (source) {
+    case "no-help":
+      return "Challenge support, no-help mode";
     case "assessment":
       return "Independent mission";
     case "maintenance":

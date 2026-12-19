@@ -8,9 +8,13 @@ import {
   canViewSolution,
   easierStart,
   hintsUnlocked,
-  isRestored,
+  inBlindRun,
   isUnlocked,
   lessonStartsOpen,
+  noHelpActive,
+  blindReplayMissions,
+  canStartBlindReplay,
+  shownAsRestored,
   starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
@@ -96,9 +100,9 @@ export function Brief({
   }
   const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
-  const restored = isRestored(save, mission.id);
-  const canImprove =
-    restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
+  const noHelp = noHelpActive(mission, save);
+  const restored = shownAsRestored(mission, save);
+  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const submits = save.submits[mission.id] ?? 0;
@@ -190,7 +194,7 @@ export function Brief({
 
         {adapted && <p className="adapt-note">{adapted}</p>}
 
-        {restored && (
+        {restored && !inBlindRun(mission, save) && (
           <div className="restored-note">
             <p>
               Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.
@@ -212,6 +216,27 @@ export function Brief({
             <button className="quiet" onClick={onReplay}>
               Replay this mission
             </button>
+          </div>
+        )}
+
+        {noHelp && !inBlindRun(mission, save) && save.helpedAttempts?.includes(mission.id) && (
+          <p className="adapt-note">
+            You started this attempt with help, so passing it won't count as a no-help pass.
+            {save.hintsRevealed[mission.id] || save.solutionsViewed?.[mission.id]
+              ? " Replay it after you pass to try again without help."
+              : " Reset the code to start over without help."}
+          </p>
+        )}
+
+        {canStartBlindReplay(missions, save, mission.region) && (
+          <div className="restored-note">
+            <button className="quiet" onClick={() => dispatch({
+              type: "blind-start", region: mission.region,
+              missionIds: blindReplayMissions(missions, mission.region).map(m => m.id),
+            })}>
+              Blind replay this region
+            </button>
+            <p className="note">Replay this region with no help. Your saved code returns when you end the replay. Replay drafts are discarded.</p>
           </div>
         )}
 
@@ -241,7 +266,7 @@ export function Brief({
             </summary>
             <ol className="repairs" aria-label={`${system.name} repairs`}>
               {system.missions.map((step) => {
-                const state = isRestored(save, step.id)
+                const state = shownAsRestored(step, save)
                   ? "done"
                   : isUnlocked(missions, save, missions.indexOf(step), unlockAll)
                     ? "open"
@@ -296,7 +321,7 @@ export function Brief({
       </section>
       <section className="hints" id="brief-hints" hidden={section !== "hints"} aria-labelledby="hints-title">
         <h2 id="hints-title">Hints</h2>
-        {revealed > 0 && (
+        {hintsUnlocked(mission, save) && revealed > 0 && (
           <ol>
             {mission.hints.slice(0, revealed).map((hint) => (
               <li key={hint}>
@@ -316,12 +341,12 @@ export function Brief({
         ) : (
           <p className="note">That's every hint for this mission.</p>
         )}
-        {!quietHud && !restored && scanActive && (
+        {!quietHud && !restored && !noHelp && scanActive && (
           <p className="scan-active-note">
             Diagnostic scan active — clue unlocked and first-pass telemetry boosted.
           </p>
         )}
-        {!quietHud && !restored && !scanActive && scansLeft > 0 && (
+        {!quietHud && !restored && !noHelp && !scanActive && scansLeft > 0 && (
           <div className="diagnostic-scan-row">
             <button
               type="button"
@@ -343,7 +368,7 @@ export function Brief({
             onSwitch={() => dispatch({ type: "pin-support", missionId: mission.id, support: offerEasier })}
           />
         )}
-        {(showSolutionOffer || viewedSolution) &&
+        {!noHelp && (showSolutionOffer || viewedSolution) &&
           mission.solution.trim() !== "" &&
           (viewedSolution ? (
             <details className="solution-reveal" open>

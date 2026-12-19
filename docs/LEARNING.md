@@ -47,6 +47,16 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 
 The thresholds are guesses to tune in playtesting. A typo or one failed test never moves the level: it takes a whole mission's outcome.
 
+## No-help mode and blind replay
+
+Turn on **No help** beside Support to practise with Challenge starters. Existing drafts stay in place, but a mission you'd already started with help doesn't count as a no-help pass until you reset its code (if you hadn't used hints or the solution) or replay it. Lessons start closed and you can open them at any time. Hints unlock after two submissions. Reference solutions, easier starters and diagnostic scans are unavailable. Turning the mode off brings back your support choices. Maintenance calls keep their usual rules.
+
+**Show timer** counts time while the page is visible. It starts over when you switch missions or reload. There is no time limit.
+
+After finishing a region's code and prediction missions, choose **Blind replay this region** in the briefing. You get fresh Challenge starters, including any code you need to repair. Earlier inspection verdicts and Explain it answers stay hidden until you pass each mission again. Terminal workspaces stay out of the replay. Closing the tab or restoring a backup resumes the run. **End replay** restores your previous drafts, hints, attempt counts, inspection verdicts and support choices, and discards replay drafts. Completed missions stay unlocked throughout.
+
+**Skills** shows the latest no-help pass for each mission in the clean count, plus the last five replays. A clean pass takes at most two submissions with no hints or reference solution. Each replay counts only the first pass on each mission.
+
 ## Implemented: optional pre-submit confidence calibration
 
 On Standard, Challenge, predict, assessment, and maintenance submissions, players see an optional three-choice toggle (`Unsure`, `Fairly sure`, `Certain`) beside Submit. Leaving it unset never blocks submitting, and clicking an active option clears it.

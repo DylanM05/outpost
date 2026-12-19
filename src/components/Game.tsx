@@ -1,5 +1,5 @@
 import "../workspace.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
 import { REGIONS, regionMeta, regionsInTrack, TRACKS, type TrackId } from "../content/regions";
 import { SUPPORT_LEVELS, type Language, type SupportLevel } from "../content/parse";
@@ -16,6 +16,10 @@ import {
   supportFor,
   systemProgress,
   resumeTrack,
+  noHelpActive,
+  blindProgress,
+  inBlindRun,
+  shownAsRestored,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
 import {
@@ -49,6 +53,7 @@ import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
+import { NoHelpTimer } from "./NoHelpTimer";
 import { ExplainIt } from "./ExplainIt";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
@@ -118,6 +123,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
   const prevSaveRef = useRef<SaveData>(save);
   const pendingSubmissionRef = useRef<string | null>(null);
   const toastCounterRef = useRef(0);
+  const elapsedRef = useRef(0);
+  const onTimerTick = useCallback((seconds: number) => { elapsedRef.current = seconds; }, []);
 
   const dialogOpen = atlasOpen || skillsOpen || dossierOpen || depotOpen;
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -236,6 +243,21 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     }
   }, [save, rpgPrefs.quietHud, rpgPrefs.soundEnabled]);
   const review = mission.reviewSkill ? save.reviews[mission.reviewSkill] : undefined;
+  const noHelp = noHelpActive(mission, save);
+  const replaying = inBlindRun(mission, save);
+  const progress = blindProgress(save);
+  const summary = save.blindHistory?.at(-1);
+  const [dismissedSummary, setDismissedSummary] = useState<string>();
+  const activeReplay = useRef<SaveData["blindRun"] | null>(save.blindRun);
+  useLayoutEffect(() => {
+    activeReplay.current = save.blindRun;
+    setLastRun(null);
+    setLastReward(null);
+    setConfidence(null);
+    return () => { activeReplay.current = null; };
+  }, [save.blindRun]);
+  const lockedSupport = noHelp || !!mission.reviewSkill || mission.assessment;
+  const noHelpTitle = "No-help mode is on: every mission starts from Challenge.";
   const support = supportChoice(mission, save, allMissions);
   const code = codeFor(mission, save, allMissions);
   const system = mission.reviewSkill
@@ -374,6 +396,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       support: supportFor(mission, save, allMissions),
       alsoRestores: [],
       rpgContext: buildRpgContext(mission, true, []),
+      noHelp: false,
     });
     if (finishesSystem) setEnergized(targetSystem.name);
   };
@@ -391,6 +414,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       support: "challenge",
       alsoRestores: rest,
       rpgContext: buildRpgContext(target, true, rest),
+      noHelp: false,
     });
   };
 
@@ -405,6 +429,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     if (inspecting && mode === "submit") return;
     const prediction = predicting ? code : undefined;
     const chosenConfidence = mode === "submit" ? confidence : null;
+    const seconds = submissionTime();
     setBusy(mode);
     const outcome =
       target.kind === "terminal"
@@ -419,6 +444,10 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       outcome.result.checks.unshift(leaveCorrectCheck(target.inspection, target.starters.standard, code));
     }
     setBusy(null);
+    // A result from a different replay must never update the restored attempt.
+    if (activeReplay.current === null) return;
+    if (activeReplay.current !== save.blindRun &&
+        (activeReplay.current?.missionIds.includes(target.id) || inBlindRun(target, save))) return;
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
       outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
@@ -434,10 +463,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       (predicting
         ? outcome.result.error === null && comparePrediction(code, outcome.result.stdout).passed
         : passedAll(outcome.result));
-    recordSubmission(passed, chosenConfidence);
+    recordSubmission(passed, chosenConfidence, seconds);
   }
 
-  function recordSubmission(passed: boolean, chosenConfidence: Confidence | null) {
+  function submissionTime() {
+    return noHelp && save.noHelp?.timer ? elapsedRef.current : undefined;
+  }
+
+  function recordSubmission(passed: boolean, chosenConfidence: Confidence | null, seconds?: number) {
     const target = mission;
     // Passing a region's final mission restores the rest of that region.
     const alsoRestores =
@@ -468,6 +501,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       solutionViewed: Boolean(save.solutionsViewed?.[target.id]),
       projectCode: passed && target.assessment && target.kind === "code" ? code : undefined,
       confidence: chosenConfidence ?? undefined,
+      noHelp,
+      seconds,
       rpgContext,
     });
 
@@ -485,7 +520,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     if (score.correct) {
       setLastRun(null);
       setLastReward(null);
-      if (!mission.inspection.faults.length) recordSubmission(true, null);
+      if (!mission.inspection.faults.length) recordSubmission(true, null, submissionTime());
     }
     return verdictFeedback(mission.inspection, score);
   }
@@ -611,8 +646,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
         <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
           <span>Support</span>
           <select
-            value={mission.reviewSkill || mission.assessment ? "challenge" : (profile.fixedSupport ?? "adaptive")}
-            disabled={!!mission.reviewSkill || mission.assessment}
+            value={lockedSupport ? "challenge" : (profile.fixedSupport ?? "adaptive")}
+            disabled={lockedSupport}
+            title={noHelp ? noHelpTitle : undefined}
             onChange={(e) => dispatch({ type: "set-support", support: e.target.value as SupportLevel | "adaptive" })}
           >
             <option value="adaptive">Adaptive</option>
@@ -622,7 +658,20 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
               </option>
             ))}
           </select>
+          {noHelp && <span className="sr-only">{noHelpTitle}</span>}
         </label>
+        <label className="support-picker">
+          <input type="checkbox" checked={replaying || (save.noHelp?.enabled ?? false)} disabled={replaying || !!busy}
+            onChange={e => dispatch({ type: "set-no-help", enabled: e.target.checked, timer: save.noHelp?.timer ?? false })} />
+          No help
+        </label>
+        {noHelp && (
+          <label className="support-picker">
+            <input type="checkbox" checked={save.noHelp?.timer ?? false}
+              onChange={e => dispatch({ type: "set-no-help", enabled: save.noHelp?.enabled ?? false, timer: e.target.checked })} />
+            Show timer
+          </label>
+        )}
         <button
           className="quiet skills-trigger"
           title="Inspect skills you've practiced, demonstrated, or retained"
@@ -639,6 +688,19 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           Guide
         </button>
       </nav>
+      {save.blindRun ? (
+        <aside className="legacy-credit">
+          <span role="status">Blind replay: {regionMeta(save.blindRun.region).name} · {progress.done}/{progress.total} passed</span>
+          <button className="quiet" onClick={() => dispatch({ type: "blind-end" })}>
+            {progress.done === progress.total ? "Finish replay" : "End replay"}
+          </button>
+        </aside>
+      ) : summary && summary.endedAt !== dismissedSummary && (
+        <aside className="legacy-credit">
+          <span role="status">Blind replay finished: {summary.clean} of {summary.total} clean, {summary.passed} passed.</span>
+          <button className="quiet" onClick={() => setDismissedSummary(summary.endedAt)}>Dismiss</button>
+        </aside>
+      )}
 
       {!rpgPrefs.quietHud && rpg.legacyCredit && !rpg.legacyCredit.dismissed && (
         <aside className="legacy-credit" aria-label="Returning engineer rewards">
@@ -695,7 +757,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             <button
               type="button"
               className="quiet"
-              disabled={!fillableSolution}
+              disabled={noHelp || !fillableSolution}
               title="Insert the reference solution into the editor or answer box"
               onClick={() => fillableSolution && dispatch({ type: "edit", missionId: mission.id, code: fillableSolution })}
             >
@@ -795,7 +857,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           }}
         />
         <Bench
-          key={inspectionReplay}
+          key={`${inspectionReplay}-${replaying ? save.blindRun?.startedAt : "campaign"}`}
           mission={mission}
           code={code}
           edited={mission.id in save.drafts}
@@ -806,7 +868,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
-          afterRestored={mission.explain && isRestored(save, mission.id) && !save.explanationReplays?.includes(mission.id) && (
+          afterRestored={mission.explain && shownAsRestored(mission, save) && !save.explanationReplays?.includes(mission.id) && (
             <ExplainIt
               key={`${mission.id}-${restoreCount}`}
               explain={mission.explain}
@@ -828,6 +890,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             const level = easierStart(mission, save, support);
             if (level) dispatch({ type: "pin-support", missionId: mission.id, support: level });
           }}
+          timer={noHelp && save.noHelp?.timer ? <NoHelpTimer missionId={mission.id} onTick={onTimerTick} /> : null}
           verdict={mission.inspection ? save.verdicts?.[mission.id] : undefined}
           onVerdict={onVerdict}
         />
