@@ -1,13 +1,13 @@
-import { useState, type FormEvent } from "react";
-import { allMissions, regionOf, systemsIn } from "../content";
-import { REGIONS, TRACKS, trackOfRegion, type TrackId } from "../content/regions";
+import { useRef, useState, type FormEvent } from "react";
+import { allMissions, regionOf } from "../content";
+import { TRACKS, trackOfRegion, type TrackId } from "../content/regions";
 import type { Mission, SupportLevel } from "../content/parse";
 import { SUPPORT_FOR_EXPERIENCE, SUPPORT_LABEL, resumeTrack } from "../game/rules";
 import type { Background, Experience, Profile, SaveData } from "../game/save";
 import { avatarById, type AvatarId } from "../content/avatars";
 import { PortraitPicker } from "./PortraitPicker";
 import { PlacementCheck } from "./PlacementCheck";
-import { Schematic } from "./Schematic";
+import { parseSave } from "../game/save";
 
 const EXPERIENCE_OPTIONS: { id: Experience; label: string; detail: string }[] = [
   {
@@ -47,10 +47,11 @@ const BACKGROUND_OPTIONS: { id: Background; label: string }[] = [
 interface Props {
   missions: Mission[];
   save: SaveData;
+  onRestore?(save: SaveData): void;
   onStart(profile: Profile, startingMissionId: string, identity?: { callsign: string; avatarId: AvatarId }): void;
 }
 
-export function Onboarding({ missions, save, onStart }: Props) {
+export function Onboarding({ missions, save, onStart, onRestore }: Props) {
   const [track, setTrack] = useState<TrackId>(() => {
     const current = allMissions.find((m) => m.id === save.currentMission);
     return current ? trackOfRegion(regionOf(current)) : "python";
@@ -62,11 +63,23 @@ export function Onboarding({ missions, save, onStart }: Props) {
   const [background, setBackground] = useState<Background[]>([]);
   const support = experience ? SUPPORT_FOR_EXPERIENCE[experience] : null;
   const returning = Object.keys(save.completions).length > 0 || Object.keys(save.drafts).length > 0;
-  const previewRegion = REGIONS.find((r) => r.track === track) ?? REGIONS[0];
+  const [step, setStep] = useState(0);
+  const [problem, setProblem] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const steps = save.rpg ? ["Path", "Experience"] : ["Path", "Experience", "Engineer"];
+  const selected = TRACKS.find((t) => t.id === track)!;
+  const changeStep = (next: number) => {
+    setStep(next);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    });
+  };
 
   const [suggestion, setSuggestion] = useState<SupportLevel | null>(null);
   const [useSuggestion, setUseSuggestion] = useState(false);
-  const hasLanguageBackground = TRACKS.some((t) => background.includes(t.id)) || background.includes("other-language");
+  const hasLanguageBackground =
+    TRACKS.some((t) => background.includes(t.id)) || background.includes("other-language");
   const trackSupport: Partial<Record<TrackId, SupportLevel>> =
     support === "challenge" && hasLanguageBackground
       ? Object.fromEntries(TRACKS.map((t) => [t.id, background.includes(t.id) ? "challenge" : "standard"]))
@@ -79,6 +92,10 @@ export function Onboarding({ missions, save, onStart }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (step < steps.length - 1) {
+      if (step === 0 || experience) changeStep(step + 1);
+      return;
+    }
     if (experience && support) {
       const profile: Profile = { experience, background, support };
       if (Object.keys(trackSupport).length) profile.trackSupport = trackSupport;
@@ -88,45 +105,43 @@ export function Onboarding({ missions, save, onStart }: Props) {
   };
 
   return (
-    <main className="onboarding">
-      <form className="onboarding-form" onSubmit={submit}>
-        <h1>Kestrel Ridge has been dark for 211 days.</h1>
-        <p className="lede">
-          You're the outpost's new maintenance engineer. Pick a language and bring the first station back online
-          by writing code. Each path keeps its own progress, so you can switch at any time.
-        </p>
-
-        {!save.rpg && (
-          <fieldset className="engineer-setup">
-            <legend>Your engineer <span className="optional">Optional</span></legend>
-            <div className="engineer-id">
-              <img src={portrait.src} alt={portrait.name} width={64} height={64} />
-              <label>
-                Callsign
-                <input
-                  maxLength={24}
-                  value={callsign}
-                  onChange={(event) => setCallsign(event.target.value)}
-                  placeholder="ENG-07"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-            </div>
-            <details>
-              <summary>Choose portrait · {portrait.name}</summary>
-              <PortraitPicker value={avatarId} onChange={setAvatarId} />
-            </details>
-            <p className="field-note">Earn XP by repairing systems. Your portrait and callsign can change anytime in your dossier.</p>
-          </fieldset>
-        )}
-
-        <fieldset>
-          <legend>Which path do you want to start on?</legend>
-          <p className="field-note">Every path starts unlocked. Switch paths from the top bar.</p>
-          <div className="chips">
+    <main className="arrival">
+      <div className="vista">
+        <div className="ridge-logo">
+          <img src="/favicon.svg" alt="" />
+          Outpost
+        </div>
+        <div className="dispatch">
+          <h1>Kestrel Ridge</h1>
+          <p>
+            The station’s been dark for 211 days. Write real code to bring it back online, one mission at a time.
+          </p>
+        </div>
+      </div>
+      <form className="intake" onSubmit={submit}>
+        <nav aria-label="Setup steps">
+          {steps.map((label, i) => (
+            <button
+              type="button"
+              key={label}
+              disabled={i > step && i > 1 && !experience}
+              aria-current={step === i ? "step" : undefined}
+              onClick={() => changeStep(i)}
+            >
+              <span>{i < step ? "✓" : i + 1}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <h2 ref={heading} tabIndex={-1}>
+          {["Choose your path", "How much have you coded?", "Meet your engineer"][step]}
+        </h2>
+        <div hidden={step !== 0}>
+          <p className="intro">Pick a language to start. Switch anytime without losing progress.</p>
+          <fieldset className="paths">
+            <legend className="sr-only">Starting language</legend>
             {TRACKS.map((option) => (
-              <label key={option.id} className="chip">
+              <label key={option.id}>
                 <input
                   type="radio"
                   name="track"
@@ -138,83 +153,171 @@ export function Onboarding({ missions, save, onStart }: Props) {
                     setUseSuggestion(false);
                   }}
                 />
-                {option.name}
+                <img src={`/art/paths/${option.id}.svg`} alt="" />
+                {option.name.split(" &")[0]}
               </label>
             ))}
-          </div>
-          {track === "typescript" && (
-            <p className="field-note">
-              TypeScript builds on JavaScript syntax — start on JavaScript first if variables, arrays, and functions are new.
+          </fieldset>
+          <div className="path-info" aria-live="polite">
+            <strong>{selected.name}</strong>
+            <p>
+              {track === "typescript"
+                ? "Learn to model data with types, generics and guards. Start with JavaScript if variables and functions are new."
+                : selected.summary}
             </p>
-          )}
-        </fieldset>
-
-        <fieldset>
-          <legend>How much code have you written?</legend>
-          {EXPERIENCE_OPTIONS.map((option) => (
-            <label key={option.id} className="choice">
-              <input
-                type="radio"
-                name="experience"
-                value={option.id}
-                checked={experience === option.id}
-                onChange={() => setExperience(option.id)}
-              />
-              <span className="choice-label">{option.label}</span>
-              <span className="choice-detail">{option.detail}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        <fieldset>
-          <legend>
-            Which of these have you used? <span className="optional">Optional</span>
-          </legend>
-          <p className="field-note">
-            If you already program, select the languages you know. Other paths will start on Standard with the lesson open.
+          </div>
+        </div>
+        <div hidden={step !== 1}>
+          <p className="intro">
+            This sets how much help you’ll get in {selected.shortName}. You can change it later.
           </p>
-          <div className="chips">
-            {BACKGROUND_OPTIONS.map((option) => (
-              <label key={option.id} className="chip">
-                <input type="checkbox" checked={background.includes(option.id)} onChange={() => toggle(option.id)} />
-                {option.label}
+          <fieldset>
+            <legend className="sr-only">How much code have you written?</legend>
+            {EXPERIENCE_OPTIONS.map((option) => (
+              <label key={option.id} className="choice">
+                <input
+                  type="radio"
+                  name="experience"
+                  value={option.id}
+                  checked={experience === option.id}
+                  onChange={() => setExperience(option.id)}
+                />
+                <span className="choice-label">{option.label}</span>
+                <span className="choice-detail">{option.detail}</span>
               </label>
             ))}
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <PlacementCheck key={track} track={track} onChoose={(level) => {
-          setSuggestion(level);
-          setUseSuggestion(false);
-        }} />
-        {suggestion && (
-          <label className="placement-apply">
-            <input type="checkbox" checked={useSuggestion} onChange={(event) => setUseSuggestion(event.target.checked)} />
-            Use {SUPPORT_LABEL[suggestion]} support for this path
-          </label>
-        )}
+          <details className="known">
+            <summary>Languages and tools you know (optional)</summary>
+            <fieldset>
+              <legend className="sr-only">
+                Which of these have you used? <span className="optional">Optional</span>
+              </legend>
+              <p className="field-note">
+                If you already program, select the languages you know. Other paths will start on Standard with the
+                lesson open.
+              </p>
+              <div className="chips">
+                {BACKGROUND_OPTIONS.map((option) => (
+                  <label key={option.id} className="chip">
+                    <input
+                      type="checkbox"
+                      checked={background.includes(option.id)}
+                      onChange={() => toggle(option.id)}
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </details>
 
-        <div className="onboarding-start">
-          <button className="primary" type="submit" disabled={!experience}>
-            {returning ? "Return to the outpost" : "Start the first mission"}
-          </button>
-          <p className="field-note">
-            {startingLevel && experience
-              ? `You'll start with ${SUPPORT_LABEL[startingLevel]} support. It adapts to each skill as you go, and you can fix one level from the top bar.`
-              : "Choose an answer to continue."}
-          </p>
+          <PlacementCheck
+            key={track}
+            track={track}
+            onChoose={(level) => {
+              setSuggestion(level);
+              setUseSuggestion(false);
+            }}
+          />
+          {suggestion && (
+            <label className="placement-apply">
+              <input
+                type="checkbox"
+                checked={useSuggestion}
+                onChange={(event) => setUseSuggestion(event.target.checked)}
+              />
+              Use {SUPPORT_LABEL[suggestion]} support for this path
+            </label>
+          )}
         </div>
-      </form>
+        <div hidden={step !== 2}>
+          <p className="intro">Add a callsign or keep the default.</p>
+          {!save.rpg && (
+            <fieldset className="engineer-setup">
+              <legend className="sr-only">Your engineer</legend>
+              <div className="engineer-id">
+                <img src={portrait.src} alt={portrait.name} width={64} height={64} />
+                <label>
+                  Callsign
+                  <input
+                    maxLength={24}
+                    value={callsign}
+                    onChange={(event) => setCallsign(event.target.value)}
+                    placeholder="ENG-07"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+              </div>
 
-      <div className="onboarding-board" aria-hidden="true">
-        <Schematic
-          missions={missions}
-          systems={systemsIn(previewRegion.id)}
-          save={save}
-          act={previewRegion.act}
-          title={previewRegion.name}
-        />
-      </div>
+              <h3>Choose a portrait</h3>
+              <PortraitPicker value={avatarId} onChange={setAvatarId} />
+
+              <p className="field-note">You can edit both later in your dossier.</p>
+            </fieldset>
+          )}
+        </div>
+        {step > 0 && startingLevel && (
+          <p className="support-note">
+            {selected.shortName} · {SUPPORT_LABEL[startingLevel]} support
+          </p>
+        )}
+        <div className="step-actions">
+          {step > 0 && (
+            <button type="button" onClick={() => changeStep(step - 1)}>
+              Back
+            </button>
+          )}
+          <button className="advance" type="submit" disabled={step === 1 && !experience}>
+            {step < steps.length - 1
+              ? "Continue"
+              : returning
+                ? "Return to the outpost"
+                : "Start the first mission"}
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M3 11h16m-7-7 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+        {step === 0 && onRestore && (
+          <div className="restore">
+            Returning engineer?{" "}
+            <label>
+              Load a backup
+              <input
+                className="sr-only"
+                type="file"
+                accept=".json,application/json"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  const restored = await file
+                    .text()
+                    .then(parseSave)
+                    .catch(() => null);
+                  if (!restored)
+                    return setProblem("Choose a valid Outpost JSON backup. Your progress is unchanged.");
+                  setProblem("");
+                  if (window.confirm("Replace progress in this browser with the selected backup?"))
+                    onRestore(restored);
+                }}
+              />
+            </label>
+            {problem && <p role="alert">{problem}</p>}
+          </div>
+        )}
+      </form>
     </main>
   );
 }
