@@ -150,6 +150,13 @@ export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId,
   return { level, step };
 }
 
+// The open field's release can be passed before its optional review. A review
+// restored that way earns no XP; playing it later still does.
+export function skippedWithoutXp(missions: Mission[], save: SaveData, target: Mission): Mission[] {
+  if (!target.assessment || !target.projectCheckpoint) return [];
+  return missions.filter(m => m.region === target.region && m.inspection && !isRestored(save, m.id));
+}
+
 export function inBlindRun(mission: Mission, save: SaveData): boolean {
   return save.blindRun?.missionIds.includes(mission.id) ?? false;
 }

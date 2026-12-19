@@ -135,7 +135,7 @@ export type Action =
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
   | { type: "verdict"; missionId: string; flagged: number[]; correct: boolean }
-  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
+  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; unrewarded?: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "blind-start"; region: string; missionIds: string[]; now?: string }
   | { type: "blind-end"; now?: string }
   | { type: "replay"; missionId: string; hideExplanation?: boolean }
@@ -322,6 +322,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
         support,
         noHelp,
         alsoRestores,
+        unrewarded: action.unrewarded,
         solutionViewed,
         now: at,
         context: action.rpgContext,

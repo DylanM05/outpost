@@ -759,3 +759,21 @@ test("setup offers all six paths and backup recovery before creating a profile",
   expect(html).toContain('aria-current="step"');
   expect(html).toContain('accept=".json,application/json"');
 });
+
+test("Ship it warns that skipping the review earns it no XP", () => {
+  const ship = missions.find(m => m.id === "ship-it")!;
+  const done = { support: "standard" as const, hintsUsed: 0, submits: 1, at: "2026-01-01T00:00:00Z", viaAssessment: false };
+  const render = (reviewed: boolean) => {
+    const save = emptySave();
+    save.profile = { experience: "new", background: [], support: "standard" };
+    save.currentMission = ship.id;
+    if (reviewed) save.completions["review-a-teammates-change"] = [done];
+    return renderToStaticMarkup(
+      <Brief mission={ship} missions={missions} system={systemOf(ship)} save={save}
+        support={{ level: "challenge", source: "assessment", step: null }} assessment={ship}
+        dispatch={() => {}} onOpen={() => {}} onOpenAtlas={() => {}} onReplay={() => {}} run={null} quietHud={false} />,
+    );
+  };
+  expect(render(false)).toContain("You haven&#x27;t done Review a teammate&#x27;s change yet");
+  expect(render(true)).not.toContain("You haven&#x27;t done");
+});

@@ -19,6 +19,7 @@ import {
   noHelpActive,
   blindProgress,
   inBlindRun,
+  skippedWithoutXp,
   shownAsRestored,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
@@ -499,6 +500,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       passed,
       support: supportFor(target, save, allMissions),
       alsoRestores,
+      unrewarded: skippedWithoutXp(missions, save, target).map((m) => m.id),
       solutionViewed: Boolean(save.solutionsViewed?.[target.id]),
       projectCode: passed && target.assessment && target.kind === "code" ? code : undefined,
       confidence: chosenConfidence ?? undefined,
