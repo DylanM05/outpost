@@ -51,12 +51,15 @@ RUN mkdir -p /out/rootfs \
 FROM scratch AS relay-files
 COPY --from=relay-pack /out/ /
 
-FROM node:24-bookworm-slim AS build
+FROM node:24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts ./scripts
-RUN npm ci
-COPY . .
+RUN npm ci --no-audit --no-fund
+
+# Cache the expensive boot snapshot independently of lessons and UI changes.
+FROM dependencies AS relay-state
+COPY vm/ vm/
 # Boot the relay machine once and save it, so players start at a ready shell.
 COPY --from=relay-files / public/vm/
 # OUTPOST_VM_TIMEOUT: seconds to wait for the boot. OUTPOST_VM_DEBUG=1 prints
@@ -65,9 +68,32 @@ COPY --from=relay-files / public/vm/
 ARG OUTPOST_VM_TIMEOUT=600
 ARG OUTPOST_VM_DEBUG=
 RUN OUTPOST_VM_TIMEOUT=$OUTPOST_VM_TIMEOUT OUTPOST_VM_DEBUG=$OUTPOST_VM_DEBUG node vm/build-state.mjs
+
+FROM relay-state AS build
+COPY . .
 RUN npm run build
 
-FROM nginx:1.29-alpine
+# CI also exercises the downloadable programs. None of these test tools
+# end up in the nginx image.
+FROM golang:1.25-bookworm AS go-tools
+FROM node:24-bookworm-slim AS test-tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates gcc libc6-dev python3-venv python3-tk xvfb xauth libgl1 libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/* \
+ && python3 -m venv /opt/desktop \
+ && /opt/desktop/bin/pip install --no-cache-dir --only-binary=:all: \
+      pygame-ce==2.5.7 pandas==3.0.2 pyarrow==22.0.0 polars==1.33.1
+COPY --from=go-tools /usr/local/go /usr/local/go
+ENV PATH="/usr/local/go/bin:${PATH}" \
+    OUTPOST_TK_PYTHON=/opt/desktop/bin/python \
+    OUTPOST_PYGAME_PYTHON=/opt/desktop/bin/python \
+    OUTPOST_DATA_PYTHON=/opt/desktop/bin/python
+WORKDIR /app
+COPY --from=build /app/ /app/
+CMD ["xvfb-run", "-a", "bash", ".forgejo/scripts/test.sh"]
+
+FROM nginx:alpine AS production
+RUN apk upgrade --no-cache
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

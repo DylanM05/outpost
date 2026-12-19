@@ -1,0 +1,4 @@
+services:
+  outpost:
+    image: ${OUTPOST_IMAGE:?Supply the verified local image}
+    pull_policy: never

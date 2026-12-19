@@ -2,5 +2,10 @@ services:
   outpost:
     build: .
     ports:
-      - "8080:80"
+      - "${OUTPOST_BIND:-8080}:80"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ | grep -q '<title>Outpost</title>' && wget -qO- http://127.0.0.1/vm/manifest.json | grep -q 'state-'"]
+      interval: 5s
+      timeout: 4s
+      retries: 8
