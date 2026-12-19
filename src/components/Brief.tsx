@@ -8,7 +8,7 @@ import {
   canViewSolution,
   easierStart,
   hintsUnlocked,
-  isRestored,
+  inBlindRun,
   isUnlocked,
   lessonStartsOpen,
   noHelpActive,
@@ -185,7 +185,7 @@ export function Brief({
       {system.missions.length > 1 && (
         <ol className="repairs" aria-label={`${system.name} repairs`}>
           {system.missions.map((step) => {
-            const state = isRestored(save, step.id)
+            const state = shownAsRestored(step, save)
               ? "done"
               : isUnlocked(missions, save, missions.indexOf(step), unlockAll)
                 ? "open"
@@ -219,7 +219,7 @@ export function Brief({
 
       {adapted && <p className="adapt-note">{adapted}</p>}
 
-      {restored && (
+      {restored && !inBlindRun(mission, save) && (
         <div className="restored-note">
           <p>Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.</p>
           {canImprove && (
@@ -241,7 +241,17 @@ export function Brief({
           </button>
         </div>
       )}
-      {canStartBlindReplay(missions, save, mission.region) && <div className="restored-note"><button className="quiet" onClick={() => dispatch({ type: "blind-start", region: mission.region, missionIds: blindReplayMissions(missions, mission.region).map(m => m.id) })}>Blind replay this region</button><p className="note">Replay this region from empty editors with no help. Your progress and saved code come back when you finish.</p></div>}
+      {canStartBlindReplay(missions, save, mission.region) && (
+        <div className="restored-note">
+          <button className="quiet" onClick={() => dispatch({
+            type: "blind-start", region: mission.region,
+            missionIds: blindReplayMissions(missions, mission.region).map(m => m.id),
+          })}>
+            Blind replay this region
+          </button>
+          <p className="note">Replay this region with no help. Your saved code returns when you end the replay. Replay drafts are discarded.</p>
+        </div>
+      )}
 
       <Markdown source={mission.briefing} />
 

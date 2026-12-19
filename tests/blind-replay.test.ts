@@ -4,7 +4,7 @@ import {
   blindPassed, blindProgress, blindReplayMissions, canStartBlindReplay,
   campaignContinuation, isRestored, isUnlocked, shownAsRestored,
 } from "../src/game/rules";
-import { emptySave, parseSave, reducer, type Completion, type SaveData } from "../src/game/save";
+import { emptySave, loadSave, parseSave, reducer, storeSave, type Completion, type SaveData } from "../src/game/save";
 import { downloadProgress } from "../src/game/saveProtection";
 
 const done = (overrides: Partial<Completion> = {}): Completion => ({
@@ -115,4 +115,69 @@ test("restoring a mid-run download keeps live work separate from the original pr
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("local storage resumes an unfinished replay and restores exact originals on early exit", () => {
+  const original = {
+    ...emptySave(), drafts: { a: "", b: "line 1\n\nline 2\n" }, hintsRevealed: { a: 0 },
+    solutionsViewed: { a: false }, completions: { a: [done()], b: [done()] },
+  };
+  const during = reducer(original, { ...start, missionIds: ["a", "b"] });
+  const edited = reducer(during, { type: "edit", missionId: "a", code: "discard on exit" });
+  const elsewhere = reducer(edited, { type: "edit", missionId: "other", code: "keep" });
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    setItem: (key: string, value: string) => data.set(key, value),
+    getItem: (key: string) => data.get(key) ?? null,
+  });
+  try {
+    expect(storeSave(elsewhere)).toBe(true);
+    const loaded = loadSave();
+    if (loaded.kind !== "ready") throw new Error("Replay did not load");
+    expect(loaded.save.drafts.a).toBe("discard on exit");
+    const after = reducer(loaded.save, { type: "blind-end" });
+    expect(after.drafts).toEqual({ ...original.drafts, other: "keep" });
+    expect(after.hintsRevealed).toEqual(original.hintsRevealed);
+    expect(after.solutionsViewed).toEqual(original.solutionsViewed);
+    expect(after.completions).toEqual(original.completions);
+    expect(after.blindHistory?.[0]).toMatchObject({ passed: 0, clean: 0, total: 2 });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("one damaged count cannot erase the other stashed work", () => {
+  const before = {
+    ...emptySave(), completions: { a: [done()], b: [done()] }, drafts: { a: "original", b: "also saved" },
+    hintsRevealed: { a: 1, b: 2 }, submits: { b: 4 }, missionSupport: { a: "guided" as const },
+  };
+  const during = reducer(before, { ...start, missionIds: ["a", "b"] });
+  during.blindRun!.stash.hintsRevealed.b = 1.5;
+  during.blindRun!.stash.drafts.elsewhere = "invalid";
+  const loaded = parseSave(JSON.stringify(during))!;
+  expect(loaded.blindRun?.stash.hintsRevealed).toEqual({ a: 1 });
+  const after = reducer(loaded, { type: "blind-end" });
+  expect(after.drafts).toEqual(before.drafts);
+  expect(after.submits).toEqual(before.submits);
+  expect(after.missionSupport).toEqual(before.missionSupport);
+});
+
+test("a malformed run header still gives the player their original code back", () => {
+  const before = { ...emptySave(), completions: { a: [done()], b: [done()] }, drafts: { a: "original", elsewhere: "keep" } };
+  const during = reducer(before, { ...start, missionIds: ["a", "b"] });
+  during.blindRun!.startedAt = "bad";
+  const first = reducer(during, { type: "edit", missionId: "a", code: "blind" });
+  const edited = reducer(first, { type: "edit", missionId: "b", code: "only in replay" });
+  const loaded = parseSave(JSON.stringify(edited))!;
+  expect(loaded.blindRun).toBeUndefined();
+  expect(loaded.drafts).toEqual(before.drafts);
+});
+
+test("an invalid legacy support pin does not silently prevent replay", () => {
+  const before = parseSave(JSON.stringify({
+    ...emptySave(), completions: { a: [done()] }, drafts: { a: "saved" }, missionSupport: { a: "Guided" },
+  }))!;
+  const during = reducer(before, start);
+  expect(during.blindRun?.stash.missionSupport).toEqual({});
+  expect(reducer(during, { type: "blind-end" }).drafts).toEqual(before.drafts);
 });

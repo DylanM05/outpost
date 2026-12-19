@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { emptyRpgState } from "../src/game/rpg";
 import { allMissions, reviewMissions } from "../src/content";
 import { canViewSolution, codeFor, easierStart, hintsUnlocked, lessonStartsOpen, noHelpActive, noHelpStats, STUCK_SUBMITS, supportChoice } from "../src/game/rules";
 import { emptySave, parseSave, reducer, type Completion, type SaveData } from "../src/game/save";
@@ -53,8 +54,11 @@ test("no-help starts every code mission at Challenge, ahead of pins and fixed su
 });
 
 test("turning no-help off brings back the player's pin", () => {
-  const save = { ...player("guided"), missionSupport: { "restore-power": "guided" as const }, noHelp: { enabled: false, timer: false } };
-  expect(supportChoice(byId("restore-power"), save, allMissions).source).toBe("mission");
+  const pinned = reducer(player("guided"), { type: "pin-support", missionId: "restore-power", support: "guided" });
+  const on = reducer(pinned, { type: "set-no-help", enabled: true, timer: false });
+  const off = reducer(on, { type: "set-no-help", enabled: false, timer: false });
+  expect(supportChoice(byId("restore-power"), on, allMissions).source).toBe("no-help");
+  expect(supportChoice(byId("restore-power"), off, allMissions).source).toBe("mission");
 });
 
 test("no-help locks hints until the second submission, on any mission", () => {
@@ -120,4 +124,24 @@ test("invalid times are omitted and assessment credit never counts as a no-help 
   });
   expect(save.completions.a[0]).not.toHaveProperty("seconds");
   expect(noHelpStats(save)).toEqual({ started: 1, passed: 1, clean: 1 });
+});
+
+test("damaged history and start records leave the valid entries intact", () => {
+  const at = "2026-12-20T10:00:00.000Z";
+  const summary = { region: "act1", startedAt: at, endedAt: at, total: 2, passed: 1, clean: 1 };
+  const loaded = parseSave(JSON.stringify({
+    ...emptySave(), noHelpStarted: { a: at, b: "oops" }, blindHistory: [summary, null],
+  }))!;
+  expect(loaded.noHelpStarted).toEqual({ a: at });
+  expect(loaded.blindHistory).toEqual([summary]);
+});
+
+test("a previous diagnostic scan cannot give clean credit to a no-help pass", () => {
+  const rpg = { ...emptyRpgState(), scanActiveFor: "a" };
+  const save = reducer({ ...emptySave(), rpg, hintsRevealed: { a: 1 } }, {
+    type: "submitted", missionId: "a", support: "challenge", passed: true, noHelp: true, alsoRestores: [],
+  });
+  expect(save.rpg!.scannedClears).not.toContain("a");
+  expect(save.rpg!.scanActiveFor).toBe("a");
+  expect(noHelpStats(save).clean).toBe(0);
 });

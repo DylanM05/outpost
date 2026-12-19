@@ -1,11 +1,5 @@
 # Learning strategy
 
-## No-help mode and blind replay
-
-No-help mode starts missions with Challenge support. Hints unlock after the second submission, and reference solutions, easier starts and diagnostic scans stay out of reach. An optional timer shows time spent while the page is visible. It never affects whether a submission passes.
-
-After a region is finished, Blind replay lets you practise its browser missions from empty editors. Your saved drafts, hints, submissions, pins and viewed solutions return when you end the replay. Passing a mission during the replay records a separate no-help result, while your progress stays complete even if the tab closes.
-
 Outpost should help learners solve unfamiliar problems with documentation available, then explain and maintain their solutions. Completing content and developing that capability are related but different outcomes.
 
 ## Evidence and design choices
@@ -20,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost runs four independent tracks — **Python & Systems** (Acts I–XXIV, 511 campaign missions), **JavaScript** (JS I–JS IV, 44 campaign missions), **TypeScript** (TS I–TS III, 36 campaign missions), and **SQL & Databases** (SQL I–SQL IV, 46 campaign missions) — for 637 campaign missions total across thirty-five acts. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost has 888 campaign missions across 48 acts and six independent tracks. Python & Systems has 632 missions, JavaScript 44, TypeScript 36, SQL & Databases 46, Go 77 and C 53. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -52,6 +46,16 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - The Support menu defaults to Adaptive. Choosing a fixed level overrides adaptation for every mission, and choosing Adaptive again returns to the per-skill levels.
 
 The thresholds are guesses to tune in playtesting. A typo or one failed test never moves the level: it takes a whole mission's outcome.
+
+## No-help mode and blind replay
+
+Turn on **No help** beside Support to practise with Challenge starters. Existing drafts stay in place. Lessons start closed and you can open them at any time. Hints unlock after two submissions. Reference solutions, easier starters and diagnostic scans are unavailable. Turning the mode off brings back your support choices. Maintenance calls keep their usual rules.
+
+**Show timer** counts time while the page is visible. It starts over when you switch missions or reload. There is no time limit.
+
+After finishing a region's code and prediction missions, choose **Blind replay this region** in the briefing. You get fresh Challenge starters, including any code you need to repair. Terminal workspaces stay out of the replay. Closing the tab or restoring a backup resumes the run. **End replay** restores your previous drafts, hints, attempt counts and support choices, and discards replay drafts. Completed missions stay unlocked throughout.
+
+**Skills** shows the latest no-help pass for each mission in the clean count, plus the last five replays. A clean pass takes at most two submissions with no hints or reference solution. Each replay counts only the first pass on each mission.
 
 ## Implemented: optional pre-submit confidence calibration
 

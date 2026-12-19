@@ -154,19 +154,19 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   return copy;
 }
 
-// Copy each working record once, replacing only the missions in this replay.
-function replayWork(save: SaveData, ids: string[], stash?: BlindStash): BlindStash {
-  function replace<T>(record: Record<string, T>, original?: Record<string, T>) {
+// Clear only the replay missions, then restore their original values on exit.
+function replayWork(save: Partial<BlindStash>, ids: string[], stash?: BlindStash): BlindStash {
+  function replace<T>(record: Record<string, T> | undefined, original?: Record<string, T>) {
     const copy = { ...record };
     for (const id of ids) delete copy[id];
-    return { ...copy, ...original };
+    return original ? { ...copy, ...original } : copy;
   }
   return {
     drafts: replace(save.drafts, stash?.drafts),
     hintsRevealed: replace(save.hintsRevealed, stash?.hintsRevealed),
     submits: replace(save.submits, stash?.submits),
     missionSupport: replace(save.missionSupport, stash?.missionSupport),
-    solutionsViewed: replace(save.solutionsViewed ?? {}, stash?.solutionsViewed),
+    solutionsViewed: replace(save.solutionsViewed, stash?.solutionsViewed),
   };
 }
 
@@ -271,6 +271,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
         missionId,
         passed,
         support,
+        noHelp: action.noHelp,
         alsoRestores,
         solutionViewed,
         now: at,
@@ -315,15 +316,8 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const { region, missionIds } = action;
       if (save.blindRun || !missionIds.length || new Set(missionIds).size !== missionIds.length ||
           missionIds.some(id => !isRestored(save, id))) return save;
-      function pick<T>(record: Record<string, T>) {
-        return Object.fromEntries(missionIds.filter(id => Object.hasOwn(record, id)).map(id => [id, record[id]]));
-      }
-      const stash: BlindStash = {
-        drafts: pick(save.drafts), hintsRevealed: pick(save.hintsRevealed), submits: pick(save.submits),
-        missionSupport: pick(save.missionSupport), solutionsViewed: pick(save.solutionsViewed ?? {}),
-      };
+      const stash = replayStash(save, missionIds);
       const blindRun = { region, startedAt: action.now ?? new Date().toISOString(), missionIds, stash };
-      if (!validRun(blindRun)) return save;
       return { ...save, ...replayWork(save, missionIds), blindRun, currentMission: missionIds[0] };
     }
     case "blind-end": {
@@ -507,31 +501,60 @@ const validDate = (value: unknown) =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
 const validCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
-function validRun(run: BlindRun) {
-  if (!isRecord(run) || typeof run.region !== "string" || !validDate(run.startedAt) ||
-      !Array.isArray(run.missionIds) || !run.missionIds.length || run.missionIds.some(id => typeof id !== "string") ||
-      !isRecord(run.stash)) return false;
-  const ids = new Set(run.missionIds);
-  const validMap = (map: unknown, valid: (v: unknown) => boolean) =>
-    isRecord(map) && Object.entries(map).every(([id, value]) => ids.has(id) && valid(value));
-  const stash = run.stash;
-  return ids.size === run.missionIds.length &&
-    validMap(stash.drafts, v => typeof v === "string") &&
-    validMap(stash.hintsRevealed, validCount) && validMap(stash.submits, validCount) &&
-    validMap(stash.missionSupport, v => v === "guided" || v === "standard" || v === "challenge") &&
-    validMap(stash.solutionsViewed, v => typeof v === "boolean");
+// The stash may be the only copy of a draft. Validate each value separately.
+function replayStash(source: Partial<BlindStash>, ids: string[]): BlindStash {
+  function pick<T>(map: Record<string, T> | undefined, valid: (value: T) => boolean) {
+    if (!isRecord(map)) return {};
+    return Object.fromEntries(ids.filter(id => Object.hasOwn(map, id) && valid(map[id])).map(id => [id, map[id]]));
+  }
+  return {
+    drafts: pick(source.drafts, value => typeof value === "string"),
+    hintsRevealed: pick(source.hintsRevealed, validCount),
+    submits: pick(source.submits, validCount),
+    missionSupport: pick(source.missionSupport, level => level === "guided" || level === "standard" || level === "challenge"),
+    solutionsViewed: pick(source.solutionsViewed, value => typeof value === "boolean"),
+  };
+}
+
+function sanitizeReplay(data: Partial<SaveData>) {
+  const run = data.blindRun;
+  if (!isRecord(run) || !isRecord(run.stash)) {
+    delete data.blindRun;
+    return;
+  }
+  const completed = (id: string) =>
+    typeof id === "string" && Array.isArray(data.completions?.[id]) && data.completions[id].length > 0;
+  const ids = Array.isArray(run.missionIds) ? run.missionIds.filter(completed) : [];
+  const validIds = ids.length > 0 && new Set(ids).size === run.missionIds.length;
+  const stash = replayStash(run.stash, validIds ? ids : Object.keys(data.completions ?? {}).filter(completed));
+  const intact = validIds && Object.keys(stash).every(key => isRecord(run.stash[key as keyof BlindStash]));
+  if (intact && typeof run.region === "string" && validDate(run.startedAt)) {
+    run.stash = stash;
+    return;
+  }
+  // A broken header cannot resume the run. Recover intact entries before dropping it.
+  Object.assign(data, replayWork(data, intact ? ids : [], stash));
+  delete data.blindRun;
 }
 
 function sanitizeNoHelp(data: Partial<SaveData>) {
   const settings = data.noHelp;
   if (!isRecord(settings) || typeof settings.enabled !== "boolean" || typeof settings.timer !== "boolean") delete data.noHelp;
-  if (!isRecord(data.noHelpStarted) || !Object.values(data.noHelpStarted).every(validDate)) delete data.noHelpStarted;
-  if (data.blindRun !== undefined && !validRun(data.blindRun)) delete data.blindRun;
-  if (!Array.isArray(data.blindHistory) || data.blindHistory.some(entry =>
-    !isRecord(entry) || typeof entry.region !== "string" || !validDate(entry.startedAt) || !validDate(entry.endedAt) ||
-    !validCount(entry.total) || !validCount(entry.passed) || !validCount(entry.clean) ||
-    entry.clean > entry.passed || entry.passed > entry.total
-  )) delete data.blindHistory;
+  if (isRecord(data.noHelpStarted)) {
+    const starts = Object.entries(data.noHelpStarted).filter(([, at]) => validDate(at));
+    if (starts.length || !Object.keys(data.noHelpStarted).length) data.noHelpStarted = Object.fromEntries(starts);
+    else delete data.noHelpStarted;
+  } else delete data.noHelpStarted;
+  if (data.blindRun !== undefined) sanitizeReplay(data);
+  if (Array.isArray(data.blindHistory)) {
+    const history = data.blindHistory.filter(entry =>
+      isRecord(entry) && typeof entry.region === "string" && validDate(entry.startedAt) && validDate(entry.endedAt) &&
+      validCount(entry.total) && validCount(entry.passed) && validCount(entry.clean) &&
+      entry.clean <= entry.passed && entry.passed <= entry.total
+    );
+    if (history.length || !data.blindHistory.length) data.blindHistory = history;
+    else delete data.blindHistory;
+  } else delete data.blindHistory;
 }
 
 export type SaveLoad =

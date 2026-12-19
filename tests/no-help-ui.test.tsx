@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { emptyRpgState } from "../src/game/rpg";
 import { Game } from "../src/components/Game";
-import { formatElapsed } from "../src/components/NoHelpTimer";
+import { formatElapsed, startVisibleTimer } from "../src/components/NoHelpTimer";
 import { SkillsDialog } from "../src/components/SkillsDialog";
 import { missions, reviewMissions } from "../src/content";
 import { blindReplayMissions } from "../src/game/rules";
@@ -26,10 +27,12 @@ test("switching modes hides previously opened solutions, hints and active scans"
   const save: SaveData = {
     ...emptySave(), profile: { experience: "new", background: [], support: "guided" },
     currentMission: "restore-power", noHelp: { enabled: true, timer: true },
+    rpg: { ...emptyRpgState(), scanActiveFor: "restore-power" },
     hintsRevealed: { "restore-power": 1 }, solutionsViewed: { "restore-power": true },
   };
   const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
   expect(html).not.toContain("solution-reveal");
+  expect(html).not.toContain("scan-active-note");
   expect(html.split('class="hints"')[1].split("</section>")[0]).not.toContain("<ol>");
   expect(html.match(/class="no-help-timer"/g)).toHaveLength(1);
 });
@@ -65,6 +68,8 @@ test("an active run shows progress and a way out", () => {
   const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
   expect(html).toMatch(/Blind replay: Kestrel Ridge · 0\/\d+ passed/);
   expect(html).toContain("End replay");
+  expect(html).toMatch(/<input type="checkbox"[^>]*disabled=""[^>]*checked=""/);
+  expect(html).not.toContain('class="repair done current"');
   expect(html).not.toContain("Replaying replaces your draft");
 });
 
@@ -82,5 +87,35 @@ test("finishing the last mission offers Finish replay and reports the run result
   const passed = reducer(during, { type: "submitted", missionId, passed: true, support: "challenge", alsoRestores: [], noHelp: true });
   const render = (save: SaveData) => renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
   expect(render(passed)).toContain("Finish replay");
+  expect(render(passed)).not.toContain("Replay this mission");
   expect(render(reducer(passed, { type: "blind-end" }))).toContain("Blind replay finished: 1 of 1 clean, 1 passed.");
+});
+
+test("the timer excludes hidden intervals and starts a new visit at zero", () => {
+  vi.useFakeTimers();
+  const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("window", globalThis);
+  vi.stubGlobal("document", page);
+  const tick = vi.fn();
+  try {
+    const stop = startVisibleTimer(tick);
+    vi.advanceTimersByTime(2500);
+    page.visibilityState = "hidden";
+    page.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(60000);
+    expect(tick).toHaveBeenLastCalledWith(2);
+    page.visibilityState = "visible";
+    page.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(500);
+    expect(tick).toHaveBeenLastCalledWith(3);
+    stop();
+    vi.advanceTimersByTime(5000);
+    expect(tick).toHaveBeenLastCalledWith(3);
+    const stopNext = startVisibleTimer(tick);
+    expect(tick).toHaveBeenLastCalledWith(0);
+    stopNext();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

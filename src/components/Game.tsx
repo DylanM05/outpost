@@ -17,6 +17,7 @@ import {
   resumeTrack,
   noHelpActive,
   blindProgress,
+  inBlindRun,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
 import {
@@ -237,6 +238,18 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
   }, [save, rpgPrefs.quietHud, rpgPrefs.soundEnabled]);
   const review = mission.reviewSkill ? save.reviews[mission.reviewSkill] : undefined;
   const noHelp = noHelpActive(mission, save);
+  const replaying = inBlindRun(mission, save);
+  const progress = blindProgress(save);
+  const summary = save.blindHistory?.at(-1);
+  const [dismissedSummary, setDismissedSummary] = useState<string>();
+  const activeReplay = useRef<SaveData["blindRun"] | null>(save.blindRun);
+  useLayoutEffect(() => {
+    activeReplay.current = save.blindRun;
+    setLastRun(null);
+    setLastReward(null);
+    setConfidence(null);
+    return () => { activeReplay.current = null; };
+  }, [save.blindRun]);
   const lockedSupport = noHelp || !!mission.reviewSkill || mission.assessment;
   const noHelpTitle = "No-help mode is on: every mission starts from Challenge.";
   const support = supportChoice(mission, save, allMissions);
@@ -414,6 +427,10 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
           );
     setBusy(null);
+    // A result from a different replay must never update the restored attempt.
+    if (activeReplay.current === null) return;
+    if (activeReplay.current !== save.blindRun &&
+        (activeReplay.current?.missionIds.includes(target.id) || inBlindRun(target, save))) return;
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
       outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
@@ -525,7 +542,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             {noHelp && <span className="sr-only">{noHelpTitle}</span>}
           </label>
           <label className="support-picker">
-            <input type="checkbox" checked={save.noHelp?.enabled ?? false}
+            <input type="checkbox" checked={replaying || (save.noHelp?.enabled ?? false)} disabled={replaying}
               onChange={e => dispatch({ type: "set-no-help", enabled: e.target.checked, timer: save.noHelp?.timer ?? false })} />
             No help
           </label>
@@ -609,8 +626,19 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           />
         </div>
       </header>
-      {save.blindRun && <div className="restored-note" role="status">Blind replay: {regionMeta(save.blindRun.region).name} · {blindProgress(save).done}/{blindProgress(save).total} passed <button className="quiet" onClick={() => dispatch({ type: "blind-end" })}>{blindProgress(save).done === blindProgress(save).total ? "Finish replay" : "End replay"}</button></div>}
-      {!save.blindRun && save.blindHistory?.at(-1) && <p className="note">Blind replay finished: {save.blindHistory.at(-1)!.clean} of {save.blindHistory.at(-1)!.total} clean, {save.blindHistory.at(-1)!.passed} passed.</p>}
+      {save.blindRun ? (
+        <aside className="legacy-credit">
+          <span role="status">Blind replay: {regionMeta(save.blindRun.region).name} · {progress.done}/{progress.total} passed</span>
+          <button className="quiet" onClick={() => dispatch({ type: "blind-end" })}>
+            {progress.done === progress.total ? "Finish replay" : "End replay"}
+          </button>
+        </aside>
+      ) : summary && summary.endedAt !== dismissedSummary && (
+        <aside className="legacy-credit">
+          <span role="status">Blind replay finished: {summary.clean} of {summary.total} clean, {summary.passed} passed.</span>
+          <button className="quiet" onClick={() => setDismissedSummary(summary.endedAt)}>Dismiss</button>
+        </aside>
+      )}
 
       {!rpgPrefs.quietHud && rpg.legacyCredit && !rpg.legacyCredit.dismissed && (
         <aside className="legacy-credit" aria-label="Returning engineer rewards">
@@ -769,6 +797,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           }}
         />
         <Bench
+          key={replaying ? save.blindRun?.startedAt : "campaign"}
           mission={mission}
           code={code}
           edited={mission.id in save.drafts}
