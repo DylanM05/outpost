@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allMissions } from "../src/content";
 import { projectFiles } from "../src/content/fixtures";
-import { checkCode, loadWorkspaceCode, projectStartCode, saveWorkspaceCode, seedCode, setupCode, withProjectStart, type CheckReply } from "../src/relay/checks";
+import { checkCode, loadWorkspaceCode, projectStartCode, runSetup, saveWorkspaceCode, seedCode, withProjectStart, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -49,15 +49,15 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
   async function prepare(mission: (typeof terminalMissions)[number]) {
     await machine.reset();
     await machine.resize(100, 30);
-    if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+    if (mission.rootSetup.trim()) await runSetup(machine, mission.rootSetup, true);
     if (mission.project) await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
     if (mission.assessment && mission.workspaceFrom) {
       // Stand in for the checkpoint the release inherits: the previous mission, solved.
       const previous = terminalMissions.find(m => m.id === mission.workspaceFrom)!;
-      if (previous.rootSetup.trim()) await machine.call(setupCode(previous.rootSetup, true));
-      await machine.call(setupCode(previous.setup + "\n" + previous.solution));
+      if (previous.rootSetup.trim()) await runSetup(machine, previous.rootSetup, true);
+      await runSetup(machine, previous.setup + "\n" + previous.solution);
     }
-    if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
+    if (mission.setup.trim()) await runSetup(machine, mission.setup);
     await recordStart(mission);
     await machine.restartShell();
   }
@@ -90,7 +90,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     }
     if (mission.id === "keep-the-data") {
       // A learner who tried the example will have local data outside Git.
-      await machine.call(setupCode("cd project && python3 fieldlog.py add Yesterday"));
+      await runSetup(machine, "cd project && python3 fieldlog.py add Yesterday");
     }
     const solved = await checks(mission, mission.report?.answer ?? "");
     expect(solved.filter((c) => !c.passed)).toEqual([]);
@@ -107,11 +107,11 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     await prepare(mission);
     const tests = Array.from({ length: 5 }, (_, i) =>
       "def test_add_" + i + "():\n    from core import add_entry\n    assert add_entry('log', 'rain', [])['text'] == 'rain'");
-    await machine.call(setupCode("cd project\ncat >test_core.py <<'PY'\n" + tests.join("\n") + "\nPY\ngit add test_core.py && git commit -qm Tests"));
+    await runSetup(machine, "cd project\ncat >test_core.py <<'PY'\n" + tests.join("\n") + "\nPY\ngit add test_core.py && git commit -qm Tests");
     const result = await checks(mission, "");
     expect(result.filter(c => !c.hidden && !c.passed)).toEqual([]);
     expect(result.some(c => c.label.includes("Broken version") && !c.passed)).toBe(true);
-    await machine.call(setupCode("echo own > project/brief.txt"));
+    await runSetup(machine, "echo own > project/brief.txt");
     expect((await checks(mission, "")).find(c => c.label === "Original brief")?.passed).toBe(false);
   }, 300_000);
 
@@ -130,15 +130,15 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     for (const [index, step] of steps.entries()) {
       const mission = field[index];
       await machine.reset();
-      if (mission.rootSetup) await machine.call(setupCode(mission.rootSetup, true));
+      if (mission.rootSetup) await runSetup(machine, mission.rootSetup, true);
       if (index) {
         expect(mission.workspaceFrom).toBe(field[index - 1].id);
         await machine.call(loadWorkspaceCode(home));
       }
-      await machine.call(setupCode(mission.setup));
+      await runSetup(machine, mission.setup);
       await recordStart(mission);
       expect((await checks(mission, "")).some(c => !c.passed)).toBe(true);
-      await machine.call(setupCode(step));
+      await runSetup(machine, step);
       expect((await checks(mission, "")).filter(c => !c.passed)).toEqual([]);
       home = await machine.call<string>(saveWorkspaceCode(1_000_000));
     }
@@ -150,12 +150,12 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     // The implementation is written but only a README change is committed.
     const uncommitted = mission.solution.replace("git add core.py && git commit -qm 'Store and find notes'",
       "echo more >> README.md && git commit -qam 'Update the plan'");
-    await machine.call(setupCode(uncommitted));
+    await runSetup(machine, uncommitted);
     const failed = (await checks(mission, "")).filter(c => !c.passed).map(c => c.label);
     // The acceptance tests can't run without a committed core.py.
     expect(failed).toEqual(["Core file committed"]);
     // Editing files in the home folder can't change the graded brief.
-    await machine.call(setupCode("echo own > ~/project/brief.txt; echo own > ~/.project-brief"));
+    await runSetup(machine, "echo own > ~/project/brief.txt; echo own > ~/.project-brief");
     expect((await checks(mission, "")).find(c => c.label === "Original brief")?.passed).toBe(false);
   }, 300_000);
 
@@ -163,19 +163,19 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const mission = terminalMissions.find(m => m.id === "ship-it")!;
     const failing = async (extra: string) => {
       await prepare(mission);
-      await machine.call(setupCode(mission.solution + "\n" + extra));
+      await runSetup(machine, mission.solution + "\n" + extra);
       return (await checks(mission, "")).filter(c => !c.passed).map(c => c.label);
     };
     expect(await failing("git tag -d v1.0 && git tag v1.0")).toEqual(["Annotated tag v1.0"]);
     // A chain that began from the fieldlog example can't be released.
     await prepare(mission);
-    await machine.call(setupCode(mission.solution));
+    await runSetup(machine, mission.solution);
     start = JSON.stringify({ ...JSON.parse(start!), example: true });
     expect((await checks(mission, "")).filter(c => !c.passed).map(c => c.label)).toEqual(["Your own project"]);
     // With no checkpoint on this device, a project built here passes on its committed brief.
     await prepare(mission);
     start = JSON.stringify({ brief: "", base: "", example: false });
-    await machine.call(setupCode(mission.solution));
+    await runSetup(machine, mission.solution);
     expect((await checks(mission, "")).filter(c => !c.passed)).toEqual([]);
     expect(await failing("echo draft >> core.py")).toEqual(["Nothing left uncommitted"]);
     expect(await failing("echo x > later.txt && git add later.txt && git commit -qm Later")).toEqual(["Tag on the latest commit"]);
@@ -187,12 +187,12 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
     await prepare(mission);
     const regression = async () => (await checks(mission, "")).find(c => c.label === "The test catches the original bug");
-    await machine.call(setupCode(mission.solution
+    await runSetup(machine, mission.solution
       .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
-      .replace('"GALE" in classify(day)', "classify(day) == []")));
+      .replace('"GALE" in classify(day)', "classify(day) == []"));
     expect(await regression()).toMatchObject({ passed: false });
 
-    await machine.call(setupCode(`cd weather-post
+    await runSetup(machine, `cd weather-post
 echo 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py
 cat > test_alerts.py <<'EOF'
 from weatherpost.alerts import GALE_MS, classify
@@ -200,18 +200,18 @@ from weatherpost.summary import DaySummary
 
 def test_warning():
     assert "GALE" in classify(DaySummary("2026-12-02", 3, 6, 4, GALE_MS + 1))
-EOF`));
+EOF`);
     expect(await regression()).toMatchObject({ passed: true });
   }, 300_000);
 
   it("fix-the-gale rejects a calm-only test even when it imports a new constant", async () => {
     const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
     await prepare(mission);
-    await machine.call(setupCode(mission.solution
+    await runSetup(machine, mission.solution
       .replace("import classify", "import GALE_MS, classify")
       .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
       .replace('"GALE" in classify(day)', "classify(day) == []")
-      + "\necho 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py"));
+      + "\necho 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py");
     const failed = (await checks(mission, "")).filter(c => !c.passed);
     expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual(["The test catches the original bug"]);
   }, 180_000);
@@ -219,8 +219,8 @@ EOF`));
   it("add-since rejects dates alone and reports missing the warnings", async () => {
     const mission = terminalMissions.find(m => m.id === "add-since")!;
     await prepare(mission);
-    await machine.call(setupCode(mission.solution + `
-sed -i 's/print(figures, .*/print(day.day if args.since else figures)/' weatherpost/cli.py`));
+    await runSetup(machine, mission.solution + `
+sed -i 's/print(figures, .*/print(day.day if args.since else figures)/' weatherpost/cli.py`);
     const failed = (await checks(mission, "")).filter(c => !c.passed);
     expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual([
       "The report starts on 3 December",
@@ -236,7 +236,7 @@ sed -i 's/print(figures, .*/print(day.day if args.since else figures)/' weatherp
     await download;
     const saved = await machine.call<string>(saveWorkspaceCode(1_000_000));
     await machine.reset();
-    await machine.call(setupCode(mission.rootSetup, true));
+    await runSetup(machine, mission.rootSetup, true);
     await machine.call(loadWorkspaceCode(saved));
     await machine.restartShell();
     const filter = machine.nextPrompt();

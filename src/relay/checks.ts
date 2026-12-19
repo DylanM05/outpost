@@ -11,6 +11,7 @@
 // and for Python projects:
 //   tests_in, copy_of, mutant, original
 import type { RunResult } from "../python/harness";
+import type { RelayMachine } from "./machine";
 
 export const LIBRARY_PY = String.raw`
 import base64
@@ -844,6 +845,19 @@ export const startCode = (epoch: number) => `_start(${epoch})`;
 export const resizeCode = (columns: number, rows: number) => `_resize(${columns}, ${rows})`;
 export const restartShellCode = () => "_restart_shell()";
 export const setupCode = (script: string, root = false) => `_setup(${py(script)}, root=${root ? "True" : "False"})`;
+
+// _setup can spend 60 seconds running Git and Python inside the guest.
+// Allow time for emulation and the reply, without slowing down detection
+// of a stalled machine on ordinary requests.
+export async function runSetup(machine: RelayMachine, script: string, root = false) {
+  try {
+    await machine.call(setupCode(script, root), false, 90_000);
+  } catch (error) {
+    const stage = root ? "Root setup" : "Mission setup";
+    throw new Error(`${stage}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
 export const seedCode = (name: string, files: Record<string, string>, intoHome: boolean) => `_seed(${py(name)}, ${py(files)}, into_home=${intoHome ? "True" : "False"})`;
 export const viewCode = () => "result = dict(cwd=cwd(), **_tree())";
 export const repoViewCode = (repo: string) => `result = _repo_view(${py(repo)})`;

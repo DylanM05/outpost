@@ -52,7 +52,7 @@ test("the relay inherits only passed submissions and recovers from a damaged che
     await relay.reset(second);
     expect(machine.exec).toHaveBeenLastCalledWith(loadWorkspaceCode("damaged"));
     expect(machine.reset).toHaveBeenCalledTimes(2);
-    expect(machine.call).toHaveBeenCalledWith(setupCode(second.setup));
+    expect(machine.call).toHaveBeenCalledWith(setupCode(second.setup), false, 90_000);
     expect(relay.status).toEqual({ kind: "ready", missionId: second.id });
   } finally {
     vi.unstubAllGlobals();

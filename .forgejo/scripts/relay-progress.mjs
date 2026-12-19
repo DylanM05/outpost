@@ -9,6 +9,8 @@ export default class RelayProgress {
   }
 
   onTestCaseReady(test) {
+    // With --bail=1 Vitest still emits callbacks for all pending tests.
+    if (this.failed) return;
     this.started = Date.now();
     const label = `[${this.completed + 1}/${this.total}] ${test.name}`;
     console.log(label);
@@ -18,9 +20,12 @@ export default class RelayProgress {
   }
 
   onTestCaseResult(test) {
+    if (this.failed) return;
     clearInterval(this.timer);
     this.completed++;
-    console.log(`  ${test.result().state} in ${((Date.now() - this.started) / 1000).toFixed(1)}s`);
+    const state = test.result().state;
+    this.failed = state === "failed";
+    console.log(`  ${state} in ${((Date.now() - this.started) / 1000).toFixed(1)}s`);
   }
 
   onTestRunEnd() {
