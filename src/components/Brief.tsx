@@ -31,6 +31,8 @@ import type { RunRecord } from "./Bench";
 import { CrisisBossCard } from "./CrisisBossCard";
 import { EasierStartOffer } from "./EasierStartOffer";
 import { Markdown } from "./Markdown";
+import { PracticeCheck } from "./PracticeCheck";
+import { practiceFor } from "./practiceQuestions";
 
 interface Props {
   mission: Mission;
@@ -46,6 +48,7 @@ interface Props {
   onOpen(missionId: string): void;
   onOpenAtlas(): void;
   onReplay(): void;
+  onReturnToWork?(): void;
 }
 
 // Says why adaptive support moved, in terms of the mission that moved it,
@@ -87,6 +90,7 @@ export function Brief({
   onOpen,
   onOpenAtlas,
   onReplay,
+  onReturnToWork,
 }: Props) {
   const [section, setSection, pane] = useBriefSection();
   if (mission.reviewSkill) {
@@ -120,6 +124,7 @@ export function Brief({
   const showLessonShortcut = lessonStartsOpen(mission, save, support);
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
   const scanActive = save.rpg?.scanActiveFor === mission.id;
+  const practice = practiceFor(mission, save);
 
   const region = regionMeta(mission.region);
   const regionMissions = missions.filter((m) => m.region === mission.region);
@@ -184,6 +189,7 @@ export function Brief({
           </div>
         )}
 
+        {practice && <PracticeCheck key={mission.id} question={practice} kind={mission.kind} onReturn={onReturnToWork} />}
         {adapted && <p className="adapt-note">{adapted}</p>}
         {skipped.length > 0 && (
           <p className="adapt-note">
@@ -390,7 +396,11 @@ export function Brief({
             </div>
           ))}
         <p className="note">
-          {viewedSolution
+          {mission.kind === "predict"
+            ? "Predicting the output earns recognition. Try writing code that uses the idea to demonstrate it."
+            : mission.inspection
+            ? "Inspecting this change counts as practice. Write a solution of your own to demonstrate the skill."
+            : viewedSolution
             ? "You opened the reference solution on this attempt, so this mission counts as practice now. Replay without it later to demonstrate the skill."
             : support === "guided" && mission.kind !== "terminal"
               ? "Guided missions count as practice. To demonstrate a skill, solve a mission at Standard or Challenge support without hints."

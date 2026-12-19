@@ -132,3 +132,17 @@ git tag -a v1.0.1 -m "Restore the relay frequency"
 ## Restored
 
 The ridge relay is back on 147.360. Pell's antenna gain and the later schedule and tilt are untouched, and `v1.0.1` marks the repair so anyone can find it again.
+
+## Explain
+
+Why restore `relay.conf` from `HASH~1` instead of running `git revert HASH` on the commit that emptied it?
+
+Model answer: A revert undoes everything that commit changed, and the same commit also raised the antenna gain the crew wants to keep. Restoring one file from the commit's parent brings back only the frequency, and the repair lands as a new commit on top.
+
+1. `git revert` would delete the two commits that came after the damage.
+   Why not: A revert adds a new commit on top. The later commits stay in the history.
+2. `HASH` itself still has the frequency, so either command gives the same file.
+   Why not: `HASH` is the commit that removed the frequency. Its parent, `HASH~1`, is the last version that has it.
+3. (correct) A revert would also try to put the antenna gain back to `6`.
+4. `git restore` edits the old commit so the frequency was never lost.
+   Why not: `restore` only changes the file in your working folder. The bad commit stays in the history, and your repair is a new commit.

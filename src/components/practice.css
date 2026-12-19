@@ -1,0 +1,65 @@
+/* Practice question: an optional warm-up in the briefing after repeated failures. */
+
+.practice-check {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--focus);
+  background: var(--panel-raised);
+}
+
+.practice-lead {
+  margin: 0 0 10px;
+}
+
+.practice-panel {
+  margin-top: 12px;
+}
+
+.practice-panel fieldset {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.practice-panel legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.practice-code {
+  margin: 0 0 8px;
+}
+
+.practice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.practice-option input {
+  margin-top: 4px;
+}
+
+.practice-feedback p {
+  margin: 10px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--rule);
+}
+
+/* Text says right or wrong; the rule colour only reinforces it. */
+.practice-feedback .practice-right {
+  border-left-color: var(--ok);
+}
+
+.practice-feedback .practice-wrong {
+  border-left-color: var(--fault);
+}
+
+.practice-panel > .quiet,
+.practice-panel form > .quiet {
+  margin-top: 4px;
+}

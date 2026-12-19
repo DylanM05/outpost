@@ -339,3 +339,17 @@ expect("unknown routes", lambda: _call("GET", "/missing")[0], 404)
 ## Restored
 
 An order for seven units leaves three in the catalog. Valley is about to send a delivery confirmation twice.
+
+## Explain
+
+The bridge sends `Bearer valley-key` to Valley on every sync. Why does `POST /orders` with that same header return `401`?
+
+Model answer: The two credentials answer different questions. The Valley key proves the bridge to Valley. An order needs a local token signed with `api_secret` whose `sub` names the operator who is buying. The Valley key isn't a signed local token, so `_verify_token` returns `None`.
+
+1. The Valley key expired before the order arrived.
+   Why not: The key has no expiry claim to check. It fails because it isn't a signed local token at all.
+2. (correct) Orders need a token signed with `api_secret` that names the buyer, and the Valley key is neither.
+3. The order body is checked first, and the key fails that check.
+   Why not: Authentication runs before the body is read. A bad body returns `400`, not `401`.
+4. The bridge should pass the key on to Valley and let Valley approve the order.
+   Why not: Valley never sees local orders. The bridge decides who may buy with its own tokens.

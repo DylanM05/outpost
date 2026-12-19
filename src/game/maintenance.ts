@@ -1,6 +1,6 @@
 import type { Mission } from "../content/parse";
 import type { SkillId } from "../content/skills";
-import { isIndependent } from "./rules";
+import { demonstratesSkill } from "./rules";
 import type { SaveData } from "./save";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -33,7 +33,7 @@ export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: 
     if (!completed || !Number.isFinite(Date.parse(completed.at))) return [];
     const previous = save.reviews[skill];
     const evidence = campaign.filter((m) => m.skills.includes(skill))
-      .flatMap((m) => (save.completions[m.id] ?? []).filter(c => isIndependent(c, m)))
+      .flatMap((m) => (save.completions[m.id] ?? []).filter(c => demonstratesSkill(c, m, skill)))
       .map((c) => c.at).sort().at(-1);
     const state: ReviewState = previous ?? {
       round: 0, step: 0, dueAt: new Date(Date.parse(completed.at) + DAY).toISOString(),

@@ -180,7 +180,7 @@ function advanceScan(text: string, i: number, stack: string[], quote: string | n
   return null;
 }
 
-function parseExpectedGot(detail: string): ParsedDiff | null {
+export function parseExpectedGot(detail: string): ParsedDiff | null {
   const prefix = detail.match(/^[Ee]xpected /);
   if (!prefix) return null;
   let stack: string[] = [];
@@ -247,7 +247,7 @@ function sqlTablesFrom(events: TelemetryEvent[]): SqlTableData[] {
   return out;
 }
 
-export function Tests({ result, checks = false }: { result: RunResult; checks?: boolean }) {
+export function Tests({ result, checks = false, spotlight = null }: { result: RunResult; checks?: boolean; spotlight?: number | null }) {
   if (result.checks.length === 0) return null;
   return (
     <section className="tests">
@@ -256,12 +256,13 @@ export function Tests({ result, checks = false }: { result: RunResult; checks?: 
         {result.checks.map((check, i) => {
           const diff = !check.passed && check.detail ? parseExpectedGot(check.detail) : null;
           return (
-            <li key={i} className={check.passed ? "pass" : "fail"}>
+            <li key={i} className={(check.passed ? "pass" : "fail") + (i === spotlight ? " spotlight" : "")}>
               <span className="lamp-dot" aria-hidden="true" />
               <div>
                 <span className="sr-only">{check.passed ? "Passed: " : "Failed: "}</span>
                 {checks ? <span className="check-label">{check.label}</span> : <code>{check.label}</code>}
                 {check.hidden && <span className="tag">{checks ? "Hidden check" : "Hidden test"}</span>}
+                {i === spotlight && <span className="tag start-here">Start here</span>}
                 {diff ? (
                   <>
                     <dl className="test-diff">

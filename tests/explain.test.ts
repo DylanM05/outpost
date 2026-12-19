@@ -3,6 +3,7 @@ import type { ExplainRecord } from "../src/game/explain";
 import { downloadProgress } from "../src/game/saveProtection";
 import { expect, test, vi } from "vitest";
 import { parseMission } from "../src/content/parse";
+import { allMissions } from "../src/content";
 
 function mission(explain: string | null, assessment = true) {
   const fence = "```";
@@ -67,8 +68,25 @@ test("missions without an explain section have no prompt", () => {
   expect(mission(null).explain).toBeUndefined();
 });
 
-test("only assessments can include an explain section", () => {
-  expect(() => mission(VALID, false)).toThrow(/assessment/);
+test("practice missions can include an explain section", () => {
+  const practice = mission(VALID, false);
+  expect(practice.assessment).toBe(false);
+  expect(practice.explain?.options).toHaveLength(4);
+});
+
+const PRACTICE_PROMPTS = [
+  "repair-the-route", "restore-one-file", "repair-the-planner", "sync-the-settlements",
+  "authenticated-settlements", "diagnose-the-outage", "build-your-outpost",
+];
+
+test("the practice checkpoints load their explain prompts", () => {
+  const found = PRACTICE_PROMPTS.map(id => allMissions.find(m => m.id === id));
+  for (const m of found) {
+    expect(m?.assessment).toBe(false);
+    expect(m?.explain?.options.filter(o => o.correct)).toHaveLength(1);
+  }
+  const positions = found.map(m => m!.explain!.options.findIndex(o => o.correct));
+  expect(new Set(positions).size).toBeGreaterThanOrEqual(3);
 });
 
 test.each([

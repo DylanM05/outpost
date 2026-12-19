@@ -55,6 +55,7 @@ import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { RouteMeter } from "./RouteMeter";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
+import { nextFailedSubmits } from "./feedback";
 import { NoHelpTimer } from "./NoHelpTimer";
 import { ExplainIt } from "./ExplainIt";
 import { Brief } from "./Brief";
@@ -453,18 +454,24 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
       outcome.result.checks.every(c => c.hidden || c.passed) ? code : undefined;
-    setLastRun({ missionId: target.id, mode, outcome, key: ++runCount, prediction, interactiveCode });
+    const passed =
+      outcome.kind === "finished" &&
+      (predicting
+        ? outcome.result.error === null && comparePrediction(code, outcome.result.stdout).passed
+        : passedAll(outcome.result));
+    const key = ++runCount;
+    setLastRun((previous) => ({
+      missionId: target.id, mode, outcome, key, prediction, interactiveCode,
+      // Resume a draft at the same feedback step. Replays have their own run history.
+      failedSubmits: nextFailedSubmits(previous, target.id, mode, passed,
+        review?.active || !isRestored(save, target.id) ? save.submits[target.id] : 0),
+    }));
     if (mode !== "submit") {
       setLastReward(null);
       return;
     }
     setConfidence(null);
 
-    const passed =
-      outcome.kind === "finished" &&
-      (predicting
-        ? outcome.result.error === null && comparePrediction(code, outcome.result.stdout).passed
-        : passedAll(outcome.result));
     recordSubmission(passed, chosenConfidence, seconds);
   }
 
@@ -865,6 +872,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           dispatch={dispatch}
           onOpen={open}
           onOpenAtlas={() => setAtlasOpen(true)}
+          onReturnToWork={() => {
+            setMobilePane("bench");
+            requestAnimationFrame(() => {
+              const input = mission.kind === "code" ? '.cm-content[contenteditable="true"]'
+                : mission.kind === "predict" ? ".prediction textarea" : ".relay-terminal-screen textarea";
+              document.querySelector<HTMLElement>(`.bench ${input}`)?.focus();
+            });
+          }}
           onReplay={() => {
             dispatch({ type: "replay", missionId: mission.id, hideExplanation: !!mission.explain });
             if (mission.inspection) setInspectionReplay(count => count + 1);
@@ -909,6 +924,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           timer={noHelp && save.noHelp?.timer ? <NoHelpTimer missionId={mission.id} onTick={onTimerTick} /> : null}
           verdict={mission.inspection ? save.verdicts?.[mission.id] : undefined}
           onVerdict={onVerdict}
+          noHelp={noHelp}
         />
         <Plant
           key={`plant-${mission.id}`}

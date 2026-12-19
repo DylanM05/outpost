@@ -314,3 +314,17 @@ expect("reopened broker reads current state and counts only deliveries", lambda:
 ## Restored
 
 The operators can see the delivery backlog. Their next request adds quiet hours, so the report will need to distinguish suppressed alerts from successful ones.
+
+## Explain
+
+The guided starter counts dead letters with `COUNT(DISTINCT event_id)`. Why does that report `1` instead of `2` after the publisher retries `e1`?
+
+Model answer: Each failed attempt inserts its own dead letter. The broken hook failed `e1` twice, so there are two rows that share one event ID. `DISTINCT` collapses them into one and hides a failure that still needs attention.
+
+1. (correct) Both failed attempts at `e1` left a row, and the two rows share one event ID.
+2. `DISTINCT` drops rows whose error message repeats.
+   Why not: `COUNT(DISTINCT event_id)` compares only event IDs. The error text plays no part.
+3. The retry overwrites the first dead letter, so there is only one row anyway.
+   Why not: `dead_letters` has no unique constraint. Every failure inserts a new row.
+4. The one successful delivery cancels one of the failures.
+   Why not: Deliveries are stored in a separate table and never touch the dead letter count.

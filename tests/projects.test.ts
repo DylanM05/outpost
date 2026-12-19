@@ -46,7 +46,8 @@ test("shared skills require evidence in the selected path and suggest unlocked p
   });
   const js = pathProgress(catalog, save, "javascript");
   const sql = pathProgress(catalog, save, "sql");
-  expect(js.report.find((s) => s.id === "reading-code")?.evidence).toBe("demonstrated");
+  // js-coercion-trace is a prediction: it shows recognition, not a demonstration.
+  expect(js.report.find((s) => s.id === "reading-code")?.evidence).toBe("recognized");
   expect(sql.report.find((s) => s.id === "reading-code")?.evidence).toBe("untried");
   const jsMissions = missions.filter((m) => trackOfRegion(m.region) === "javascript");
   expect(js.projectsLeft).toBe(jsMissions.filter((m) => m.assessment).length);

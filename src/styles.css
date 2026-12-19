@@ -1753,6 +1753,10 @@ button.confidence-pill.active {
   border-left-color: var(--signal);
 }
 
+.skill.recognized {
+  border-left-color: var(--ink-soft);
+}
+
 .skill.practiced {
   border-left-color: var(--ok);
 }
@@ -3703,7 +3707,7 @@ button.confidence-pill.active {
 
 .dossier-mastery-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
 }
 
