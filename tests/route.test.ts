@@ -1,7 +1,7 @@
 import { campaignContinuation, isUnlocked } from "../src/game/rules";
 import { missions } from "../src/content";
 import { emptySave, reducer, parseSave, type Completion, type SaveData } from "../src/game/save";
-import { followsRoute, routeNext, routeProgress } from "../src/game/route";
+import { adjacentMission, followsRoute, routeNext, routeProgress } from "../src/game/route";
 import { expect, test } from "vitest";
 import { REGIONS } from "../src/content/regions";
 import { INSERTED_CHECKPOINTS, JOB_READY_ROUTE, isOnRoute } from "../src/content/route";
@@ -168,4 +168,18 @@ test.each(Object.entries(INSERTED_CHECKPOINTS))("%s preserves earlier passes and
     expect(passed.completions[checkpoint]).toMatchObject([{ viaAssessment: true, submits: 0 }]);
   }
   expect(parseSave(JSON.stringify(passed))!.completions).toEqual(passed.completions);
+});
+
+test("the briefing pager follows the road in both directions, respects locks and allows track order", () => {
+  const lab = missions.filter(m => m.region === "act41").at(-1)!;
+  const git = missions.find(m => m.region === "act4")!;
+  const linux = missions.filter(m => m.region === "act3").at(-1)!;
+  const tools = missions.filter(m => m.region === "act51");
+  expect(adjacentMission(missions, player("new"), lab, 1)).toBeNull();
+  const save = player("new", [linux.id, lab.id]);
+  expect(adjacentMission(missions, save, lab, 1)).toBe(git);
+  expect(adjacentMission(missions, save, git, -1)).toBe(lab);
+  const off = reducer(save, { type: "set-route", route: "off" });
+  expect(adjacentMission(missions, off, lab, 1)).toBe(tools[0]);
+  expect(adjacentMission(missions, player("experienced"), tools[0], 1)).toBe(tools[1]);
 });

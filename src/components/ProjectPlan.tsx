@@ -40,7 +40,7 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
         <ProjectSubmission mission={project} save={options.save} />
       )}
       <h4>Project skills · {proven} of {skills.length} demonstrated or retained</h4>
-      <p className="muted">Solve a repair on Standard or Challenge without hints or the reference solution to demonstrate a skill.</p>
+      <p className="muted">To demonstrate a skill, solve a mission without hints or the reference solution. Use Standard or Challenge for code, or any support level in the terminal.</p>
       <ul className="project-skills">
         {skills.map(({ id, name, evidence, practice }) => (
           <li key={id}>

@@ -16,7 +16,7 @@ Boot.dev's Backend path is 17 courses and 8 projects, about 540 hours in their c
 
 - **The relay line** covers the shell, files, programs, pipes and permissions on an emulated Linux machine. Its 32 missions include building and installing `logscan`. The 11 optional Tools I missions add file management, links, process control and ownership recovery.
 
-- **The archive** covers Git setup, commits, branches, remotes, merge conflicts, ignored files and recovery in 36 missions. The valley and ridge share bare repositories in `/srv/archive`. Learners clone, push, pull, handle a refused push and ship a feature. The 20 optional Tools II missions cover Git internals, configuration, rebasing, hard resets, worktrees, history recovery and release tags.
+- **The archive** covers Git setup, commits, branches, remotes, merge conflicts, ignored files and recovery in 37 missions. The valley and ridge share bare repositories in `/srv/archive`. Learners clone, push, pull, handle a refused push and ship a feature. The 20 optional Tools II missions cover Git internals, configuration, rebasing, hard resets, worktrees, history recovery and release tags.
 
 - **The workshop follows Learn OOP's order**: clean code, classes, encapsulation, abstraction, inheritance, and polymorphism (47 lessons in six chapters), in 27 editor missions across nine systems, including the gaps Act I left: default and keyword arguments, `raise`, and objects as references. Learn OOP stays in the browser, and so do these chapters. Modules, packages, and pytest aren't in Learn OOP; Boot.dev meets them in its guided projects on the learner's own machine. Here they're three systems on the relay terminal, ending with an independent mission that extends fleet control and its tests.
 
@@ -51,7 +51,7 @@ Each act is a region of the world, with a guided build in the middle and an inde
 | I | Kestrel Ridge | Python fundamentals: output, errors, variables, types, functions, scope, decisions, loops, lists, strings, dictionaries, sets, debugging, exceptions | (folded into missions) | Restart the outpost *(built: 45 missions)* |
 | II | The survey office | Algorithms I: complexity, searching, sorting, recursion, hashing, grid search | Route planner for the drone survey | Plan the survey within a work budget *(built: 34 missions)* |
 | III | The relay line | The command line, files and folders, reading and searching files, running Python from the shell, input and output, permissions | `logscan`, a command-line tool that summarizes logs from files or pipes | Bring the line online *(built: 32 missions)* |
-| IV | The archive | Git repositories, commits, history, branches, merging, conflicts, remotes, ignoring files and recovery | Version `logscan` and ship a change through the archive | Recover the archive from a repository's history *(built: 36 missions)* |
+| IV | The archive | Git repositories, commits, history, branches, merging, conflicts, remotes, ignoring files and recovery | Version `logscan` and ship a change through the archive | Recover the archive from a repository's history *(built: 37 missions)* |
 | V | The workshop | Clean code, classes, encapsulation, abstraction, inheritance, polymorphism, special methods, modules, testing with pytest | Fleet control for the drones | Extend fleet control and its tests *(built: 35 missions)* |
 | VI | The deep survey | Functional tools, stacks, queues, linked lists, quicksort, BSTs, tries, heaps, graphs/DFS, Dijkstra's shortest paths, dynamic programming, P vs NP | Fuel-aware route planner | Make a slow planner fast enough without changing its answers *(built: 35 missions)* |
 | VII | The exchange | HTTP, JSON, SQL, building an API, authentication, webhooks | Catalog sync and authenticated orders | Handle signed delivery retries *(built: 33 missions)* |
@@ -92,7 +92,7 @@ Learners still need to work on their own computers eventually. A later chapter c
 
 ## Job-ready route
 
-The 305-mission main road follows Acts I–IX, with Lab I after Act III and Job I after Act V. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The Atlas marks every other region as a side trip.
+The 306-mission main road follows Acts I–IX, with Lab I after Act III and Job I after Act V. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The Atlas marks every other region as a side trip.
 
 ## Field jobs
 
@@ -104,7 +104,7 @@ The next two jobs depend on the timed playthrough of Job I. Split any mission th
 
 ## Learning loop now implemented
 
-Outpost has **917 campaign missions across 52 regions** in six independent tracks. Python & Systems has 661 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **918 campaign missions across 52 regions** in six independent tracks. Python & Systems has 662 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 

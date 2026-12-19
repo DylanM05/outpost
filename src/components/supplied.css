@@ -1,0 +1,54 @@
+/* Supplied code: the helpers a mission writes for the player above their task. */
+
+.supplied-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.supplied-count {
+  color: var(--ink-soft);
+}
+
+/* Lines the mission supplied: a ruled margin plus a text label, not colour alone. */
+.editor .cm-supplied {
+  background: color-mix(in srgb, var(--screen-raised) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--screen-soft);
+}
+
+.editor .cm-supplied-label {
+  padding: 2px 12px;
+  color: var(--screen-soft);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+
+.editor .cm-supplied-label-task {
+  margin-top: 4px;
+  border-top: 1px dashed var(--screen-soft);
+  color: var(--signal);
+}
+
+.editor .cm-supplied-fold {
+  margin: 0 2px;
+  padding: 0 8px;
+  border: 1px solid var(--screen-soft);
+  border-radius: 3px;
+  background: var(--screen-raised);
+  color: var(--screen-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor .cm-supplied-fold:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  .bench-head:has(.supplied-controls) {
+    flex-wrap: wrap;
+  }
+}

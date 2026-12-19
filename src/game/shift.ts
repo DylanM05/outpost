@@ -32,7 +32,7 @@ export function shiftAssignments({
   if (campaign) result.push({ kind: "campaign", mission: campaign });
 
   const eligible = missions.filter((m) =>
-    isRestored(save, m.id) && !hasCleanCredit(rpg, m.id, save.completions[m.id]),
+    isRestored(save, m.id) && !hasCleanCredit(rpg, m.id, save.completions[m.id], m.kind),
   );
   const mastery = eligible.find((m) => trackOfRegion(m.region) === track) ?? eligible[0];
   if (mastery) result.push({ kind: "mastery", mission: mastery });

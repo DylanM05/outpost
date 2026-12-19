@@ -1,3 +1,4 @@
+import { trackOfRegion } from "../content/regions";
 import type { Mission } from "../content/parse";
 import { JOB_READY_ROUTE, isOnRoute, type RouteStop } from "../content/route";
 import { isRestored, isUnlocked } from "./rules";
@@ -43,4 +44,21 @@ export function routeNext(missions: Mission[], save: SaveData, current: Mission,
     if (local) return local;
   }
   return routeProgress(missions, save, unlockAll).next;
+}
+
+// The briefing pager moves one lesson at a time, including completed lessons.
+// Check locks against the full catalog even when skipping optional regions.
+export function adjacentMission(
+  missions: Mission[], save: SaveData, current: Mission, direction: -1 | 1, unlockAll = false,
+): Mission | null {
+  const index = missions.indexOf(current);
+  if (index === -1) return null;
+  const road = followsRoute(save.profile) && isOnRoute(current.region);
+  for (let i = index + direction; i >= 0 && i < missions.length; i += direction) {
+    const candidate = missions[i];
+    if (trackOfRegion(candidate.region) !== trackOfRegion(current.region)) return null;
+    if (road && !isOnRoute(candidate.region)) continue;
+    return isUnlocked(missions, save, i, unlockAll) ? candidate : null;
+  }
+  return null;
 }

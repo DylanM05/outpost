@@ -33,6 +33,7 @@ export const SIDE_TRIP_NOTE: Partial<Record<string, string>> = {
 export const INSERTED_CHECKPOINTS: Partial<Record<string, readonly string[]>> = {
   "plan-the-survey": ["repair-the-route"],
   "speed-up-the-planner": ["repair-the-planner"],
+  "recover-the-archive": ["restore-one-file"],
   "connect-the-settlements": ["sync-the-settlements", "authenticated-settlements"],
   "fix-the-outage": ["diagnose-the-outage"],
 };

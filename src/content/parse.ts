@@ -69,6 +69,9 @@ export interface Mission {
   explain?: Explain;
   // code missions
   inspection: Inspection | null;
+  // The "## Provided" helpers every starter and the solution begin with,
+  // including the blank lines before the player's task; empty for none.
+  provided?: string;
   starters: Record<SupportLevel, string>;
   checks: string;
   hiddenChecks: string;
@@ -131,6 +134,12 @@ function guidedRepair(solution: string, diff: string, fail: (message: string) =>
     fail("Guided diff must change one unique block of the solution");
   }
   return (source.slice(0, start) + after + source.slice(start + before.length)).slice(1);
+}
+
+// The text a "## Provided" block puts before every starter. The editor finds
+// the player's task by looking for exactly this prefix.
+export function providedPrefix(provided: string | null): string {
+  return provided ? provided + "\n\n" : "";
 }
 
 export function parseMission(source: string, file: string, region = ""): Mission {
@@ -255,8 +264,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
   }
 
   // Shared helpers stay editable, including during a Challenge replay.
-  const provided = optionalCode("provided");
-  const prefix = provided ? provided + "\n\n" : "";
+  const prefix = providedPrefix(optionalCode("provided"));
   const solution = code("solution");
   const shared = optionalCode("starter");
   let inspection: Inspection | null = null;
@@ -277,6 +285,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
   return {
     ...common,
     inspection,
+    provided: prefix,
     starters: {
       guided: prefix + guided,
       standard: prefix + (optionalCode("starter: standard") ?? shared ?? guided),

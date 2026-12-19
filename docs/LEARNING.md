@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost has **917 campaign missions across 52 regions** in six independent tracks. Python & Systems has 661 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost has **918 campaign missions across 52 regions** in six independent tracks. Python & Systems has 662 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -37,7 +37,7 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - Onboarding sets the starting level for every skill.
 - A **clean solve** (no hints, at most two submissions) gives the next mission for each of its skills one level less support: Guided, then Standard, then Challenge.
 - A **struggle** (two or more hints, or four or more submissions before passing) gives the next mission one level more support. Anything in between leaves the level alone.
-- Only code missions move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. Their completions count as skill evidence under the same rules as every other mission, so a player whose level for a skill is Guided records practice even though a terminal mission gives no code to start from. Revisit this in playtesting.
+- Only code missions move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. A terminal repair completed without hints demonstrates the skill at any support setting, including on existing saves.
 - The briefing opens on **Objective** at every support level. For regular missions, **Lesson** is always available. Guided players also see a **Read lesson** shortcut under the objective. Standard players see it until they restore the mission. Assessments use **Reference** instead of **Lesson**. Maintenance calls have only **Objective** and **Hints**.
 - A mission with several skills uses the most supportive of their levels, so it's never harder to start than its least-practiced part. A mission's own completions don't count toward its level, so a replay starts where the original did.
 - Missions restored by passing the final mission don't count either way.
@@ -59,9 +59,9 @@ After finishing a region's code and prediction missions, choose **Blind replay t
 
 ## Practice on the job-ready route
 
-The job-ready route has 305 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. They do not gate the next mission.
+The job-ready route has 306 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. They do not gate the next mission.
 
-Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push, a merge conflict and shared history recovery. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
+Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push and a merge conflict. Learners recover a single file and tag the repair before the shared history assessment. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
 
 In Act II learners combine individual flight legs before planning a whole survey. Act VI changes an unlimited supply problem into one with finite stock before asking learners to optimize for cargo value.
 
@@ -84,7 +84,7 @@ When a rating is chosen, the submission outcome (pass or fail) is recorded in `c
 ## Skill evidence
 
 - **Practiced:** completed with guided support, hints, or a heavily retried maintenance attempt.
-- **Demonstrated:** completed a related mission at Standard or Challenge without hints. Maintenance additionally requires at most two submissions.
+- **Demonstrated:** completed a related mission at Standard or Challenge without hints. Unaided terminal work qualifies at any support level. Maintenance additionally requires at most two submissions.
 - **Retained:** a clean maintenance success at least seven elapsed days after earlier independent evidence. A supported maintenance result clears that baseline; later independent evidence establishes a new one.
 
 Retained records a historical achievement. It does not expire or imply permanent mastery. Calls continue after retention is recorded. The capstone earns evidence only for its explicitly tagged skills, not everything it unlocks.

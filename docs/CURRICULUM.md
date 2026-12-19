@@ -9,7 +9,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python basics](https://www.boot.dev/courses/learn-python-beginners) | Acts 1–2 | Verify each chapter against the introductory missions |
 | [Shell and Linux](https://www.boot.dev/courses/learn-linux) | Act 3, Tools I | The main road covers terminal, files, logs, scripts and basic security. Tools I adds advanced shell workflows and permissions |
 | [Git foundations](https://www.boot.dev/courses/learn-git) | Act 4 | Verify the beginner sequence in a fresh repository |
-| [Advanced Git](https://www.boot.dev/courses/learn-git-2) | Tools II, Act 4 | Tools II covers rebasing, conflict recovery, worktrees, history forensics and release depth. Act 4 keeps a merge conflict and a shared history recovery assessment |
+| [Advanced Git](https://www.boot.dev/courses/learn-git-2) | Tools II, Act 4 | Tools II covers rebasing, conflict recovery, worktrees, history forensics and release depth. Act 4 covers conflict resolution, restoring a file from history, an annotated tag and recovery in a shared repository |
 | [Python object design](https://www.boot.dev/courses/learn-object-oriented-programming-python) | Act 5 | Audit composition, inheritance and practice projects |
 | [Functional Python](https://www.boot.dev/courses/learn-functional-programming-python) | Acts 2, 6 and 46 | All nine chapter topics have exercises. The wind farm adds streaming transformations, recursive folds, closures, currying, decorator factories, sum types and a sensor monitor. |
 | [Algorithms and structures](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python) | Acts 2 and 6 | Compare complexity and structure exercises chapter by chapter |

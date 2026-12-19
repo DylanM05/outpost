@@ -340,11 +340,13 @@ export function campaignContinuation(
 export type Evidence = "retained" | "demonstrated" | "practiced" | "untried";
 
 // Independent means the player solved it without step-by-step code, hints, or opening the reference solution.
-export function isIndependent(completion: Completion): boolean {
+// Terminal missions start from the same empty shell at every level, so Guided
+// support gives no extra code there. Passing the mission lets old saves count too.
+export function isIndependent(completion: Completion, mission?: Pick<Mission, "kind">): boolean {
   return (
     !completion.viaAssessment &&
     !completion.solutionViewed &&
-    completion.support !== "guided" &&
+    (completion.support !== "guided" || mission?.kind === "terminal") &&
     completion.hintsUsed === 0 &&
     (!completion.maintenance || completion.submits <= 2)
   );
@@ -361,8 +363,16 @@ export interface SkillReport {
 export function skillReport(missions: Mission[], save: Pick<SaveData, "completions" | "reviews">): SkillReport[] {
   return (Object.keys(SKILLS) as SkillId[]).map((id) => {
     const related = missions.filter((m) => m.skills.includes(id));
-    const played = related.flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment));
-    const evidence: Evidence = save.reviews[id]?.retainedAt ? "retained" : played.some(isIndependent) ? "demonstrated" : played.length > 0 ? "practiced" : "untried";
+    const played = related.flatMap((m) =>
+      (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ mission: m, c })),
+    );
+    const evidence: Evidence = save.reviews[id]?.retainedAt
+      ? "retained"
+      : played.some(({ mission, c }) => isIndependent(c, mission))
+        ? "demonstrated"
+        : played.length > 0
+          ? "practiced"
+          : "untried";
     return { id, ...SKILLS[id], evidence, missions: related };
   });
 }
