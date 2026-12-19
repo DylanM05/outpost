@@ -8,11 +8,12 @@ const STORE = "workspaces";
 
 interface Workspace {
   home: string;
+  reviewRound?: number;
   at: string;
 }
 
 let opening: Promise<IDBDatabase | null> | null = null;
-const unsaved = new Map<string, string>();
+const unsaved = new Map<string, Workspace>();
 
 function database(): Promise<IDBDatabase | null> {
   opening ??= new Promise((resolve) => {
@@ -43,17 +44,18 @@ async function transact<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore
   });
 }
 
-export async function loadWorkspace(missionId: string): Promise<string | null> {
-  const fallback = unsaved.get(missionId);
-  if (fallback !== undefined) return fallback;
-  const entry = await transact<Workspace | undefined>("readonly", (store) => store.get(missionId));
-  return entry?.home ?? null;
+export async function loadWorkspace(missionId: string, reviewRound?: number): Promise<string | null> {
+  const entry = unsaved.get(missionId) ?? await transact<Workspace | undefined>("readonly", (store) => store.get(missionId));
+  // Keep only the latest workspace per variant. An unfinished review resumes,
+  // but its completed files cannot pass the next rotation automatically.
+  return entry && entry.reviewRound === reviewRound ? entry.home : null;
 }
 
 // False means the files will only be available until the page closes.
-export async function saveWorkspace(missionId: string, home: string): Promise<boolean> {
-  const key = await transact("readwrite", (store) => store.put({ home, at: new Date().toISOString() } satisfies Workspace, missionId));
-  if (key === undefined) unsaved.set(missionId, home);
+export async function saveWorkspace(missionId: string, home: string, reviewRound?: number): Promise<boolean> {
+  const entry: Workspace = { home, reviewRound, at: new Date().toISOString() };
+  const key = await transact("readwrite", (store) => store.put(entry, missionId));
+  if (key === undefined) unsaved.set(missionId, entry);
   else unsaved.delete(missionId);
   return key !== undefined;
 }

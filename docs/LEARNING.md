@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost has **918 campaign missions across 52 regions** in six independent tracks. Python & Systems has 662 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost has **919 campaign missions across 52 regions** in six independent tracks. Python & Systems has 663 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. There are 337 maintenance tasks for 111 skills. The 322 browser tasks cover 73 Python, 12 JavaScript, 12 SQL and 9 TypeScript skills. Fifteen terminal tasks revisit pipelines, permissions, Git history, branches and testing. Each terminal pool has three variants. Returning to an unfinished call restores its files. A new round starts with a fresh workspace, even when a variant repeats. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -63,13 +63,13 @@ After finishing a region's code and prediction missions, choose **Blind replay t
 
 ## Practice on the job-ready route
 
-The job-ready route has 306 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. Seven practice checkpoints also ask learners to explain a choice before they reach the next assessment. A wrong choice or an explanation marked Partly or I missed it appears under **Explanations to revisit** in Skills. A correct retry clears the reminder unless the learner still marks their explanation incomplete. Skipping or missing a question has no effect on progress, evidence or support.
+The job-ready route has 307 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. Eight practice checkpoints also ask learners to explain a choice before they reach the next assessment. A wrong choice or an explanation marked Partly or I missed it appears under **Explanations to revisit** in Skills. A correct retry clears the reminder unless the learner still marks their explanation incomplete. Skipping or missing a question has no effect on progress, evidence or support.
 
 Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push and a merge conflict. Learners recover a single file and tag the repair before the shared history assessment. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
 
 In Act II learners combine individual flight legs before planning a whole survey. Act VI changes an unlimited supply problem into one with finite stock before asking learners to optimize for cargo value.
 
-Act VII builds one settlement bridge in three steps. Each step supplies a working reference version of the earlier work. Learners sync the catalog, serve authenticated orders and then independently handle signed deliveries that may arrive twice. In Act VIII they diagnose the outage before repairing the supplied service. Act IX adds live counts to a working v1 broker. The change request starts from that version and extends the counts to include suppressed alerts.
+Act VII builds one settlement bridge in three steps. Each step supplies a working reference version of the earlier work. Learners sync the catalog, serve authenticated orders and then independently handle signed deliveries that may arrive twice. In Act VIII they diagnose the outage before repairing the supplied service. Act IX adds live counts to a working v1 broker. Learners write regression tests for quiet hours across midnight, the end boundary and an emergency override. The final change request leaves the migration design and order of work to the learner. Its explanation asks them to weigh a duplicate alert against a lost one.
 
 A save with an earlier assessment pass keeps its progress through the new practice missions. These restorations grant no independent skill evidence. An existing draft of an assessment stays accessible while the new practice remains available.
 
@@ -105,7 +105,7 @@ Campaign restoration never depends on waiting days for a review. The earlier pro
 
 ## Playtest protocol
 
-Recruit three to five beginners or tutorial-dependent learners for an initial usability study. This sample can reveal confusing instructions and recurring obstacles, but cannot establish causal learning gains.
+Use the [beginner playtest kit](BEGINNER-PLAYTEST.md) for the script, transfer problems, scoring rubric and observation sheet. Recruit three to five beginners or tutorial-dependent learners for an initial usability study. This sample can reveal confusing instructions and recurring obstacles, but cannot establish causal learning gains.
 
 Observe a teaching sequence, then offer an unfamiliar application problem. Record whether it was solved, hints and submissions used, misconceptions, and whether the learner can explain the result. Invite them back about a week later with a new problem assessing the same skill. Do not reuse a reviewed task as the only outcome measure.
 

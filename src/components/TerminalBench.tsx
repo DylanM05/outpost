@@ -16,20 +16,20 @@ const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
 // A terminal mission: the player works in the relay terminal, a real Linux
 // shell, and Check looks at what they've done to the machine.
 export function TerminalBench(props: BenchProps) {
-  const { mission, busy } = props;
+  const { mission, busy, reviewRound } = props;
   const status = useSyncExternalStore(relay.subscribe, relay.getStatus, relay.getStatus);
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
-  useEffect(() => void relay.open(mission), [mission]);
+  useEffect(() => void relay.open(mission, reviewRound), [mission, reviewRound]);
 
   // Until this mission's files are in place, the terminal still shows the last one.
-  const ready = status.kind === "ready" && status.missionId === mission.id;
+  const ready = status.kind === "ready" && status.missionId === mission.id && status.reviewRound === reviewRound;
   const blocked = busy !== null || !ready || props.completed;
   const check = () => !blocked && props.onExecute("run");
   const submit = () => !blocked && props.onExecute("submit");
   const startOver = () => {
     if (window.confirm("Start this mission over? Every file goes back to how it began, and the terminal restarts.")) {
-      void relay.reset(mission);
+      void relay.reset(mission, reviewRound);
     }
   };
 
@@ -67,7 +67,7 @@ export function TerminalBench(props: BenchProps) {
       <div className="relay-terminal">
         <RelayTerminal label={`Relay terminal for ${mission.title}`} onCheck={check} onSubmit={submit} />
         {!ready && (
-          <TerminalStatus status={status.kind === "ready" ? { kind: "preparing" } : status} onRetry={() => void relay.open(mission)} />
+          <TerminalStatus status={status.kind === "ready" ? { kind: "preparing" } : status} onRetry={() => void relay.open(mission, reviewRound)} />
         )}
       </div>
 

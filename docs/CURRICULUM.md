@@ -57,5 +57,5 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Power BI](https://www.boot.dev/courses/learn-power-bi) | — | Build data models, measures, visual reports and refresh workflows |
 | [First independent build](https://www.boot.dev/courses/build-personal-project-1) | The open field after Act IX covers choosing, planning, building, testing, reviewing and releasing a project | Covered |
 | [Second independent build](https://www.boot.dev/courses/build-personal-project-2) | — | Add a second portfolio cycle with testing, release and feedback |
-| [Capstone](https://www.boot.dev/courses/build-capstone-project) | Act 9 | Act 9 adds stats to a supplied broker before a live migration. The open field covers the independent build. Demo review remains open |
+| [Capstone](https://www.boot.dev/courses/build-capstone-project) | Act 9 | Act 9 adds stats to a supplied broker and asks learners to [test quiet hours](../src/content/act9/03b-prove-quiet-hours.md) before a live migration. The open field covers the independent build. Demo review remains open |
 | [Programming careers](https://www.boot.dev/courses/learn-job-search) | — | Practice portfolio presentation, applications, interviews and follow-up |

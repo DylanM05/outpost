@@ -45,7 +45,7 @@ export type RelayStatus =
   | { kind: "off" }
   | { kind: "loading"; loaded: number; total: number }
   | { kind: "preparing" }
-  | { kind: "ready"; missionId: string; temporaryCheckpoint?: boolean }
+  | { kind: "ready"; missionId: string; reviewRound?: number; temporaryCheckpoint?: boolean }
   | { kind: "failed"; message: string };
 
 export type FileEntry = [name: string, children: FileEntry[] | null];
@@ -130,6 +130,7 @@ class RelaySession {
   private machine: Promise<RelayMachine> | null = null;
   // The mission whose files are in the machine, once it's ready.
   private mission: Mission | null = null;
+  private reviewRound?: number;
   // Bumped whenever the files are replaced, so a save that started before
   // can't overwrite the new mission's workspace.
   private generation = 0;
@@ -161,10 +162,10 @@ class RelaySession {
   getRepoView = () => this.repoView;
 
   // Sets the machine up for a mission, unless it already is.
-  open(mission: Mission): Promise<void> {
+  open(mission: Mission, reviewRound?: number): Promise<void> {
     return this.enqueue(async () => {
-      if (this.mission?.id === mission.id && this.status.kind === "ready") return;
-      await this.prepare(mission, await loadWorkspace(mission.id));
+      if (this.mission?.id === mission.id && this.reviewRound === reviewRound && this.status.kind === "ready") return;
+      await this.prepare(mission, await loadWorkspace(mission.id, reviewRound), reviewRound);
     }).catch(() => {});
   }
 
@@ -196,17 +197,19 @@ class RelaySession {
   }
 
   // Throws away the player's files and starts the mission over.
-  reset(mission: Mission): Promise<void> {
+  reset(mission: Mission, reviewRound?: number): Promise<void> {
     return this.enqueue(async () => {
       await clearWorkspace(mission.id);
-      await this.prepare(mission, null);
+      await this.prepare(mission, null, reviewRound);
     }).catch(() => {});
   }
 
-  check(mission: Mission, mode: RunMode, answer: string): Promise<RunOutcome> {
+  check(mission: Mission, mode: RunMode, answer: string, reviewRound?: number): Promise<RunOutcome> {
     return this.enqueue(async (): Promise<RunOutcome> => {
       try {
-        if (this.mission?.id !== mission.id) await this.prepare(mission, await loadWorkspace(mission.id));
+        if (this.mission?.id !== mission.id || this.reviewRound !== reviewRound) {
+          await this.prepare(mission, await loadWorkspace(mission.id, reviewRound), reviewRound);
+        }
         const machine = await this.start();
         const hidden = mode === "submit" ? mission.hiddenChecks : "";
         const visible = withProjectStart(mission.checks, this.projectStart);
@@ -295,7 +298,7 @@ class RelaySession {
     return this.machine;
   }
 
-  private async prepare(mission: Mission, saved: string | null) {
+  private async prepare(mission: Mission, saved: string | null, reviewRound?: number) {
     const machine = await this.start();
     this.generation++;
     this.mission = null;
@@ -369,7 +372,8 @@ class RelaySession {
       throw error;
     }
     this.mission = mission;
-    this.setStatus({ kind: "ready", missionId: mission.id });
+    this.reviewRound = reviewRound;
+    this.setStatus({ kind: "ready", missionId: mission.id, reviewRound });
     this.refreshView();
   }
 
@@ -402,7 +406,7 @@ class RelaySession {
     if (generation !== this.generation || this.mission?.id !== missionId) return;
     const machine = await this.start();
     const home = await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT));
-    if (home && generation === this.generation) await saveWorkspace(missionId, home);
+    if (home && generation === this.generation) await saveWorkspace(missionId, home, this.reviewRound);
     return home;
   }
 

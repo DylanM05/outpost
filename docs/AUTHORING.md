@@ -406,7 +406,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 
 ## Maintenance calls
 
-Write review tasks in `src/content/maintenance/`, using the same Markdown sections and checks as code missions. Add two front-matter fields:
+Write review tasks in `src/content/maintenance/`, using the same Markdown sections and checks as campaign code or terminal missions. Add two front-matter fields.
 
 ```yaml
 reviewSkill: functions
@@ -419,7 +419,7 @@ Maintenance does not add campaign lamps, unlock the next campaign repair, or get
 
 Creation tasks use an empty fenced `## Starter`; debugging and modification tasks can provide the existing faulty or outdated program. Do not include scaffolding that gives away the intended solution. Requirements must be complete enough to solve without a lesson; hidden checks must only test stated requirements. Give supportive progressive hints. The required Concept section is not displayed during maintenance.
 
-The scheduler handles dates, repeated attempts, and rotating variants. All review reference solutions and all starters run through the same Python content tests as campaign missions. Scheduler and rendering tests cover saves and the review interface. See [LEARNING.md](LEARNING.md) for exact evidence rules, current coverage, and limits.
+The scheduler handles dates, repeated attempts, and rotating variants. Browser reviews use the campaign content tests. For terminal reviews, run the relay content tests with the VM installed. Confirm at least one check fails on the untouched workspace and every check passes after the reference commands. Scheduler and rendering tests cover saves and the review interface. See [LEARNING.md](LEARNING.md) for exact evidence rules, current coverage, and limits.
 
 ### Python arcade projects
 

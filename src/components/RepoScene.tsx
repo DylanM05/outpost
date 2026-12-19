@@ -11,7 +11,7 @@ const LANE_COLORS = 5;
 // with branches and HEAD marked, and the files that have changed since the
 // last commit. It refreshes after every command.
 export function RepoScene() {
-  const view = useSyncExternalStore(relay.subscribe, relay.getRepoView);
+  const view = useSyncExternalStore(relay.subscribe, relay.getRepoView, () => null);
   if (!view) return <p className="muted">Git history will appear when the terminal connects.</p>;
   if (view.repo === null) {
     return (

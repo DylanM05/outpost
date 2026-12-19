@@ -1,4 +1,4 @@
-import { INSERTED_CHECKPOINTS } from "../content/route";
+import { INSERTED_CHECKPOINTS, isOnRoute } from "../content/route";
 import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
@@ -336,8 +336,8 @@ export function campaignContinuation(
     ? missions.findIndex((m) => m.id === current.prerequisite)
     : missions.indexOf(current);
   if (from < 0) return nextMission(missions, save, -1, unlockAll);
-  if (followsRoute(save.profile) && !current.reviewSkill) {
-    const next = routeNext(missions, save, current, unlockAll);
+  if (followsRoute(save.profile) && (!current.reviewSkill || isOnRoute(missions[from].region))) {
+    const next = routeNext(missions, save, missions[from], unlockAll);
     if (next) return next;
   }
   const track = trackOfRegion(missions[from].region);

@@ -37,6 +37,7 @@ export interface BenchProps {
   code: string;
   edited: boolean;
   completed?: boolean;
+  reviewRound?: number;
   support: SupportChoice;
   busy: RunMode | null;
   runnerStatus: RunnerStatus;

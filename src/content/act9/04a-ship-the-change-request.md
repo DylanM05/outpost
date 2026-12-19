@@ -10,55 +10,58 @@ assessment: true
 
 ## Briefing
 
-The valley is using the v1 broker and its live stats endpoint. Operators want four changes while existing subscriptions and delivery records stay intact.
+**Change request CR-41, from valley operations**
 
-1. Quiet hours per subscription — with an `"emergency"` priority override that always gets through.
-2. Safe, non-breaking schema migration on existing v1 databases.
-3. An admin-only dead-letter replay endpoint.
-4. A count of suppressed alerts in the live stats endpoint.
+Night crews are being paged for routine weather updates. Let each subscription set quiet hours, but storms and other emergencies must still get through. Give admins a way to replay dead letters once a target recovers, and show suppressed alerts on the stats endpoint. The broker is live. Existing subscriptions, delivery history and v1 callers can't break.
 
-Ship every part of the change request while keeping 100% backward compatibility with existing v1 callers and data.
+The starter is the working v1 `OutpostBroker`, already connected to a v1 database. How you split the work and change the schema is up to you.
 
 This is the independent mission for Act IX. Hints unlock after your second submission.
 
 ## Objective
 
-Extend the working v1 `OutpostBroker` in the starter. Run the checks after each change. Take them one at a time, keeping earlier checks green as you go.
+Ship CR-41 against the acceptance criteria below.
 
-1. **Backward-compatible migration in `__init__`:**
-   - Ensure `subscriptions` has nullable integer columns `quiet_start` and `quiet_end` (if connecting to an existing v1 database without them, `ALTER TABLE subscriptions ADD COLUMN ...` without losing existing rows!).
-   - Ensure `deliveries` has `priority TEXT NOT NULL DEFAULT 'normal'`.
-2. **Quiet hours & emergency override:**
-   - `POST /subscriptions` accepts optional `"quiet_start"` and `"quiet_end"` (integers `0..23`, or both `None`/omitted; reject invalid values with `400`). Return `"quiet_start"` and `"quiet_end"` on both `POST /subscriptions` and `GET /subscriptions`.
-   - `POST /publish` accepts optional `"priority"` (`"normal"` by default, or `"emergency"`; reject other values with `400`).
-   - Current hour is `hour = (self.now_fn() // 3600) % 24`. A subscription with non-null `quiet_start` and `quiet_end` is in quiet hours if:
-     - When `quiet_start < quiet_end`: `quiet_start <= hour < quiet_end`.
-     - When `quiet_start > quiet_end` (wraps past midnight, e.g. `22` to `6`): `hour >= quiet_start or hour < quiet_end`.
-   - Equal start and end hours leave the subscription active all day.
-   - During quiet hours, if `priority != "emergency"`: do **not** call `deliver_fn`, record `(sub_id, event_id, topic, 'suppressed', priority)` in `deliveries`, and count it in `"suppressed"`. If `priority == "emergency"`, **bypass quiet hours** and deliver normally!
-   - `POST /publish` now returns `{"delivered": ..., "failed": ..., "skipped": ..., "suppressed": ...}`.
-3. **`POST /dead-letters/replay` (admin-only):**
-   - Requires `claims.get("role") == "admin"` (`403` for non-admin, `401` if unauthenticated).
-   - For each row in `dead_letters` (ordered by `id ASC`), looks up the subscription's `target` and calls `deliver_fn(target, {"id": event_id, "topic": topic, "payload": json.loads(payload_json)})`.
-   - On success: inserts `(sub_id, event_id, topic, 'delivered', 'normal')` into `deliveries` (using `INSERT OR IGNORE`), deletes that row from `dead_letters`, increments `replayed`.
-   - On failure: leaves the row in `dead_letters` with updated `error`, increments `remaining`.
-   - Commits and returns `200` with `{"replayed": replayed, "remaining": remaining}`.
-4. **`GET /stats` (any authenticated user):**
-   - Returns `200` with `{"subscriptions": int, "delivered": int, "suppressed": int, "dead_letters": int}` counted from SQLite.
+**Existing data and callers**
+
+- A database created by v1 opens without errors. Its rows stay, and older subscriptions report `"quiet_start": null` and `"quiet_end": null`.
+- A v1 request that sends none of the new fields behaves exactly as it does now. Keep existing response fields and add the new fields below.
+
+**Quiet hours**
+
+- `POST /subscriptions` accepts optional `"quiet_start"` and `"quiet_end"`. Send both as whole hours from `0` to `23`, leave both out, or set both to `null`. Anything else gets `400`, including only one of the two or an hour of `25`.
+- `POST /subscriptions` and `GET /subscriptions` both return `"quiet_start"` and `"quiet_end"` for each subscription.
+- The current hour is `(now_fn() // 3600) % 24`. A window covers its start hour and stops before its end hour: `9` to `17` is quiet from 09:00 up to 17:00, and `22` to `6` runs past midnight until 06:00. A window whose start equals its end is never quiet.
+- `POST /publish` accepts an optional `"priority"` of `"normal"` (the default) or `"emergency"`. Any other value gets `400`.
+- During a subscription's quiet hours, a normal event isn't sent to its target. An emergency event is always sent.
+- `POST /publish` returns `{"delivered", "failed", "skipped", "suppressed"}`. Publishing the same event again counts a suppressed subscription as `skipped`, as it does for a delivered one.
+
+**Dead-letter replay**
+
+- `POST /dead-letters/replay` returns `401` without a valid token and `403` unless the token's `role` is `"admin"`.
+- Replay retries every dead letter, oldest first. It sends `{"id", "topic", "payload"}` to the subscription's target, the same shape `/publish` sends.
+- A letter that now succeeds leaves the queue and counts as delivered once. A letter that fails again stays in the queue with its latest error.
+- It returns `200` with `{"replayed": int, "remaining": int}`.
+
+**Stats**
+
+- `GET /stats` returns `200` with `{"subscriptions", "delivered", "suppressed", "dead_letters"}`. Each count comes from the database, so it's still right after the broker restarts.
 
 ## Concept
 
-Real-world change requests test everything you learned across all nine acts:
+A change request on a live service asks two questions at once: what should the new behaviour be, and how do you get there without hurting what's already running?
 
-- Check `PRAGMA table_info(subscriptions)` to detect missing columns and run idempotent `ALTER TABLE` migrations on live v1 databases.
-- Keep optional new fields defaulting to v1 behavior (`quiet_start=None`, `priority="normal"`) so existing clients never break.
-- Guard operational endpoints (`/dead-letters/replay`) with role-based authorization (`403`).
+- **Migrations run against real data.** The schema you add has to work on a fresh database and on a v1 one, and running the code twice mustn't fail.
+- **New fields default to the old behaviour.** A caller that has never heard of quiet hours or priority should see no difference.
+- **Operational endpoints need their own permission.** Signing in isn't enough to replay every failed delivery in the valley.
+
+Choose your own order. One way is to make the v1 database open cleanly first, then add each feature on top with the checks staying green.
 
 ## Hints
 
-1. Check existing columns via `{r[1] for r in self.conn.execute("PRAGMA table_info(subscriptions)").fetchall()}` before running `ALTER TABLE subscriptions ADD COLUMN quiet_start INTEGER`, etc.
-2. Write `_in_quiet_hours(hour, start, end)`: if `start is None or end is None`, return `False`. If `start < end`, return `start <= hour < end`. If `start > end`, return `hour >= start or hour < end`.
-3. On `POST /dead-letters/replay`, check `claims.get("role") != "admin"` -> return `403`, then loop over `SELECT d.id, d.sub_id, d.event_id, d.topic, d.payload_json, s.target FROM dead_letters d INNER JOIN subscriptions s ON s.id = d.sub_id ORDER BY d.id ASC`.
+1. `PRAGMA table_info(table_name)` lists a table's current columns, so `__init__` can add only the columns that are missing.
+2. Write the quiet-hours test as a small helper that takes the hour, start and end. Handle the window that doesn't cross midnight, the one that does, and the case where either end is `None`.
+3. For replay, read each dead letter together with its subscription's target. Only after a successful send should you remove the letter and record the delivery.
 
 ## Starter
 
@@ -319,6 +322,16 @@ expect(
 ## Hidden checks
 
 ```python
+# Reopening the broker must preserve suppressions and must not redeliver a retry.
+broker = get("OutpostBroker")(conn, SECRET, _deliver, now_fn=lambda: clock[0])
+expect("Stats survive a restart", lambda: _call("GET", "/stats", token=mara),
+       (200, {"subscriptions": 3, "delivered": 5, "suppressed": 1, "dead_letters": 0}))
+expect("Both delivered and suppressed subscriptions skip a repeated event",
+       lambda: _call("POST", "/publish", {"event_id": "e1", "topic": "weather.snow", "payload": {"cm": 5}}, token=mara),
+       (200, {"delivered": 0, "failed": 0, "skipped": 2, "suppressed": 0}))
+expect("Suppressed alerts never reach the target", lambda: ("night-pager", "e1") in delivered_log, False)
+expect("Emergency alerts reach the quiet target once", lambda: delivered_log.count(("night-pager", "e2")), 1)
+
 # A failed replay should keep the entry so an admin can retry later.
 fail_target[0] = True
 expect("Record another failed delivery", lambda: _call("POST", "/publish", {"event_id": "s2", "topic": "supply.low", "payload": {}}, token=mara)[1]["failed"], 1)
@@ -344,6 +357,9 @@ expect("invalid priority returns 400", lambda: _call("POST", "/publish", {"event
 expect("invalid quiet_start=25 returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 25, "quiet_end": 6}, token=mara)[0], 400)
 expect("half-specified quiet hours returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 22}, token=mara)[0], 400)
 expect("subscribe for quiet hours 09 to 17", lambda: _call("POST", "/subscriptions", {"pattern": "day.*", "target": "desk", "quiet_start": 9, "quiet_end": 17}, token=mara)[0], 201)
+expect("equal boundaries turn quiet hours off", lambda: _call("POST", "/subscriptions", {"pattern": "always.*", "target": "desk", "quiet_start": 9, "quiet_end": 9}, token=mara)[0], 201)
+expect("normal events arrive when quiet hours are disabled", lambda: _call("POST", "/publish", {"event_id": "always-1", "topic": "always.alert", "payload": {}}, token=mara),
+       (200, {"delivered": 1, "failed": 0, "skipped": 0, "suppressed": 0}))
 for hour, priority, suppressed in [(9, "normal", 1), (12, "normal", 1), (12, "emergency", 0), (17, "normal", 0)]:
     clock[0] = hour * 3600
     event = {"event_id": f"day-{hour}-{priority}", "topic": "day.alert", "payload": {}, "priority": priority}
@@ -643,12 +659,12 @@ The change request shipped cleanly on top of live data: zero broken callers, qui
 
 ## Explain
 
-A subscription is quiet from 22 to 6. Why does the test for a quiet hour use `hour >= 22 or hour < 6`?
+Replay sends the alert first, then removes the dead letter and commits. Suppose the broker crashes after the send but before the commit. What happens, and why is this order still the better choice?
 
-Model answer: Midnight splits the interval into two parts. Hours 22 and 23 fall before midnight, and hours 0 through 5 fall after it. The end hour is excluded.
+Model answer: The removal never committed, so the dead letter is still there and the next replay sends it again. The target may get the alert twice. Removing the letter first would turn the same crash into a lost alert. A duplicate can be recognised by its event `id`, but a lost emergency can't be recovered.
 
-1. Both comparisons must be true at midnight.
-   Why not: No hour can be at least 22 and less than 6 at the same time.
-2. (correct) Either side of midnight can fall inside the interval.
-3. The end hour of 6 is part of the interval.
-   Why not: The strict comparison makes 6 the first hour outside the interval.
+1. The alert is lost, because the send already happened.
+   Why not: The dead letter is still stored because its removal never committed. The next replay retries it.
+2. (correct) The target may get the alert twice, which is safer than risking that it never arrives.
+3. Nothing goes wrong, because the rollback also undoes the send.
+   Why not: A rollback only restores database rows. It can't take back a message the target has already received.

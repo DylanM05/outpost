@@ -14,7 +14,7 @@ export const JOB_READY_ROUTE: readonly RouteStop[] = [
   { region: "act6", why: "Choose data structures for urgent jobs, cheap routes and limited cargo space." },
   { region: "act7", why: "Sync a catalog, authenticate orders and handle repeated deliveries safely." },
   { region: "act8", why: "Automate release checks, diagnose an outage from logs and repair the service." },
-  { region: "act9", why: "Review generated code, add live stats and upgrade a broker without losing data." },
+  { region: "act9", why: "Review generated code, add live stats, test quiet hours and upgrade a broker without losing data." },
   { region: "act49", why: "Choose a brief, build and test a tool, then ship a release others can run." },
 ];
 
@@ -36,4 +36,5 @@ export const INSERTED_CHECKPOINTS: Partial<Record<string, readonly string[]>> = 
   "recover-the-archive": ["restore-one-file"],
   "connect-the-settlements": ["sync-the-settlements", "authenticated-settlements"],
   "fix-the-outage": ["diagnose-the-outage"],
+  "ship-the-change-request": ["prove-quiet-hours"],
 };
