@@ -119,3 +119,22 @@ test("the timer excludes hidden intervals and starts a new visit at zero", () =>
     vi.useRealTimers();
   }
 });
+
+test("an attempt started with help says it will not count as a no-help pass", () => {
+  const drafted = reducer(finishedAct1(), { type: "edit", missionId: "restore-power", code: "draft" });
+  const unfinished = { ...drafted, completions: {} };
+  const save = { ...reducer(unfinished, { type: "set-no-help", enabled: true, timer: false }), currentMission: "restore-power" };
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
+  expect(html).toContain("You started this attempt with help");
+  expect(html).toContain("Reset the code to start over without help.");
+});
+
+test("blind replay hides a saved Explain it answer until the mission is passed again", () => {
+  const ids = blindReplayMissions(missions, "act1").map(m => m.id);
+  const finished = { ...finishedAct1(), currentMission: "restart-outpost",
+    explanations: { "restart-outpost": { choice: 0, correct: true, written: "SECRET OLD ANSWER", at: "2026-12-01T00:00:00.000Z" } } };
+  const before = renderToStaticMarkup(<Game save={finished} profile={finished.profile!} dispatch={() => {}} />);
+  expect(before).toContain("explain-it");
+  const during = { ...reducer(finished, { type: "blind-start", region: "act1", missionIds: ids, now: "2026-12-20T10:00:00.000Z" }), currentMission: "restart-outpost" };
+  expect(renderToStaticMarkup(<Game save={during} profile={during.profile!} dispatch={() => {}} />)).not.toContain("explain-it");
+});

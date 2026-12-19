@@ -19,6 +19,7 @@ import {
   noHelpActive,
   blindProgress,
   inBlindRun,
+  shownAsRestored,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
 import {
@@ -867,7 +868,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
-          afterRestored={mission.explain && isRestored(save, mission.id) && !save.explanationReplays?.includes(mission.id) && (
+          afterRestored={mission.explain && shownAsRestored(mission, save) && !save.explanationReplays?.includes(mission.id) && (
             <ExplainIt
               key={`${mission.id}-${restoreCount}`}
               explain={mission.explain}

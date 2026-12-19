@@ -219,3 +219,20 @@ test("invalid or missing completion counts fall back to the original run timesta
     expect(reducer(loaded, { type: "blind-end" }).drafts).toEqual(before.drafts);
   }
 });
+
+test("blind replay hides saved inspection verdicts and gives them back at the end", () => {
+  const save = { ...emptySave(), completions: { a: [done()] }, verdicts: { a: [3], other: [1] } };
+  const during = reducer(save, start);
+  expect(during.verdicts).toEqual({ other: [1] });
+  const flagged = reducer(during, { type: "verdict", missionId: "a", flagged: [], correct: true });
+  expect(parseSave(JSON.stringify(flagged))!.blindRun?.stash.verdicts).toEqual({ a: [3] });
+  expect(reducer(flagged, { type: "blind-end" }).verdicts).toEqual({ a: [3], other: [1] });
+});
+
+test("a run saved before verdicts were stashed still loads and ends", () => {
+  const during = reducer({ ...emptySave(), completions: { a: [done()] }, drafts: { a: "mine" } }, start);
+  const { verdicts: _, ...oldStash } = during.blindRun!.stash;
+  const loaded = parseSave(JSON.stringify({ ...during, blindRun: { ...during.blindRun, stash: oldStash } }))!;
+  expect(loaded.blindRun).toBeDefined();
+  expect(reducer(loaded, { type: "blind-end" }).drafts).toEqual({ a: "mine" });
+});

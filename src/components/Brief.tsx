@@ -219,6 +219,15 @@ export function Brief({
           </div>
         )}
 
+        {noHelp && !inBlindRun(mission, save) && save.helpedAttempts?.includes(mission.id) && (
+          <p className="adapt-note">
+            You started this attempt with help, so passing it won't count as a no-help pass.
+            {save.hintsRevealed[mission.id] || save.solutionsViewed?.[mission.id]
+              ? " Replay it after you pass to try again without help."
+              : " Reset the code to start over without help."}
+          </p>
+        )}
+
         {canStartBlindReplay(missions, save, mission.region) && (
           <div className="restored-note">
             <button className="quiet" onClick={() => dispatch({

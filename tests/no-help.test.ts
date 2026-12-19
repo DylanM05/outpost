@@ -145,3 +145,50 @@ test("a previous diagnostic scan cannot give clean credit to a no-help pass", ()
   expect(save.rpg!.scanActiveFor).toBe("a");
   expect(noHelpStats(save).clean).toBe(0);
 });
+
+const submit = (save: SaveData, missionId: string, noHelpOn = true) => reducer(save, {
+  type: "submitted", missionId, passed: true, support: "challenge", alsoRestores: [], noHelp: noHelpOn,
+  now: "2026-12-20T10:00:00.000Z",
+});
+
+test("an attempt started with help does not become a no-help pass by switching modes before submitting", () => {
+  const guided = reducer(reducer(player("guided"), { type: "edit", missionId: "restore-power", code: "guided draft" }),
+    { type: "reveal-hint", missionId: "restore-power" });
+  const switched = reducer(guided, { type: "set-no-help", enabled: true, timer: false });
+  const passed = submit(switched, "restore-power");
+  expect(passed.completions["restore-power"].at(-1)?.noHelp).toBeUndefined();
+  expect(noHelpStats(passed)).toEqual({ started: 0, passed: 0, clean: 0 });
+  expect(passed.submits["restore-power"]).toBe(1);
+  expect(passed.helpedAttempts).toBeUndefined();
+});
+
+test("a draft started with help stays excluded after toggling no-help off and on", () => {
+  const drafted = reducer(player("guided"), { type: "edit", missionId: "restore-power", code: "draft" });
+  const on = reducer(drafted, { type: "set-no-help", enabled: true, timer: false });
+  const again = reducer(reducer(on, { type: "set-no-help", enabled: false, timer: false }), { type: "set-no-help", enabled: true, timer: false });
+  expect(submit(again, "restore-power").completions["restore-power"].at(-1)?.noHelp).toBeUndefined();
+});
+
+test("resetting a helped draft without hints, or replaying, starts a real no-help attempt", () => {
+  const drafted = reducer(player("guided"), { type: "edit", missionId: "restore-power", code: "draft" });
+  const on = reducer(drafted, { type: "set-no-help", enabled: true, timer: false });
+  const reset = reducer(on, { type: "reset-code", missionId: "restore-power" });
+  expect(submit(reset, "restore-power").completions["restore-power"].at(-1)?.noHelp).toBe(true);
+
+  const hinted = reducer(reducer(drafted, { type: "reveal-hint", missionId: "restore-power" }), { type: "set-no-help", enabled: true, timer: false });
+  expect(submit(reducer(hinted, { type: "reset-code", missionId: "restore-power" }), "restore-power")
+    .completions["restore-power"].at(-1)?.noHelp).toBeUndefined();
+  const replayed = reducer(submit(hinted, "restore-power"), { type: "replay", missionId: "restore-power" });
+  expect(submit(replayed, "restore-power").completions["restore-power"].at(-1)?.noHelp).toBe(true);
+});
+
+test("missions opened after no-help is on count, and helped attempts survive a reload", () => {
+  const drafted = reducer(player("guided"), { type: "edit", missionId: "restore-power", code: "draft" });
+  const on = reducer(drafted, { type: "set-no-help", enabled: true, timer: false });
+  const loaded = parseSave(JSON.stringify(on))!;
+  expect(submit(loaded, "restore-power").completions["restore-power"].at(-1)?.noHelp).toBeUndefined();
+  const fresh = reducer(loaded, { type: "edit", missionId: "other-mission", code: "no help" });
+  expect(submit(fresh, "other-mission").completions["other-mission"].at(-1)?.noHelp).toBe(true);
+  expect(parseSave(JSON.stringify({ ...on, helpedAttempts: [3, "restore-power"] }))!.helpedAttempts).toEqual(["restore-power"]);
+  expect(parseSave(JSON.stringify({ ...on, helpedAttempts: "x" }))!.helpedAttempts).toBeUndefined();
+});
