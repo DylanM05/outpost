@@ -67,6 +67,10 @@ export function App() {
         <Onboarding
           missions={missions}
           save={save}
+          onRestore={restored => {
+            recordBackupEvent("backup");
+            dispatch({ type: "load", save: restored });
+          }}
           onStart={(profile, missionId, identity) => {
             dispatch({ type: "start", profile, missionId });
             if (identity) dispatch({ type: "rpg-set-identity", ...identity, activeTitle: null });

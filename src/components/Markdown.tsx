@@ -7,3 +7,7 @@ export function Markdown({ source, className }: { source: string; className?: st
   const html = useMemo(() => marked.parse(source, { async: false }), [source]);
   return <div className={className ? `prose ${className}` : "prose"} dangerouslySetInnerHTML={{ __html: html }} />;
 }
+
+export function InlineMarkdown({ source }: { source: string }) {
+  return <span dangerouslySetInnerHTML={{ __html: marked.parseInline(source, { async: false }) }} />;
+}

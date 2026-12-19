@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { expect, test } from "vitest";
 import { missions } from "../src/content";
+import { projectFiles } from "../src/content/fixtures";
 import { HARNESS_PY } from "../src/python/harness";
 
 const python = spawnSync("python3", ["--version"]).status === 0;
@@ -113,3 +114,51 @@ for name, source, visible, hidden, setup in json.load(sys.stdin):
 `], { input: JSON.stringify(cases), timeout: 30000, encoding: "utf8" });
   expect(run.status, run.stderr).toBe(0);
 }, 35000);
+
+const RUN_TEST_FUNCTIONS = `
+import glob
+import importlib
+
+passed = 0
+for path in sorted(glob.glob("test_*.py")):
+    module = importlib.import_module(path[:-3])
+    for name, fn in vars(module).items():
+        if name.startswith("test") and callable(fn) and fn.__module__ == module.__name__:
+            fn()
+            passed += 1
+print(f"{passed} passed")
+`;
+
+test.skipIf(!python)("the weather post's facts hold for the field-job missions", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "outpost-weather-"));
+  try {
+    for (const [path, text] of Object.entries(projectFiles("weather-post"))) {
+      mkdirSync(join(cwd, dirname(path)), { recursive: true });
+      writeFileSync(join(cwd, path), text);
+    }
+    const run = (...args: string[]) => spawnSync("python3", ["-B", ...args], { cwd, encoding: "utf8" });
+    const report = () => {
+      const result = run("-m", "weatherpost", "report", "data/ridge.csv");
+      expect(result.status, result.stderr).toBe(0);
+      return result.stdout.trim().split("\n");
+    };
+    const before = report();
+    expect(before.at(-1)).toBe("Skipped 2 unreadable lines");
+    expect(before.slice(0, -1).map(line => line.slice(0, 10))).toEqual([
+      "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
+    ]);
+    expect(before[1]).toContain("wind 19.0 m/s");
+    expect(before[2]).toContain("low -2.5");
+    expect(before.filter(line => line.includes("GALE"))).toEqual([]);
+    expect(before.filter(line => line.includes("FROST"))).toEqual([before[2]]);
+    const tests = run("-c", RUN_TEST_FUNCTIONS);
+    expect(tests.status, tests.stderr).toBe(0);
+    expect(tests.stdout.trim()).toBe("7 passed");
+
+    const alerts = join(cwd, "weatherpost/alerts.py");
+    writeFileSync(alerts, readFileSync(alerts, "utf8").replace("day.max_wind_ms >= GALE_KMH", "day.max_wind_ms * 3.6 >= GALE_KMH"));
+    expect(report().filter(line => line.includes("GALE")).map(line => line.slice(0, 10))).toEqual(["2026-12-02"]);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

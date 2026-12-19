@@ -54,7 +54,7 @@ export function tourStepsFor(language: Language = "python", kind: MissionKind = 
     pane: "brief",
     title: "Read the briefing and objective",
     body: review ? "This maintenance call revisits a skill from an earlier repair. Read the objective and try it from memory."
-      : "Read the objective to see what the repair needs. Open the lesson for a worked example or scroll down for hints.",
+      : "Read the objective to see what the repair needs. Use the shortcuts above the objective to open the lesson, get hints or write a note.",
     tip: review ? "You can return to the campaign and resume the call later with your draft intact."
       : "Pin a repair or add a note to find it later in the Atlas notebook.",
   },
@@ -65,7 +65,7 @@ export function tourStepsFor(language: Language = "python", kind: MissionKind = 
     pane: "plant",
     title: "Choose a system on the board",
     body: "Every lamp on this schematic is a system in the current region, with a pip underneath for each repair it needs. Click any ready or lit lamp to jump straight there.",
-    tip: "Some repairs show a live Git graph, file tree or sorting animation above the board.",
+    tip: "Systems lists each repair count. Log shows completed repairs. Some missions also have a live tool beside the Board tab.",
   },
   {
     id: "atlas",

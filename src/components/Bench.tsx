@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import type { Mission, SupportLevel } from "../content/parse";
 import { comparePrediction } from "../game/predict";
 import { SUPPORT_LABEL, type SupportChoice } from "../game/rules";
@@ -6,6 +6,7 @@ import type { Confidence } from "../game/save";
 import { passedAll, type RunResult } from "../python/harness";
 import type { RunnerStatus, RunOutcome } from "../python/runner";
 import { CodeEditor } from "./CodeEditor";
+import { InspectPanel } from "./InspectPanel";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { EasierStartOffer } from "./EasierStartOffer";
 import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests, type RpgBannerReward } from "./Results";
@@ -48,7 +49,10 @@ export interface BenchProps {
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
-  timer?: React.ReactNode;
+  timer?: ReactNode;
+  verdict?: number[];
+  onVerdict(flagged: number[]): string | null;
+  afterRestored?: ReactNode;
 }
 
 export function shouldShowConfidence(mission: Mission, support: SupportChoice, completed?: boolean): boolean {
@@ -89,13 +93,55 @@ function runtimeNameFor(language: Mission["language"]): string {
   return "Python";
 }
 
+function InspectionBench({ mission, busy, run, runnerStatus, onVerdict, onExecute }: BenchProps) {
+  const [flagged, setFlagged] = useState<number[]>([]);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const outcome = run?.outcome;
+  return (
+    <InspectPanel mission={mission} flagged={flagged} feedback={feedback} busy={!!busy}
+      onToggleLine={line => {
+        setFeedback(null);
+        setFlagged(current => current.includes(line) ? current.filter(n => n !== line) : [...current, line].sort((a, b) => a - b));
+      }}
+      onRun={() => onExecute("run")}
+      onVerdict={lines => setFeedback(onVerdict(lines))}
+    >
+      <RunnerNote status={runnerStatus} busy={busy} language={mission.language} />
+      {busy ? (
+        <p className="status">
+          {runnerStatus === "loading"
+            ? `Starting ${runtimeNameFor(mission.language)}. The first run takes a few seconds.`
+            : "Running the program…"}
+        </p>
+      ) : outcome?.kind === "finished" ? (
+        <>
+          {outcome.result.error && <ErrorBox error={outcome.result.error} language={mission.language} />}
+          <Output result={outcome.result} plain />
+        </>
+      ) : outcome && <RunProblem outcome={outcome} language={mission.language} />}
+    </InspectPanel>
+  );
+}
+
 function CodeBench(props: BenchProps) {
   const { mission, run, busy } = props;
+  if (mission.inspection && !props.verdict) return <InspectionBench key={mission.id} {...props} />;
+  if (mission.inspection?.faults.length === 0) {
+    return <section className="bench" aria-label="Inspection">
+      <div className="results"><RestoredBanner {...props} /></div>
+    </section>;
+  }
   const error = run?.outcome.kind === "finished" ? run.outcome.result.error : null;
   const fileName = fileNameFor(mission.language);
 
   return (
     <section className="bench" aria-label="Code">
+      {mission.inspection && <div className="inspect-banner" role="status">
+        <strong>Repair only the lines listed below.</strong>
+        {mission.inspection.faults.map(f => <div key={f.from}>
+          {f.from === f.to ? `Line ${f.from}` : `Lines ${f.from}–${f.to}`} · {f.note}
+        </div>)}
+      </div>}
       <div className="bench-head">
         <span className="file-tab">{fileName}</span>
         <span className="support-note">
@@ -155,7 +201,11 @@ function CodeBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <CodeResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <CodeResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -232,7 +282,11 @@ function PredictBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <PredictResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <PredictResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -276,6 +330,7 @@ function CodeResults({
   onEasierStart,
   rpgReward,
   quietHud,
+  afterRestored,
 }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
@@ -314,7 +369,9 @@ function CodeResults({
           onOpen={onOpen}
           rpgReward={rpgReward}
           quietHud={quietHud}
-        />
+        >
+          {afterRestored}
+        </RestoredBanner>
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
@@ -327,7 +384,7 @@ function CodeResults({
   );
 }
 
-function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
+function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud, afterRestored }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
@@ -370,7 +427,9 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
           onOpen={onOpen}
           rpgReward={rpgReward}
           quietHud={quietHud}
-        />
+        >
+          {afterRestored}
+        </RestoredBanner>
         <Output result={result} title="The program printed" plain />
       </>
     );

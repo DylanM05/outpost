@@ -1,10 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import type { Mission, System } from "../content/parse";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Mission, Scene, System } from "../content/parse";
 import type { Region } from "../content/regions";
 import type { TelemetryEvent } from "../python/harness";
 import type { SaveData } from "../game/save";
 import { relay, type FileEntry } from "../relay/session";
 import type { RunRecord } from "./Bench";
+import { entryMission, systemProgress } from "../game/rules";
 import { Markdown } from "./Markdown";
 import { RepoScene } from "./RepoScene";
 import { ShoreConsole } from "./ShoreConsole";
@@ -21,22 +22,41 @@ interface Props {
   energized: string | null;
   run: RunRecord | null;
   unlockAll?: boolean;
+  touring?: boolean;
   onOpen(missionId: string): void;
 }
 
-export function Plant({ missions, systems, region, save, mission, energized, run, unlockAll = false, onOpen }: Props) {
+const tools: Partial<Record<Scene, string>> = {
+  shore: "Guide", arcade: "Play", plot: "Plot", drone: "Drone", sort: "Sort",
+  calls: "Calls", grid: "Map", files: "Files", repo: "Git", work: "Work",
+};
+
+type View = "live" | "board" | "systems" | "log";
+
+export function Plant({
+  missions, systems, region, save, mission, energized, run, unlockAll = false, touring = false, onOpen,
+}: Props) {
   const events = run?.outcome.kind === "finished" ? run.outcome.result.events : [];
-  const hasLiveScene =
-    mission.scene === "shore" ||
-    mission.scene === "arcade" ||
-    mission.scene === "plot" ||
-    mission.scene === "drone" ||
-    mission.scene === "sort" ||
-    mission.scene === "calls" ||
-    mission.scene === "grid" ||
-    mission.scene === "files" ||
-    mission.scene === "repo" ||
-    mission.scene === "work";
+  const tool = tools[mission.scene];
+  const views: [View, string][] = [["board", "Board"], ["systems", "Systems"], ["log", "Log"]];
+  if (tool) views.unshift(["live", tool]);
+
+  const pane = useRef<HTMLElement>(null);
+  const [selection, setSelection] = useState<{ view: View; runKey?: number }>();
+  // A new run should show its output even if the player was browsing the log.
+  const current = touring ? "board"
+    : tool && selection?.runKey !== run?.key ? "live"
+    : selection?.view ?? (tool ? "live" : "board");
+  useLayoutEffect(() => {
+    if (pane.current) pane.current.scrollTop = 0;
+  }, [current, run?.key]);
+
+  const rows = systems.map(system => ({
+    system,
+    ...systemProgress(missions, system, save, unlockAll),
+  }));
+  const online = rows.filter(row => row.state === "online").length;
+  const repairs = rows.reduce((sum, row) => sum + row.done, 0);
 
   const liveScene = (
     <>
@@ -55,31 +75,67 @@ export function Plant({ missions, systems, region, save, mission, energized, run
     </>
   );
 
-  const board = (
-    <Schematic
-      missions={missions}
-      systems={systems}
-      save={save}
-      act={region.act}
-      title={region.name}
-      currentSystem={mission.system}
-      energized={energized}
-      unlockAll={unlockAll}
-      onOpen={onOpen}
-    />
-  );
-
   return (
-    <aside className="plant" aria-label="Outpost">
-      {hasLiveScene ? (
-        <>
-          {liveScene}
-          {board}
-        </>
-      ) : (
-        board
-      )}
-      <StationLog missions={systems.flatMap((s) => s.missions)} save={save} />
+    <aside ref={pane} className="plant" aria-label="Outpost">
+      <header className="mimic-head">
+        <span className="mimic-title-group">
+          <span className="act-plate">{region.act}</span>
+          <span className="mimic-title">{region.name}</span>
+        </span>
+        <span className="mimic-count">{online}/{systems.length} online</span>
+      </header>
+      <div className="panel-links" role="group" aria-label="Station views">
+        {views.map(([view, label]) => (
+          <button
+            type="button"
+            key={view}
+            aria-pressed={current === view}
+            aria-controls={`station-${view}`}
+            onClick={() => {
+              setSelection({ view, runKey: run?.key });
+              const panel = pane.current;
+              if (!panel) return;
+              panel.scrollTop = 0;
+              if (panel.getBoundingClientRect().top < 45) panel.scrollIntoView({ block: "start" });
+            }}
+          >
+            {label}{view === "log" && repairs > 0 && <span className="log-count"> {repairs}</span>}
+          </button>
+        ))}
+      </div>
+      {tool && <div id="station-live" hidden={current !== "live"}>{liveScene}</div>}
+      <div id="station-board" hidden={current !== "board"}>
+        <Schematic
+          missions={missions}
+          systems={systems}
+          save={save}
+          currentSystem={mission.system}
+          energized={energized}
+          unlockAll={unlockAll}
+          onOpen={onOpen}
+        />
+      </div>
+      <ol id="station-systems" aria-label="System repairs" hidden={current !== "systems"}>
+        {rows.map(({ system, state, done, total }, index) => (
+          <li key={system.name}>
+            <button
+              type="button"
+              disabled={state === "locked"}
+              aria-current={system.name === mission.system ? "step" : undefined}
+              onClick={() => onOpen(entryMission(missions, system, save, unlockAll).id)}
+            >
+              <span className="system-index">{index + 1}</span>
+              <span>{system.name}</span>
+              <span className="system-progress">
+                {state === "locked" ? "Locked" : state === "online" ? "Online" : `${done}/${total} repaired`}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div id="station-log" hidden={current !== "log"}>
+        <StationLog missions={systems.flatMap((s) => s.missions)} save={save} />
+      </div>
     </aside>
   );
 }
@@ -541,12 +597,12 @@ function StationLog({ missions, save }: { missions: Mission[]; save: SaveData })
         Station log
       </h2>
       {entries.length === 0 ? (
-        <p className="muted">Nothing here is running yet. Finish a repair to start the log.</p>
+        <p className="muted">Complete a repair to see what changed at this station.</p>
       ) : (
         <ul>
           {entries.map(({ mission }) => (
             <li key={mission.id}>
-              <span className="log-system">{mission.system}</span>
+              <span className="log-system">{mission.title}</span>
               <Markdown source={mission.restored} />
             </li>
           ))}
@@ -560,7 +616,7 @@ function StationLog({ missions, save }: { missions: Mission[]; save: SaveData })
 // current directory marked. It refreshes after every command.
 function FilesScene() {
   const view = useSyncExternalStore(relay.subscribe, relay.getView);
-  if (!view) return null;
+  if (!view) return <p className="muted">Files will appear when the terminal connects.</p>;
   const outside = view.cwd !== null && view.cwd !== view.root && !view.cwd.startsWith(view.root + "/");
   return (
     <figure className="files" aria-label="Files in your home directory">

@@ -129,7 +129,7 @@ test("SkillsDialog renders status filter pills with counts and act plates", () =
   expect(html).toContain("Act XIV");
 });
 
-test("Plant puts live scenes ahead of the mimic board and keeps the board first on standard code missions", () => {
+test("Station opens live tools for interactive missions and the board for standard missions", () => {
   const save = emptySave();
   save.profile = { experience: "experienced", background: [], support: "challenge" };
 
@@ -146,7 +146,9 @@ test("Plant puts live scenes ahead of the mimic board and keeps the board first 
       onOpen={() => {}}
     />,
   );
-  expect(gridHtml.indexOf("Ridge map")).toBeLessThan(gridHtml.indexOf('class="mimic"'));
+  expect(gridHtml).toContain('id="station-live"><section class="ridge"');
+  expect(gridHtml).toContain('id="station-board" hidden=""');
+  expect(gridHtml).toContain('aria-pressed="true" aria-controls="station-live"');
 
   const codeMission = missions.find((m) => m.scene === "tests")!;
   const codeHtml = renderToStaticMarkup(
@@ -161,7 +163,11 @@ test("Plant puts live scenes ahead of the mimic board and keeps the board first 
       onOpen={() => {}}
     />,
   );
-  expect(codeHtml.indexOf('class="mimic"')).toBeLessThan(codeHtml.indexOf("Station log"));
+  expect(codeHtml).not.toContain('id="station-live"');
+  expect(codeHtml).toContain('id="station-board"><figure class="mimic"');
+  expect(codeHtml).toContain('aria-pressed="true" aria-controls="station-board"');
+  expect(codeHtml).toContain('id="station-log" hidden=""');
+  expect(codeHtml).toContain('id="station-systems" aria-label="System repairs" hidden=""');
 });
 
 
@@ -539,6 +545,28 @@ test("RestoredBanner renders rpg-reward-line only when provided and not quiet", 
   expect(withoutReward).not.toContain("rpg-reward-line");
 });
 
+test.each(["guided", "standard", "challenge"] as const)("the objective opens first at %s support", support => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support, fixedSupport: support };
+  save.currentMission = missions[0].id;
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} />);
+
+  expect(html).toContain('aria-controls="brief-objective" aria-pressed="true"');
+  expect(html).toContain('id="brief-lesson" hidden=""');
+  expect(html.includes('class="lesson-link"')).toBe(support !== "challenge");
+});
+
+test("the airlock tests show the working function in the initial objective", () => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support: "guided" };
+  save.currentMission = "prove-the-interlock";
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} />);
+  const objective = html.slice(html.indexOf('id="brief-objective"'), html.indexOf('id="brief-lesson"'));
+  expect(objective).toContain("def can_open(pressure_ok, crew_inside, override):");
+  expect(objective).toContain("return (pressure_ok and not crew_inside) or override");
+  expect(objective).not.toContain("assert can_open");
+});
+
 test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button when stocked", () => {
   const bossMission = missions.find((m) => m.assessment && m.region === "act1")!;
   const save = {
@@ -565,6 +593,11 @@ test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button whe
     />,
   );
   expect(html).toContain("crisis-boss-card");
+  expect(html.indexOf('id="brief-objective"')).toBeLessThan(html.indexOf('id="brief-lesson"'));
+  for (const section of ["objective", "lesson", "hints", "field-tools"]) {
+    expect(html).toContain(`aria-controls="brief-${section}"`);
+    expect(html).toContain(`id="brief-${section}"`);
+  }
   expect(html).toContain("Run diagnostic scan");
 });
 
@@ -669,4 +702,20 @@ test("Atlas ranks the exact freight project title ahead of partial region matche
   const results = searchAtlas(missions, emptySave(), "Build a replayable freight ledger", false, true);
   expect(results.map(result => result.mission.id)).toContain("ts-replay-load");
   expect(results[0].mission.id).toBe("ts-freight-ledger");
+});
+
+test("Atlas finds missions by ID and language across tracks", () => {
+  const exact = searchAtlas(missions, emptySave(), " TS-FREIGHT-LEDGER ", false, true);
+  expect(exact[0].mission.id).toBe("ts-freight-ledger");
+  const track = searchAtlas(missions, emptySave(), "typescript freight ledger", false, true);
+  expect(track.map(result => result.mission.id)).toContain("ts-freight-ledger");
+});
+
+test("setup offers all six paths and backup recovery before creating a profile", () => {
+  const html = renderToStaticMarkup(
+    <Onboarding missions={missions} save={emptySave()} onStart={() => {}} onRestore={() => {}} />,
+  );
+  expect(html.match(/name="track"/g)).toHaveLength(6);
+  expect(html).toContain('aria-current="step"');
+  expect(html).toContain('accept=".json,application/json"');
 });

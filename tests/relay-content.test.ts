@@ -4,7 +4,8 @@
 // included. Skipped until `npm run vm` has built the machine.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allMissions } from "../src/content";
-import { checkCode, loadWorkspaceCode, saveWorkspaceCode, setupCode, type CheckReply } from "../src/relay/checks";
+import { projectFiles } from "../src/content/fixtures";
+import { checkCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -43,6 +44,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     await machine.reset();
     await machine.resize(100, 30);
     if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+    if (mission.project) await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
     if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
     await machine.restartShell();
   }
@@ -68,6 +70,51 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const solved = await checks(mission, mission.report?.answer ?? "");
     expect(solved.filter((c) => !c.passed)).toEqual([]);
   }, 300_000);
+
+  it("fix-the-gale distinguishes a calm-only test from one using a new constant", async () => {
+    const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
+    await prepare(mission);
+    const regression = async () => (await checks(mission, "")).find(c => c.label === "The test catches the original bug");
+    await machine.call(setupCode(mission.solution
+      .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
+      .replace('"GALE" in classify(day)', "classify(day) == []")));
+    expect(await regression()).toMatchObject({ passed: false });
+
+    await machine.call(setupCode(`cd weather-post
+echo 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py
+cat > test_alerts.py <<'EOF'
+from weatherpost.alerts import GALE_MS, classify
+from weatherpost.summary import DaySummary
+
+def test_warning():
+    assert "GALE" in classify(DaySummary("2026-12-02", 3, 6, 4, GALE_MS + 1))
+EOF`));
+    expect(await regression()).toMatchObject({ passed: true });
+  }, 300_000);
+
+  it("fix-the-gale rejects a calm-only test even when it imports a new constant", async () => {
+    const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
+    await prepare(mission);
+    await machine.call(setupCode(mission.solution
+      .replace("import classify", "import GALE_MS, classify")
+      .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
+      .replace('"GALE" in classify(day)', "classify(day) == []")
+      + "\necho 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py"));
+    const failed = (await checks(mission, "")).filter(c => !c.passed);
+    expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual(["The test catches the original bug"]);
+  }, 180_000);
+
+  it("add-since rejects dates alone and reports missing the warnings", async () => {
+    const mission = terminalMissions.find(m => m.id === "add-since")!;
+    await prepare(mission);
+    await machine.call(setupCode(mission.solution + `
+sed -i 's/print(figures, .*/print(day.day if args.since else figures)/' weatherpost/cli.py`));
+    const failed = (await checks(mission, "")).filter(c => !c.passed);
+    expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual([
+      "The report starts on 3 December",
+      "The usual report keeps all four days",
+    ]);
+  }, 180_000);
 
   it("coast-filter restores the local server and accepts a saved, two-step pipeline", async () => {
     const mission = terminalMissions.find(m => m.id === "coast-filter")!;
