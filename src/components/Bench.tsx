@@ -50,7 +50,7 @@ export interface BenchProps {
   easierStart: SupportLevel | null;
   onEasierStart(): void;
   verdict?: number[];
-  onVerdict?(flagged: number[]): string | null;
+  onVerdict(flagged: number[]): string | null;
 }
 
 export function shouldShowConfidence(mission: Mission, support: SupportChoice, completed?: boolean): boolean {
@@ -91,7 +91,7 @@ function runtimeNameFor(language: Mission["language"]): string {
   return "Python";
 }
 
-function InspectionBench({ mission, busy, run, onVerdict, onExecute }: BenchProps) {
+function InspectionBench({ mission, busy, run, runnerStatus, onVerdict, onExecute }: BenchProps) {
   const [flagged, setFlagged] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const outcome = run?.outcome;
@@ -102,9 +102,16 @@ function InspectionBench({ mission, busy, run, onVerdict, onExecute }: BenchProp
         setFlagged(current => current.includes(line) ? current.filter(n => n !== line) : [...current, line].sort((a, b) => a - b));
       }}
       onRun={() => onExecute("run")}
-      onVerdict={lines => setFeedback(onVerdict!(lines))}
+      onVerdict={lines => setFeedback(onVerdict(lines))}
     >
-      {busy ? <p className="status">Running the program…</p> : outcome?.kind === "finished" ? (
+      <RunnerNote status={runnerStatus} busy={busy} language={mission.language} />
+      {busy ? (
+        <p className="status">
+          {runnerStatus === "loading"
+            ? `Starting ${runtimeNameFor(mission.language)}. The first run takes a few seconds.`
+            : "Running the program…"}
+        </p>
+      ) : outcome?.kind === "finished" ? (
         <>
           {outcome.result.error && <ErrorBox error={outcome.result.error} language={mission.language} />}
           <Output result={outcome.result} plain />
@@ -128,7 +135,7 @@ function CodeBench(props: BenchProps) {
   return (
     <section className="bench" aria-label="Code">
       {mission.inspection && <div className="inspect-banner" role="status">
-        <strong>Repair only the flagged code.</strong>
+        <strong>Repair only the lines listed below.</strong>
         {mission.inspection.faults.map(f => <div key={f.from}>
           {f.from === f.to ? `Line ${f.from}` : `Lines ${f.from}–${f.to}`} · {f.note}
         </div>)}

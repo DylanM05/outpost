@@ -18,7 +18,7 @@ A crew member changed the charger program. Now a partly filled cell shows a nega
 
 ## Concept
 
-**Inspect.** Someone else wrote this program. You can read it before you can edit it. Press **Run** to see what it prints. Compare that number with the answer you expected.
+**Inspect.** Someone else wrote this program. The code stays read-only until you find the fault. Press **Run** to see what it prints. Compare that number with the answer you expected.
 
 Click the number beside the line you think is wrong. That marks it with a **flag**. Click again to take the flag off. Press **Submit verdict** to check your choice.
 

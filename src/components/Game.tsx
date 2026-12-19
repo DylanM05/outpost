@@ -92,6 +92,7 @@ interface Props {
 export function Game({ save, profile, dispatch, localSaveAvailable = true, initialDebugMode, initialQuietHud }: Props) {
   const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
+  const [inspectionReplay, setInspectionReplay] = useState(0);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [energized, setEnergized] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -758,11 +759,13 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           onOpenAtlas={() => setAtlasOpen(true)}
           onReplay={() => {
             dispatch({ type: "replay", missionId: mission.id });
+            if (mission.inspection) setInspectionReplay(count => count + 1);
             setLastRun(null);
             setLastReward(null);
           }}
         />
         <Bench
+          key={inspectionReplay}
           mission={mission}
           code={code}
           edited={mission.id in save.drafts}

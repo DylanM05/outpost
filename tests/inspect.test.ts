@@ -41,3 +41,23 @@ test("reports all modified correct lines in order", () => {
   expect(leaveCorrectCheck({ stated: true, faults: fault }, starter, "a\nb\nc\nd").detail)
     .toBe("Lines 1, 2 and 4 already worked. Put them back the way they were.");
 });
+
+test("a repair can repeat the text of an earlier correct line", () => {
+  const code = "tick()\ntick()\nstop()";
+  expect(changedOutsideFaults(code, code.replace("stop()", "tick()"), fault)).toEqual([]);
+});
+
+test("a new line immediately after the fault can precede skipped blank lines", () => {
+  const code = "def f():\n    x = 3\n\n\nprint(f())";
+  const repair = code.replace("x = 3", "x = 3\n    return x");
+  expect(changedOutsideFaults(code, repair, [{ from: 2, to: 2, note: "" }])).toEqual([]);
+});
+
+test("an extra example names the insertion instead of blaming an unchanged line", () => {
+  const inspection = { stated: true, faults: fault };
+  const repaired = starter.replace("a - 1", "a + 1") + "\nprint(f(1))\n";
+  expect(leaveCorrectCheck(inspection, starter + "\nprint(f(1))\n", repaired + "print(f(2))\n").detail)
+    .toBe("You added code after line 6. Remove it.");
+  expect(leaveCorrectCheck(inspection, starter, "x = 1\n" + starter).detail)
+    .toBe("You added code before line 1. Remove it.");
+});

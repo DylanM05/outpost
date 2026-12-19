@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { Game } from "../src/components/Game";
-import type { BenchProps } from "../src/components/Bench";
+import { Bench, type BenchProps } from "../src/components/Bench";
 import { InspectPanel } from "../src/components/InspectPanel";
 import { missions } from "../src/content";
 import { emptySave, reducer, type Action } from "../src/game/save";
@@ -63,13 +63,13 @@ test("Submit verdict is disabled until a line is flagged", () => {
 
 test("a wrong verdict shows feedback and stays in Inspect", () => {
   const { render } = game();
-  expect(bench.onVerdict!([1])).toBe("1 of your flags is on code that already works.");
+  expect(bench.onVerdict([1])).toBe("1 of your flags is on code that already works.");
   expect(render()).toContain("Submit verdict");
 });
 
 test("a right verdict shows the notes and opens the editor", () => {
   const { render } = game();
-  bench.onVerdict!([2]);
+  bench.onVerdict([2]);
   const html = render();
   expect(html).toContain("Subtract in reverse.");
   expect(html).toContain("Reset code");
@@ -78,7 +78,7 @@ test("a right verdict shows the notes and opens the editor", () => {
 test("No faults on a fault-free mission restores it, replay clears it", () => {
   const { render, html, actions, dispatch } = game(true);
   expect(html).toContain("No faults");
-  bench.onVerdict!([]);
+  bench.onVerdict([]);
   expect(actions).toContainEqual(expect.objectContaining({ type: "submitted", passed: true }));
   expect(render()).toContain("restored-box");
   dispatch({ type: "replay", missionId: mission.id });
@@ -98,7 +98,7 @@ test("Inspect runs only the shared program without tests", () => {
 
 test("editing a correct line during repair fails the leave-correct check", async () => {
   const { render, actions } = game();
-  bench.onVerdict!([2]);
+  bench.onVerdict([2]);
   bench.onEdit("def difference(a, b):  # changed\n    return a - b\n");
   render();
   const output = result();
@@ -107,4 +107,11 @@ test("editing a correct line during repair fails the leave-correct check", async
   await bench.onExecute("submit");
   expect(output.checks).toContainEqual(expect.objectContaining({ label: LEAVE_CORRECT_LABEL, passed: false }));
   expect(actions.at(-1)).toMatchObject({ type: "submitted", passed: false });
+});
+
+test("Inspect explains startup, including an unavailable runtime", () => {
+  const { html } = game();
+  expect(html).toContain("Python is starting");
+  expect(renderToStaticMarkup(<Bench {...bench} runnerStatus="unavailable" />)).toContain("Reload the page to try again");
+  expect(renderToStaticMarkup(<Bench {...bench} runnerStatus="loading" busy="run" />)).toContain("Starting Python. The first run takes a few seconds.");
 });
