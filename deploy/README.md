@@ -1,13 +1,13 @@
 # Outpost releases
 
-[Forgejo Actions](../.forgejo/workflows/ci-cd.yml) verifies trusted branch pushes and manual runs on the shared Docker runner. The commit status for merging into `main` is **Outpost CI/CD / Verify release (push)**. Keep that context required under branch protection. Only grant write access to people trusted to run Docker on the host. To check a fork, review the changes first, then push the reviewed commit to a branch in this repository.
+[Forgejo Actions](../.forgejo/workflows/ci-cd.yml) verifies trusted branch pushes and manual runs on the shared Docker runner. The commit status for merging into `main` is **Outpost CI/CD / Verify release (push)**. Branch protection requires this check and an up-to-date branch for merges, including admin merges. Direct pushes remain enabled and go through verification before deployment. Only grant write access to people trusted to run Docker on the host. To check a fork, review the changes first, then push the reviewed commit to a branch in this repository.
 
 ## What a passing check covers
 
 - Workflow and shell syntax, simulated rollout and rollback, Gitleaks on the committed tree and new history, and high or critical npm advisories.
 - A locked dependency install, freshly built or cached relay snapshot, TypeScript checks and Vite build. The runner also builds the native download tests with Go, C, Python, Tk, pygame and the data libraries.
 - Validation of the existing Compose project and port binding. Branch runs inspect the deployment target without replacing the service.
-- Trivy on the production image for fixable high and critical vulnerabilities. An isolated nginx container must serve the entry point, language runtimes and relay snapshot with the expected content types.
+- Trivy on the production image for fixable high and critical vulnerabilities. Every built file must match the copy in the test image. An isolated nginx container must serve the entry point, language runtimes and relay snapshot with the expected content types.
 - Both Vitest suites, including the emulated Linux machine. The run fails if a test is skipped. The relay tests run serially to avoid competing for emulator time.
 
 ## Automatic rollout
