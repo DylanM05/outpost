@@ -663,7 +663,7 @@ export function downloadBackup(data: string, name = "outpost-progress") {
   downloadFile(data, `${name}-${new Date().toISOString().slice(0, 10)}.json`, "application/json");
 }
 
-export function downloadFile(data: string, filename: string, type = "text/plain;charset=utf-8") {
+export function downloadFile(data: BlobPart, filename: string, type = "text/plain;charset=utf-8") {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = document.createElement("a");
   link.href = url;

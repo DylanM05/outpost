@@ -32,6 +32,7 @@ import sys
 import tarfile
 import termios
 import time
+import zipfile
 
 HOME = "/home/ranger"
 _PLAYER = pwd.getpwnam("ranger")
@@ -722,6 +723,103 @@ def _load_workspace(encoded):
             _clear(folder)
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(encoded)), mode="r:gz") as archive:
         archive.extractall("/", filter="fully_trusted")
+
+
+# Download files: a zip of ~/project, or of the home folder when there's no
+# project, for the player to keep. It's built as the player, so it holds only
+# what they can read, and links are stored as links, never followed.
+_EXPORT_SKIP = {"__pycache__", ".pytest_cache", ".bash_history", ".python_history"}
+
+
+def _zip_folder(root, top, limit):
+    # The zip's bytes, or None once they pass limit, and how many files or
+    # folders were left out because the player can't read them.
+    buffer = io.BytesIO()
+    left_out = 0
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as archive:
+        folders = [(root, top)]
+        while folders:
+            folder, inside = folders.pop(0)
+            archive.write(folder, inside)
+            try:
+                entries = sorted(os.scandir(folder), key=lambda entry: entry.name)
+            except OSError:
+                left_out += 1
+                continue
+            for entry in entries:
+                if entry.name in _EXPORT_SKIP:
+                    continue
+                name = inside + "/" + entry.name
+                info = os.lstat(entry.path)
+                if stat.S_ISLNK(info.st_mode):
+                    link = zipfile.ZipInfo(name, max(time.localtime(info.st_mtime)[:6], (1980, 1, 1, 0, 0, 0)))
+                    link.create_system = 3
+                    link.external_attr = (info.st_mode & 0xFFFF) << 16
+                    archive.writestr(link, os.readlink(entry.path))
+                elif stat.S_ISDIR(info.st_mode):
+                    folders.append((entry.path, name))
+                elif stat.S_ISREG(info.st_mode):
+                    try:
+                        archive.write(entry.path, name)
+                    except PermissionError:
+                        left_out += 1
+                if buffer.tell() > limit:
+                    return None, left_out
+    data = buffer.getvalue()
+    return (data if len(data) <= limit else None), left_out
+
+
+def _export_files(name, limit, timeout=45):
+    # {"status": "ok", "too-big", "slow" or "failed", "name": the zip's file
+    # name, "data": base64 or None, "leftOut": unreadable files skipped}.
+    project = os.path.join(HOME, "project")
+    if os.path.isdir(project) and not os.path.islink(project):
+        root, top = project, "project"
+    else:
+        root, top = HOME, re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(".-") or "files"
+    reply = {"status": "failed", "name": top + ".zip", "data": None, "leftOut": 0}
+    reader, writer = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        code = 0
+        try:
+            os.close(reader)
+            quiet = os.open(os.devnull, os.O_RDWR)
+            for fd in (0, 1, 2):
+                os.dup2(quiet, fd)
+            os.setgroups(_GROUPS)
+            os.setgid(_PLAYER.pw_gid)
+            os.setuid(_PLAYER.pw_uid)
+            data, left_out = _zip_folder(root, top, limit)
+            found = {"data": None if data is None else base64.b64encode(data).decode(), "leftOut": left_out}
+            out = json.dumps(found).encode()
+            while out:
+                out = out[os.write(writer, out):]
+        except BaseException:
+            code = 1
+        finally:
+            os._exit(code)
+    os.close(writer)
+    out = b""
+    deadline = time.time() + timeout
+    try:
+        while True:
+            left = deadline - time.time()
+            if left <= 0 or not select.select([reader], [], [], left)[0]:
+                os.kill(pid, signal.SIGKILL)
+                reply["status"] = "slow"
+                return reply
+            chunk = os.read(reader, 1 << 20)
+            if not chunk:
+                break
+            out += chunk
+    finally:
+        os.close(reader)
+        os.waitpid(pid, 0)
+    if out:
+        found = json.loads(out)
+        reply.update(found, status="ok" if found["data"] is not None else "too-big")
+    return reply
 `;
 
 const py = (value: unknown) => JSON.stringify(value);
@@ -735,6 +833,16 @@ export const viewCode = () => "result = dict(cwd=cwd(), **_tree())";
 export const repoViewCode = (repo: string) => `result = _repo_view(${py(repo)})`;
 export const saveWorkspaceCode = (limit: number) => `result = _save_workspace(${limit})`;
 export const loadWorkspaceCode = (encoded: string) => `_load_workspace(${py(encoded)})`;
+export const exportFilesCode = (name: string, limit: number) => `result = _export_files(${py(name)}, ${limit})`;
+
+// What exportFilesCode gives back: a zip of ~/project, or of the home folder,
+// as base64. data is null unless status is "ok".
+export interface ExportReply {
+  status: "ok" | "too-big" | "slow" | "failed";
+  name: string;
+  data: string | null;
+  leftOut: number;
+}
 
 // A check run. Visible checks always run; hidden ones only on submit. The
 // files scene gets a listing of the player's home directory either way.
