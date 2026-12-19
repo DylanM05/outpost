@@ -6,10 +6,11 @@
 // player's files from their last visit, or runs the mission's setup the
 // first time. After each command the files are saved again.
 import wasmUrl from "v86/build/v86.wasm?url";
+import { projectFiles } from "../content/fixtures";
 import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
+import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
 import { clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
@@ -250,9 +251,14 @@ class RelaySession {
       // The root setup always runs: it can do things a saved workspace can't
       // bring back, like adding users. Then the player's files go on top.
       if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+      const files = mission.project ? projectFiles(mission.project) : null;
+      if (files) await machine.call(seedCode(mission.project, files, false));
       let restored = false;
       if (saved) restored = (await machine.exec(loadWorkspaceCode(saved))).ok;
-      if (!restored && mission.setup.trim()) await machine.call(setupCode(mission.setup));
+      if (!restored) {
+        if (files) await machine.call(seedCode(mission.project, files, true));
+        if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
+      }
       this.replay = [];
       this.replaySize = 0;
       for (const clear of this.clears) clear();

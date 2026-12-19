@@ -2,7 +2,7 @@
 // saving the home directory, and reset. Skipped until `npm run vm` has built
 // the machine into public/vm.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkCode, loadWorkspaceCode, saveWorkspaceCode, setupCode, type CheckReply } from "../src/relay/checks";
+import { checkCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -62,6 +62,35 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
       "ranger",
       true,
     ]);
+  }, 60_000);
+
+  it("seeds writable project files and keeps the originals private", async () => {
+    await machine.reset();
+    await machine.call(seedCode("demo", { "README.md": "hi\n", "pkg/a.py": "x = 1\n" }, true));
+    expect(await machine.call('result = [read("demo/pkg/a.py"), owner("demo/pkg/a.py"), owner("demo/pkg")]'))
+      .toEqual(["x = 1\n", "ranger", "ranger"]);
+    expect(await machine.call('result = original("demo/pkg/a.py")')).toBe("x = 1\n");
+    expect(await machine.call('result = run("cat /var/lib/outpost/originals/demo/README.md").code')).not.toBe(0);
+  });
+
+  it("replaces a partial project when a workspace restore fails", async () => {
+    await machine.reset();
+    await machine.call(setupCode("mkdir demo && touch demo/stale.py"));
+    await machine.call(seedCode("demo", { "README.md": "fresh" }, true));
+    expect(await machine.call('result = [read("demo/README.md"), exists("demo/stale.py"), owner("demo")]'))
+      .toEqual(["fresh", false, "ranger"]);
+  });
+
+  it("refreshes originals without replacing a saved workspace", async () => {
+    await machine.reset();
+    await machine.call(setupCode("mkdir demo && echo edited > demo/README.md"));
+    const saved = await machine.call<string>(saveWorkspaceCode(1_000_000));
+    await machine.reset();
+    await machine.call(seedCode("demo", { "README.md": "new\n" }, false));
+    expect(await machine.call('result = exists("~/demo")')).toBe(false);
+    await machine.call(loadWorkspaceCode(saved));
+    expect(await machine.call('result = [read("demo/README.md"), original("demo/README.md")]'))
+      .toEqual(["edited\n", "new\n"]);
   }, 60_000);
 
   it("sees same-size edits after a checkout, including unstaged changes and commit -a", async () => {

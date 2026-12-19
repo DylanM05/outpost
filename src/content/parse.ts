@@ -88,6 +88,8 @@ export interface Mission {
   // The Git repository the repo scene shows while the terminal isn't inside
   // one, such as "~/tools"; empty for none.
   repo: string;
+  // terminal missions may seed a bundled project fixture
+  project: string;
 }
 
 export interface Report {
@@ -206,7 +208,9 @@ export function parseMission(source: string, file: string, region = ""): Mission
     explain: sections.has("explain") ? parseExplain(prose("explain"), fail) : undefined,
   };
 
-  const noTerminal = { rootSetup: "", setup: "", report: null, repo: "" };
+  const project = meta.get("project") ?? "";
+  if (meta.has("project") && kind !== "terminal") fail('"project" is only for terminal missions');
+  const noTerminal = { rootSetup: "", setup: "", report: null, repo: "", project: "" };
 
   if (kind === "predict") {
     return {
@@ -240,6 +244,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
       setup: optionalCode("setup") ?? "",
       report: report === undefined ? null : { question: question!, answer: code("report").trim() },
       repo: meta.get("repo") ?? "",
+      project,
     };
   }
 

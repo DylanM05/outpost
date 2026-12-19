@@ -310,6 +310,24 @@ With a `## Report`, the bench shows an answer box under the terminal, and `answe
 
 `scene: repo` draws a Git repository beside the terminal, refreshed after every command: its commits as a graph across every branch, branch and remote-tracking labels, HEAD, and the staged, changed, and untracked files. It shows the repository the terminal is in, or, while the terminal isn't in one, the one named by `repo: ~/tools` in the front matter. Use `scene: console` instead for a report whose answer the panel would show before the player has done anything, such as a commit's hash or the branch HEAD is on. When the answer only appears once they've run the command the mission teaches, as in Fetch from the valley, keep the panel: watching it change is part of the lesson.
 
+### Project fixtures
+
+Put a text project in `src/content/fixtures/<project>/` and add `project: <project>` to a terminal mission. On a fresh start the relay copies it to `~/<project>` before running the player's setup. Use a small `sed` edit or heredoc in `## Setup` to bring a later checkpoint up to date. Each mission saves its own workspace. Returning players keep their files until they choose Start over.
+
+Checks always have the current fixture, even after restoring older work. Use `original(path)` with `copy_of` to put a bug back in a disposable copy. Keep any new constants the learner's test imports. In this example the original classifier runs with its own constants, and a failure to import the test file earns no credit.
+
+```python
+project = "~/weather-post"
+alerts = read(project + "/weatherpost/alerts.py") or ""
+buggy = copy_of(project, {
+    "weatherpost/alerts.py": alerts + "\nfrom ._original_alerts import classify\n",
+    "weatherpost/_original_alerts.py": original("weather-post/weatherpost/alerts.py"),
+})
+before = tests_in(buggy).get("test_gale", "")
+check("The test catches the old bug", tests_in(project).get("test_gale") == "passed"
+      and before.startswith("failed: AssertionError"))
+```
+
 ### Checks run in the machine
 
 Checks are Python, run by the check agent as root, so they can read anything. These helpers come with them (`src/relay/checks.ts`):
