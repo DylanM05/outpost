@@ -33,6 +33,8 @@ interface Props {
   onChange(code: string): void;
   onRun(): void;
   onSubmit(): void;
+  flaggedLines?: number[];
+  onToggleLine?(line: number): void;
 }
 
 // Marks changes made from outside (switching missions, resetting code) so
@@ -40,6 +42,18 @@ interface Props {
 const external = Annotation.define<boolean>();
 
 const setErrorLine = StateEffect.define<number | null>();
+const setFlaggedLines = StateEffect.define<number[]>();
+
+const flaggedField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    for (const effect of tr.effects) if (effect.is(setFlaggedLines)) {
+      marks = Decoration.set(effect.value.map(line => Decoration.line({ class: "cm-flagged" }).range(tr.state.doc.line(line).from)), true);
+    }
+    return marks;
+  },
+  provide: field => EditorView.decorations.from(field),
+});
 
 const errorLineField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
@@ -165,7 +179,15 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
           ? sqlLanguage
           : lang === "go" ? go() : lang === "c" ? cpp() : python();
   const extensions: Extension[] = [
-    lineNumbers(),
+    lineNumbers({
+      domEventHandlers: {
+        click(view, block) {
+          if (!props.current.onToggleLine) return false;
+          props.current.onToggleLine(view.state.doc.lineAt(block.from).number);
+          return true;
+        },
+      },
+    }),
     EditorView.lineWrapping,
     highlightActiveLineGutter(),
     highlightActiveLine(),
@@ -179,8 +201,14 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
     syntaxHighlighting(highlight),
     theme,
     errorLineField,
+    ...(props.current.onToggleLine ? [flaggedField] : []),
     Prec.highest(
       keymap.of([
+        { key: "Space", run: view => {
+          if (!props.current.onToggleLine) return false;
+          props.current.onToggleLine(view.state.doc.lineAt(view.state.selection.main.head).number);
+          return true;
+        } },
         { key: "Mod-Enter", run: () => (props.current.onRun(), true) },
         { key: "Mod-Shift-Enter", run: () => (props.current.onSubmit(), true) },
       ]),
@@ -229,6 +257,10 @@ export function CodeEditor(props: Props) {
       editor.dispatch({ changes: { from: 0, to: doc.length, insert: props.value }, annotations: external.of(true) });
     }
   }, [props.value]);
+
+  useEffect(() => {
+    if (props.flaggedLines) view.current?.dispatch({ effects: setFlaggedLines.of(props.flaggedLines) });
+  }, [props.docKey, props.flaggedLines]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: setErrorLine.of(props.errorLine) });

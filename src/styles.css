@@ -4740,6 +4740,29 @@ button.frontier-node:hover:not(:disabled) {
 .shore-log b { color: var(--syntax-keyword); }
 .shore-actions button { flex: 1; font: 13px var(--mono); }
 
+.inspect-banner {
+  margin: 12px 16px 0;
+  padding: 10px 12px;
+  background: var(--panel-raised);
+  border-left: 3px solid var(--signal);
+  line-height: 1.45;
+}
+
+.inspect-panel .cm-lineNumbers .cm-gutterElement {
+  min-width: 40px;
+  padding-right: 10px;
+  cursor: pointer;
+}
+
+.inspect-panel .cm-lineNumbers .cm-gutterElement:hover {
+  color: var(--signal);
+}
+
+.inspect-panel .cm-line.cm-flagged {
+  background: var(--screen-fault);
+  box-shadow: inset 4px 0 var(--fault);
+}
+
 .explain-it {
   margin-top: 16px;
   padding: 12px 14px;

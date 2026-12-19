@@ -37,6 +37,9 @@ export function isUnlocked(missions: Mission[], save: SaveData, index: number, u
   if (unlockAll || index <= 0 || canSkipAhead(save.profile)) return true;
   if (trackOfRegion(missions[index].region) !== trackOfRegion(missions[index - 1].region)) return true;
   if (isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id)) return true;
+  if (missions[index - 1].inspection && !isRestored(save, missions[index - 1].id)) {
+    return isUnlocked(missions, save, index - 1, unlockAll);
+  }
   const previous = missions[index - 1].region;
   if (missions[index].region === previous || !regionMeta(previous).sideProject) return false;
   // An interleaved project shares the next region’s prerequisite. Inserting a

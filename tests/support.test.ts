@@ -282,3 +282,22 @@ test("reference solution unlocks only after retries and hints, excludes assessme
   save = reducer(save, { type: "replay", missionId: mission.id });
   expect(save.solutionsViewed?.[mission.id]).toBeUndefined();
 });
+
+test("an unplayed inspection doesn't lock the mission after it", () => {
+  const list = [
+    { ...byId("restore-power"), id: "a", inspection: null },
+    { ...byId("restore-power"), id: "b", inspection: { stated: true, faults: [{ from: 1, to: 1, note: "x" }] } },
+    { ...byId("restore-power"), id: "c", inspection: null },
+  ];
+  const save = player("standard", { a: [done()] });
+  expect(isUnlocked(list, save, 1)).toBe(true);
+  expect(isUnlocked(list, save, 2)).toBe(true);
+});
+test("a locked inspection still locks what follows", () => {
+  const list = [
+    { ...byId("restore-power"), id: "a", inspection: null },
+    { ...byId("restore-power"), id: "b", inspection: { stated: true, faults: [{ from: 1, to: 1, note: "x" }] } },
+    { ...byId("restore-power"), id: "c", inspection: null },
+  ];
+  expect(isUnlocked(list, player("standard", {}), 2)).toBe(false);
+});

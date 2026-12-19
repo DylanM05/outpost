@@ -9,8 +9,9 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { allMissions, missions, reviewMissions, systems, systemsIn } from "../src/content";
 import { SUPPORT_LEVELS, type Language } from "../src/content/parse";
 import { placement, suggestedSupport } from "../src/content/placement";
-import { REGIONS, TRACKS } from "../src/content/regions";
+import { REGIONS, TRACKS, regionMeta } from "../src/content/regions";
 import { comparePrediction, outputLines } from "../src/game/predict";
+import { changedOutsideFaults } from "../src/game/inspect";
 import { runJsMission } from "../src/js/harness";
 import { runTsMission } from "../src/ts/harness";
 import { HARNESS_PY, passedAll, type RunResult } from "../src/python/harness";
@@ -96,6 +97,7 @@ describe.each(codeMissions)("$id", (mission) => {
   });
 
   test.each(SUPPORT_LEVELS)("the %s starter code doesn't already pass", async (level) => {
+    if (mission.inspection?.faults.length === 0) return;
     const result = await run(mission.language, mission.starters[level], mission.checks, mission.hiddenChecks, mission.setup);
     expect(passedAll(result)).toBe(false);
   });
@@ -337,6 +339,26 @@ test("Gale watch rejects a monitor that transforms good samples but drops zero",
   expect(result.checks.filter(c => !c.passed).map(c => c.label)).toEqual([
     "Calibrate before deciding", "Only valid speeds once",
   ]);
+});
+
+const inspectionMissions = missions.filter(m => m.inspection);
+describe.each(inspectionMissions)("$id inspection", (mission) => {
+  test("the solution changes only fault lines", () => {
+    expect(changedOutsideFaults(mission.starters.standard, mission.solution, mission.inspection!.faults)).toEqual([]);
+  });
+  test("fault-free changes are their own passing solution", async () => {
+    if (mission.inspection!.faults.length) return;
+    expect(mission.solution).toBe(mission.starters.standard);
+    expect(passedAll(await run(mission.language, mission.starters.standard, mission.checks, mission.hiddenChecks, mission.setup))).toBe(true);
+  });
+  test("follows the difficulty ramp", () => {
+    const rank = (id: string) => REGIONS.findIndex(r => r.id === id);
+    if (regionMeta(mission.region).track !== "python") return;
+    const r = rank(mission.region), n = mission.inspection!.faults.length;
+    if (r <= rank("act2")) { expect(mission.inspection!.stated).toBe(true); expect(n).toBe(1); }
+    else if (r <= rank("act5")) { expect(mission.inspection!.stated).toBe(true); expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(3); }
+    if (n === 0) expect(r).toBeGreaterThanOrEqual(rank("act9"));
+  });
 });
 
 const prompted = allMissions.filter(m => m.explain);
