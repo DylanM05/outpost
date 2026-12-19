@@ -1,3 +1,5 @@
+import "@fontsource/jersey-10/latin-400.css";
+import "@fontsource/barlow/700.css";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -9,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 import "./locker.css";
+import "./arrival.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

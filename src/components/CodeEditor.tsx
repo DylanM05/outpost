@@ -188,6 +188,7 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
         },
       },
     }),
+    EditorView.lineWrapping,
     highlightActiveLineGutter(),
     highlightActiveLine(),
     drawSelection(),

@@ -34,7 +34,7 @@ assessment: true             # optional; only for an act's final independent mis
 
 ## Briefing          story and why it matters (Markdown)
 ## Objective         exactly what to build, with an example
-## Concept           the lesson; open by default at Guided support
+## Concept           shown under Lesson, or Reference for assessments
 ## Hints             a numbered list, one hint per line, gentlest first
 ## Starter           code for every support level, or use the three below
 ## Starter: guided
@@ -44,6 +44,7 @@ assessment: true             # optional; only for an act's final independent mis
 ## Hidden checks     Python run by Submit only (optional)
 ## Solution          reference solution; must pass every check
 ## Restored          what happens in the world once it's fixed
+## Explain           optional; only on assessment missions
 ```
 
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
@@ -73,6 +74,26 @@ The solution may change only fault lines. Write checks that catch the original m
 | Acts III–V and labs between them | Yes | 1–3 |
 | Acts VI–VIII | Usually hidden | At least 1 |
 | Act IX onward | Usually hidden | Allow a fault-free change about once in five inspections |
+
+### Explain prompts
+
+After `## Restored` on an assessment mission, you can ask the player to explain one idea. Players can skip it without affecting progress. Start with *what* the code does. Later, ask *why* it works or why it is fast enough. Start again with *what* when moving to a new domain such as the terminal.
+
+```markdown
+## Explain
+
+What happens if you run `errors[system] += 1` on an empty dictionary?
+
+Model answer: Python tries to read the old count first. The key is missing, so Python raises a `KeyError`.
+
+1. The count starts at zero automatically.
+   Why not: A plain dictionary has no starting value for a missing key.
+2. (correct) Python raises a `KeyError`.
+3. The count is set to 1.
+   Why not: Setting the count with `= 1` would work, but `+= 1` needs the old count.
+```
+
+Give three or four distinct choices, one per line. Mark exactly one with `(correct)` and vary its position across missions. Base each wrong choice on a mistake a learner might make. Follow it with one indented `Why not:` line that explains the mistake in one sentence. Use backticks for code. Saves remember the chosen position, so keep options in the same order after release.
 
 ### Guided repairs
 

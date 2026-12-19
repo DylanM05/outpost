@@ -30,3 +30,19 @@ test("both kinds of accepted verdict survive a reload", () => {
   const verdicts = { m: [2, 4], clean: [] };
   expect(parseSave(JSON.stringify({ ...emptySave(), verdicts }))?.verdicts).toEqual(verdicts);
 });
+
+test("replaying an inspection preserves an assessment replay across reloads", () => {
+  const charger = "inspect-the-charger";
+  const assessment = "restart-outpost";
+  const record = { choice: 0, correct: true, at: new Date().toISOString() };
+  const inspected = reducer(emptySave(), { type: "verdict", missionId: charger, flagged: [2], correct: true });
+  const answered = reducer(inspected, { type: "explain", missionId: assessment, record });
+  const replay = reducer(answered, { type: "replay", missionId: assessment, hideExplanation: true });
+  expect(replay.verdicts?.[charger]).toEqual([2]);
+
+  const again = reducer(replay, { type: "replay", missionId: charger });
+  const loaded = parseSave(JSON.stringify(again));
+  expect(loaded?.verdicts?.[charger]).toBeUndefined();
+  expect(loaded?.explanationReplays).toContain(assessment);
+  expect(loaded?.explanations?.[assessment]).toEqual(record);
+});

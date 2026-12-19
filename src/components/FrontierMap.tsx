@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Region, TrackId } from "../content/regions";
 import type { SystemState } from "../game/rules";
 
@@ -68,6 +68,9 @@ export function FrontierMap({
   bossesDefeated,
   onSelectRegion,
 }: FrontierMapProps) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const station = regions.find(({ region }) => region.id === preview)
+    ?? regions.find(({ region }) => region.id === selectedRegion);
   const coords = layoutNodes(track, regions.length);
   const defeatedSet = new Set(bossesDefeated);
   const online = regions.reduce((sum, entry) => sum + entry.systemsOnline, 0);
@@ -85,9 +88,9 @@ export function FrontierMap({
         src="/art/map-terrain.webp"
         alt=""
         width={960}
-        height={540}
+        height={600}
         className="frontier-map-terrain"
-        style={{ filter: `brightness(${0.68 + power * 0.48}) saturate(${0.45 + power * 0.75})` }}
+        style={{ filter: `brightness(${0.82 + power * 0.28}) saturate(${0.86 + power * 0.34})` }}
         aria-hidden="true"
       />
       <svg
@@ -131,6 +134,10 @@ export function FrontierMap({
                 aria-pressed={selected}
                 aria-label={`${region.act} · ${region.name}, ${state}, ${systemsOnline} of ${systemsTotal} systems online${bossCleared ? ", crisis contained" : ""}${isCurrent ? ", current region" : ""}`}
                 title={`${region.act} — ${region.name}: ${region.summary}`}
+                onPointerEnter={() => setPreview(region.id)}
+                onPointerLeave={() => setPreview(null)}
+                onFocus={() => setPreview(region.id)}
+                onBlur={() => setPreview(null)}
                 onClick={() => onSelectRegion(region.id)}
               >
                 <span className="frontier-power" aria-hidden="true">
@@ -150,6 +157,12 @@ export function FrontierMap({
           );
         })}
       </div>
+      {station && (
+        <div className="frontier-readout" aria-hidden="true">
+          <strong>{station.region.act} · {station.region.name}</strong>
+          <span>{station.systemsOnline}/{station.systemsTotal} online</span>
+        </div>
+      )}
     </div>
   );
 }

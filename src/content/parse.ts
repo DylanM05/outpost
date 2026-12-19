@@ -1,4 +1,5 @@
 // Missions are authored as Markdown files; see docs/AUTHORING.md for the format.
+import { parseExplain, type Explain } from "./explain";
 import { isSkillId, type SkillId } from "./skills";
 
 export const SUPPORT_LEVELS = ["guided", "standard", "challenge"] as const;
@@ -65,6 +66,7 @@ export interface Mission {
   concept: string;
   hints: string[];
   restored: string;
+  explain?: Explain;
   // code missions
   inspection: Inspection | null;
   starters: Record<SupportLevel, string>;
@@ -179,6 +181,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
   const inspect = meta.get("inspect");
   if (inspect === undefined && sections.has("faults")) fail('"## faults" needs inspect:');
   if (inspect !== undefined && kind !== "code") fail("only code missions can use inspect:");
+  if (sections.has("explain") && meta.get("assessment") !== "true") fail("Explain requires assessment: true");
 
   const common = {
     inspection: null,
@@ -199,6 +202,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
     concept: prose("concept"),
     hints,
     restored: prose("restored"),
+    explain: sections.has("explain") ? parseExplain(prose("explain"), fail) : undefined,
   };
 
   const noTerminal = { rootSetup: "", setup: "", report: null, repo: "" };

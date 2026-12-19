@@ -341,7 +341,6 @@ test("Gale watch rejects a monitor that transforms good samples but drops zero",
   ]);
 });
 
-
 const inspectionMissions = missions.filter(m => m.inspection);
 describe.each(inspectionMissions)("$id inspection", (mission) => {
   test("the solution changes only fault lines", () => {
@@ -360,4 +359,33 @@ describe.each(inspectionMissions)("$id inspection", (mission) => {
     else if (r <= rank("act5")) { expect(mission.inspection!.stated).toBe(true); expect(n).toBeGreaterThanOrEqual(1); expect(n).toBeLessThanOrEqual(3); }
     if (n === 0) expect(r).toBeGreaterThanOrEqual(rank("act9"));
   });
+});
+
+const prompted = allMissions.filter(m => m.explain);
+
+test("the first explain prompts are in place", () => {
+  expect(prompted.map(m => m.id)).toEqual(expect.arrayContaining([
+    "restart-outpost", "plan-the-survey", "bring-the-line-online",
+    "logbook-field-report", "recover-the-archive", "extend-the-fleet",
+  ]));
+});
+
+describe.each(prompted.map(m => [m.id, m] as const))("explain prompt in %s", (_, mission) => {
+  test("it's on an independent mission", () => expect(mission.assessment).toBe(true));
+  test("exactly one option is correct and every wrong option says why", () => {
+    const { options } = mission.explain!;
+    expect(options.filter(o => o.correct)).toHaveLength(1);
+    for (const option of options) {
+      if (option.correct) expect(option.whyNot).toBe("");
+      else expect(option.whyNot).not.toBe("");
+    }
+  });
+  test("options are distinct", () => {
+    const { options } = mission.explain!;
+    expect(new Set(options.map(o => o.text)).size).toBe(options.length);
+  });
+});
+
+test("explain prompts vary the position of the correct answer", () => {
+  expect(new Set(prompted.map(m => m.explain!.options.findIndex(o => o.correct))).size).toBeGreaterThan(1);
 });
