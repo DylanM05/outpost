@@ -85,7 +85,7 @@ export function RestoredBanner({
       <Markdown source={mission.restored} />
       {next ? (
         <>
-          {switching && <p>All repairs in {trackMeta(currentTrack).name} are complete.</p>}
+          {switching && <p>You can return to {trackMeta(currentTrack).name} from the top bar.</p>}
           <button className="primary" onClick={() => onOpen(next.id)}>
             {switching ? `Switch to ${trackMeta(nextTrack).name}` : mission.reviewSkill ? "Back to campaign" : "Next mission"} · {next.title}
           </button>

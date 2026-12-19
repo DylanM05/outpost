@@ -1,6 +1,6 @@
-import { isOnRoute } from "../content/route";
 import type { CSSProperties } from "react";
 import type { Region, TrackId } from "../content/regions";
+import { isOnRoute } from "../content/route";
 import type { SystemState } from "../game/rules";
 
 export interface FrontierMapRegion {

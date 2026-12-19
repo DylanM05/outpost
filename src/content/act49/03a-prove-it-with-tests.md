@@ -65,7 +65,8 @@ PY
 ```python
 import ast
 project = "~/project"
-brief = (read(project + "/brief.txt") or "").strip()
+brief = (read("~/.project-brief") or "").strip()
+check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check the name in brief.txt.")
 source = read(project + "/test_core.py") or ""
@@ -104,10 +105,10 @@ if known and ready and passed:
             ("rows.append((name, float(value)))", "try: rows.append((name, float(value)))\n            except ValueError: pass")],
     }
     reference = copy_of("/opt/outpost/reference/" + brief, {"test_core.py": source})
-    normal = tests_in(reference)
-    valid = names <= normal.keys() and all(v == "passed" for v in normal.values())
-    check("Same tests pass on the reference", valid, "Use the stated functions and create your own test data. Avoid depending on private helpers.")
-    if valid:
+    normal = tests_in(copy_of(reference))
+    failed = sorted((names - normal.keys()) | {name for name, result in normal.items() if result != "passed"})
+    if check("Same tests pass on the reference", not failed,
+             "Check " + ", ".join(failed) + ". Use only the public functions and inputs described in Build the core."):
         for number, (old, new) in enumerate(changes[brief], 1):
             broken = tests_in(mutant(reference, "core.py", old, new))
             check(f"Broken version {number} caught", any(broken.get(name, "").startswith("failed:") for name in names),
@@ -160,7 +161,7 @@ For a named brief, import only the public functions from `core` and make your ow
 
 ## Concept
 
-As in *Prove the interlock* and *Prove the snow line*, a test earns its keep when a mistake makes it fail. Submit runs your tests against fresh copies. Use `tempfile.TemporaryDirectory` for files. The checker calls functions directly, so pytest fixtures such as `tmp_path` are unavailable.
+A test earns its keep when a mistake makes it fail. If you’ve played *Prove the interlock* or *Prove the snow line*, use the same trick here. What input would expose a wrong comparison? Submit runs your tests against fresh copies. Use `tempfile.TemporaryDirectory` for files. The checker calls functions directly, so pytest fixtures such as `tmp_path` are unavailable.
 
 ## Hints
 

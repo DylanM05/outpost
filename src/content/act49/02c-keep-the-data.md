@@ -12,7 +12,8 @@ skills: python-cli, commits
 
 ```python
 project = "~/project"
-brief = (read(project + "/brief.txt") or "").strip()
+brief = (read("~/.project-brief") or "").strip()
+check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check brief.txt against the four choices.")
 base = (read("~/.project-base") or "").strip()
@@ -29,7 +30,10 @@ if known or brief == "own":
 
 ```python
 if known:
-    folder = copy_of(project, {"levels.csv": "Bay,2.5\nPier,2\nWest,3\n"})
+    folder = sh("mktemp -d")
+    check("Committed project", run("set -o pipefail; git -C ~/project archive HEAD | tar -x", folder).code == 0, "Commit your code in ~/project.")
+    if brief == "tides":
+        run("printf '%s\\n' Bay,2.5 Pier,2 West,3 > levels.csv", folder)
     def command(args, expected=None):
         result = run("python3 " + script + " " + args, folder)
         check(args, result.code == 0 and (expected is None or result.out.splitlines() == expected), "Try the commands in sequence and compare each line.")
@@ -71,7 +75,7 @@ Yesterday’s shift wrote a note. Today’s shift needs to find it, even after t
 
 ## Objective
 
-Connect the command to `core.py`. Work in `~/project`. Start without sample data in the project and commit the change. For the named briefs print only the requested lines and exit successfully on valid input.
+Connect the command to `core.py`. Work in `~/project`. Commit all the code the command needs. Leave sample data out of Git. For the named briefs print only the requested lines and exit successfully on valid input.
 
 - **fieldlog**. Save each `add` with empty tags. After `add "Blue ice"` and `add Rain`, `search ICE` prints `Blue ice`. `list` prints both texts in order, one per line.
 - **stockroom**. Start empty. After `add oats 5` and `take oats 2`, `show` prints `oats 3`. Print one item and count per line. Taking too much must exit nonzero and leave the file unchanged.
@@ -80,7 +84,7 @@ Connect the command to `core.py`. Work in `~/project`. Start without sample data
 
 ## Concept
 
-Each invocation starts with fresh variables. Choose a fixed data file for notes or stock. For tides the user already supplies a file. Submit runs several commands in the same copy of the project.
+Each invocation starts with fresh variables. Choose a fixed data file for notes or stock. For tides the user already supplies a file. Submit runs several commands in a fresh copy of your last commit. Files you created while trying the command stay in your working folder.
 
 ## Hints
 

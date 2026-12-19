@@ -55,3 +55,12 @@ test("shared skills require evidence in the selected path and suggest unlocked p
   });
   expect(pathProgress(catalog, guided, "python").practice?.id).toBe("read-before-you-run");
 });
+
+test("the open field shows its last checkpoint without skipping earlier project work", () => {
+  const field = missions.filter(m => m.region === "act49");
+  const save = emptySave();
+  const plan = projectPlan({ ...catalog, region: "act49", save });
+  expect(plan?.project).toBe(field.at(-1));
+  expect(plan?.project.assessment).toBe(false);
+  expect(plan?.unlocked).toBe(false);
+});

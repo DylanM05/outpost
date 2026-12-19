@@ -24,7 +24,7 @@ export function RouteMeter({ missions, save, dispatch, unlockAll }: {
           )}
         </span>
       )}
-      <label>
+      <label title="Continue goes to the first unfinished route mission after a side trip. Turn this off to stay in track order.">
         <input type="checkbox" role="switch" checked={following}
           onChange={event => dispatch({ type: "set-route", route: event.target.checked ? "job-ready" : "off" })} />
         Follow the route

@@ -31,7 +31,7 @@ export type RelayStatus =
   | { kind: "off" }
   | { kind: "loading"; loaded: number; total: number }
   | { kind: "preparing" }
-  | { kind: "ready"; missionId: string }
+  | { kind: "ready"; missionId: string; temporaryCheckpoint?: boolean }
   | { kind: "failed"; message: string };
 
 export type FileEntry = [name: string, children: FileEntry[] | null];
@@ -169,9 +169,10 @@ class RelaySession {
         const reply = await machine.call<CheckReply>(checkCode(mission.checks, hidden, answer, mission.scene));
         const result = toRunResult(reply);
         const home = await this.save(mission.id, this.generation);
-        if (mission.region === "act49" && mode === "submit" && passedAll(result)) {
+        if (mission.projectCheckpoint && mode === "submit" && passedAll(result)) {
           if (!home) return { kind: "failed", message: "Project too large to carry forward. Remove large files and submit again." };
-          await saveWorkspace("checkpoint:" + mission.id, home);
+          const stored = await saveWorkspace("checkpoint:" + mission.id, home);
+          this.setStatus({ kind: "ready", missionId: mission.id, temporaryCheckpoint: !stored });
         }
         return { kind: "finished", result };
       } catch (error) {
@@ -251,21 +252,24 @@ class RelaySession {
     clearTimeout(this.saveTimer);
     this.setStatus({ kind: "preparing" });
     try {
-      await machine.reset();
-      await machine.resize(this.size.columns, this.size.rows);
-      // The root setup always runs: it can do things a saved workspace can't
-      // bring back, like adding users. Then the player's files go on top.
-      if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
-      let restored = false;
-      if (saved) restored = (await machine.exec(loadWorkspaceCode(saved))).ok;
-      let inherited = false;
-      if (!restored && mission.workspaceFrom) {
-        const checkpoint = await loadWorkspace("checkpoint:" + mission.workspaceFrom);
-        if (checkpoint) {
-          await machine.call(loadWorkspaceCode(checkpoint));
-          inherited = true;
-        }
-      }
+      const reset = async () => {
+        await machine.reset();
+        await machine.resize(this.size.columns, this.size.rows);
+        // Root setup can restore things outside a saved workspace, like users.
+        if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+      };
+      const restore = async (home: string | null) => {
+        if (!home) return false;
+        if ((await machine.exec(loadWorkspaceCode(home))).ok) return true;
+        // A damaged archive can leave partial files behind. Seed the fallback
+        // on a clean machine, without deleting the original snapshot.
+        await reset();
+        return false;
+      };
+      await reset();
+      const restored = await restore(saved);
+      const inherited = !restored && mission.workspaceFrom &&
+        await restore(await loadWorkspace("checkpoint:" + mission.workspaceFrom));
       if (!restored && mission.setup.trim()) await machine.call(setupCode(mission.setup));
       this.replay = [];
       this.replaySize = 0;
@@ -273,7 +277,7 @@ class RelaySession {
       this.holding = [];
       this.notice = restored ? "Your files and command history are as you left them. Start over to begin again." : "";
       if (!restored && mission.workspaceFrom) {
-        this.notice = inherited ? "Starting from your previous submission." : "No local checkpoint found. Starting with the fieldlog example.";
+        this.notice = inherited ? "Starting from your previous submission." : "No usable local checkpoint. Starting with the fieldlog example.";
       }
       try {
         await machine.restartShell();

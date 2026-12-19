@@ -12,7 +12,8 @@ skills: python-cli, commits
 
 ```python
 project = "~/project"
-brief = (read(project + "/brief.txt") or "").strip()
+brief = (read("~/.project-brief") or "").strip()
+check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check brief.txt against the four choices.")
 base = (read("~/.project-base") or "").strip()

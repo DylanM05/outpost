@@ -12,7 +12,10 @@ export function projectPlan({
   save: SaveData;
   unlockAll?: boolean;
 }) {
-  const index = missions.findIndex((mission) => mission.region === region && mission.assessment);
+  // Until the release assessment lands, show the last project checkpoint
+  // without giving it assessment unlocks or credit for earlier work.
+  let index = missions.findIndex((mission) => mission.region === region && mission.assessment);
+  if (index < 0 && region === "act49") index = missions.findLastIndex(m => m.region === region);
   if (index < 0) return null;
   const project = missions[index];
   const track = trackOfRegion(region);

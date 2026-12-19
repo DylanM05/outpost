@@ -65,6 +65,10 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
       machine.type(line + "\r");
       await prompt;
     }
+    if (mission.id === "keep-the-data") {
+      // A learner who tried the example will have local data outside Git.
+      await machine.call(setupCode("cd project && python3 fieldlog.py add Yesterday"));
+    }
     const solved = await checks(mission, mission.report?.answer ?? "");
     expect(solved.filter((c) => !c.passed)).toEqual([]);
   }, 300_000);
@@ -78,6 +82,8 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const result = await checks(mission, "");
     expect(result.filter(c => !c.hidden && !c.passed)).toEqual([]);
     expect(result.some(c => c.label.includes("Broken version") && !c.passed)).toBe(true);
+    await machine.call(setupCode("echo own > project/brief.txt"));
+    expect((await checks(mission, "")).find(c => c.label === "Original brief")?.passed).toBe(false);
   }, 300_000);
 
   it("open field carries an original project between checkpoints", async () => {

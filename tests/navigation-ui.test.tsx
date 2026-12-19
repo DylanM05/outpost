@@ -701,3 +701,12 @@ test("the route meter follows the first unfinished stop and hides counts when of
   expect(meter()).not.toContain("Route complete");
   expect(meter()).not.toContain("missions");
 });
+
+test("leaving a side trip does not announce the whole language track is complete", () => {
+  const mission = missions.filter(m => m.region === "act28").at(-1)!;
+  const html = renderToStaticMarkup(
+    <RestoredBanner mission={mission} systemOnline next={missions[0]} onOpen={() => {}} />,
+  );
+  expect(html).toContain("Switch to Python");
+  expect(html).not.toContain("All repairs in SQL");
+});

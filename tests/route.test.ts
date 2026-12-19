@@ -90,3 +90,18 @@ test("finishing a side trip returns to the first unfinished route stop", () => {
   const save = player("new", [...throughWorkshop, ...arcade.map(m => m.id)]);
   expect(campaignContinuation(missions, save, arcade.at(-1)!)?.region).toBe("act6");
 });
+
+test("a completed language side trip points to the route unless track order is selected", () => {
+  const ts = missions.filter(m => m.region === "act31");
+  const save = player("new", ts.map(m => m.id));
+  expect(campaignContinuation(missions, save, ts.at(-1)!)).toBe(missions[0]);
+  expect(campaignContinuation(missions, reducer(save, { type: "set-route", route: "off" }), ts.at(-1)!)?.region).toBe("act32");
+});
+
+test("skipping ahead keeps earlier route gaps visible and leaves track order available", () => {
+  const survey = missions.filter(m => m.region === "act6");
+  const save = player("experienced", [survey[0].id]);
+  expect(routeProgress(missions, save).missionsDone).toBe(1);
+  expect(campaignContinuation(missions, save, survey[0])).toBe(missions[0]);
+  expect(campaignContinuation(missions, reducer(save, { type: "set-route", route: "off" }), survey[0])).toBe(survey[1]);
+});
