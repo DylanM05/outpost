@@ -312,6 +312,30 @@ kbd {
   background: var(--panel-raised);
 }
 
+.route-meter {
+  display: grid;
+  font: 600 13px/1.25 var(--cond);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.route-meter input { margin: 0; accent-color: var(--ink); }
+.route-meter label { color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 22px; }
+.route-short { display: none; }
+.route-tag { color: var(--ink-soft); background: var(--panel-sunken); }
+
+@media (min-width: 1241px) and (max-width: 1640px) {
+  .topbar .region-switcher-count, .topbar .region-switcher kbd, .topbar .topbar-callsign { display: none; }
+  .topbar .topbar-actions, .topbar .brand { gap: 6px; }
+  .topbar .region-switcher-name { display: none; }
+  .topbar .compact-atlas { display: inline; }
+  .topbar .support-picker span { position: absolute; clip-path: inset(50%); }
+}
+@media (max-width: 820px) {
+  .route-meter { min-width: 102px; }
+  .route-short { display: inline; }
+  .route-full, .topbar .support-picker > span { position: absolute; clip-path: inset(50%); }
+}
+
 .brand {
   display: flex;
   flex-wrap: wrap;

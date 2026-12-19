@@ -46,6 +46,7 @@ import { JsRunner } from "../js/runner";
 import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
+import { RouteMeter } from "./RouteMeter";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
@@ -494,6 +495,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           </button>
         </div>
         <div className="topbar-actions" data-tour="topbar-tools">
+          <RouteMeter missions={missions} save={save} dispatch={dispatch} unlockAll={debugMode} />
           <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
             <span>Support</span>
             <select

@@ -1,3 +1,5 @@
+import { RouteMeter } from "../src/components/RouteMeter";
+import { JOB_READY_ROUTE } from "../src/content/route";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { AtlasDialog, searchAtlas } from "../src/components/AtlasDialog";
@@ -669,4 +671,33 @@ test("Atlas ranks the exact freight project title ahead of partial region matche
   const results = searchAtlas(missions, emptySave(), "Build a replayable freight ledger", false, true);
   expect(results.map(result => result.mission.id)).toContain("ts-replay-load");
   expect(results[0].mission.id).toBe("ts-freight-ledger");
+});
+
+test("the atlas labels main road and side trips and recommends SQL", () => {
+  const atlas = (region: string) => renderToStaticMarkup(
+    <AtlasDialog open currentRegion={region} currentMissionId={missions.find(m => m.region === region)!.id}
+      missions={missions} save={emptySave()} onClose={() => {}} onOpen={() => {}} />,
+  );
+  const python = atlas("act1");
+  expect(python).toContain("Main road");
+  expect(python).toContain("Side trip");
+  expect(python).toContain(JOB_READY_ROUTE[0].why);
+  expect(atlas("act28")).toContain("Recommended side trip");
+});
+
+test("the route meter follows the first unfinished stop and hides counts when off", () => {
+  const save = emptySave();
+  save.profile = { experience: "experienced", background: [], support: "challenge" };
+  const meter = () => renderToStaticMarkup(<RouteMeter missions={missions} save={save} dispatch={() => {}} />);
+  expect(meter()).toContain("stop 1 of " + JOB_READY_ROUTE.length);
+  expect(meter()).toContain("Follow the route");
+  const done = { support: "standard" as const, hintsUsed: 0, submits: 1, at: "2026-01-01", viaAssessment: false };
+  for (const mission of missions.filter(m => m.region === "act2")) save.completions[mission.id] = [done];
+  expect(meter()).toContain("stop 1 of " + JOB_READY_ROUTE.length);
+  for (const mission of missions) save.completions[mission.id] = [done];
+  expect(meter()).toContain("Route complete");
+  save.profile.route = "off";
+  expect(meter()).toContain("Follow the route");
+  expect(meter()).not.toContain("Route complete");
+  expect(meter()).not.toContain("missions");
 });

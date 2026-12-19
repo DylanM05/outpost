@@ -95,6 +95,7 @@ export function Onboarding({ missions, save, onStart }: Props) {
           You're the outpost's new maintenance engineer. Pick a language and bring the first station back online
           by writing code. Each path keeps its own progress, so you can switch at any time.
         </p>
+        <p className="onboarding-route-note">Not sure where to go? Follow the job-ready route. Everything else is an optional side trip.</p>
 
         {!save.rpg && (
           <fieldset className="engineer-setup">
