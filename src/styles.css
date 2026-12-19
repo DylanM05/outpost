@@ -4805,3 +4805,27 @@ button.frontier-node:hover:not(:disabled) {
 .shore-log > div { margin-top: 9px; }
 .shore-log b { color: var(--syntax-keyword); }
 .shore-actions button { flex: 1; font: 13px var(--mono); }
+
+.explain-it {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--ok);
+  background: var(--panel-raised);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.explain-it summary { cursor: pointer; font-weight: 600; }
+.explain-it fieldset { min-width: 0; margin: 12px 0 0; border: 0; padding: 0; }
+.explain-it legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+.explain-it textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  resize: vertical;
+  font: inherit;
+}
+.explain-option { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; cursor: pointer; }
+.explain-it .explain-writing { white-space: pre-wrap; }
+.explain-it button { margin: 6px 6px 0 0; }
+.explain-it button[aria-pressed="true"] { background: var(--ok); color: var(--panel-raised); }

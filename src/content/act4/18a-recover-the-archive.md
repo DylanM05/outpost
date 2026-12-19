@@ -161,3 +161,17 @@ git push
 ## Restored
 
 The valley's relay starts on the first try. Pell's commit is still in the history, with your repair right after it, so anyone can see what went wrong and how it was put right. The archive is whole, and so is the line: Kestrel Ridge, the relays, and the valley, each with a record of everything that's happened to them.
+
+## Explain
+
+Why restore the two files from `693bedc~1` in a new commit, instead of `git reset --hard 693bedc~1` and pushing?
+
+Model answer: The archive must keep every commit it has. Resetting to `693bedc~1` moves your branch back before the bad commit and the good work that followed it. A normal push would be rejected. Restoring just the two files and committing adds the fix on top.
+
+1. `reset --hard` can't go back more than one commit.
+   Why not: It can go back several commits, taking the later work off your branch too.
+2. `reset --hard` would undo just the changes to the two broken files.
+   Why not: Resetting the branch to that commit also rolls back the later changes to other files.
+3. (correct) A new commit adds the fix on top and keeps every existing commit, so the push is a normal one.
+4. `~1` only works with `restore`.
+   Why not: Both commands understand `693bedc~1` as the parent of `693bedc`.
