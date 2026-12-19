@@ -1,12 +1,12 @@
 # Outpost
 
-A self-hosted programming game. You restore an outpost called Kestrel Ridge by writing real code in the browser.
+A self-hosted programming game. You bring an outpost called Kestrel Ridge back online by writing real code in the browser.
 
-There are six paths: Python, JavaScript, TypeScript, SQL, Go and C. All of them start unlocked, and each keeps its own progress. Player code runs in the browser, never on the server.
+There are six paths: Python, JavaScript, TypeScript, SQL, Go and C. They all start unlocked and each one keeps its own progress. Player code runs in the browser, never on the server.
 
 ## Quick start
 
-You need **Node.js 22.15+** and **Docker** (or Podman).
+You need Node.js 22.15+ and Docker (or Podman).
 
 ```sh
 git clone <repo-url> outpost && cd outpost
@@ -15,7 +15,7 @@ npm run vm       # builds the Linux machine for terminal missions (~2 min, needs
 npm run dev      # http://localhost:5173
 ```
 
-`npm run vm` is optional. Without it, editor missions still work and terminal missions show a "machine isn't installed" message. Rerun it only when `vm/` or the relay stages of the `Dockerfile` change, then restart `npm run dev`.
+`npm run vm` is optional. Without it the editor missions still work, the terminal missions just show a "machine isn't installed" message. You only need to run it again when `vm/` or the relay stages of the `Dockerfile` change, then restart `npm run dev`.
 
 ## Self-host
 
@@ -25,16 +25,16 @@ docker compose up -d --build   # http://localhost:8080
 
 The image builds the game and the Linux machine, then serves it all as static files with nginx. On ARM hosts, Docker Desktop and OrbStack emulate the 32-bit x86 build stage.
 
-You can use any static file server instead if it:
+You can use any static file server instead, as long as it:
 
 - serves `.mjs` as JavaScript and `.wasm` as `application/wasm`
 - returns a real 404 for missing files under `/vm/`, not the game's page
 
-See [deploy/nginx.conf](deploy/nginx.conf) for a working config.
+Theres a working config in [deploy/nginx.conf](deploy/nginx.conf).
 
-## What's in it
+## Whats in it
 
-Six paths of acts. Most follow Boot.dev's course order.
+Six paths of acts, most of them follow Boot.dev's course order.
 
 | Path | Covers |
 | --- | --- |
@@ -45,25 +45,33 @@ Six paths of acts. Most follow Boot.dev's course order.
 | Go | Basics, concurrency, HTTP clients, a CLI field guide |
 | C | Pointers, memory, allocators, garbage collection |
 
-Missions come in three kinds:
+Mission kinds:
 
-- **Code.** Run checks the examples. Submit adds hidden edge-case tests. Some code missions ask you to flag the bugs before fixing them, or to write tests that catch broken versions.
-- **Predict.** Read a program and type exactly what it prints.
-- **Terminal.** Use a real Linux shell. Check inspects what you changed on the machine.
+- code, Run checks the examples and Submit adds hidden edge-case tests. Some code missions have you flag the bugs before you fix them, or write tests that catch broken versions
+- predict, you read a program and type exactly what it prints
+- terminal, you use a real Linux shell and Check looks at what you changed on the machine
 
-Support adapts per skill. Solve cleanly and the next mission gives you less starter code. Struggle and it gives you more. No-help mode starts every mission from the Challenge starter and holds back hints until you've submitted twice. Blind replay lets you redo a finished region from fresh starters. Spaced maintenance calls bring back earlier skills over the following days and weeks.
+Support adapts per skill. Solve it cleanly and the next mission gives you less starter code, struggle and it gives you more. No-help mode starts every mission from the Challenge starter and holds back hints until youve submitted twice. Blind replay lets you redo a finished region from fresh starters. Spaced maintenance calls bring earlier skills back over the next few days and weeks.
 
-[docs/CURRICULUM.md](docs/CURRICULUM.md) lists every course and what's still missing.
+[docs/CURRICULUM.md](docs/CURRICULUM.md) lists every course and whats still missing.
 
 ## Job-ready route
 
-Not sure where to go? Follow the **Main road** in the Station Atlas: Python through Act IX, with Lab I and Job I, The weather post, on the way. It ends in **The open field**, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`. Everything else is an optional side trip, and Continue finishes the side trip you're in before taking you back to the road. Turn off **Follow the route** next to Support to continue in path order instead.
+If youre not sure where to go, follow the Main road in the Station Atlas. Its Python through Act IX, with Lab I and Job I, The weather post, on the way. It ends in The open field, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`.
+
+Everything else is an optional side trip. Continue finishes the side trip youre in before it takes you back to the road. If youd rather go in path order, turn off Follow the route next to Support.
 
 ## Saving progress
 
-There are no accounts. Progress lives in your browser, tied to the site address. Clearing site data deletes it.
+There are no accounts. Progress lives in your browser and is tied to the site address, so clearing site data deletes it.
 
-Open **Progress → Download a backup** to save a JSON copy, and **Progress → Restore from a backup** to load it on another device or address. The game reminds you to back up. Files inside the terminal aren't in the backup. To keep them, choose **Download files** above the terminal. It saves a zip of `~/project`, with its Git history, or of your home folder.
+Backups:
+
+- Progress → Download a backup saves a JSON copy
+- Progress → Restore from a backup loads it on another device or address
+- the game reminds you to back up
+
+Files inside the terminal arent in the backup. To keep them, use Download files above the terminal. It saves a zip of `~/project` with its Git history, or of your home folder if theres no project.
 
 ## Development
 
@@ -88,16 +96,16 @@ Open **Progress → Download a backup** to save a JSON copy, and **Progress → 
 | `OUTPOST_PYGAME_PYTHON` | Python with pygame-ce 2.5.7, to run the desktop game test |
 | `OUTPOST_DATA_PYTHON` | Python with pandas 3.0.2, pyarrow 22.0.0 and polars 1.33.1, to run the data tests |
 
-The desktop tests skip themselves when their Python variable is unset or Go is missing.
+The desktop tests skip themselves if their Python variable isnt set or Go is missing.
 
 ## How it works
 
-- **Python** runs in [Pyodide](https://pyodide.org) inside a Web Worker. The runtime ships with the game, so a self-hosted copy works offline.
-- **SQL** runs on SQLite inside the same Pyodide worker.
-- **JavaScript and TypeScript** run in their own browser workers. TypeScript type-checks live with TypeScript 5.9.
-- **Go** runs in [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly (about 8.6 MB on first visit).
-- **C** compiles with Clang to 32-bit WASI in the browser (about 28 MB on first visit).
-- **The terminal** is a real Alpine Linux machine emulated by [v86](https://github.com/copy/v86). It has bash, Python, pytest and Git. A hidden agent on a second serial port sets up and checks each mission.
+- Python runs in [Pyodide](https://pyodide.org) inside a Web Worker. The runtime ships with the game, so a self-hosted copy works offline
+- SQL runs on SQLite inside that same Pyodide worker
+- JavaScript and TypeScript run in their own browser workers, TypeScript type-checks live with TypeScript 5.9
+- Go runs in [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly (about 8.6 MB on first visit)
+- C compiles with Clang to 32-bit WASI in the browser (about 28 MB on first visit)
+- the terminal is a real Alpine Linux machine emulated by [v86](https://github.com/copy/v86). It has bash, Python, pytest and Git, and a hidden agent on a second serial port sets up and checks each mission
 
 ```
 src/
@@ -115,7 +123,7 @@ docs/            guides and plans
 
 ## Docs
 
-- [AUTHORING.md](docs/AUTHORING.md) explains how to write a mission
+- [AUTHORING.md](docs/AUTHORING.md) is how to write a mission
 - [CURRICULUM.md](docs/CURRICULUM.md) tracks course coverage
-- [ROADMAP.md](docs/ROADMAP.md) lists what's next
+- [ROADMAP.md](docs/ROADMAP.md) is whats next
 - [LEARNING.md](docs/LEARNING.md) covers the teaching approach and review rules
