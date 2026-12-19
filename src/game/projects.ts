@@ -30,7 +30,7 @@ export function projectPlan({
     // Prefer a mission that can show the skill independently: writing code
     // or working a terminal, not predicting output or inspecting a change.
     const options = earlier.filter((m) => !m.assessment && creditedSkills(m).includes(skill.id) && available(m));
-    const able = options.filter(canDemonstrate);
+    const able = options.filter((m) => canDemonstrate(m, skill.id));
     const pool = able.length > 0 ? able : options;
     const practice = pool.find((m) => !isRestored(save, m.id)) ?? pool.at(-1);
     return { ...skill, practice };
@@ -61,7 +61,8 @@ export function pathProgress(
   // Skills with some evidence but none shown independently yet.
   const practiced = new Set(report.filter((s) => NEEDS_PRACTICE.includes(s.evidence)).map((s) => s.id));
   const relevant = (m: Mission) => !m.assessment && creditedSkills(m).some((id) => practiced.has(id)) && open(m);
-  const showable = (m: Mission) => relevant(m) && canDemonstrate(m);
+  const showable = (m: Mission) =>
+    !m.assessment && open(m) && creditedSkills(m).some((id) => practiced.has(id) && canDemonstrate(m, id));
   // Unfinished missions first: a replay reopens at the support it had before,
   // so it rarely turns help into independent evidence.
   const practice = remaining.find(showable) ?? remaining.find(relevant) ?? path.find(showable) ?? path.find(relevant);

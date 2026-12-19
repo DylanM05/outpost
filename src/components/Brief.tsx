@@ -397,7 +397,7 @@ export function Brief({
           ))}
         <p className="note">
           {mission.kind === "predict"
-            ? "Predicting the output earns recognition. Try writing code that uses the idea to demonstrate it."
+            ? "A correct prediction shows recognition. Predict without hints to demonstrate Reading code when this mission covers it."
             : mission.inspection
             ? "Inspecting this change counts as practice. Write a solution of your own to demonstrate the skill."
             : viewedSolution

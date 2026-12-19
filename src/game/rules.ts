@@ -138,25 +138,26 @@ export interface SupportStep {
   reason: "clean" | "struggle";
 }
 
-// Support is about how much code you're given to write, so only missions
-// where the player writes code for the skill move it. Tracing a program or
-// spotting faults in one says little about writing it, and a task inside a
-// mostly supplied program only speaks for the skill the task itself uses.
-// Each mission fades support at most once: replaying a solved mission
-// cleanly is not new evidence. Struggles still bring help back.
+// Support is about how much code you're given to write, so only code
+// missions move it: tracing a program cleanly says little about writing one.
+// A task inside a mostly supplied program only speaks for the skill the task
+// itself uses. A clean inspection doesn't fade support either, since spotting
+// faults isn't writing the fix from less, but a struggle there still brings
+// help back. Each mission fades support at most once: replaying a solved
+// mission cleanly is not new evidence.
 export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId, except?: string, missionTrack?: TrackId) {
   const firstCampaign = catalog.find((m) => !m.reviewSkill && m.skills.includes(skill));
   const track = missionTrack ?? (firstCampaign ? trackOfRegion(firstCampaign.region) : undefined);
   const history = catalog
-    .filter((m) => m.id !== except && m.kind === "code" && !m.inspection && creditedSkills(m).includes(skill))
-    .flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ missionId: m.id, c })))
+    .filter((m) => m.id !== except && m.kind === "code" && creditedSkills(m).includes(skill))
+    .flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ missionId: m.id, inspection: !!m.inspection, c })))
     .sort((a, b) => a.c.at.localeCompare(b.c.at));
 
   let level: SupportLevel = (track && save.profile?.trackSupport?.[track]) ?? save.profile?.support ?? "guided";
   let step: SupportStep | null = null;
   const faded = new Set<string>();
-  for (const { missionId, c } of history) {
-    const clean = solvedCleanly(c) && !faded.has(missionId);
+  for (const { missionId, inspection, c } of history) {
+    const clean = solvedCleanly(c) && !inspection && !faded.has(missionId);
     const reason = clean ? "clean" : struggled(c) ? "struggle" : null;
     if (clean) faded.add(missionId);
     const next = reason === "clean" ? lessSupport(level) : reason === "struggle" ? moreSupport(level) : level;
@@ -373,8 +374,14 @@ export function creditedSkills(mission: Pick<Mission, "id" | "skills">): readonl
   return SUPPLIED_TASK_SKILLS[mission.id] ?? mission.skills;
 }
 
-// Only writing code or working a terminal can show a skill independently.
-export function canDemonstrate(mission: Pick<Mission, "kind" | "inspection">): boolean {
+// Skills that are themselves about predicting output, so an unaided
+// prediction demonstrates them rather than only recognizing them.
+export const PREDICTION_SKILLS: readonly SkillId[] = ["reading-code"];
+
+// Writing code or working a terminal can show any skill independently. A
+// prediction can only show a skill that is about predicting.
+export function canDemonstrate(mission: Pick<Mission, "kind" | "inspection">, skill?: SkillId): boolean {
+  if (mission.kind === "predict") return skill !== undefined && PREDICTION_SKILLS.includes(skill);
   return mission.kind === "terminal" || (mission.kind === "code" && !mission.inspection);
 }
 
@@ -386,8 +393,12 @@ export function completionEvidence(
   skill: SkillId,
 ): "recognized" | "practiced" | "demonstrated" | null {
   if (completion.viaAssessment || !creditedSkills(mission).includes(skill)) return null;
-  if (mission.kind === "predict") return "recognized";
-  return canDemonstrate(mission) && isIndependent(completion, mission) ? "demonstrated" : "practiced";
+  if (mission.kind === "predict") {
+    // A program to read is the same at every support level, like a terminal.
+    const unaided = !completion.solutionViewed && completion.hintsUsed === 0;
+    return canDemonstrate(mission, skill) && unaided ? "demonstrated" : "recognized";
+  }
+  return canDemonstrate(mission, skill) && isIndependent(completion, mission) ? "demonstrated" : "practiced";
 }
 
 // The test the maintenance baseline and the Skills page share.

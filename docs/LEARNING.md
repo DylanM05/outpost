@@ -87,7 +87,7 @@ When a rating is chosen, the submission outcome (pass or fail) is recorded in `c
 
 ## Skill evidence
 
-- **Recognized** means the learner predicted output.
+- **Recognized** means the learner predicted output. For Reading code itself, an unaided prediction demonstrates the skill.
 - **Practiced** includes inspection, guided code, hints, viewing the solution or a heavily retried maintenance attempt.
 - **Demonstrated:** completed a related mission at Standard or Challenge without hints. Unaided terminal work qualifies at any support level. Maintenance additionally requires at most two submissions.
 - **Retained:** a clean maintenance success at least seven elapsed days after earlier independent evidence. A supported maintenance result clears that baseline; later independent evidence establishes a new one.

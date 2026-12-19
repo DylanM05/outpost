@@ -41,7 +41,7 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
         <ProjectSubmission mission={project} save={options.save} />
       )}
       <h4>Project skills · {proven} of {skills.length} demonstrated or retained</h4>
-      <p className="muted">To demonstrate a skill, write the code for a repair yourself without hints or the reference solution at Standard or Challenge, or solve a terminal mission without hints. Predicting output counts as recognition, and inspecting a change as practice.</p>
+      <p className="muted">To demonstrate a skill, write the code for a repair yourself without hints or the reference solution at Standard or Challenge, or solve a terminal mission without hints. Predicting output counts as recognition, except for Reading code, and inspecting a change counts as practice.</p>
       <ul className="project-skills">
         {skills.map(({ id, name, evidence, practice }) => (
           <li key={id}>

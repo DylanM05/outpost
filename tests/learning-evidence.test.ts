@@ -35,7 +35,9 @@ function player(support: SupportLevel, completions: Record<string, Completion[]>
 const evidence = (catalog: Mission[], save: SaveData, skill: SkillId) =>
   skillReport(catalog, save).find((s) => s.id === skill)!.evidence;
 
-const predict = missions.find((m) => m.kind === "predict" && !m.assessment)!;
+// A prediction about a skill other than reading code itself.
+const predict = missions.find((m) => m.kind === "predict" && !m.assessment && m.skills[0] !== "reading-code")!;
+const readingPredict = missions.find((m) => m.kind === "predict" && m.skills.includes("reading-code"))!;
 const inspection = missions.find((m) => m.inspection && !m.assessment)!;
 const writing = missions.find((m) => m.kind === "code" && !m.inspection && !m.assessment && !m.provided)!;
 
@@ -43,7 +45,8 @@ test("fixtures: one mission of each evidence kind", () => {
   expect(predict).toBeDefined();
   expect(inspection).toBeDefined();
   expect(writing).toBeDefined();
-  expect(canDemonstrate(predict)).toBe(false);
+  expect(canDemonstrate(predict, predict.skills[0])).toBe(false);
+  expect(canDemonstrate(readingPredict, "reading-code")).toBe(true);
   expect(canDemonstrate(inspection)).toBe(false);
   expect(canDemonstrate(writing)).toBe(true);
 });
@@ -55,6 +58,25 @@ test("a clean prediction is recognition, not a demonstration", () => {
   // The RPG clean rule is separate and unchanged.
   expect(isIndependent(done(), predict)).toBe(true);
   expect(demonstratesSkill(done(), predict, skill)).toBe(false);
+});
+
+test("an unaided prediction demonstrates Reading code, the skill that is about predicting", () => {
+  const at = (c: Completion) => evidence([readingPredict], player("guided", { [readingPredict.id]: [c] }), "reading-code");
+  expect(at(done({ support: "guided" }))).toBe("demonstrated");
+  expect(at(done({ hintsUsed: 1 }))).toBe("recognized");
+  for (const other of readingPredict.skills.filter((s) => s !== "reading-code")) {
+    expect(evidence([readingPredict], player("guided", { [readingPredict.id]: [done()] }), other)).toBe("recognized");
+  }
+});
+
+test("every skill on every track can still be demonstrated somewhere", () => {
+  const tracks = new Set(missions.map((m) => trackOfRegion(m.region)));
+  for (const track of tracks) {
+    const onTrack = missions.filter((m) => trackOfRegion(m.region) === track);
+    for (const skill of new Set(onTrack.flatMap((m) => m.skills))) {
+      expect(onTrack.some((m) => creditedSkills(m).includes(skill) && canDemonstrate(m, skill)), `${track} ${skill}`).toBe(true);
+    }
+  }
 });
 
 test("an unaided inspection is practice", () => {
@@ -73,7 +95,7 @@ test("guided, hinted, or solution-viewed code is practice; an independent solve 
 });
 
 test("the strongest evidence across missions wins, and a passed review still means retained", () => {
-  const shared = predict.skills.find((s) => missions.some((m) => m !== predict && canDemonstrate(m) && m.skills.includes(s)))!;
+  const shared = predict.skills.find((s) => missions.some((m) => m !== predict && canDemonstrate(m, s) && m.skills.includes(s)))!;
   const coder = missions.find((m) => m.kind === "code" && !m.inspection && !m.provided && m.skills.includes(shared))!;
   const catalog = [predict, coder];
   expect(evidence(catalog, player("guided", { [predict.id]: [done()], [coder.id]: [done({ support: "guided" })] }), shared)).toBe("practiced");
@@ -133,13 +155,18 @@ test("clean predictions and inspections never fade support", () => {
   for (const skill of inspection.skills) expect(skillSupport(allMissions, inspected, skill).level).toBe("guided");
 });
 
+test("a struggle on an inspection still brings help back", () => {
+  const save = player("challenge", { [inspection.id]: [done({ hintsUsed: 2 })] });
+  expect(skillSupport(allMissions, save, inspection.skills[0]).level).toBe("standard");
+});
+
 test("practice suggestions point at a mission that can demonstrate the skill", () => {
   const skill = predict.skills[0];
   const save = player("standard", { [predict.id]: [done()] });
   const track = pathProgress([...missions, ...reviewMissions], save, "all");
   expect(track.report.find((s) => s.id === skill)?.evidence).toBe("recognized");
   expect(track.practice).toBeDefined();
-  expect(canDemonstrate(track.practice!)).toBe(true);
+  expect(canDemonstrate(track.practice!, skill)).toBe(true);
 
   // Every project's suggestions skip predictions and inspections when a
   // writing or terminal mission for the skill comes earlier on its track.
@@ -150,8 +177,8 @@ test("practice suggestions point at a mission that can demonstrate the skill", (
     const track = trackOfRegion(region);
     const earlier = missions.slice(0, missions.indexOf(plan.project)).filter((m) => trackOfRegion(m.region) === track && !m.assessment);
     for (const s of plan.skills) {
-      const able = earlier.some((m) => canDemonstrate(m) && creditedSkills(m).includes(s.id));
-      if (s.practice && able) expect(canDemonstrate(s.practice), `${region} ${s.id}`).toBe(true);
+      const able = earlier.some((m) => canDemonstrate(m, s.id) && creditedSkills(m).includes(s.id));
+      if (s.practice && able) expect(canDemonstrate(s.practice, s.id), `${region} ${s.id}`).toBe(true);
     }
   }
 });

@@ -134,7 +134,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
       </div>
       <div className="dialog-body">
         <p className="dialog-intro">
-          Recognized means you predicted what a related program prints.
+          Recognized means you predicted what a related program prints. For Reading code itself, an unaided prediction demonstrates the skill.
           Practiced means you wrote or fixed related code with help, at Guided support, or by inspecting a change.
           Demonstrated means you wrote a related solution yourself without hints at Standard or Challenge support,
           or solved a terminal mission without hints at any support level.
