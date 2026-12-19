@@ -15,7 +15,7 @@ The new radio transmits one integer containing several flags. Read the bit assig
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Write each flag as a bit, then work out the numbers printed by the bit operations. Type each line exactly as it prints.
 
 ## Concept
 

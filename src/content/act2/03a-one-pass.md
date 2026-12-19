@@ -14,7 +14,7 @@ The sample sorter lines up ice cores by depth, shallowest first, so the surveyor
 
 ## Objective
 
-Predict exactly what this program prints.
+Carry each swap into the next comparison. Where does the largest sample end up? Type each line exactly as it prints.
 
 ## Concept
 

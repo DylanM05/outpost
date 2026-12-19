@@ -46,9 +46,13 @@ Notice how every piece of database hygiene pays off here:
 ## Starter: guided
 
 ```diff
--                return self._resp(409, {"error": "insufficient stock"})
-+                # The listing exists but the stock cannot cover this order.
-+                return self._resp(404, {"error": "insufficient stock"})
+-            self.conn.execute(
+-                "UPDATE listings SET quantity = quantity + ? WHERE sku = ?",
+-                (row[3], row[2]),
+-            )
++            # Complete the cancellation before committing.
++            # row contains the order id, user id, SKU and quantity.
++            # Which listing needs those units back?
 ```
 
 ## Starter: standard
@@ -151,7 +155,8 @@ expect("POST /orders creates order and deducts stock", lambda: (_call("POST", "/
 expect("POST /orders exceeding remaining stock returns 409", lambda: _call("POST", "/orders", {"sku": "FUEL", "quantity": 5}, token=ines_t)[0], 409)
 expect("GET /orders returns only caller's own orders", lambda: (_call("GET", "/orders", token=mara_t), _call("GET", "/orders", token=ines_t)), ((200, [{"id": 1, "user_id": 1, "sku": "FUEL", "quantity": 6}]), (200, [])))
 expect("Ines cannot cancel Mara's order (403)", lambda: _call("DELETE", "/orders/1", token=ines_t)[0], 403)
-expect("Mara cancels own order (204) and stock restores to 10", lambda: (_call("DELETE", "/orders/1", token=mara_t), conn.execute("SELECT quantity FROM listings WHERE sku='FUEL'").fetchone()[0]), ((204, None), 10))
+expect("Mara cancels own order (204) and stock restores to 10", lambda: (_call("DELETE", "/orders/1", token=mara_t), conn.execute("SELECT quantity FROM listings WHERE sku='FUEL'").fetchone()[0]), ((204, None), 10),
+       "Check the listing as well as the response. The cancelled units should be available again.")
 ```
 
 ## Hidden checks

@@ -2,7 +2,7 @@
 id: as-root
 kind: terminal
 title: Change it as root
-system: Relay security
+system: Advanced permissions
 symbol: controller
 scene: console
 skills: permissions

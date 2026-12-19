@@ -14,7 +14,7 @@ A flow meter on the reservoir line logs every reading. It's meant to skip readin
 
 ## Objective
 
-Predict exactly what this program prints.
+Track the total after each flow. Where do `continue` and `break` send the loop next? Type each line exactly as it prints.
 
 ## Concept
 

@@ -2,7 +2,7 @@
 id: lock-the-keys
 kind: terminal
 title: Lock up the radio keys
-system: Relay security
+system: Relay permissions
 symbol: controller
 scene: console
 skills: permissions

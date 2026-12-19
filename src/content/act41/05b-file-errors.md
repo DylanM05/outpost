@@ -35,9 +35,9 @@ python-cli
 ## Starter: guided
 
 ```diff
--    sys.exit(1)
-+    # Does the status tell the caller that reading failed?
-+    sys.exit(0)
+-except (OSError, UnicodeError):
++# Extend this handler to cover files that open but cannot be decoded.
++except OSError:
 ```
 
 ## Starter: standard
@@ -60,12 +60,13 @@ path = sys.argv[1]
 ```python
 expect("Readable file", lambda: run_cli(["a"], {"a": "blue sky"}), (0, '2\n', ''))
 expect("Missing file", lambda: run_cli(["gone.txt"]), (1, '', 'Cannot read gone.txt\n'))
+expect("Invalid bytes", lambda: run_cli(["bad"], {"bad": b"\xff\xfe"}), (1, '', 'Cannot read bad\n'))
 ```
 
 ## Hidden checks
 
 ```python
-expect("Invalid bytes", lambda: run_cli(["bad"], {"bad": b"\xff\xfe"}), (1, '', 'Cannot read bad\n'))
+expect("Invalid byte after valid words", lambda: run_cli(["notes"], {"notes": b"sun and snow\xff"}), (1, '', 'Cannot read notes\n'))
 expect("Empty volume", lambda: run_cli(["empty"], {"empty": ""}), (0, '0\n', ''))
 ```
 

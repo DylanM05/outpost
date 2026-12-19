@@ -106,3 +106,15 @@ func dispatch(car *Car, scans []Crate) []string {
 ## Restored
 
 The lift climbs away from the valley. The crew at the summit reads the manifest in boarding order and confirms the gauge.
+
+## Explain
+
+A crate is too heavy on the first scan. A corrected scan with the same ID fits. When should dispatch mark the ID as used?
+
+Model answer: The first scan did not put cargo on the car. Record the ID only when the load increases so a correction can succeed and a duplicate cannot load it again.
+
+1. As soon as a scan has a nonempty ID.
+   Why not: A rejected weight would prevent a later correction.
+2. (correct) When the crate is accepted.
+3. After every scan in the batch has been processed.
+   Why not: A duplicate could be loaded twice before the batch ends.

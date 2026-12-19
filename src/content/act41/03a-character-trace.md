@@ -15,7 +15,7 @@ The archivist wants a list of letters for the replacement type cabinet. A short 
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Tally each character after lowercasing. What does the final lookup do for an absent letter? Type each line exactly as it prints.
 
 ## Concept
 

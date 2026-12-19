@@ -10,42 +10,31 @@ assessment: true
 
 ## Briefing
 
-Alerts just lit up the incident room: the deployed exchange is returning `500` errors on `/orders`, leaking signing secrets into logs, accepting path traversal on `/exports/...`, and letting an attacker hammer `/login` without throttling.
+Triage traced the first failure to `r-2` on `/orders` and found two logs with exposed credentials. The team also reports unsafe file exports and unthrottled logins. The starter includes the completed diagnosis and the deployed service.
 
-Diagnose the outage from the production logs, then fix all four defects inside `ProductionService` without breaking healthy endpoints.
-
-This is an independent mission. Hints unlock after your second submission. Use everything you've learned across the grid.
+This is an independent mission. Hints unlock after your second submission.
 
 ## Objective
 
-Complete two deliverables in the starter file:
+Repair `ProductionService(env, conn, files, now_fn=lambda: 1000)`. Leave the supplied `diagnose_incident` function intact. Run after each group of repairs to check the healthy endpoints still work.
 
-1. **`diagnose_incident(log_lines)`**: given a list of JSON log line strings (each with `"request_id"`, `"path"`, `"status"`, and optional `"secret"` or `"headers"`), return a dict:
-   - `"error_count"`: count of entries with `500 <= status < 600`.
-   - `"top_failing_path"`: the `"path"` with the most `5xx` errors (breaking ties alphabetically, or `None` if no `5xx` errors).
-   - `"first_error_request_id"`: the `"request_id"` of the first `5xx` entry in `log_lines` (or `None`).
-   - `"leaked_secret_count"`: count of log lines where `"api_secret"` or `"authorization"` appears as a key with a value other than `"[REDACTED]"` (check both top-level keys and nested `"headers"` dict, case-insensitive).
-2. **Fix all four production bugs in `ProductionService(env, conn, files, now_fn=lambda: 1000)`**:
-   - **Startup config & secret redaction:** require `API_SECRET` in `env` to be at least 16 chars (raise `ValueError` if missing/short — never fall back to `"dev-secret"`!), and never log raw `API_SECRET` or `Authorization` values (always store `"[REDACTED]"` in `self.logs`).
-   - **Migrations & readiness:** run idempotent schema creation (`orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL)`) inside `start()`, and make `GET /readyz` return `503` (not `200`!) if `orders` does not exist yet or `self.shutting_down` is `True`.
-   - **Path traversal on `GET /exports/<name>`:** reject any path that escapes `/srv/exports/` (`..`, leading `/`, sibling prefix) with `400` instead of reading arbitrary files from `self.files`.
-   - **Rate limiting, crash containment, and security headers:** rate-limit `POST /login` to **3 requests per 60 seconds** per `client_id` (returning `429` with `"Retry-After"`), catch unexpected handler errors returning `500` with `{"error": "internal error"}` (never leaking raw exception text), and attach `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` to every response.
+- **Startup config & secret redaction:** require `API_SECRET` in `env` to be at least 16 chars (raise `ValueError` if missing/short — never fall back to `"dev-secret"`!), and never log raw `API_SECRET` or `Authorization` values (always store `"[REDACTED]"` in `self.logs`).
+- **Migrations & readiness:** run idempotent schema creation (`orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL)`) inside `start()`, and make `GET /readyz` return `503` (not `200`!) if `orders` does not exist yet or `self.shutting_down` is `True`.
+- **Path traversal on `GET /exports/<name>`:** reject any path that escapes `/srv/exports/` (`..`, leading `/`, sibling prefix) with `400` instead of reading arbitrary files from `self.files`.
+- **Rate limiting, crash containment, and security headers:** rate-limit `POST /login` to **3 requests per 60 seconds** per `client_id` (returning `429` with `"Retry-After"`), catch unexpected handler errors returning `500` with `{"error": "internal error"}` (never leaking raw exception text), and attach `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` to every response.
 
 ## Concept
 
-Real incident response follows a clear loop:
-
-1. **Triage from telemetry** (`diagnose_incident`): locate the failing endpoint, first failing `request_id`, and any secret leakage.
-2. **Contain & repair root causes**: fail-fast config + log redaction, real readiness + migrations, strict `safe_join` on file exports, per-client sliding-window rate limiting on login, and crash containment with security headers.
+A service can be alive before it is ready for orders. Restore the schema, verify the readiness signal and check that the next failure leaves a safe response and a useful log.
 
 ## Hints
 
-1. For `diagnose_incident`, parse each JSON line, track `5xx` counts per path, remember the first `5xx` `request_id`, and scan each entry's keys (and `entry.get("headers", {})`) for `"api_secret"` / `"authorization"` whose value != `"[REDACTED]"`.
+1. Create the orders table with `IF NOT EXISTS` in `start()`. Check the schema and shutdown flag in the readiness handler.
 2. In `ProductionService.__init__`: validate `len(env.get("API_SECRET", "").strip()) >= 16` (raising `ValueError` otherwise), and log startup with `api_secret="[REDACTED]"`.
 3. In `GET /exports/<name>`: normalize `/srv/exports` + relative path and require `not rel.startswith(("/", "\\"))` and `target.startswith("/srv/exports/")`, returning `400` if invalid and `404` if not in `self.files`.
 4. Add a sliding-window `deque` rate limiter (`limit=3, window=60`) on `POST /login`, wrap dispatch in `try/except` returning `500 {"error": "internal error"}`, and attach `X-Content-Type-Options` and `X-Frame-Options` on every response.
 
-## Starter
+## Provided
 
 ```python
 from collections import deque
@@ -55,14 +44,32 @@ import os
 
 
 def diagnose_incident(log_lines):
-    return {
-        "error_count": 0,
-        "top_failing_path": None,
-        "first_error_request_id": None,
-        "leaked_secret_count": 0,
-    }
+    errors_by_path = {}
+    error_count = 0
+    first_error_request_id = None
+    leaked_secret_count = 0
+    for line in log_lines:
+        entry = json.loads(line)
+        status = entry.get("status", 0)
+        if 500 <= status < 600:
+            error_count += 1
+            path = entry.get("path")
+            errors_by_path[path] = errors_by_path.get(path, 0) + 1
+            if first_error_request_id is None:
+                first_error_request_id = entry.get("request_id")
+        fields = list(entry.items())
+        headers = entry.get("headers")
+        if isinstance(headers, dict):
+            fields.extend(headers.items())
+        if any(str(key).lower() in ("api_secret", "authorization") and value != "[REDACTED]" for key, value in fields):
+            leaked_secret_count += 1
+    top_failing_path = min(errors_by_path, key=lambda path: (-errors_by_path[path], path)) if errors_by_path else None
+    return {"error_count": error_count, "top_failing_path": top_failing_path, "first_error_request_id": first_error_request_id, "leaked_secret_count": leaked_secret_count}
+```
 
+## Starter
 
+```python
 class ProductionService:
     def __init__(self, env, conn, files, now_fn=lambda: 1000):
         # BUG 1: silently falls back to weak hardcoded secret and logs it in plaintext!
@@ -157,11 +164,7 @@ expect("/readyz is 200 after start()", lambda: svc.handle({"method": "GET", "pat
 expect("POST /orders succeeds after start()", lambda: svc.handle({"method": "POST", "path": "/orders", "headers": {}, "body": '{"sku":"FUEL"}'})["status"], 201)
 expect("GET /exports/nov.csv serves allowed file", lambda: svc.handle({"method": "GET", "path": "/exports/nov.csv", "headers": {}})["body"], "sku,qty\nFUEL,10")
 expect("GET /exports/../../etc/passwd blocked with 400", lambda: svc.handle({"method": "GET", "path": "/exports/../../etc/passwd", "headers": {}})["status"], 400)
-```
 
-## Hidden checks
-
-```python
 # Rate limit on POST /login (3 per 60s)
 for _ in range(3):
     r_ok = svc.handle({"method": "POST", "path": "/login", "headers": {}, "client_id": "attacker"})
@@ -170,9 +173,25 @@ r_block = svc.handle({"method": "POST", "path": "/login", "headers": {}, "client
 expect("4th login in 60s returns 429 with Retry-After", lambda: (r_block["status"], int(r_block["headers"].get("Retry-After", "0")) > 0), (429, True))
 
 # Crash containment + security headers
-r_crash = svc.handle({"method": "GET", "path": "/crash", "headers": {}})
-expect("crash returns safe 500 without leaking exception text", lambda: (r_crash["status"], "supersecret" not in r_crash["body"], _json.loads(r_crash["body"]).get("error")), (500, True, "internal error"))
-expect("responses carry nosniff and DENY security headers", lambda: (r_crash["headers"].get("X-Content-Type-Options"), r_crash["headers"].get("X-Frame-Options")), ("nosniff", "DENY"))
+def _crash_result():
+    response = svc.handle({"method": "GET", "path": "/crash", "headers": {}})
+    return response["status"], "supersecret" not in response["body"], _json.loads(response["body"]).get("error")
+
+def _crash_headers():
+    headers = svc.handle({"method": "GET", "path": "/crash", "headers": {}})["headers"]
+    return headers.get("X-Content-Type-Options"), headers.get("X-Frame-Options")
+
+expect("crash returns safe 500 without leaking exception text", _crash_result, (500, True, "internal error"))
+expect("responses carry nosniff and DENY security headers", _crash_headers, ("nosniff", "DENY"))
+```
+
+## Hidden checks
+
+```python
+expect("a different client can still log in", lambda: svc.handle({"method": "POST", "path": "/login", "client_id": "crew"})["status"], 200)
+clock[0] += 60
+expect("the window expires", lambda: svc.handle({"method": "POST", "path": "/login", "client_id": "attacker"})["status"], 200)
+expect("healthy responses also carry security headers", lambda: svc.handle({"method": "GET", "path": "/healthz"})["headers"].get("X-Frame-Options"), "DENY")
 
 # Graceful shutdown makes /readyz 503
 svc.shutting_down = True
@@ -189,52 +208,6 @@ check("calling start() twice succeeds", lambda: (svc.start(), True)[1])
 ## Solution
 
 ```python
-from collections import deque
-import json
-import math
-import os
-
-
-def diagnose_incident(log_lines):
-    error_count = 0
-    errors_by_path = {}
-    first_error_req = None
-    leaked_secret_count = 0
-
-    for line in log_lines:
-        entry = json.loads(line)
-        status = entry.get("status", 0)
-        if 500 <= status < 600:
-            error_count += 1
-            path = entry.get("path")
-            errors_by_path[path] = errors_by_path.get(path, 0) + 1
-            if first_error_req is None:
-                first_error_req = entry.get("request_id")
-
-        leaked = False
-        for k, v in entry.items():
-            if k.lower() in ("api_secret", "authorization") and v != "[REDACTED]":
-                leaked = True
-        headers = entry.get("headers")
-        if isinstance(headers, dict):
-            for k, v in headers.items():
-                if k.lower() in ("api_secret", "authorization") and v != "[REDACTED]":
-                    leaked = True
-        if leaked:
-            leaked_secret_count += 1
-
-    top_failing_path = None
-    if errors_by_path:
-        top_failing_path = min(errors_by_path, key=lambda p: (-errors_by_path[p], p))
-
-    return {
-        "error_count": error_count,
-        "top_failing_path": top_failing_path,
-        "first_error_request_id": first_error_req,
-        "leaked_secret_count": leaked_secret_count,
-    }
-
-
 class ProductionService:
     def __init__(self, env, conn, files, now_fn=lambda: 1000):
         secret = str(env.get("API_SECRET", "")).strip()
@@ -341,3 +314,15 @@ class ProductionService:
 ## Restored
 
 The outage is resolved, secrets are scrubbed, migrations gate readiness, exports stay inside `/srv/exports`, and brute-force traffic hits a clean `429`. The grid is fully online.
+
+## Explain
+
+The service answers HTTP requests but the orders table has yet to be created. Why should the readiness check return `503`?
+
+Model answer: The process is alive, but sending orders to it now would cause failures. Readiness tells the router when this instance can serve real traffic.
+
+1. (correct) The router should hold back traffic until the table exists.
+2. The process has stopped running.
+   Why not: The process is running and can answer the readiness request.
+3. The next readiness request will create the table.
+   Why not: Startup runs the migration, while readiness reports the result.

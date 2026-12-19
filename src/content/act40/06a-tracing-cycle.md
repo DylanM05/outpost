@@ -15,7 +15,7 @@ Two clips refer to one another. The final playback desk closes, yet both counter
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Draw the links between the clips. Which references remain when the desk lets go? Type each line exactly as it prints.
 
 ## Concept
 

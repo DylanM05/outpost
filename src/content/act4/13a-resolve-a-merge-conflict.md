@@ -2,7 +2,7 @@
 id: resolve-a-merge-conflict
 kind: terminal
 title: Resolve a merge conflict
-system: Conflict desk
+system: Merge practice
 symbol: controller
 scene: repo
 repo: ~/tools

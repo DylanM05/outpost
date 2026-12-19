@@ -35,9 +35,9 @@ python-polars
 ## Starter: guided
 
 ```diff
--        pl.len().alias("receipts"),
-+        # Does an unweighed delivery have a receipt?
-+        pl.col("kg").count().alias("receipts"),
+-        pl.col("kg").sum()
++        # Complete the weight total. One depot can have several receipts.
++        pl.col("kg").first()
 ```
 
 ## Starter: standard
@@ -60,16 +60,16 @@ import polars as pl
 
 ```python
 import polars as pl
-book = pl.DataFrame({"depot":["B","A","B"],"kg":[2,5,None]})
+book = pl.DataFrame({"depot":["B","A","B","B"],"kg":[2,5,None,4]})
 expect("Headings", lambda: get("depot_report")(book).columns, ['depot', 'receipts', 'kg'])
-expect("Include missing weight", lambda: get("depot_report")(book).rows(), [('A', 1, 5), ('B', 2, 2)])
+expect("Count the unweighed receipt and sum both known weights", lambda: get("depot_report")(book).rows(), [('A', 1, 5), ('B', 3, 6)])
 ```
 
 ## Hidden checks
 
 ```python
 expect("One value", lambda: get("depot_report")(book.head(1)).rows(), [('B', 1, 2)])
-expect("One group", lambda: get("depot_report")(book.with_columns(pl.lit("C").alias("depot"))).rows(), [('C', 3, 7)])
+expect("One group", lambda: get("depot_report")(book.with_columns(pl.lit("C").alias("depot"))).rows(), [('C', 4, 11)])
 ```
 
 ## Solution

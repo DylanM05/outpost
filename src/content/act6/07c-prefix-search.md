@@ -48,9 +48,10 @@ For `find_matches(text)`: start at each index `i` in `text`, walk down `self.roo
 ## Starter: guided
 
 ```diff
--        return found
-+        # Which collection type does the caller expect for unique matches?
-+        return list(found)
+-                    found.add(text[i : j + 1])
++                    found.add(text[i : j + 1])
++                    # What else could follow "ke" on this same branch?
++                    break
 ```
 
 ## Starter: standard
@@ -106,6 +107,7 @@ expect(
     'find_matches("kite passed beacon near kestrel")',
     lambda: t.find_matches("kite passed beacon near kestrel"),
     {"kite", "beacon", "kestrel", "ke"},
+    "Trace the walk through kestrel. Both ke and kestrel are stored.",
 )
 ```
 

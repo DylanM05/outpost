@@ -161,3 +161,15 @@ sed -i '/^    python3 -m weatherpost report/a\    python3 -m weatherpost report 
 ## Restored
 
 The valley asks for the days since the last delivery. Two rows come off the printer, just enough to fill the gap in the log.
+
+## Explain
+
+A teammate changes `>=` to `>` in `since`. Which test would catch the change?
+
+Model answer: Only a reading on the cutoff date distinguishes the two comparisons. A reading at noon that day should still be in the result.
+
+1. (correct) Keep a reading from noon on the cutoff date.
+2. Exclude a reading from the previous evening.
+   Why not: Both comparisons exclude earlier dates.
+3. Keep a reading from the next morning.
+   Why not: Both comparisons include later dates.

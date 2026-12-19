@@ -46,9 +46,10 @@ Every one of these five rules prevents a real production incident:
 ## Starter: guided
 
 ```diff
--    return sorted(issues)
-+    # Does the report have a predictable order?
-+    return sorted(issues, reverse=True)
+-            if copied_all and ("pip install" in rest or "npm ci" in rest or "npm install" in rest):
++            # A source change should not force a dependency install.
++            # When does the order of COPY and RUN cause that problem?
++            if "pip install" in rest or "npm ci" in rest or "npm install" in rest:
 ```
 
 ## Starter: standard
@@ -89,12 +90,15 @@ USER appuser
 HEALTHCHECK CMD curl -f http://localhost:8080/healthz || exit 1
 CMD ["python", "app.py"]
 """
-expect("clean Dockerfile returns []", lambda: get("audit_dockerfile")(good), [])
+expect("Installing before copying the source keeps the cache", lambda: get("audit_dockerfile")(good), [],
+       "Look at which files have been copied when RUN installs the packages.")
 ```
 
 ## Hidden checks
 
 ```python
+expect("A later unrelated RUN keeps the cache rule quiet",
+       lambda: get("audit_dockerfile")(good + "RUN echo ready"), [])
 untagged = """
 FROM python
 USER 1000

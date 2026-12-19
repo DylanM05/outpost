@@ -25,16 +25,17 @@ if known or brief == "own":
     script = brief + ".py"
     check("Command file committed", is_file(snap + "/" + script), "Create " + script + " and commit it.")
     check("Help works", run("python3 " + script + " --help", snap, timeout=30).code == 0, "Make --help exit successfully.")
+if known and is_dir(snap):
+    example = {"fieldlog": "add 'Blue ice'", "stockroom": "add oats 2", "tides": "report levels.csv --limit 2"}[brief]
+    folder = copy_of(snap, {"levels.csv": "W,1\nE,3\n"})
+    result = run("python3 " + script + " " + example, folder, timeout=30)
+    check("Example command", result.code == 0, "Try " + example + " with your script.")
 ```
 
 ## Hidden checks
 
 ```python
 if known and is_dir(snap):
-    example = {"fieldlog": "add 'Blue ice'", "stockroom": "add oats 2", "tides": "report levels.csv --limit 2"}[brief]
-    folder = copy_of(snap, {"levels.csv": "W,1\nE,3\n"})
-    result = run("python3 " + script + " " + example, folder, timeout=30)
-    check("Example command", result.code == 0, "Try " + example + " with your script.")
     check("Reject unknown commands", run("python3 " + script + " unknown", folder, timeout=30).code != 0, "Return a nonzero exit code for unknown commands.")
 ```
 
@@ -72,7 +73,7 @@ In `~/project` create the script for your choice. Run it with `python3`. Make `-
 
 ## Concept
 
-Separate reading the arguments from saving the data. For this step you can print the chosen action. The next checkpoint connects it to your functions.
+Separate reading the arguments from saving the data. Check runs one example from your brief in a fresh copy of the commit. For now you can print the chosen action. Try a made-up action too and read its exit code with `echo $?`. The next checkpoint connects it to your functions.
 
 ## Hints
 

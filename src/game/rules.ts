@@ -1,3 +1,4 @@
+import { INSERTED_CHECKPOINTS } from "../content/route";
 import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
@@ -40,6 +41,14 @@ export function isUnlocked(missions: Mission[], save: SaveData, index: number, u
   const previousMission = missions[index - 1];
   if (trackOfRegion(mission.region) !== trackOfRegion(previousMission.region)) return true;
   if (isRestored(save, mission.id) || isRestored(save, previousMission.id)) return true;
+  // An existing assessment draft keeps its original prerequisite.
+  const checkpoints = INSERTED_CHECKPOINTS[mission.id];
+  if (checkpoints && Object.hasOwn(save.drafts, mission.id)) {
+    const first = index - checkpoints.length;
+    if (first >= 0 && checkpoints.every((id, offset) => missions[first + offset].id === id)) {
+      return isUnlocked(missions, save, first, unlockAll);
+    }
+  }
   // A new test mission is required for new players, but must not block a
   // draft that was already reachable before the mission was inserted.
   const resumingDraft = previousMission.setup.trim() === "python-tests" && Object.hasOwn(save.drafts, mission.id);

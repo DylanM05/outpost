@@ -185,6 +185,9 @@ export function parseMission(source: string, file: string, region = ""): Mission
   if (reviewSkill && !meta.get("prerequisite")) fail("review needs a prerequisite mission id");
 
   const inspect = meta.get("inspect");
+  if (sections.has("provided") && (kind !== "code" || inspect !== undefined)) {
+    fail('only non-inspection code missions can use "## Provided"');
+  }
   if (inspect === undefined && sections.has("faults")) fail('"## faults" needs inspect:');
   if (inspect !== undefined && kind !== "code") fail("only code missions can use inspect:");
   if (sections.has("explain") && meta.get("assessment") !== "true") fail("Explain requires assessment: true");
@@ -251,6 +254,9 @@ export function parseMission(source: string, file: string, region = ""): Mission
     };
   }
 
+  // Shared helpers stay editable, including during a Challenge replay.
+  const provided = optionalCode("provided");
+  const prefix = provided ? provided + "\n\n" : "";
   const solution = code("solution");
   const shared = optionalCode("starter");
   let inspection: Inspection | null = null;
@@ -272,14 +278,14 @@ export function parseMission(source: string, file: string, region = ""): Mission
     ...common,
     inspection,
     starters: {
-      guided,
-      standard: optionalCode("starter: standard") ?? shared ?? guided,
-      challenge: optionalCode("starter: challenge") ?? shared ?? "",
+      guided: prefix + guided,
+      standard: prefix + (optionalCode("starter: standard") ?? shared ?? guided),
+      challenge: prefix + (optionalCode("starter: challenge") ?? shared ?? ""),
     },
     checks: code("checks"),
     hiddenChecks: optionalCode("hidden checks") ?? "",
     subject: optionalCode("subject") ?? "",
-    solution,
+    solution: prefix + solution,
     program: "",
     expectedOutput: "",
     ...noTerminal,

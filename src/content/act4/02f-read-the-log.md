@@ -31,6 +31,8 @@ Date:   Mon Sep 14 10:02:00 2026 +0000
 
 Each commit shows its **hash**, the long name Git gives it, then who made it, when, and its message. This is why good messages matter: the log is how people find their way around a project's past.
 
+A short unique prefix, often the first seven characters, identifies a commit too. Try `git log --oneline` for short hashes and messages. Use `git show HASH` to inspect the actual change.
+
 A log longer than the terminal opens in `less`. Space shows the next page, `b` goes back, and `q` quits.
 
 ## Hints

@@ -14,7 +14,7 @@ A drain test on the batteries reports several different charge levels, and the c
 
 ## Objective
 
-Predict exactly what this program prints.
+Follow `level` inside and outside `drain`, then track where the returned value goes. Type each line exactly as it prints.
 
 ## Concept
 

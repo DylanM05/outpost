@@ -14,7 +14,7 @@ Plain text logs like `"Order failed"` are nearly useless when 50 requests are ru
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Follow only the events for `req-2`. Keep them in the order they arrived. Type each line exactly as it prints.
 
 ## Concept
 

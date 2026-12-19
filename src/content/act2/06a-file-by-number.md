@@ -14,7 +14,7 @@ The index vault holds every marker code ever issued, and it never searches a dra
 
 ## Objective
 
-Predict exactly what this program prints.
+Sketch five drawers. Where does each code land, and in what order? Type each line exactly as it prints.
 
 ## Concept
 

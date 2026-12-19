@@ -17,6 +17,8 @@ This is the final independent mission for **The wire room**.
 
 ## Objective
 
+Build the server around two supplied helpers. `_parse_one(stream, pos)` returns the request dictionary and next byte position, with the path and query already separated. `_serialize(status_code, body, headers)` builds one response. Keep earlier responses if a later request is incomplete or invalid.
+
 Implement a class `RawHTTPServer`:
 
 - `__init__(self)` initializes a route table.
@@ -26,7 +28,7 @@ Implement a class `RawHTTPServer`:
 - `handle_stream(self, raw_bytes)` -> `bytes`:
   - Parses back-to-back complete HTTP/1.1 requests from `raw_bytes` (supporting `Content-Length` and `Transfer-Encoding: chunked`, requiring `Host`, rejecting `CL + TE` together, rejecting bad request lines / header names / conflicting `Content-Length`).
   - For each valid parsed request:
-    - Split `target` into `path` and `query`.
+    - If `_parse_one` raises `_Incomplete`, stop and return the responses so far.
     - If `(method, path)` matches a registered handler: call it inside `try ... except Exception:` (returning `500 Internal Server Error` with body `b"Internal Server Error"` if the handler raises!).
     - Else if `path` is registered under at least one *other* method: respond with `405 Method Not Allowed` and an `Allow` header listing the allowed methods sorted alphabetically and joined by `", "`!
     - Else: respond with `404 Not Found`.
@@ -40,102 +42,11 @@ This independent finale ties together raw HTTP/1.1 framing, chunked decoding, re
 
 ## Hints
 
-1. Reuse the `parse_pipeline` incremental logic — process one request at a time in a loop so if request #2 is malformed, request #1's valid response is still kept and request #2 emits `400 Bad Request` (`Connection: close`) before breaking!
-2. For `405 Method Not Allowed`, collect `sorted(m for (m, p) in self._routes if p == path)` and include `{"Allow": ", ".join(allowed)}`.
-3. Make sure your response serializer overrides any stale `Content-Length` with `str(len(raw_body))` and rejects `\r`/`\n` in response headers (catching any error inside the `500` handler wrapper).
+1. Try one successful request first. Advance the byte position each time the parser returns a request.
+2. For an unregistered method, collect the methods with the same path. An empty collection means the path itself is missing.
+3. Catch parser errors separately from handler errors. If the handler or response serializer fails, send a 500 response and continue to the next request.
 
-## Starter: guided
-
-```python
-```
-
-## Starter: standard
-
-```python
-```
-
-## Starter: challenge
-
-```python
-```
-
-## Checks
-
-```python
-Srv = get("RawHTTPServer")
-
-def build_test_server():
-    srv = Srv()
-    srv.route("GET", "/status", lambda req: (200, f"ok:{req['query']}", {"Content-Type": "text/plain"}))
-    srv.route("POST", "/echo", lambda req: (201, req["body"], {"Content-Type": "application/octet-stream"}))
-    def boom(req):
-        raise RuntimeError("db down")
-    srv.route("GET", "/crash", boom)
-    return srv
-
-def test_pipeline_and_chunked():
-    srv = build_test_server()
-    wire = (
-        b"GET /status?unit=kr1 HTTP/1.1\r\nHost: ridge.local\r\n\r\n"
-        b"POST /echo HTTP/1.1\r\nHost: ridge.local\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nPING\r\n0\r\n\r\n"
-    )
-    resp = srv.handle_stream(wire)
-    return (
-        b"HTTP/1.1 200 OK\r\n" in resp,
-        b"Content-Length: 11\r\n" in resp,
-        b"\r\n\r\nok:unit=kr1" in resp,
-        b"HTTP/1.1 201 Created\r\n" in resp,
-        resp.endswith(b"\r\n\r\nPING"),
-    )
-
-expect("handles pipelined GET + chunked POST in one stream", test_pipeline_and_chunked, (True, True, True, True, True))
-
-def test_404_405_500():
-    srv = build_test_server()
-    r404 = srv.handle_stream(b"GET /missing HTTP/1.1\r\nHost: kr\r\n\r\n")
-    r405 = srv.handle_stream(b"DELETE /echo HTTP/1.1\r\nHost: kr\r\n\r\n")
-    r500 = srv.handle_stream(b"GET /crash HTTP/1.1\r\nHost: kr\r\n\r\n")
-    return (
-        r404.startswith(b"HTTP/1.1 404 Not Found\r\n"),
-        r405.startswith(b"HTTP/1.1 405 Method Not Allowed\r\n") and b"Allow: POST\r\n" in r405,
-        r500.startswith(b"HTTP/1.1 500 Internal Server Error\r\n"),
-    )
-
-expect("returns accurate 404, 405 with Allow, and 500 on crash", test_404_405_500, (True, True, True))
-```
-
-## Hidden checks
-
-```python
-Srv = get("RawHTTPServer")
-
-def test_bad_request_stops_stream():
-    srv = Srv()
-    srv.route("GET", "/ok", lambda req: (200, "fine", {}))
-    wire = (
-        b"GET /ok HTTP/1.1\r\nHost: kr\r\n\r\n"
-        b"POST /ok HTTP/1.1\r\nHost: kr\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
-        b"GET /ok HTTP/1.1\r\nHost: kr\r\n\r\n"
-    )
-    resp = srv.handle_stream(wire)
-    return (
-        resp.count(b"HTTP/1.1 200 OK") == 1,
-        resp.count(b"HTTP/1.1 400 Bad Request") == 1,
-        b"Connection: close\r\n" in resp,
-    )
-
-expect("malformed CL+TE request emits 400 Connection: close and halts stream", test_bad_request_stops_stream, (True, True, True))
-
-def test_utf8_content_length():
-    srv = Srv()
-    srv.route("GET", "/temp", lambda req: (200, "4°C", {}))
-    resp = srv.handle_stream(b"GET /temp HTTP/1.1\r\nHost: kr\r\n\r\n")
-    return b"Content-Length: 4\r\n" in resp and resp.endswith(b"\r\n\r\n4\xc2\xb0C")
-
-expect("uses UTF-8 byte length for Content-Length", test_utf8_content_length, True)
-```
-
-## Solution
+## Provided
 
 ```python
 TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
@@ -275,8 +186,92 @@ def _parse_one(stream, pos):
     else:
         path, query = target, ""
     return {"method": method, "path": path, "query": query, "headers": headers, "body": body}, next_pos
+```
 
+## Starter
 
+```python
+```
+
+## Checks
+
+```python
+Srv = get("RawHTTPServer")
+
+def build_test_server():
+    srv = Srv()
+    srv.route("GET", "/status", lambda req: (200, f"ok:{req['query']}", {"Content-Type": "text/plain"}))
+    srv.route("POST", "/echo", lambda req: (201, req["body"], {"Content-Type": "application/octet-stream"}))
+    def boom(req):
+        raise RuntimeError("db down")
+    srv.route("GET", "/crash", boom)
+    return srv
+
+def test_pipeline_and_chunked():
+    srv = build_test_server()
+    wire = (
+        b"GET /status?unit=kr1 HTTP/1.1\r\nHost: ridge.local\r\n\r\n"
+        b"POST /echo HTTP/1.1\r\nHost: ridge.local\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nPING\r\n0\r\n\r\n"
+    )
+    resp = srv.handle_stream(wire)
+    return (
+        b"HTTP/1.1 200 OK\r\n" in resp,
+        b"Content-Length: 11\r\n" in resp,
+        b"\r\n\r\nok:unit=kr1" in resp,
+        b"HTTP/1.1 201 Created\r\n" in resp,
+        resp.endswith(b"\r\n\r\nPING"),
+    )
+
+expect("handles pipelined GET + chunked POST in one stream", test_pipeline_and_chunked, (True, True, True, True, True))
+
+def test_404_405_500():
+    srv = build_test_server()
+    r404 = srv.handle_stream(b"GET /missing HTTP/1.1\r\nHost: kr\r\n\r\n")
+    r405 = srv.handle_stream(b"DELETE /echo HTTP/1.1\r\nHost: kr\r\n\r\n")
+    r500 = srv.handle_stream(b"GET /crash HTTP/1.1\r\nHost: kr\r\n\r\n")
+    return (
+        r404.startswith(b"HTTP/1.1 404 Not Found\r\n"),
+        r405.startswith(b"HTTP/1.1 405 Method Not Allowed\r\n") and b"Allow: POST\r\n" in r405,
+        r500.startswith(b"HTTP/1.1 500 Internal Server Error\r\n"),
+    )
+
+expect("returns accurate 404, 405 with Allow, and 500 on crash", test_404_405_500, (True, True, True))
+```
+
+## Hidden checks
+
+```python
+Srv = get("RawHTTPServer")
+
+def test_bad_request_stops_stream():
+    srv = Srv()
+    srv.route("GET", "/ok", lambda req: (200, "fine", {}))
+    wire = (
+        b"GET /ok HTTP/1.1\r\nHost: kr\r\n\r\n"
+        b"POST /ok HTTP/1.1\r\nHost: kr\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
+        b"GET /ok HTTP/1.1\r\nHost: kr\r\n\r\n"
+    )
+    resp = srv.handle_stream(wire)
+    return (
+        resp.count(b"HTTP/1.1 200 OK") == 1,
+        resp.count(b"HTTP/1.1 400 Bad Request") == 1,
+        b"Connection: close\r\n" in resp,
+    )
+
+expect("malformed CL+TE request emits 400 Connection: close and halts stream", test_bad_request_stops_stream, (True, True, True))
+
+def test_utf8_content_length():
+    srv = Srv()
+    srv.route("GET", "/temp", lambda req: (200, "4°C", {}))
+    resp = srv.handle_stream(b"GET /temp HTTP/1.1\r\nHost: kr\r\n\r\n")
+    return b"Content-Length: 4\r\n" in resp and resp.endswith(b"\r\n\r\n4\xc2\xb0C")
+
+expect("uses UTF-8 byte length for Content-Length", test_utf8_content_length, True)
+```
+
+## Solution
+
+```python
 class RawHTTPServer:
     def __init__(self):
         self._routes = {}

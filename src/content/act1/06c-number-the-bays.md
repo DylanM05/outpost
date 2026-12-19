@@ -14,7 +14,7 @@ Every crate on the conveyor sits in a numbered bay, but the painted numbers wore
 
 ## Objective
 
-Predict exactly what this program prints.
+Write down the positions each `range` visits before looking up the crate names. Type each line exactly as it prints.
 
 ## Concept
 

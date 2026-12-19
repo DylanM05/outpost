@@ -15,7 +15,7 @@ The exchange formats hundreds of short messages per shift. An operator sketches 
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Track the next free byte and the space left after each allocation. Type each line exactly as it prints.
 
 ## Concept
 

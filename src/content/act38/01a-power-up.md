@@ -15,7 +15,7 @@ For years the switchyard ran on an old C controller. Its display wakes up one ch
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Match each format code to its value, then update the current for the next line. Type each line exactly as it prints.
 
 ## Concept
 

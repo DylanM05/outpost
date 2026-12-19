@@ -15,7 +15,7 @@ The summit and valley radios need to agree on units. A shared package holds the 
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Evaluate each call to `signal.Ticks` before applying any arithmetic in `main`. Type each line exactly as it prints.
 
 ## Concept
 

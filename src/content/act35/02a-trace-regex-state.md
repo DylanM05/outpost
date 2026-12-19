@@ -15,7 +15,7 @@ The callsign filter marks every second KITE message as foreign. It uses the same
 
 ## Objective
 
-Predict every line the program prints.
+Track `lastIndex` across the three tests. Then check the type of the captured voltage before adding 1. Type each line exactly as it prints.
 
 ## Concept
 

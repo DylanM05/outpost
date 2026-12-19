@@ -324,3 +324,15 @@ def max_payload_value(capacity, items):
 ## Restored
 
 Every bottleneck in the deep survey core is gone. Dispatches pull from a heap, routes follow Dijkstra across the ridge, and cargo plans fill in a single table pass. The deep survey is fully online.
+
+## Explain
+
+The planner finds a direct leg to the goal for 9 units of fuel. Another station is still waiting in the queue at cost 2. Why keep searching?
+
+Model answer: The first route to reach the goal can be expensive. A leg costing 3 from the waiting station would bring the total to 5. With positive costs, the goal is safe to accept when it comes out of the minimum-cost queue.
+
+1. Every station must be visited before the goal can be accepted.
+   Why not: Stations that already cost more to reach than the best goal cannot improve it.
+2. (correct) A cheaper route may still pass through the waiting station.
+3. The planner must find the route with the fewest stops.
+   Why not: A two-leg trip can use less fuel than a direct one.

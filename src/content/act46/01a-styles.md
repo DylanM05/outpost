@@ -15,7 +15,7 @@ An older controller keeps a running log on an object. Its replacement computes a
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Keep the meter’s running total beside the result for each individual batch. Type each line exactly as it prints.
 
 ## Concept
 

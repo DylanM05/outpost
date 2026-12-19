@@ -15,7 +15,7 @@ To add a mission to a system, give it the next letter. To add a system, give it 
 ## Kinds of mission
 
 - **Code missions** (the default): the player writes a program, Run checks it against the examples, and Submit adds hidden tests.
-- **Predict missions** (`kind: predict`): the player reads a program they can't run, types exactly what it prints, and checks the prediction. Use them to practice tracing code: variables changing, which branch runs, scope, loop order. Aim for programs where the obvious guess is wrong in one specific, teachable way.
+- **Predict missions** (`kind: predict`): the player reads a program they can't run, types exactly what it prints, and checks the prediction. Use them to practice tracing code: variables changing, which branch runs, scope, loop order. Aim for programs where the obvious guess is wrong in one specific, teachable way. Give each objective a concrete tracing task, such as tracking which pointers share a value. Keep the actual output for the answer key.
 - **Terminal missions** (`kind: terminal`): the player works in the relay terminal, a real Linux shell, and Check and Submit look at what they've done to the machine. See [Terminal missions](#terminal-missions).
 - **Inspection missions** are code missions where the player flags faults before making a repair. See [Inspection missions](#inspection-missions).
 
@@ -36,6 +36,7 @@ assessment: true             # optional; only for an act's final independent mis
 ## Objective         exactly what to build, with an example
 ## Concept           shown under Lesson, or Reference for assessments
 ## Hints             a numbered list, one hint per line, gentlest first
+## Provided          optional code shared by every starter and the solution
 ## Starter           code for every support level, or use the three below
 ## Starter: guided
 ## Starter: standard
@@ -50,6 +51,12 @@ assessment: true             # optional; only for an act's final independent mis
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
 
 If a support level's starter is missing, Standard falls back to Guided, and Challenge falls back to an empty file.
+
+### Building on earlier work
+
+When a mission extends an earlier program, give learners the parts they would otherwise have to retype. Put these in one fenced `## Provided` block. The loader puts that editable code before every starter, including an empty Challenge starter, and before the reference solution. Guided edits apply only to the solution section. Keep inspection missions in a single starter so the fault line numbers stay clear.
+
+Name the supplied helpers in the objective and describe the new behaviour the learner needs to add. For example, the wire room supplies a parser before asking learners to route requests. When the same problem returns with a tighter budget, make that constraint visible on Run.
 
 ### Inspection missions
 

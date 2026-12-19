@@ -14,7 +14,7 @@ The gauge panel runs a short calculation every hour, and the previous engineer w
 
 ## Objective
 
-Predict exactly what this program prints.
+Keep separate running values for `fuel` and `reserve` as the tank drains. Type each line exactly as it prints.
 
 ## Concept
 

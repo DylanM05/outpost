@@ -15,7 +15,7 @@ Rather than duplicating a list of keys in both a TypeScript `type` and a runtime
 
 ## Objective
 
-Trace the TypeScript program below and predict **every line it prints**.
+Match each mode with its multiplier and display label. Check the order of the keys too. Type each line exactly as it prints.
 
 ## Concept
 

@@ -14,7 +14,7 @@ Under the ridge is an ice cave, mapped level by level. The survey office's cave 
 
 ## Objective
 
-Predict exactly what this program prints.
+Track each message before and after the recursive call. Work out the rope length separately. Type each line exactly as it prints.
 
 ## Concept
 

@@ -14,7 +14,7 @@ Elevation markers arrive continuously from the field drones, and the survey offi
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Trace both walks of the same tree. When does each walk record the parent? Type each line exactly as it prints.
 
 ## Concept
 

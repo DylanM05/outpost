@@ -15,7 +15,7 @@ Two scanner rows both show zero kilograms. One belongs to an empty crate. The ot
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Compare the value and the presence flag for a zero weight and a missing label. Type each line exactly as it prints.
 
 ## Concept
 

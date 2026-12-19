@@ -2,7 +2,7 @@
 id: whose-logbook
 kind: terminal
 title: Whose logbook is it?
-system: Relay security
+system: Relay permissions
 symbol: controller
 scene: console
 skills: permissions

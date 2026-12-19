@@ -15,7 +15,7 @@ The tide pool team wants an interactive field guide that runs in a terminal. Tra
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Follow each input line through the scanner. Which lines produce a command count? Type each line exactly as it prints.
 
 ## Concept
 

@@ -15,7 +15,7 @@ A technician added a fuse to the end of the rail. Check which slot the diagnosti
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Work out the slot count, then trace the update to the second slot. Type each line exactly as it prints.
 
 ## Concept
 

@@ -1,146 +1,37 @@
 ---
 id: build-your-outpost
-title: Build your own outpost
+title: Extend the alert broker
 system: Capstone bay
 symbol: controller
 scene: tests
-skills: architecture, sql, api-design, auth
+skills: architecture, sql, api-design
 ---
 
 ## Briefing
 
-Time to build your own service from a clean specification: the **Outpost Alert Broker**. Weather stations, beacons, and settlements subscribe to topics (`"weather.*"`, `"supply.low"`), publishers emit events over an authenticated HTTP API, and the broker persists subscriptions, records idempotent deliveries in SQLite, and captures failed deliveries in a dead-letter table without blocking other subscribers.
+The Outpost Alert Broker is running. A weather alert went to two subscribers. One received it, one failed, and the publisher tried again. The operator wants to see how many deliveries succeeded and how many failures still need attention.
 
 ## Objective
 
-Write `OutpostBroker(conn, secret, deliver_fn, now_fn=lambda: 1000)`:
+The supplied v1 broker routes authenticated `GET /stats` requests to `stats(self)`. Implement that method at the end of `OutpostBroker`. Return a dictionary of live counts across **all** owners.
 
-- **Database schema in `__init__`** (`CREATE TABLE IF NOT EXISTS`):
-  - `subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, pattern TEXT NOT NULL, target TEXT NOT NULL, UNIQUE(owner, pattern, target))`
-  - `deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, event_id TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL, UNIQUE(sub_id, event_id))`
-  - `dead_letters (id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, event_id TEXT NOT NULL, topic TEXT NOT NULL, payload_json TEXT NOT NULL, error TEXT NOT NULL)`
-- **Authentication:** every route below requires a valid `Authorization: Bearer <token>` signed with `secret` (`<base64url(json)>.<hmac_sha256_hex>`, `exp > now_fn()`, with `"sub"` claim); otherwise return `401`.
-- **Routes in `handle(self, request)`** returning `{"status": int, "headers": {"Content-Type": "application/json"}, "body": <json str>}`:
-  1. **`POST /subscriptions`**: JSON body `{"pattern": str, "target": str}` (non-empty strings, else `400`). Inserts with `owner = claims["sub"]`. Duplicate `(owner, pattern, target)` returns `409`. Returns `201` with `{"id": ..., "owner": ..., "pattern": ..., "target": ...}`.
-  2. **`GET /subscriptions`**: returns `200` with a list of **this user's** subscriptions (`owner = claims["sub"]`), ordered by `id ASC`.
-  3. **`POST /publish`**: JSON body `{"event_id": str, "topic": str, "payload": dict}` (non-empty `event_id`/`topic` and `dict` payload, else `400`).
-     - Finds all subscriptions (ordered by `id ASC`) whose `pattern` matches `topic` (exact match, or `pattern.endswith(".*")` matching `topic.startswith(pattern[:-1])`).
-     - For each matching subscription:
-       - If `(sub_id, event_id)` is already in `deliveries`, count it as `"skipped"` and do not call `deliver_fn`.
-       - Otherwise call `deliver_fn(target, {"id": event_id, "topic": topic, "payload": payload})`.
-       - If `deliver_fn` succeeds: insert `(sub_id, event_id, topic, "delivered")` into `deliveries`, increment `"delivered"`.
-       - If `deliver_fn` raises an exception: insert `(sub_id, event_id, topic, json.dumps(payload), str(exc))` into `dead_letters`, increment `"failed"`, and keep delivering to remaining subscribers.
-     - Commit and return `200` with `{"delivered": ..., "failed": ..., "skipped": ...}`.
-  4. Unknown routes return `404`.
+- `subscriptions` counts rows in `subscriptions`.
+- `delivered` counts rows in `deliveries` whose status is `"delivered"`.
+- `dead_letters` counts rows in `dead_letters`. Two failed attempts can leave two rows for the same event.
+
+Leave authentication, subscriptions and publishing working. The handler already wraps your dictionary in a JSON response.
 
 ## Concept
 
-This capstone pulls together five acts of skills into one cohesive, self-contained service:
-
-- **OOP & clean structure** (Act V)
-- **Topic wildcard matching** (Message broker)
-- **SQLite schemas, unique constraints, HTTP routing & HMAC Bearer tokens** (Act VII)
-- **Fault isolation & dead-letter persistence** (Acts VIII & IX)
+The database records a successful delivery once per subscriber and event. Each failed attempt leaves a separate dead letter. Count the stored rows on every request so a retry or a restart cannot make the report stale.
 
 ## Hints
 
-1. Write `_verify_token(token)` using `base64.urlsafe_b64decode` + `hmac.compare_digest` and check `claims.get("exp", 0) > self.now_fn()`.
-2. Write `_matches(pattern, topic)` handling both exact equality and `pattern.endswith(".*")`.
-3. On `POST /publish`, check `SELECT 1 FROM deliveries WHERE sub_id = ? AND event_id = ?` before calling `self.deliver_fn(...)`.
+1. Use `self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0]` for one integer.
+2. Filter the delivery rows by status. A later version will also store suppressed alerts.
+3. Count every dead letter, including repeated failures of one event.
 
-## Starter: guided
-
-```diff
--                return self._resp(409, {"error": "duplicate subscription"})
-+                # Which response describes a conflict with an existing subscription?
-+                return self._resp(400, {"error": "duplicate subscription"})
-```
-
-## Starter: standard
-
-```python
-import base64
-import hashlib
-import hmac
-import json
-import sqlite3
-
-
-class OutpostBroker:
-    def __init__(self, conn, secret, deliver_fn, now_fn=lambda: 1000):
-        self.conn = conn
-        self.secret = secret
-        self.deliver_fn = deliver_fn
-        self.now_fn = now_fn
-
-    def handle(self, request):
-        return {"status": 404, "headers": {"Content-Type": "application/json"}, "body": '{"error":"not found"}'}
-```
-
-## Starter: challenge
-
-```python
-```
-
-## Checks
-
-```python
-import base64 as _b64, hashlib as _hl, hmac as _hm, json as _json, sqlite3 as _sq
-
-SECRET = "capstone-secret"
-
-def _tok(sub, role="operator", exp=5000):
-    raw = _json.dumps({"sub": sub, "role": role, "exp": exp}, sort_keys=True, separators=(",", ":")).encode()
-    p = _b64.urlsafe_b64encode(raw).decode().rstrip("=")
-    s = _hm.new(SECRET.encode(), p.encode(), _hl.sha256).hexdigest()
-    return f"{p}.{s}"
-
-sent = []
-def _deliver(target, ev):
-    if target == "broken-hook":
-        raise RuntimeError("unreachable")
-    sent.append((target, ev))
-
-conn = _sq.connect(":memory:")
-broker = get("OutpostBroker")(conn, SECRET, _deliver, now_fn=lambda: 1000)
-mara = _tok("mara")
-ines = _tok("ines")
-
-def _call(method, path, body=None, token=None):
-    h = {"Content-Type": "application/json"}
-    if token:
-        h["Authorization"] = f"Bearer {token}"
-    r = broker.handle({"method": method, "path": path, "headers": h, "body": "" if body is None else _json.dumps(body)})
-    return r["status"], _json.loads(r["body"])
-
-expect("unauthenticated POST /subscriptions returns 401", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"})[0], 401)
-expect("Mara subscribes to weather.*", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"}, token=mara), (201, {"id": 1, "owner": "mara", "pattern": "weather.*", "target": "fleet"}))
-expect("duplicate subscription returns 409", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"}, token=mara)[0], 409)
-expect("Ines subscribes a failing hook to weather.wind", lambda: _call("POST", "/subscriptions", {"pattern": "weather.wind", "target": "broken-hook"}, token=ines)[0], 201)
-expect("GET /subscriptions only returns caller's own", lambda: len(_call("GET", "/subscriptions", token=mara)[1]), 1)
-
-expect(
-    "POST /publish fans out, delivers healthy, dead-letters broken",
-    lambda: _call("POST", "/publish", {"event_id": "e1", "topic": "weather.wind", "payload": {"kph": 90}}, token=mara),
-    (200, {"delivered": 1, "failed": 1, "skipped": 0}),
-)
-expect("dead_letters table recorded broken-hook", lambda: conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0], 1)
-expect(
-    "re-publishing e1 skips already-delivered subscription",
-    lambda: _call("POST", "/publish", {"event_id": "e1", "topic": "weather.wind", "payload": {"kph": 90}}, token=mara),
-    (200, {"delivered": 0, "failed": 1, "skipped": 1}),
-)
-```
-
-## Hidden checks
-
-```python
-expect("invalid payload (not dict) returns 400", lambda: _call("POST", "/publish", {"event_id": "e2", "topic": "a.b", "payload": "bad"}, token=mara)[0], 400)
-expect("non-matching topic delivers 0", lambda: _call("POST", "/publish", {"event_id": "e3", "topic": "supply.low", "payload": {}}, token=mara), (200, {"delivered": 0, "failed": 0, "skipped": 0}))
-expect("unknown route returns 404", lambda: _call("GET", "/unknown", token=mara)[0], 404)
-```
-
-## Solution
+## Provided
 
 ```python
 import base64
@@ -311,9 +202,115 @@ class OutpostBroker:
             self.conn.commit()
             return self._resp(200, {"delivered": delivered, "failed": failed, "skipped": skipped})
 
+        if method == "GET" and path == "/stats":
+            return self._resp(200, self.stats())
+
         return self._resp(404, {"error": "not found"})
+```
+
+## Starter: guided
+
+```diff
+-            "dead_letters": self.conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0],
++            # Does every failed attempt have its own event ID?
++            "dead_letters": self.conn.execute("SELECT COUNT(DISTINCT event_id) FROM dead_letters").fetchone()[0],
+```
+
+## Starter: standard
+
+```python
+    def stats(self):
+        return {
+            "subscriptions": self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0],
+            "delivered": 0,
+            "dead_letters": 0,
+        }
+```
+
+## Starter: challenge
+
+```python
+    def stats(self):
+        pass
+```
+
+## Checks
+
+```python
+import base64 as _b64, hashlib as _hl, hmac as _hm, json as _json, sqlite3 as _sq
+
+SECRET = "capstone-secret"
+
+def _tok(sub, role="operator", exp=5000):
+    raw = _json.dumps({"sub": sub, "role": role, "exp": exp}, sort_keys=True, separators=(",", ":")).encode()
+    p = _b64.urlsafe_b64encode(raw).decode().rstrip("=")
+    s = _hm.new(SECRET.encode(), p.encode(), _hl.sha256).hexdigest()
+    return f"{p}.{s}"
+
+sent = []
+def _deliver(target, ev):
+    if target == "broken-hook":
+        raise RuntimeError("unreachable")
+    sent.append((target, ev))
+
+conn = _sq.connect(":memory:")
+broker = get("OutpostBroker")(conn, SECRET, _deliver, now_fn=lambda: 1000)
+mara = _tok("mara")
+ines = _tok("ines")
+
+def _call(method, path, body=None, token=None):
+    h = {"Content-Type": "application/json"}
+    if token:
+        h["Authorization"] = f"Bearer {token}"
+    r = broker.handle({"method": method, "path": path, "headers": h, "body": "" if body is None else _json.dumps(body)})
+    return r["status"], _json.loads(r["body"])
+
+expect("stats need authentication", lambda: _call("GET", "/stats")[0], 401)
+expect("empty broker", lambda: _call("GET", "/stats", token=mara), (200, {"subscriptions": 0, "delivered": 0, "dead_letters": 0}))
+expect("unauthenticated POST /subscriptions returns 401", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"})[0], 401)
+expect("Mara subscribes to weather.*", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"}, token=mara), (201, {"id": 1, "owner": "mara", "pattern": "weather.*", "target": "fleet"}))
+expect("duplicate subscription returns 409", lambda: _call("POST", "/subscriptions", {"pattern": "weather.*", "target": "fleet"}, token=mara)[0], 409)
+expect("Ines subscribes a failing hook to weather.wind", lambda: _call("POST", "/subscriptions", {"pattern": "weather.wind", "target": "broken-hook"}, token=ines)[0], 201)
+expect("GET /subscriptions only returns caller's own", lambda: len(_call("GET", "/subscriptions", token=mara)[1]), 1)
+
+expect(
+    "POST /publish fans out, delivers healthy, dead-letters broken",
+    lambda: _call("POST", "/publish", {"event_id": "e1", "topic": "weather.wind", "payload": {"kph": 90}}, token=mara),
+    (200, {"delivered": 1, "failed": 1, "skipped": 0}),
+)
+expect("dead_letters table recorded broken-hook", lambda: conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0], 1)
+expect(
+    "re-publishing e1 skips already-delivered subscription",
+    lambda: _call("POST", "/publish", {"event_id": "e1", "topic": "weather.wind", "payload": {"kph": 90}}, token=mara),
+    (200, {"delivered": 0, "failed": 1, "skipped": 1}),
+)
+expect("counts reflect deliveries and retries", lambda: _call("GET", "/stats", token=ines), (200, {"subscriptions": 2, "delivered": 1, "dead_letters": 2}))
+```
+
+## Hidden checks
+
+```python
+expect("invalid payload (not dict) returns 400", lambda: _call("POST", "/publish", {"event_id": "e2", "topic": "a.b", "payload": "bad"}, token=mara)[0], 400)
+expect("non-matching topic delivers 0", lambda: _call("POST", "/publish", {"event_id": "e3", "topic": "supply.low", "payload": {}}, token=mara), (200, {"delivered": 0, "failed": 0, "skipped": 0}))
+expect("unknown route returns 404", lambda: _call("GET", "/unknown", token=mara)[0], 404)
+conn.execute("INSERT INTO deliveries (sub_id,event_id,topic,status) VALUES (1,'e4','weather.wind','pending')")
+conn.execute("DELETE FROM dead_letters")
+conn.commit()
+broker = get("OutpostBroker")(conn, SECRET, _deliver, now_fn=lambda: 1000)
+expect("reopened broker reads current state and counts only deliveries", lambda: _call("GET", "/stats", token=mara), (200, {"subscriptions": 2, "delivered": 1, "dead_letters": 0}))
+```
+
+## Solution
+
+```python
+    def stats(self):
+        return {
+            "subscriptions": self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0],
+            "delivered": self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'delivered'").fetchone()[0],
+            "dead_letters": self.conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0],
+        }
 ```
 
 ## Restored
 
-Your own Outpost Alert Broker is live, authenticated, SQLite-backed, and isolating failures cleanly into dead letters.
+The operators can see the delivery backlog. Their next request adds quiet hours, so the report will need to distinguish suppressed alerts from successful ones.

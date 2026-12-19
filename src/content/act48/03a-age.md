@@ -15,7 +15,7 @@ The survey feed updates every minute. The field guide keeps a copy of a page for
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Calculate the deadline once and compare each clock reading with it. Type each line exactly as it prints.
 
 ## Concept
 

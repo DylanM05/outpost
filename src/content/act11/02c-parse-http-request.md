@@ -22,6 +22,8 @@ BATTERY LOW
 
 ## Objective
 
+Use the supplied `_parse_req_line(line)` and `_parse_headers(lines)` to read the first line and the headers. Your job is to find the message boundaries and assemble the request.
+
 Write `parse_request(raw)` accepting `raw: bytes`:
 
 - Split head and body at the first `b"\r\n\r\n"` (raise `ValueError` if missing).
@@ -44,6 +46,52 @@ Notice why `body = rest[:content_length]` slices to exact `content_length` rathe
 1. `head, rest = raw.split(b"\r\n\r\n", 1)` separates headers from body cleanly.
 2. `head_lines = head.split(b"\r\n")` gives `[request_line, *header_lines]`.
 3. Validate `cl_str.isascii() and cl_str.isdigit()` before calling `int(cl_str)` so `"-5"` or `"+5"` or `" 5"` are rejected.
+
+## Provided
+
+```python
+TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
+
+
+def _parse_req_line(line):
+    try:
+        text = line.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError("non-ASCII request line") from exc
+    parts = text.split(" ")
+    if len(parts) != 3:
+        raise ValueError("malformed request line")
+    method, target, version = parts
+    if not method or not (method.isascii() and method.isalpha() and method.isupper()):
+        raise ValueError("invalid method")
+    if not target.startswith("/") or not all(32 < ord(ch) < 127 for ch in target):
+        raise ValueError("invalid target")
+    if version != "HTTP/1.1":
+        raise ValueError("unsupported HTTP version")
+    return method, target, "1.1"
+
+
+def _parse_headers(lines):
+    headers = {}
+    for line in lines:
+        text = line.decode("latin-1")
+        if ":" not in text:
+            raise ValueError("missing colon in header")
+        name, value = text.split(":", 1)
+        if not name or not all(ch in TOKEN_CHARS for ch in name):
+            raise ValueError("invalid header name")
+        key = name.lower()
+        val = value.strip(" \t")
+        if key in headers:
+            if key == "content-length":
+                if headers[key] != val:
+                    raise ValueError("conflicting Content-Length")
+            else:
+                headers[key] = f"{headers[key]}, {val}"
+        else:
+            headers[key] = val
+    return headers
+```
 
 ## Starter: guided
 
@@ -114,49 +162,6 @@ check("negative Content-Length raises ValueError", lambda: rejects(b"POST / HTTP
 ## Solution
 
 ```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-def _parse_req_line(line):
-    try:
-        text = line.decode("ascii")
-    except UnicodeDecodeError as exc:
-        raise ValueError("non-ASCII request line") from exc
-    parts = text.split(" ")
-    if len(parts) != 3:
-        raise ValueError("malformed request line")
-    method, target, version = parts
-    if not method or not (method.isascii() and method.isalpha() and method.isupper()):
-        raise ValueError("invalid method")
-    if not target.startswith("/") or not all(32 < ord(ch) < 127 for ch in target):
-        raise ValueError("invalid target")
-    if version != "HTTP/1.1":
-        raise ValueError("unsupported HTTP version")
-    return method, target, "1.1"
-
-
-def _parse_headers(lines):
-    headers = {}
-    for line in lines:
-        text = line.decode("latin-1")
-        if ":" not in text:
-            raise ValueError("missing colon in header")
-        name, value = text.split(":", 1)
-        if not name or not all(ch in TOKEN_CHARS for ch in name):
-            raise ValueError("invalid header name")
-        key = name.lower()
-        val = value.strip(" \t")
-        if key in headers:
-            if key == "content-length":
-                if headers[key] != val:
-                    raise ValueError("conflicting Content-Length")
-            else:
-                headers[key] = f"{headers[key]}, {val}"
-        else:
-            headers[key] = val
-    return headers
-
-
 def parse_request(raw):
     if b"\r\n\r\n" not in raw:
         raise ValueError("incomplete headers")

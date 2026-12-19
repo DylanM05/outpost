@@ -14,7 +14,7 @@ At the memo desk, sensors are calibrated by building specialized checker functio
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Pair each returned checker with the label and limit in effect when it was created. Type each line exactly as it prints.
 
 ## Concept
 

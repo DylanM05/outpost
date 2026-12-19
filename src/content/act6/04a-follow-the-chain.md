@@ -14,7 +14,7 @@ A Python list stores its items side by side in memory. Removing from the **front
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Draw the links as each node is added. Where does the final walk start? Type each line exactly as it prints.
 
 ## Concept
 

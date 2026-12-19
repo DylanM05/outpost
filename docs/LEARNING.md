@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost has **912 campaign missions across 50 regions** in six independent tracks. Python & Systems has 656 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost has **917 campaign missions across 52 regions** in six independent tracks. Python & Systems has 661 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -56,6 +56,20 @@ Turn on **No help** beside Support to practise with Challenge starters. Existing
 After finishing a region's code and prediction missions, choose **Blind replay this region** in the briefing. You get fresh Challenge starters, including any code you need to repair. Earlier inspection verdicts and Explain it answers stay hidden until you pass each mission again. Terminal workspaces stay out of the replay. Closing the tab or restoring a backup resumes the run. **End replay** restores your previous drafts, hints, attempt counts, inspection verdicts and support choices, and discards replay drafts. Completed missions stay unlocked throughout.
 
 **Skills** shows the latest no-help pass for each mission in the clean count, plus the last five replays. A clean pass takes at most two submissions with no hints or reference solution. Each replay counts only the first pass on each mission.
+
+## Practice on the job-ready route
+
+The job-ready route has 305 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. They do not gate the next mission.
+
+Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push, a merge conflict and shared history recovery. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
+
+In Act II learners combine individual flight legs before planning a whole survey. Act VI changes an unlimited supply problem into one with finite stock before asking learners to optimize for cargo value.
+
+Act VII builds one settlement bridge in three steps. Each step supplies a working reference version of the earlier work. Learners sync the catalog, serve authenticated orders and then independently handle signed deliveries that may arrive twice. In Act VIII they diagnose the outage before repairing the supplied service. Act IX adds live counts to a working v1 broker. The change request starts from that version and extends the counts to include suppressed alerts.
+
+A save with an earlier assessment pass keeps its progress through the new practice missions. These restorations grant no independent skill evidence. An existing draft of an assessment stays accessible while the new practice remains available.
+
+The last two stops have different goals. In Act IX the learner changes a running service while preserving earlier behaviour. In The open field the learner chooses the project, works from a plan and releases a tagged commit. For the named briefs, Check first exercises a command and later checks the data across separate invocations. Submit varies the inputs. An original project keeps its own interface, so the learner checks its saved data manually.
 
 ## Keeping terminal work
 

@@ -14,7 +14,7 @@ The router's cooling logic was written in a hurry, and the crew says the fans be
 
 ## Objective
 
-Predict exactly what this program prints.
+Which tests belong to one chain, and which start a new decision? Type each line exactly as it prints.
 
 ## Concept
 

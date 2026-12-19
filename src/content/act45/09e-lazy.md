@@ -36,8 +36,10 @@ python-polars
 
 ```diff
 -            .filter(pl.col("kg") >= minimum)
-+            # Include tickets at the threshold.
-+            .filter(pl.col("kg") > minimum)
+-            .group_by("depot").agg(pl.col("kg").sum())
++            .group_by("depot").agg(pl.col("kg").sum())
++            # Should two small parcels qualify together?
++            .filter(pl.col("kg") >= minimum)
 ```
 
 ## Starter: standard

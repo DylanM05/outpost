@@ -14,7 +14,9 @@ HTTP/1.1 connections stay open (`keep-alive`) by default, so a client can send *
 
 ## Objective
 
-Write `parse_pipeline(stream)` accepting `stream: bytes`:
+The starter includes the line and header parsers. For chunked bodies, `_decode_chunked_at(stream, start)` returns the body and next byte position. It raises `_Incomplete` when more bytes could finish the message.
+
+Write `parse_pipeline(stream)` for a byte string. Return `(parsed_requests, remaining_bytes)`. Each request is a dictionary with `method`, `target`, `version` (the string `"1.1"`), `headers` and `body` (bytes).
 
 - Parse as many **complete** HTTP/1.1 requests as possible from the start of `stream`, supporting:
   - Fixed-length bodies via `Content-Length` (default `0` if neither `Content-Length` nor `Transfer-Encoding` is set).
@@ -29,69 +31,11 @@ Keep incomplete bytes until the rest arrive. Reject malformed requests instead o
 
 ## Hints
 
-1. Loop with `pos = 0`:
-   - Look for `end_head = stream.find(b"\r\n\r\n", pos)`. If `end_head == -1`, break and return `(requests, stream[pos:])`!
-   - Parse request line & headers (raising `ValueError` on syntax errors or missing `Host` or both `transfer-encoding` and `content-length`).
-   - If chunked: try decoding starting at `body_start = end_head + 4`, distinguishing *truncated* (break and leave `stream[pos:]` untouched!) from *invalid hex/bad delimiter* (`raise ValueError`).
-   - Else (`content-length`): if `len(stream) - body_start < cl`, break and leave `stream[pos:]`; otherwise consume `cl` bytes and advance `pos = body_start + cl`!
+1. Keep the position of the first byte of the current request until the entire request is complete.
+2. Look for `b"\r\n\r\n"` starting there. Use the header values to choose how to read the body.
+3. If the body is short or the chunk decoder raises `_Incomplete`, leave that request in the remainder. Advance the position only after adding a complete request to the list.
 
-## Starter: guided
-
-```diff
--    return requests, stream[pos:]
-+    # Who will need the incomplete bytes when the next chunk arrives?
-+    return requests, b""
-```
-
-## Starter: standard
-
-```python
-def parse_pipeline(stream):
-    pass
-```
-
-## Starter: challenge
-
-```python
-```
-
-## Checks
-
-```python
-req1 = b"GET /ping HTTP/1.1\r\nHost: kr\r\n\r\n"
-req2 = b"POST /chunk HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
-partial = b"POST /next HTTP/1.1\r\nHost: kr\r\nContent-Length: 10\r\n\r\nabc"
-
-reqs, rem = get("parse_pipeline")(req1 + req2 + partial)
-expect("parses two complete requests (CL + chunked)", lambda: [(r["method"], r["target"], r["body"]) for r in reqs], [("GET", "/ping", b""), ("POST", "/chunk", b"hello")])
-expect("leaves incomplete third request in remainder", lambda: rem, partial)
-
-def rejects_cl_te():
-    bad = b"POST / HTTP/1.1\r\nHost: kr\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
-    try:
-        get("parse_pipeline")(bad)
-        return False
-    except ValueError:
-        return True
-check("rejects CL + TE smuggling combination", rejects_cl_te)
-```
-
-## Hidden checks
-
-```python
-partial_chunk = b"POST /c HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"
-expect("incomplete chunked body stays buffered", lambda: get("parse_pipeline")(partial_chunk), ([], partial_chunk))
-expect("empty stream returns ([], b'')", lambda: get("parse_pipeline")(b""), ([], b""))
-def _invalid_size():
-    try:
-        get("parse_pipeline")(b"POST / HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n0x1\r\na\r\n0\r\n\r\n")
-    except ValueError:
-        return True
-    return False
-check("chunk length must contain only hex digits", _invalid_size)
-```
-
-## Solution
+## Provided
 
 ```python
 TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
@@ -169,8 +113,67 @@ def _decode_chunked_at(raw, start):
             raise ValueError("missing chunk CRLF")
         out.extend(raw[pos:end])
         pos = end + 2
+```
 
+## Starter: guided
 
+```diff
+-    return requests, stream[pos:]
++    # Who will need the incomplete bytes when the next chunk arrives?
++    return requests, b""
+```
+
+## Starter: standard
+
+```python
+def parse_pipeline(stream):
+    pass
+```
+
+## Starter: challenge
+
+```python
+```
+
+## Checks
+
+```python
+req1 = b"GET /ping HTTP/1.1\r\nHost: kr\r\n\r\n"
+req2 = b"POST /chunk HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+partial = b"POST /next HTTP/1.1\r\nHost: kr\r\nContent-Length: 10\r\n\r\nabc"
+
+reqs, rem = get("parse_pipeline")(req1 + req2 + partial)
+expect("parses two complete requests (CL + chunked)", lambda: [(r["method"], r["target"], r["body"]) for r in reqs], [("GET", "/ping", b""), ("POST", "/chunk", b"hello")])
+expect("leaves incomplete third request in remainder", lambda: rem, partial)
+
+def rejects_cl_te():
+    bad = b"POST / HTTP/1.1\r\nHost: kr\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
+    try:
+        get("parse_pipeline")(bad)
+        return False
+    except ValueError:
+        return True
+check("rejects CL + TE smuggling combination", rejects_cl_te)
+```
+
+## Hidden checks
+
+```python
+partial_chunk = b"POST /c HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel"
+expect("incomplete chunked body stays buffered", lambda: get("parse_pipeline")(partial_chunk), ([], partial_chunk))
+expect("empty stream returns ([], b'')", lambda: get("parse_pipeline")(b""), ([], b""))
+def _invalid_size():
+    try:
+        get("parse_pipeline")(b"POST / HTTP/1.1\r\nHost: kr\r\nTransfer-Encoding: chunked\r\n\r\n0x1\r\na\r\n0\r\n\r\n")
+    except ValueError:
+        return True
+    return False
+check("chunk length must contain only hex digits", _invalid_size)
+```
+
+## Solution
+
+```python
 def parse_pipeline(stream):
     requests = []
     pos = 0

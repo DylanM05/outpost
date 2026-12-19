@@ -15,7 +15,7 @@ The hardware team configures the multiplier at installation, the offset each mor
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Pair each station with its scale and offset before applying either function. Type each line exactly as it prints.
 
 ## Concept
 

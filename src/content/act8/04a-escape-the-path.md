@@ -14,7 +14,7 @@ The exchange lets operators download CSV exports by filename (`/exports/<name>`)
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Resolve the two paths, then compare the prefix checks with and without a trailing slash. Type each line exactly as it prints.
 
 ## Concept
 

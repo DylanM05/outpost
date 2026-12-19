@@ -14,7 +14,7 @@ Radio operators on the deep ridge type the first few letters of a station's call
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Sketch the branch shared by `KE` and `KEL`. Where does each word end? Type each line exactly as it prints.
 
 ## Concept
 

@@ -14,7 +14,7 @@ Containers package your code, Python runtime, and dependencies into a single rep
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Mark the first affected copy in each build. Count how many steps must run again. Type each line exactly as it prints.
 
 ## Concept
 

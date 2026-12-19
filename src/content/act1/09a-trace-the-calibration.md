@@ -14,7 +14,7 @@ The sensor mast's readings drift a little higher every day, so a calibration scr
 
 ## Objective
 
-Predict exactly what this program prints.
+After each loop, check which assignments changed a slot in `readings`. Type each line exactly as it prints.
 
 ## Concept
 

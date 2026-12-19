@@ -14,10 +14,12 @@ The outpost wants the day's fault lines in a report file, not on somebody's scre
 
 ## Objective
 
-1. Save the lines of `~/logs/line.log` that contain `FAULT` into a new file, `~/reports/faults.txt`, using `grep` and `>`.
+1. Create the folder `~/reports`. Save the lines of `~/logs/line.log` that contain `FAULT` into a new file, `~/reports/faults.txt`, using `grep` and `>`.
 2. Add the line `reviewed by ranger` to the end of that file, using `echo` and `>>`.
 
 ## Concept
+
+Redirection can create a file, but its parent folder must exist first. From home, `mkdir -p reports` creates the folder if needed. The `-p` option also creates any missing parent folders.
 
 What a program prints goes to its **standard output**, or **stdout**. Normally that's the terminal, but the shell can send it into a file instead. That's called **redirecting** it:
 
@@ -39,14 +41,14 @@ The program never knows the difference. It prints as usual, and the shell decide
 
 ## Hints
 
-1. Run the `grep` from the earlier mission, then add `> reports/faults.txt` to the end of it.
+1. From home, run `mkdir -p reports`. Run the `grep` from the earlier mission, then add `> reports/faults.txt` to the end of it.
 2. `cat reports/faults.txt` should show three fault lines.
 3. Then `echo "reviewed by ranger" >> reports/faults.txt`. Use `>>`, because `>` would replace the faults.
 
 ## Setup
 
 ```bash
-mkdir -p logs reports
+mkdir -p logs
 python3 - <<'EOF'
 lines = []
 for i in range(600):
@@ -83,6 +85,7 @@ expect(
 ## Solution
 
 ```bash
+mkdir -p reports
 grep FAULT logs/line.log > reports/faults.txt
 echo "reviewed by ranger" >> reports/faults.txt
 cat reports/faults.txt

@@ -14,7 +14,7 @@ The map archive files survey markers by elevation, lowest first. The archivist c
 
 ## Objective
 
-Predict exactly what this program prints.
+Keep a row of `low`, `high` and `mid` values for each search step. Type each line exactly as it prints.
 
 ## Concept
 
