@@ -2,9 +2,38 @@
 // saving the home directory, and reset. Skipped until `npm run vm` has built
 // the machine into public/vm.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply } from "../src/relay/checks";
+import { checkCode, exportFilesCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply, type ExportReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
+
+// Unzips a download in the machine, as root, putting the permissions the zip
+// records back, and reports what came out.
+function unzipped(data: string, top: string) {
+  return `
+import base64, io, zipfile
+archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(${JSON.stringify(data)})))
+shutil.rmtree("/tmp/unzipped", ignore_errors=True)
+links = {}
+for info in archive.infolist():
+    kind = stat.S_IFMT(info.external_attr >> 16)
+    if kind == stat.S_IFLNK:
+        links[info.filename] = archive.read(info).decode()
+        os.symlink(links[info.filename], os.path.join("/tmp/unzipped", info.filename))
+        continue
+    path = archive.extract(info, "/tmp/unzipped")
+    if not info.is_dir():
+        os.chmod(path, (info.external_attr >> 16) & 0o777)
+top = "/tmp/unzipped/${top}"
+result = {
+    "names": sorted(archive.namelist()),
+    "links": links,
+    "modes": {i.filename: stat.filemode(i.external_attr >> 16) for i in archive.infolist()},
+    "tags": run("git tag", top, root=True).out.split(),
+    "log": run("git log --format=%s", top, root=True).out.splitlines(),
+    "status": run("git status --porcelain", top, root=True).out,
+}
+`;
+}
 
 async function typeLine(machine: RelayMachine, line: string) {
   const prompt = machine.nextPrompt();
@@ -121,5 +150,59 @@ git switch -q main`));
       await machine.restartShell();
       expect(await machine.call("result = [read('~/note.txt'), len(history())]")).toEqual(["hi\n", 0]);
     }
+  }, 120_000);
+
+  it("exports ~/project as a zip with its Git history, as the player sees it", async () => {
+    await machine.reset();
+    await machine.call(setupCode(`player_git
+mkdir -p project/fleet/__pycache__ project/.pytest_cache project/empty
+cd project
+git init -q
+printf 'print("hi")\\n' > fleet/main.py
+printf '#!/bin/sh\\necho run\\n' > run.sh
+chmod +x run.sh
+git add fleet/main.py run.sh
+git commit -qm "First flight"
+git tag v1.0
+echo '# more' >> fleet/main.py
+git commit -qam "Second flight"
+echo cached > fleet/__pycache__/main.cpython-312.pyc
+echo cached > .pytest_cache/README.md
+ln -s /etc/shadow shadow
+echo ls > ~/.bash_history`));
+    await machine.call(setupCode("echo hidden > /home/ranger/project/root-only.txt && chmod 600 /home/ranger/project/root-only.txt", true));
+    const reply = await machine.call<ExportReply>(exportFilesCode("ship-it", 5_000_000));
+    expect(reply).toMatchObject({ status: "ok", name: "project.zip", leftOut: 1 });
+    const bytes = Buffer.from(reply.data!, "base64");
+    expect(bytes.subarray(0, 2).toString()).toBe("PK");
+
+    const found = await machine.call<{ names: string[]; links: Record<string, string>; modes: Record<string, string>; tags: string[]; log: string[]; status: string }>(
+      unzipped(reply.data!, "project"),
+    );
+    expect(found.names).toEqual(expect.arrayContaining(["project/", "project/fleet/main.py", "project/run.sh", "project/empty/", "project/.git/HEAD"]));
+    expect(found.names.filter((name) => /__pycache__|\.pytest_cache|bash_history|root-only/.test(name))).toEqual([]);
+    expect(found.links).toEqual({ "project/shadow": "/etc/shadow" });
+    expect(found.modes["project/run.sh"]).toBe("-rwxr-xr-x");
+    expect(found.tags).toEqual(["v1.0"]);
+    expect(found.log).toEqual(["Second flight", "First flight"]);
+    expect(found.status).toBe("?? shadow\n");
+  }, 120_000);
+
+  it("exports the home folder when there's no project, and refuses one that's too big", async () => {
+    await machine.reset();
+    await machine.call(setupCode("mkdir -p notes/__pycache__ && echo 'link up' > notes/today.txt && echo ls > .bash_history && echo x > notes/__pycache__/a.pyc"));
+    const reply = await machine.call<ExportReply>(exportFilesCode("grep-the-faults", 5_000_000));
+    expect(reply).toMatchObject({ status: "ok", name: "grep-the-faults.zip", leftOut: 0 });
+    const found = await machine.call<{ names: string[] }>(unzipped(reply.data!, "grep-the-faults"));
+    expect(found.names).toEqual(expect.arrayContaining(["grep-the-faults/", "grep-the-faults/notes/today.txt"]));
+    expect(found.names.filter((name) => /__pycache__|bash_history/.test(name))).toEqual([]);
+
+    await machine.call(setupCode("head -c 200000 /dev/urandom > noise.bin"));
+    expect(await machine.call<ExportReply>(exportFilesCode("grep-the-faults", 100_000))).toEqual({
+      status: "too-big",
+      name: "grep-the-faults.zip",
+      data: null,
+      leftOut: 0,
+    });
   }, 120_000);
 });

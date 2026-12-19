@@ -141,4 +141,4 @@ git tag -a v1.0 -m "First release"
 
 The field log ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it. That's the job-ready route done.
 
-Your project is saved in this browser. To keep a copy, open each file with `cat` and paste it into your own editor. Everything else on the map is an optional side trip. SQL I is the one most junior job ads ask for.
+Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag. Everything else on the map is an optional side trip. SQL I is the one most junior job ads ask for.

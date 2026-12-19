@@ -11,7 +11,7 @@ import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
 import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, loadWorkspaceCode, projectStartCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, withProjectStart, type CheckReply } from "./checks";
+import { checkCode, exportFilesCode, loadWorkspaceCode, projectStartCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, withProjectStart, type CheckReply, type ExportReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
 import { clearAllWorkspaces, clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
@@ -27,6 +27,9 @@ const REPLAY_LIMIT = 200_000;
 
 export const NOT_INSTALLED =
   "The relay terminal isn't installed on this server. Whoever runs it needs to build it once with `npm run vm`, which uses Docker.";
+
+// The largest zip Download files hands over.
+export const EXPORT_LIMIT = 5_000_000;
 
 const PROJECT_CHECK_TIMEOUT_MS = 120_000;
 
@@ -163,6 +166,19 @@ class RelaySession {
       if (this.mission?.id === mission.id && this.status.kind === "ready") return;
       await this.prepare(mission, await loadWorkspace(mission.id));
     }).catch(() => {});
+  }
+
+  // A zip of the player's files for this mission, to download. Queued like
+  // a check, so it sees the files as they are once earlier work finishes.
+  exportFiles(mission: Mission): Promise<ExportReply> {
+    const failed: ExportReply = { status: "failed", name: "", data: null, leftOut: 0 };
+    return this.enqueue(async () => {
+      if (this.mission?.id !== mission.id) return failed;
+      const machine = await this.start();
+      // The VM gives up after 45 seconds; this allows for the transfer.
+      const reply = await machine.exec(exportFilesCode(mission.id, EXPORT_LIMIT), false, 90_000);
+      return reply.ok ? (reply.value as ExportReply) : failed;
+    }).catch(() => failed);
   }
 
   // Erasing progress: forget every saved workspace and checkpoint, and set

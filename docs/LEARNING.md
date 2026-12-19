@@ -57,6 +57,10 @@ After finishing a region's code and prediction missions, choose **Blind replay t
 
 **Skills** shows the latest no-help pass for each mission in the clean count, plus the last five replays. A clean pass takes at most two submissions with no hints or reference solution. Each replay counts only the first pass on each mission.
 
+## Keeping terminal work
+
+Terminal files stay in this browser. **Download files** above the relay terminal saves a zip to your computer. It holds `~/project` with its Git history and tags when that folder exists, and your home folder otherwise. Caches and shell history are left out, and the zip can be up to 5 MB.
+
 ## Implemented: optional pre-submit confidence calibration
 
 On Standard, Challenge, predict, assessment, and maintenance submissions, players see an optional three-choice toggle (`Unsure`, `Fairly sure`, `Certain`) beside Submit. Leaving it unset never blocks submitting, and clicking an active option clears it.
