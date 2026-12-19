@@ -639,6 +639,22 @@ def copy_of(folder, changes=None):
     return copy
 
 
+def committed(repo, ref="HEAD"):
+    # The files of one commit in a fresh folder in /tmp, owned by the player,
+    # or None when there's no such commit. Grading this copy ignores
+    # uncommitted edits and anything the player changes while checks run.
+    sha = rev(repo, ref)
+    if not sha:
+        return None
+    _RUN["copies"] = _RUN.get("copies", 0) + 1
+    folder = f"/tmp/outpost-commit-{_RUN['copies']}"
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    os.chown(folder, _PLAYER.pw_uid, _PLAYER.pw_gid)
+    done = run("set -o pipefail; git -C " + shlex.quote(_full(repo)) + " archive " + sha + " | tar -x", folder)
+    return folder if done.code == 0 else None
+
+
 def mutant(folder, path, old, new):
     # A copy of folder with a bug put in: old replaced by new in path.
     return copy_of(folder, {path: (old, new)})
@@ -832,6 +848,13 @@ export const seedCode = (name: string, files: Record<string, string>, intoHome: 
 export const viewCode = () => "result = dict(cwd=cwd(), **_tree())";
 export const repoViewCode = (repo: string) => `result = _repo_view(${py(repo)})`;
 export const saveWorkspaceCode = (limit: number) => `result = _save_workspace(${limit})`;
+// The brief and commit a project mission starts from. The session keeps this
+// outside the VM and hands it to the checks as PROJECT_START, so editing files
+// in the home folder can't change which brief is graded or which commit is new.
+export const projectStartCode = () =>
+  `result = {"brief": (read("~/project/brief.txt") or "").strip(), "base": rev("~/project") or ""}`;
+export const withProjectStart = (checks: string, start: string | null) =>
+  start === null ? checks : `PROJECT_START = __import__("json").loads(${py(start)})\n${checks}`;
 export const loadWorkspaceCode = (encoded: string) => `_load_workspace(${py(encoded)})`;
 export const exportFilesCode = (name: string, limit: number) => `result = _export_files(${py(name)}, ${limit})`;
 

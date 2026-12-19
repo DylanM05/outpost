@@ -37,7 +37,7 @@ Trace one speed from the file to the decision. The ends of names such as `max_wi
 
 ```python
 PROJECT = "~/weather-post"
-report = run("python3 -m weatherpost report data/ridge.csv", cwd=PROJECT)
+report = run("python3 -m weatherpost report data/ridge.csv", cwd=PROJECT, timeout=30)
 expect("Only 2 December has a gale",
        [line[:10] for line in report.out.splitlines() if "GALE" in line] if not report.code else report.err.strip(), ["2026-12-02"],
        "Run the report and check the units on both sides of the comparison.")
