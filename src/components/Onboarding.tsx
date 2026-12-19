@@ -234,6 +234,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
         </div>
         <div hidden={step !== 2}>
           <p className="intro">Add a callsign or keep the default.</p>
+          <p className="field-note">Not sure where to go? Follow the job-ready route. Everything else is an optional side trip.</p>
           {!save.rpg && (
             <fieldset className="engineer-setup">
               <legend className="sr-only">Your engineer</legend>

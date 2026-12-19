@@ -641,3 +641,26 @@ test("new players and empty or obsolete records do not trigger returning rewards
     expect(rpg.crates.map((crate) => crate.id)).toEqual(["welcome-crate"]);
   }
 });
+
+test("shipping before the optional review restores it with no XP, and playing it later still pays", () => {
+  const now = "2026-12-20T10:00:00.000Z";
+  const ship = (unrewarded?: string[]) => applyCampaignSubmitRpg(makeSave({ rpg: emptyRpgState(false, now) }), {
+    missionId: "ship-it", passed: true, support: "challenge", alsoRestores: ["review-a-teammates-change"], unrewarded, now,
+    context: makeCtx({ region: "act49", system: "Project release", isAssessment: true }),
+  });
+  const withoutReview = applyCampaignSubmitRpg(makeSave({ rpg: emptyRpgState(false, now) }), {
+    missionId: "ship-it", passed: true, support: "challenge", alsoRestores: [], now,
+    context: makeCtx({ region: "act49", system: "Project release", isAssessment: true }),
+  });
+  expect(ship(["review-a-teammates-change"]).xp).toBe(withoutReview.xp);
+  expect(ship().xp).toBeGreaterThan(withoutReview.xp);
+
+  const later = applyCampaignSubmitRpg(makeSave({
+    completions: { "review-a-teammates-change": [{ support: "challenge", hintsUsed: 0, submits: 0, at: now, viaAssessment: true }] },
+    rpg: ship(["review-a-teammates-change"]),
+  }), {
+    missionId: "review-a-teammates-change", passed: true, support: "challenge", alsoRestores: [], now,
+    context: makeCtx({ region: "act49", system: "Project review" }),
+  });
+  expect(later.xp).toBeGreaterThan(ship(["review-a-teammates-change"]).xp);
+});

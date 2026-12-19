@@ -90,6 +90,9 @@ export function TerminalBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
+        {ready && status.temporaryCheckpoint && (
+          <p className="status">Browser storage is unavailable. You can continue here, but reloading or closing this page will lose your project files.</p>
+        )}
         {!props.run && !props.busy && props.afterRestored ? (
           <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
         ) : (

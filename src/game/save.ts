@@ -44,6 +44,7 @@ export interface Profile {
   trackSupport?: Partial<Record<TrackId, SupportLevel>>;
   // Set when the player fixes one level for every mission instead.
   fixedSupport?: SupportLevel;
+  route?: "job-ready" | "off";
 }
 
 export interface Completion {
@@ -123,6 +124,7 @@ export type Action =
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
+  | { type: "set-route"; route: "job-ready" | "off" }
   | { type: "set-no-help"; enabled: boolean; timer: boolean }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
   | { type: "view-solution"; missionId: string }
@@ -133,7 +135,7 @@ export type Action =
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
   | { type: "verdict"; missionId: string; flagged: number[]; correct: boolean }
-  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
+  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; unrewarded?: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "blind-start"; region: string; missionIds: string[]; now?: string }
   | { type: "blind-end"; now?: string }
   | { type: "replay"; missionId: string; hideExplanation?: boolean }
@@ -250,6 +252,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const fixedSupport = action.support === "adaptive" ? undefined : action.support;
       return { ...save, profile: { ...save.profile, fixedSupport } };
     }
+    case "set-route":
+      if (!save.profile) return save;
+      return { ...save, profile: { ...save.profile, route: action.route } };
     case "set-no-help": {
       const next = { ...save, noHelp: { enabled: action.enabled, timer: action.timer } };
       if (!action.enabled || save.noHelp?.enabled) return next;
@@ -317,6 +322,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
         support,
         noHelp,
         alsoRestores,
+        unrewarded: action.unrewarded,
         solutionViewed,
         now: at,
         context: action.rpgContext,
@@ -512,6 +518,9 @@ export function parseSave(raw: string): SaveData | null {
       for (const value of Object.values(data.solutionsViewed)) {
         if (typeof value !== "boolean") return null;
       }
+    }
+    if (data.profile && data.profile.route !== "job-ready" && data.profile.route !== "off") {
+      delete data.profile.route;
     }
     if (data.profile?.trackSupport !== undefined) {
       const ts = data.profile.trackSupport;

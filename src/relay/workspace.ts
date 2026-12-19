@@ -12,6 +12,7 @@ interface Workspace {
 }
 
 let opening: Promise<IDBDatabase | null> | null = null;
+const unsaved = new Map<string, string>();
 
 function database(): Promise<IDBDatabase | null> {
   opening ??= new Promise((resolve) => {
@@ -32,9 +33,10 @@ async function transact<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore
   if (!db) return undefined;
   return new Promise((resolve) => {
     try {
-      const request = act(db.transaction(STORE, mode).objectStore(STORE));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(undefined);
+      const transaction = db.transaction(STORE, mode);
+      const request = act(transaction.objectStore(STORE));
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => resolve(undefined);
     } catch {
       resolve(undefined);
     }
@@ -42,14 +44,28 @@ async function transact<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore
 }
 
 export async function loadWorkspace(missionId: string): Promise<string | null> {
+  const fallback = unsaved.get(missionId);
+  if (fallback !== undefined) return fallback;
   const entry = await transact<Workspace | undefined>("readonly", (store) => store.get(missionId));
   return entry?.home ?? null;
 }
 
-export async function saveWorkspace(missionId: string, home: string): Promise<void> {
-  await transact("readwrite", (store) => store.put({ home, at: new Date().toISOString() } satisfies Workspace, missionId));
+// False means the files will only be available until the page closes.
+export async function saveWorkspace(missionId: string, home: string): Promise<boolean> {
+  const key = await transact("readwrite", (store) => store.put({ home, at: new Date().toISOString() } satisfies Workspace, missionId));
+  if (key === undefined) unsaved.set(missionId, home);
+  else unsaved.delete(missionId);
+  return key !== undefined;
 }
 
 export async function clearWorkspace(missionId: string): Promise<void> {
+  unsaved.delete(missionId);
   await transact("readwrite", (store) => store.delete(missionId));
+}
+
+// Erasing progress removes every saved workspace and project checkpoint, so a
+// new player never inherits the previous player's files.
+export async function clearAllWorkspaces(): Promise<void> {
+  unsaved.clear();
+  await transact("readwrite", (store) => store.clear());
 }

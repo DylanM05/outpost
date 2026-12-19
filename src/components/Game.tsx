@@ -19,6 +19,7 @@ import {
   noHelpActive,
   blindProgress,
   inBlindRun,
+  skippedWithoutXp,
   shownAsRestored,
 } from "../game/rules";
 import { loadDebugMode, storeDebugMode } from "../game/debug";
@@ -52,6 +53,7 @@ import { JsRunner } from "../js/runner";
 import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
+import { RouteMeter } from "./RouteMeter";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
 import { NoHelpTimer } from "./NoHelpTimer";
 import { ExplainIt } from "./ExplainIt";
@@ -498,6 +500,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       passed,
       support: supportFor(target, save, allMissions),
       alsoRestores,
+      unrewarded: skippedWithoutXp(missions, save, target).map((m) => m.id),
       solutionViewed: Boolean(save.solutionsViewed?.[target.id]),
       projectCode: passed && target.assessment && target.kind === "code" ? code : undefined,
       confidence: chosenConfidence ?? undefined,
@@ -643,6 +646,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             </button>
           ))}
         </div>
+        <RouteMeter missions={missions} save={save} dispatch={dispatch} unlockAll={debugMode} />
         <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
           <span>Support</span>
           <select
@@ -1219,6 +1223,7 @@ function ProgressMenu({
           onClick={() => {
             if (window.confirm("Erase all progress and start over? This can't be undone.")) {
               clearBackupEvent();
+              void relay.eraseAll();
               dispatch({ type: "erase" });
             }
           }}

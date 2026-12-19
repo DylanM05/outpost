@@ -387,6 +387,8 @@ export function applyCampaignSubmitRpg(
     passed: boolean;
     support: SupportLevel;
     alsoRestores: string[];
+    // Restored by this submission without XP of their own.
+    unrewarded?: string[];
     noHelp?: boolean;
     solutionViewed?: boolean;
     now: string;
@@ -466,7 +468,8 @@ export function applyCampaignSubmitRpg(
   }
 
   // Skipped missions restored alongside an Act Finale
-  const newlyRestoredCount = payload.alsoRestores.filter((id) => !(prevSave.completions[id]?.length > 0)).length;
+  const newlyRestoredCount = payload.alsoRestores.filter((id) =>
+    !(prevSave.completions[id]?.length > 0) && !payload.unrewarded?.includes(id)).length;
   baseXp += newlyRestoredCount * 15;
   baseSalvage += newlyRestoredCount * 5;
 

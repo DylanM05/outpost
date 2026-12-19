@@ -15,6 +15,8 @@ import {
   blindReplayMissions,
   canStartBlindReplay,
   shownAsRestored,
+  skippedWithoutXp,
+  isRestored,
   starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
@@ -100,6 +102,7 @@ export function Brief({
   }
   const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
+  const skipped = isRestored(save, mission.id) ? [] : skippedWithoutXp(missions, save, mission);
   const noHelp = noHelpActive(mission, save);
   const restored = shownAsRestored(mission, save);
   const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
@@ -193,6 +196,12 @@ export function Brief({
         )}
 
         {adapted && <p className="adapt-note">{adapted}</p>}
+        {skipped.length > 0 && (
+          <p className="adapt-note">
+            You haven't done {skipped.map((m) => m.title).join(" or ")} yet. You can ship without it, but it'll be
+            marked done with no XP. Play it first to earn its XP, or come back to it later.
+          </p>
+        )}
 
         {restored && !inBlindRun(mission, save) && (
           <div className="restored-note">
