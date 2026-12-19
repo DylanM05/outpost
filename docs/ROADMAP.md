@@ -90,16 +90,20 @@ From Act III on, missions need a real environment, not an imitation of one. The 
 
 Learners still need to work on their own computers eventually. A later chapter can take them there: install Python and Git, configure a shell, and do one job locally. That's where a small `outpost` command-line tool, which runs a mission's checks on the player's machine and reports back, would come in.
 
+## Job-ready route
+
+The main road follows Acts I–IX, with Lab I after Act III. The open field opens alongside Act X. Its six terminal missions cover choosing a brief, planning a small tool, building it and testing it. Review and release are still planned. The Atlas marks every other region as a side trip.
+
 ## Learning loop now implemented
 
-The **Python & Systems** path spans Acts I–XXIV (511 campaign missions), the parallel **JavaScript** path spans JS I–JS IV (44 campaign missions), the parallel **TypeScript** path spans TS I–TS III (36 campaign missions), and the parallel **SQL & Databases** path spans SQL I–SQL IV (46 campaign missions), for **637 campaign missions total across thirty-five acts**, plus **322 maintenance calls** covering 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). All four paths start unlocked from day one; calls are scheduled after gaps, rotate tasks, and add retention evidence without blocking campaign progress.
+Outpost has **894 campaign missions across 49 regions**. The six tracks start unlocked and include Python & Systems (638 missions), Go (77), C (53), SQL & Databases (46), JavaScript (44) and TypeScript (36). The 322 maintenance calls revisit 106 browser-code skills. Each pool opens after its prerequisite and rotates through different tasks without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 
 ## Next steps
 
 1. **Playtest the learning loop** with three to five beginners, including an unfamiliar problem about a week later. Use the result to revise the content, the schedule, and the support thresholds.
-2. **Extend maintenance to terminal skills (optional).** All 106 major browser-code skills across all four tracks (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript) now have three or four maintenance tasks each (322 in total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
+2. **Extend maintenance to terminal skills (optional).** All 106 major browser-code skills across Python, JavaScript, SQL and TypeScript (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript) now have three or four maintenance tasks each (322 in total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
 3. **Playtest Guided repairs.** Each language has an exercise after a prediction where one visible check fails. See whether learners can explain the bug and fix it before starting the next exercise.
 4. **Playtest confidence calibration** — optional pre-submit confidence ratings and the private Calibration summary in Skills are now implemented; use playtests to verify learners find them helpful rather than distracting.
 5. **Extend maintenance coverage** to the remaining skills, with varied tasks that assess transfer instead of answer recall.

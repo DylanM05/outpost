@@ -54,6 +54,10 @@ It's playable entirely in the browser:
 - **The memory exchange (C III)** adds 19 missions on runtime objects, arenas and two ways to reclaim memory. The final project collects unreachable cycles while preserving shared recordings.
 - **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
 
+## Job-ready route
+
+Follow the **Main road** in the Station Atlas through Acts I–IX and Lab I. Finish in **The open field**, where you plan, build and test a Python tool from a brief or your own idea. Continue stays in an optional side trip until you finish that region. Turn off **Follow the route** in the top bar to continue in track order. Project files stay in this browser on this device.
+
 ## Set up your engineer
 
 Choose a callsign and portrait when you start, or keep the defaults and edit them later in your dossier. The Station Atlas shows how many systems are online in each region. Restore a region to light the route out of it. Select a region to read its latest repair report.
