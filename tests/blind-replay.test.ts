@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { missions } from "../src/content";
 import {
   blindPassed, blindProgress, blindReplayMissions, canStartBlindReplay,
-  campaignContinuation, isRestored, isUnlocked, shownAsRestored,
+  campaignContinuation, isRestored, isUnlocked, noHelpActive, shownAsRestored,
 } from "../src/game/rules";
 import { emptySave, loadSave, parseSave, reducer, storeSave, type Completion, type SaveData } from "../src/game/save";
 import { downloadProgress } from "../src/game/saveProtection";
@@ -180,4 +180,42 @@ test("an invalid legacy support pin does not silently prevent replay", () => {
   const during = reducer(before, start);
   expect(during.blindRun?.stash.missionSupport).toEqual({});
   expect(reducer(during, { type: "blind-end" }).drafts).toEqual(before.drafts);
+});
+
+test("clock changes cannot import an earlier blind pass or hide a new one", () => {
+  const old = done({ noHelp: true, blind: true, at: "2026-12-21T12:00:00.000Z" });
+  const before = { ...emptySave(), completions: { a: [old] } };
+  const during = parseSave(JSON.stringify(reducer(before, start)))!;
+  expect(blindPassed(during, "a")).toBeNull();
+  const passed = reducer(during, {
+    type: "submitted", missionId: "a", passed: true, support: "challenge", alsoRestores: [],
+    noHelp: true, now: "2026-12-19T10:00:00.000Z",
+  });
+  expect(blindPassed(passed, "a")).toEqual(passed.completions.a.at(-1));
+  expect(reducer(passed, { type: "blind-end" }).blindHistory?.[0].passed).toBe(1);
+});
+
+test("replay keeps no-help active on its missions after the global setting is turned off", () => {
+  const [first, other] = missions;
+  const initial = { ...emptySave(), noHelp: { enabled: true, timer: false }, completions: { [first.id]: [done()] } };
+  const during = reducer(initial, { ...start, missionIds: [first.id] });
+  const off = reducer(during, { type: "set-no-help", enabled: false, timer: false });
+  expect(noHelpActive(first, off)).toBe(true);
+  expect(noHelpActive(other, off)).toBe(false);
+  expect(noHelpActive(first, reducer(off, { type: "blind-end" }))).toBe(false);
+});
+
+test("invalid or missing completion counts fall back to the original run timestamp", () => {
+  const before = { ...emptySave(), drafts: { a: "keep" }, completions: { a: [done()] } };
+  const during = reducer(before, start);
+  const passed = reducer(during, {
+    type: "submitted", missionId: "a", passed: true, support: "challenge", alsoRestores: [],
+    noHelp: true, now: start.now,
+  });
+  for (const completionCounts of [undefined, { a: 77 }, "oops"]) {
+    const loaded = parseSave(JSON.stringify({ ...passed, blindRun: { ...passed.blindRun, completionCounts } }))!;
+    expect(loaded.blindRun?.completionCounts).toBeUndefined();
+    expect(blindProgress(loaded)).toEqual({ done: 1, total: 1 });
+    expect(reducer(loaded, { type: "blind-end" }).drafts).toEqual(before.drafts);
+  }
 });

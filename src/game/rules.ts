@@ -178,7 +178,10 @@ export function canStartBlindReplay(missions: Mission[], save: SaveData, region:
 export function blindPassed(save: SaveData, missionId: string): Completion | null {
   const run = save.blindRun;
   if (!run?.missionIds.includes(missionId)) return null;
-  return save.completions[missionId]?.find(c => c.blind === true && Date.parse(c.at) >= Date.parse(run.startedAt)) ?? null;
+  // Append-only history keeps runs distinct even when the device clock moves backwards.
+  const offset = run.completionCounts?.[missionId];
+  return save.completions[missionId]?.find((c, index) => c.blind === true &&
+    (offset === undefined ? Date.parse(c.at) >= Date.parse(run.startedAt) : index >= offset)) ?? null;
 }
 
 export function blindProgress(save: SaveData): { done: number; total: number } {

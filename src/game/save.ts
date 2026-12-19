@@ -67,7 +67,13 @@ export interface BlindStash {
   missionSupport: Record<string, SupportLevel>;
   solutionsViewed: Record<string, boolean>;
 }
-export interface BlindRun { region: string; startedAt: string; missionIds: string[]; stash: BlindStash }
+export interface BlindRun {
+  region: string;
+  startedAt: string;
+  missionIds: string[];
+  stash: BlindStash;
+  completionCounts?: Record<string, number>;
+}
 export interface BlindRunSummary { region: string; startedAt: string; endedAt: string; total: number; passed: number; clean: number }
 
 export interface FieldNote {
@@ -317,7 +323,8 @@ export function reducer(save: SaveData, action: Action): SaveData {
       if (save.blindRun || !missionIds.length || new Set(missionIds).size !== missionIds.length ||
           missionIds.some(id => !isRestored(save, id))) return save;
       const stash = replayStash(save, missionIds);
-      const blindRun = { region, startedAt: action.now ?? new Date().toISOString(), missionIds, stash };
+      const completionCounts = Object.fromEntries(missionIds.map(id => [id, save.completions[id].length]));
+      const blindRun = { region, startedAt: action.now ?? new Date().toISOString(), missionIds, stash, completionCounts };
       return { ...save, ...replayWork(save, missionIds), blindRun, currentMission: missionIds[0] };
     }
     case "blind-end": {
@@ -530,6 +537,9 @@ function sanitizeReplay(data: Partial<SaveData>) {
   const intact = validIds && Object.keys(stash).every(key => isRecord(run.stash[key as keyof BlindStash]));
   if (intact && typeof run.region === "string" && validDate(run.startedAt)) {
     run.stash = stash;
+    const counts = run.completionCounts;
+    if (!isRecord(counts) || ids.some(id => !validCount(counts[id]) || counts[id] < 1 ||
+        counts[id] > data.completions![id].length)) delete run.completionCounts;
     return;
   }
   // A broken header cannot resume the run. Recover intact entries before dropping it.
