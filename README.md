@@ -30,7 +30,11 @@ You can use any static file server instead, as long as it:
 - serves `.mjs` as JavaScript and `.wasm` as `application/wasm`
 - returns a real 404 for missing files under `/vm/`, not the game's page
 
-Theres a working config in [deploy/nginx.conf](deploy/nginx.conf).
+There’s a working config in [deploy/nginx.conf](deploy/nginx.conf).
+
+## Automatic updates
+
+Forgejo checks each branch push, including the terminal missions and downloadable programs. After a merge, a passing build of the latest `main` replaces the running Outpost service. Failed health checks trigger rollback. See [verification, deployment and recovery](deploy/README.md).
 
 ## Whats in it
 

@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 fail() { echo "::error::$*" >&2; exit 1; }
-[[ ${GITHUB_EVENT_NAME:-} == push && ${GITHUB_REF:-} == refs/heads/main ]] || fail "Only main pushes deploy"
+check=false
+if [[ ${2:-} == --check ]]; then
+  check=true
+else
+  [[ ${GITHUB_EVENT_NAME:-} == push && ${GITHUB_REF:-} == refs/heads/main ]] || fail "Only main pushes deploy"
+fi
 candidate=${1:?Expected the verified image}
 revision=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$candidate")
 [[ $revision == "${GITHUB_SHA:?}" && $(git rev-parse HEAD) == "$revision" ]] || fail "Wrong image or checkout"
 
 # Serialize across runner containers, even on hosts without workflow concurrency.
-lock=$(docker create --name outpost-deploy-lock "$candidate" true) || fail "Another rollout owns the deployment lock"
-trap 'docker rm "$lock" >/dev/null' EXIT
+if ! "$check"; then
+  lock=$(docker create --name outpost-deploy-lock "$candidate" true) || fail "Another rollout owns the deployment lock"
+  trap 'docker rm "$lock" >/dev/null' EXIT
+fi
 current=$(docker ps -q --filter label=com.docker.compose.service=outpost)
 [[ $current =~ ^[a-f0-9]+$ ]] || fail "Expected exactly one running Outpost Compose service. No changes made."
 project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$current")
@@ -30,6 +37,10 @@ export OUTPOST_IMAGE="$candidate"
 "${compose[@]}" config --quiet
 # Outpost's public remote requires no persisted checkout credentials.
 tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+if "$check"; then
+  echo "Verified the existing Compose target, published port and access to main."
+  exit 0
+fi
 if [[ $tip != "$revision" ]]; then
   echo "main has advanced. Leaving this rollout to the newer run."
   exit 0

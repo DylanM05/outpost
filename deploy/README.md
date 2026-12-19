@@ -1,0 +1,32 @@
+# Outpost releases
+
+[Forgejo Actions](../.forgejo/workflows/ci-cd.yml) verifies trusted branch pushes and manual runs on the shared Docker runner. The commit status for merging into `main` is **Outpost CI/CD / Verify release (push)**. Keep that context required under branch protection. Only grant write access to people trusted to run Docker on the host. To check a fork, review the changes first, then push the reviewed commit to a branch in this repository.
+
+## What a passing check covers
+
+- Workflow and shell syntax, simulated rollout and rollback, Gitleaks on the committed tree and new history, and high or critical npm advisories.
+- A locked dependency install, freshly built or cached relay snapshot, TypeScript checks and Vite build. The runner also builds the native download tests with Go, C, Python, Tk, pygame and the data libraries.
+- Validation of the existing Compose project and port binding. Branch runs inspect the deployment target without replacing the service.
+- Trivy on the production image for fixable high and critical vulnerabilities. An isolated nginx container must serve the entry point, language runtimes and relay snapshot with the expected content types.
+- Both Vitest suites, including the emulated Linux machine. The run fails if a test is skipped. The relay tests run serially to avoid competing for emulator time.
+
+## Automatic rollout
+
+Only a push to `main` can deploy. A merge starts a new build for the merged commit. After verification the runner checks the remote branch tip again. A stale run leaves the service alone. A Docker lock prevents overlapping replacements.
+
+The runner must use the Docker daemon that hosts exactly one running Compose service named `outpost`, with one fixed port published to container port 80. The rollout reuses that project name and binding with [compose.yaml](../compose.yaml) and the [production override](production.yaml). Keep other deployment settings in those files. No server checkout, SSH key, image registry or environment file is needed. A new host needs an initial `OUTPOST_BIND=127.0.0.1:8080 docker compose up -d --build` with the desired address and an available port.
+
+The previous image is tagged `outpost:previous`. Compose recreates just the game using the tested image tagged `outpost:main`. A brief interruption is possible. The job verifies the live image ID and runs the HTTP checks again. Health or HTTP failure triggers rollback and a failed job. Players get the update on the next page load at the same address. Open sessions are never forcibly reloaded.
+
+## Recovery
+
+For a bad release that passed health checks, revert the change through a PR. For an immediate rollback on the Docker host, use the existing Compose project and published binding from the deployment. Run these commands in a checkout with the production override, replacing the example values.
+
+```sh
+export OUTPOST_BIND=127.0.0.1:8080
+export OUTPOST_IMAGE=outpost:previous
+docker compose -p example -f compose.yaml -f deploy/production.yaml \
+  up -d --no-deps --no-build --pull never --wait --wait-timeout 90 outpost
+```
+
+If a cancelled job leaves the lock behind, confirm in Forgejo that no rollout is active and inspect the running container before removing only the stopped `outpost-deploy-lock` container. Rerun the original main push to retry delivery. A manual workflow dispatch only verifies.

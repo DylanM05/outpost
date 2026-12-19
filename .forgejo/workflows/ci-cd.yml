@@ -25,8 +25,6 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           docker version --format '{{.Server.Version}}'
-          count=$(docker ps -q --filter label=com.docker.compose.service=outpost | wc -l)
-          echo "Running Outpost Compose services on this runner: $count"
       - name: Install checksum-verified tools
         run: bash .forgejo/scripts/install-tools.sh
       - name: Install pinned Compose and validate rollout settings
@@ -50,6 +48,8 @@ jobs:
         run: |
           docker build --pull --target test-tools -t "outpost-tests:$GITHUB_RUN_ID" .
           docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "outpost-ci:$GITHUB_RUN_ID" .
+      - name: Verify the existing deployment target without changing it
+        run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID" --check
       - name: Scan and smoke-test the production image
         run: |
           trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL \
