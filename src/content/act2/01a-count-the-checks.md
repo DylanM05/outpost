@@ -14,7 +14,7 @@ The survey office's computer is slow, and the surveyors blame the hardware. Befo
 
 ## Objective
 
-Predict exactly what this program prints.
+Compare the number of inner loop visits for each starting marker. Type each line exactly as it prints.
 
 ## Concept
 

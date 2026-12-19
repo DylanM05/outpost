@@ -14,7 +14,7 @@ Instead of repeating a depot's full name and coordinates on every single shipmen
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Follow the depot with no matching shipment through both joins. Type each line exactly as it prints.
 
 ## Concept
 

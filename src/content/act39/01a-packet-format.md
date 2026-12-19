@@ -15,7 +15,7 @@ The train recorder packs a single pulse or a pair of readings into the same spac
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Look at the tag on each packet to decide which part of the union gets printed. Type each line exactly as it prints.
 
 ## Concept
 

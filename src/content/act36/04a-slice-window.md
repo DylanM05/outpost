@@ -15,7 +15,7 @@ The dispatcher edited a two-entry window of the manifest. The master list change
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Sketch the array, its copy and the slice. Which values change through the window? Type each line exactly as it prints.
 
 ## Concept
 

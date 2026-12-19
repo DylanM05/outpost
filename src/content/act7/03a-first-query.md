@@ -14,7 +14,7 @@ Keeping the supply exchange's inventory in plain JSON files breaks as soon as tw
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Pick the rows that meet the quantity threshold and put them in the requested order. Type each line exactly as it prints.
 
 ## Concept
 

@@ -15,7 +15,7 @@ A mechanic adjusted the brake setting on a spare copy of the register. Find the 
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Follow the copied weight and the weight reached through the pointer. Type each line exactly as it prints.
 
 ## Concept
 

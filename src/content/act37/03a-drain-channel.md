@@ -15,7 +15,7 @@ The radio loop has stopped transmitting. A receiver still sees a zero. Check whe
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Track both the value and the receive flag as the closed channel drains. Type each line exactly as it prints.
 
 ## Concept
 

@@ -2,7 +2,7 @@
 id: throw-away-commits
 kind: terminal
 title: Throw away commits
-system: Recovery bench
+system: Local history
 symbol: instrument
 scene: repo
 repo: ~/tools

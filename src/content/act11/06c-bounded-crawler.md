@@ -1,7 +1,7 @@
 ---
 id: bounded-crawler
 kind: code
-title: Concurrent same-origin web crawler
+title: Crawl one host with a worker limit
 system: Crawler desk
 symbol: instrument
 scene: tests
@@ -20,7 +20,7 @@ Write `crawl_site(start_url, fetch_gen, max_pages=10, max_concurrent=3)`:
 - Normalize URLs to canonical keys (`normalize_url`).
 - Stay strictly on the **same hostname** (case-insensitively) as `start_url` — ignore off-domain links completely!
 - Track `pages = {}` mapping each visited normalized URL to how many times it has been seen (starting with `pages[norm(start_url)] = 1`).
-  - Whenever an extracted same-origin link normalizes to `norm_link`:
+  - Whenever an extracted same-host link normalizes to `norm_link`:
     - If `norm_link in pages`: increment `pages[norm_link] += 1` (counting inbound links!) and do **not** queue it again.
     - Else if `len(pages) < max_pages`: set `pages[norm_link] = 1` and queue `link` for fetching!
 - Run fetches cooperatively with at most `max_concurrent` active generators at any moment, and return `{"pages": pages, "peak_active": peak_active}`.
@@ -35,14 +35,15 @@ Notice the crucial **check-and-mark-before-enqueue** pattern:
 
 1. Reuse `normalize_url` and `extract_links` from the previous two missions.
 2. Keep `pending = deque([start_url])`, `active = deque()`, `pages = {normalize_url(start_url): 1}`, and `start_host = urlsplit(start_url).hostname.lower()`.
-3. In the scheduler loop, whenever `len(active) < max_concurrent and pending`, pop `url` and append `(url, fetch_gen(url))` to `active`. When a generator raises `StopIteration as done`, parse links from `done.value` and enqueue new same-origin URLs while `len(pages) < max_pages`.
+3. In the scheduler loop, whenever `len(active) < max_concurrent and pending`, pop `url` and append `(url, fetch_gen(url))` to `active`. When a generator raises `StopIteration as done`, parse links from `done.value` and enqueue new same-host URLs while `len(pages) < max_pages`.
 
 ## Starter: guided
 
 ```diff
--        peak_active = max(peak_active, len(active))
-+        # The final group can be smaller than an earlier group.
-+        peak_active = len(active)
+-                        pages[norm] += 1
++                        # Another page points here. What should change
++                        # even though the URL must stay out of the queue?
++                        continue
 ```
 
 ## Starter: standard
@@ -97,7 +98,7 @@ def test_crawl():
     return (out["peak_active"], real_peak[0], out["pages"], len(fetched))
 
 expect(
-    "crawls same-origin graph with concurrency <= 2, counts inbound links, skips off-origin, survives 404",
+    "crawls same-host graph with concurrency <= 2, counts inbound links, skips other hosts, survives 404",
     test_crawl,
     (
         2,
@@ -209,4 +210,4 @@ def crawl_site(start_url, fetch_gen, max_pages=10, max_concurrent=3):
 
 ## Restored
 
-The cooperative crawler maps the entire station wiki concurrently without looping, leaking off-origin, or overshooting its concurrency cap.
+The cooperative crawler maps the entire station wiki concurrently without looping, leaking other hosts, or overshooting its concurrency cap.

@@ -1,3 +1,4 @@
+import { INSERTED_CHECKPOINTS } from "../content/route";
 import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
@@ -40,6 +41,14 @@ export function isUnlocked(missions: Mission[], save: SaveData, index: number, u
   const previousMission = missions[index - 1];
   if (trackOfRegion(mission.region) !== trackOfRegion(previousMission.region)) return true;
   if (isRestored(save, mission.id) || isRestored(save, previousMission.id)) return true;
+  // An existing assessment draft keeps its original prerequisite.
+  const checkpoints = INSERTED_CHECKPOINTS[mission.id];
+  if (checkpoints && Object.hasOwn(save.drafts, mission.id)) {
+    const first = index - checkpoints.length;
+    if (first >= 0 && checkpoints.every((id, offset) => missions[first + offset].id === id)) {
+      return isUnlocked(missions, save, first, unlockAll);
+    }
+  }
   // A new test mission is required for new players, but must not block a
   // draft that was already reachable before the mission was inserted.
   const resumingDraft = previousMission.setup.trim() === "python-tests" && Object.hasOwn(save.drafts, mission.id);
@@ -331,11 +340,13 @@ export function campaignContinuation(
 export type Evidence = "retained" | "demonstrated" | "practiced" | "untried";
 
 // Independent means the player solved it without step-by-step code, hints, or opening the reference solution.
-export function isIndependent(completion: Completion): boolean {
+// Terminal missions start from the same empty shell at every level, so Guided
+// support gives no extra code there. Passing the mission lets old saves count too.
+export function isIndependent(completion: Completion, mission?: Pick<Mission, "kind">): boolean {
   return (
     !completion.viaAssessment &&
     !completion.solutionViewed &&
-    completion.support !== "guided" &&
+    (completion.support !== "guided" || mission?.kind === "terminal") &&
     completion.hintsUsed === 0 &&
     (!completion.maintenance || completion.submits <= 2)
   );
@@ -352,8 +363,16 @@ export interface SkillReport {
 export function skillReport(missions: Mission[], save: Pick<SaveData, "completions" | "reviews">): SkillReport[] {
   return (Object.keys(SKILLS) as SkillId[]).map((id) => {
     const related = missions.filter((m) => m.skills.includes(id));
-    const played = related.flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment));
-    const evidence: Evidence = save.reviews[id]?.retainedAt ? "retained" : played.some(isIndependent) ? "demonstrated" : played.length > 0 ? "practiced" : "untried";
+    const played = related.flatMap((m) =>
+      (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ mission: m, c })),
+    );
+    const evidence: Evidence = save.reviews[id]?.retainedAt
+      ? "retained"
+      : played.some(({ mission, c }) => isIndependent(c, mission))
+        ? "demonstrated"
+        : played.length > 0
+          ? "practiced"
+          : "untried";
     return { id, ...SKILLS[id], evidence, missions: related };
   });
 }

@@ -25,6 +25,7 @@ import {
 } from "../game/rules";
 import type { Action, SaveData } from "../game/save";
 import { hasCleanCredit } from "../game/rpg";
+import { adjacentMission } from "../game/route";
 import { dueIn } from "../game/time";
 import type { RunRecord } from "./Bench";
 import { CrisisBossCard } from "./CrisisBossCard";
@@ -105,7 +106,7 @@ export function Brief({
   const skipped = isRestored(save, mission.id) ? [] : skippedWithoutXp(missions, save, mission);
   const noHelp = noHelpActive(mission, save);
   const restored = shownAsRestored(mission, save);
-  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
+  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id], mission.kind);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const submits = save.submits[mission.id] ?? 0;
@@ -123,20 +124,8 @@ export function Brief({
   const region = regionMeta(mission.region);
   const regionMissions = missions.filter((m) => m.region === mission.region);
   const positionInRegion = regionMissions.indexOf(mission) + 1;
-  const globalIndex = missions.indexOf(mission);
-  const prevMission =
-    globalIndex > 0 &&
-    regionMeta(missions[globalIndex - 1].region).track === region.track &&
-    isUnlocked(missions, save, globalIndex - 1, unlockAll)
-      ? missions[globalIndex - 1]
-      : null;
-  const nextStep =
-    globalIndex >= 0 &&
-    globalIndex + 1 < missions.length &&
-    regionMeta(missions[globalIndex + 1].region).track === region.track &&
-    isUnlocked(missions, save, globalIndex + 1, unlockAll)
-      ? missions[globalIndex + 1]
-      : null;
+  const prevMission = adjacentMission(missions, save, mission, -1, unlockAll);
+  const nextStep = adjacentMission(missions, save, mission, 1, unlockAll);
 
   return (
     <section ref={pane} className="brief" data-tour="brief" aria-labelledby="mission-title">
@@ -403,7 +392,7 @@ export function Brief({
         <p className="note">
           {viewedSolution
             ? "You opened the reference solution on this attempt, so this mission counts as practice now. Replay without it later to demonstrate the skill."
-            : support === "guided"
+            : support === "guided" && mission.kind !== "terminal"
               ? "Guided missions count as practice. To demonstrate a skill, solve a mission at Standard or Challenge support without hints."
               : revealed > 0
                 ? "This attempt counts as practice now. Replay the mission later without hints to demonstrate the skill."

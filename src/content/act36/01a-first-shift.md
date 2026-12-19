@@ -15,7 +15,7 @@ The night crew reset the counter. Two handlers disagree about whether the crate 
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Follow `trips` from its starting value through the capacity calculation. Type each line exactly as it prints.
 
 ## Concept
 

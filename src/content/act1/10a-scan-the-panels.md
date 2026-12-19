@@ -14,7 +14,7 @@ The solar array is laid out in rows of panels, and its inspection script checks 
 
 ## Objective
 
-Predict exactly what this program prints.
+Watch the indentation. Which messages appear once per column, and which appear once per row? Type each line exactly as it prints.
 
 ## Concept
 

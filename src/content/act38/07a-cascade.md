@@ -108,3 +108,15 @@ int scan(Line lines[], int count) {
 ## Restored
 
 The train rolls in under power. Two breakers click open, the service markers hold and the next scan returns zero.
+
+## Explain
+
+A line is exactly at its limit. After the first scan trips it, why does a second scan count no new trip?
+
+Model answer: The first scan clears ONLINE. The reading still meets the limit, but only a live line can trip again.
+
+1. (correct) The first scan took the line offline.
+2. The first scan reduced the stored current.
+   Why not: Isolation keeps both numeric fields intact.
+3. A line with TRIP set can never trip again.
+   Why not: A line brought back online can trip even if it still carries the earlier flag.

@@ -1,11 +1,13 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Mission, SupportLevel } from "../content/parse";
 import { comparePrediction } from "../game/predict";
 import { SUPPORT_LABEL, type SupportChoice } from "../game/rules";
 import type { Confidence } from "../game/save";
 import { passedAll, type RunResult } from "../python/harness";
 import type { RunnerStatus, RunOutcome } from "../python/runner";
-import { CodeEditor } from "./CodeEditor";
+import { CodeEditor, type EditorNavigation } from "./CodeEditor";
+import { initialSupplied, type SuppliedInfo } from "./suppliedCode";
+import "./supplied.css";
 import { InspectPanel } from "./InspectPanel";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { EasierStartOffer } from "./EasierStartOffer";
@@ -125,6 +127,10 @@ function InspectionBench({ mission, busy, run, runnerStatus, onVerdict, onExecut
 
 function CodeBench(props: BenchProps) {
   const { mission, run, busy } = props;
+  const navigation = useRef<EditorNavigation>(null);
+  // undefined until the editor reports; null when there's no supplied block.
+  const [reported, setReported] = useState<SuppliedInfo | null | undefined>(undefined);
+  const supplied = reported === undefined ? initialSupplied(props.code, mission.provided) : reported;
   if (mission.inspection && !props.verdict) return <InspectionBench key={mission.id} {...props} />;
   if (mission.inspection?.faults.length === 0) {
     return <section className="bench" aria-label="Inspection">
@@ -147,6 +153,7 @@ function CodeBench(props: BenchProps) {
         <span className="support-note">
           {supportNote(props.support)}
         </span>
+        {supplied && <SuppliedControls info={supplied} editorId={editorId(mission)} navigation={navigation} />}
         <button
           className="quiet"
           title="Restore this mission's starter code"
@@ -165,8 +172,13 @@ function CodeBench(props: BenchProps) {
       )}
 
       <CodeEditor
+        id={editorId(mission)}
         docKey={mission.id}
         value={props.code}
+        provided={mission.provided}
+        openAtTask={!props.edited}
+        onSupplied={setReported}
+        navigation={navigation}
         language={mission.language}
         label={`${fileName} for ${mission.title}`}
         errorLine={error?.line ?? null}
@@ -208,6 +220,41 @@ function CodeBench(props: BenchProps) {
         )}
       </div>
     </section>
+  );
+}
+
+function editorId(mission: Mission): string {
+  return `editor-${mission.id}`;
+}
+
+// Supplied helpers stay editable; these buttons only change what's in view.
+export function SuppliedControls({ info, editorId, navigation }: {
+  info: SuppliedInfo;
+  editorId: string;
+  navigation: RefObject<EditorNavigation | null>;
+}) {
+  return (
+    <span className="supplied-controls" role="group" aria-label="Supplied code">
+      <button
+        type="button"
+        className="quiet"
+        aria-controls={editorId}
+        aria-expanded={!info.folded}
+        title={info.folded ? "Show the helpers written for you" : "Hide the helpers written for you"}
+        onClick={() => navigation.current?.setSuppliedFolded(!info.folded)}
+      >
+        {info.folded ? "Show" : "Hide"} supplied code <span className="supplied-count">({info.lines} lines)</span>
+      </button>
+      <button
+        type="button"
+        className="quiet"
+        aria-controls={editorId}
+        title="Move the cursor to the code you write"
+        onClick={() => navigation.current?.jumpToTask()}
+      >
+        Jump to task
+      </button>
+    </span>
   );
 }
 

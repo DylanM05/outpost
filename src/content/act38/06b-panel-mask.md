@@ -15,7 +15,7 @@ A breaker has several independent warnings. The desk encodes all of them in one 
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Track the heat and open bits separately as flags are combined and cleared. Type each line exactly as it prints.
 
 ## Concept
 

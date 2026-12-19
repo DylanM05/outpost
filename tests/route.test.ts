@@ -1,10 +1,10 @@
-import { campaignContinuation } from "../src/game/rules";
+import { campaignContinuation, isUnlocked } from "../src/game/rules";
 import { missions } from "../src/content";
 import { emptySave, reducer, parseSave, type Completion, type SaveData } from "../src/game/save";
-import { followsRoute, routeNext, routeProgress } from "../src/game/route";
+import { adjacentMission, followsRoute, routeNext, routeProgress } from "../src/game/route";
 import { expect, test } from "vitest";
 import { REGIONS } from "../src/content/regions";
-import { JOB_READY_ROUTE, isOnRoute } from "../src/content/route";
+import { INSERTED_CHECKPOINTS, JOB_READY_ROUTE, isOnRoute } from "../src/content/route";
 
 const completion = (): Completion[] => [{ support: "standard", hintsUsed: 0, submits: 1, at: "2026-01-01T00:00:00Z", viaAssessment: false }];
 
@@ -37,8 +37,25 @@ test("every stop explains itself in one line", () => {
   for (const s of JOB_READY_ROUTE) expect(s.why.length).toBeGreaterThan(10);
 });
 
+test.each(JOB_READY_ROUTE)("$region closes with an independent mission and an explanation", ({ region }) => {
+  const last = missions.filter(m => m.region === region).at(-1);
+  expect(last?.assessment).toBe(true);
+  expect(last?.explain?.question).toBeTruthy();
+});
+
 test("a new player's next route mission is the first mission of Kestrel Ridge", () => {
   expect(routeProgress(missions, player("new")).next).toBe(missions.find((m) => m.region === "act1"));
+});
+test("a new player can finish every route mission in order without a side trip", () => {
+  const save = player("new");
+  const road = JOB_READY_ROUTE.flatMap(stop => missions.filter(m => m.region === stop.region));
+  for (const mission of road) {
+    expect(routeProgress(missions, save).next?.id).toBe(mission.id);
+    save.completions[mission.id] = completion();
+  }
+  expect(routeProgress(missions, save)).toMatchObject({
+    finished: true, next: null, missionsDone: road.length, stopsDone: JOB_READY_ROUTE.length,
+  });
 });
 test("after the workshop the road skips the Arcade and Wind and goes to the weather post", () => {
   const p = routeProgress(missions, player("new", throughWorkshop));
@@ -66,6 +83,17 @@ test("side-trip missions don't count toward the route", () => {
 test("Continue inside an unfinished side trip stays in the side trip", () => {
   const arcade = missions.filter((m) => m.region === "act44");
   expect(routeNext(missions, player("new", throughWorkshop), arcade[0])?.region).toBe("act44");
+});
+test("advanced Linux and Git side trips don't count toward the route", () => {
+  const tools = missions.filter((m) => ["act51", "act52"].includes(m.region)).map((m) => m.id);
+  expect(tools.length).toBeGreaterThan(20);
+  expect(routeProgress(missions, player("new", tools)).missionsDone).toBe(0);
+});
+test("Continue finishes a tools side trip before returning to the road", () => {
+  const tools = missions.filter((m) => m.region === "act51");
+  expect(routeNext(missions, player("new", throughWorkshop), tools[0])?.region).toBe("act51");
+  const done = player("new", [...throughWorkshop, ...tools.map((m) => m.id)]);
+  expect(campaignContinuation(missions, done, tools.at(-1)!)?.region).toBe("act50");
 });
 test("experienced players get the same honest progress and nothing locks", () => {
   const p = routeProgress(missions, player("experienced"));
@@ -119,4 +147,39 @@ test("skipping ahead keeps earlier route gaps visible and leaves track order ava
   expect(routeProgress(missions, save).missionsDone).toBe(1);
   expect(campaignContinuation(missions, save, survey[0])).toBe(missions[0]);
   expect(campaignContinuation(missions, reducer(save, { type: "set-route", route: "off" }), survey[0])).toBe(survey[1]);
+});
+
+test.each(Object.entries(INSERTED_CHECKPOINTS))("%s preserves earlier passes and drafts across inserted practice", (id, checkpoints) => {
+  const index = missions.findIndex(m => m.id === id);
+  const first = index - checkpoints!.length;
+  expect(missions.slice(first, index).map(m => m.id)).toEqual(checkpoints);
+  expect(missions[index].assessment).toBe(true);
+  const save = player("new", [missions[first - 1].id]);
+  expect(isUnlocked(missions, save, index)).toBe(false);
+  save.drafts[id] = "unfinished work";
+  const resumed = parseSave(JSON.stringify(save))!;
+  expect(isUnlocked(missions, resumed, index)).toBe(true);
+  expect(resumed.drafts[id]).toBe("unfinished work");
+  expect(resumed.completions[missions[first].id]).toBeUndefined();
+
+  save.completions[id] = completion();
+  const passed = parseSave(JSON.stringify(save))!;
+  for (const checkpoint of checkpoints!) {
+    expect(passed.completions[checkpoint]).toMatchObject([{ viaAssessment: true, submits: 0 }]);
+  }
+  expect(parseSave(JSON.stringify(passed))!.completions).toEqual(passed.completions);
+});
+
+test("the briefing pager follows the road in both directions, respects locks and allows track order", () => {
+  const lab = missions.filter(m => m.region === "act41").at(-1)!;
+  const git = missions.find(m => m.region === "act4")!;
+  const linux = missions.filter(m => m.region === "act3").at(-1)!;
+  const tools = missions.filter(m => m.region === "act51");
+  expect(adjacentMission(missions, player("new"), lab, 1)).toBeNull();
+  const save = player("new", [linux.id, lab.id]);
+  expect(adjacentMission(missions, save, lab, 1)).toBe(git);
+  expect(adjacentMission(missions, save, git, -1)).toBe(lab);
+  const off = reducer(save, { type: "set-route", route: "off" });
+  expect(adjacentMission(missions, off, lab, 1)).toBe(tools[0]);
+  expect(adjacentMission(missions, player("experienced"), tools[0], 1)).toBe(tools[1]);
 });

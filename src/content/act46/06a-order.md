@@ -15,7 +15,7 @@ The operator sees two labels around the same alarm. Determine which label appear
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Work from the wrapped function outwards. Which label surrounds the other? Type each line exactly as it prints.
 
 ## Concept
 

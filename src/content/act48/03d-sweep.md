@@ -29,9 +29,10 @@ Go allows you to delete the current key while ranging over a map. A complete swe
 ## Starter: guided
 
 ```diff
--        if now >= item.Until {
-+        // When does Get stop returning the page?
-+        if now > item.Until {
+-            delete(c.entries, id)
++            delete(c.entries, id)
++            // Can more than one page expire between sweeps?
++            return
 ```
 
 ## Starter: standard
@@ -124,8 +125,7 @@ c.Put(1,Page{Site:"A"},0)
 c.Put(2,Page{Site:"B"},5)
 c.Put(3,Page{Site:"C"},8)
 c.Sweep(65)
-expect("Already stale",c.entries[1].Page.Site,"")
-expect("Expires now",c.entries[2].Page.Site,"")
+expect("Remove every expired page in one sweep",len(c.entries),1)
 expect("Fresh remains",c.entries[3].Page.Site,"C")
 ```
 
@@ -135,7 +135,8 @@ expect("Fresh remains",c.entries[3].Page.Site,"C")
 var c Cache
 c.Sweep(0)
 c.Put(9,Page{Site:"D"},4)
-c.Sweep(100)
+c.Sweep(64)
+expect("Remove a page at its deadline",len(c.entries),0)
 c.Sweep(100)
 expect("Repeat empty sweep",len(c.entries),0)
 expect("Lock released",c.mu.TryLock(),true)

@@ -57,9 +57,9 @@ Support adapts per skill. Solve it cleanly and the next mission gives you less s
 
 ## Job-ready route
 
-If youre not sure where to go, follow the Main road in the Station Atlas. Its Python through Act IX, with Lab I and Job I, The weather post, on the way. It ends in The open field, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`.
+Follow the Main road in the Station Atlas for 306 missions across 12 stops. It covers Python through Act IX, with Lab I after Linux and Job I after object-oriented design. The road ends in The open field, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`.
 
-Everything else is an optional side trip. Continue finishes the side trip youre in before it takes you back to the road. If youd rather go in path order, turn off Follow the route next to Support.
+Linux and Git essentials stay in Acts III and IV. Tools I opens after Linux for more shell practice. Tools II opens after Git for advanced collaboration and recovery. Both are optional. Continue finishes the side trip you're in before it takes you back to the road. To follow path order instead, turn off Follow the route next to Support.
 
 ## Saving progress
 

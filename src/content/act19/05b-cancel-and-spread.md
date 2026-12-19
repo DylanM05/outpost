@@ -17,9 +17,11 @@ After cancelling the best bid, the next live bid sets the price. A cancelled ord
 
 ## Objective
 
-Implement `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
+Extend the supplied matching engine. Keep its price and time priority. Complete `LiveOrderBook` with `submit(order_id, side, price, qty)`, `cancel(order_id)`, `best_bid()`, `best_ask()`, and `spread()`.
 
-Keep `self.active` mapping live resting `order_id -> entry_list`:
+Each order has a unique ID. In `submit`, record each resting order in `self.active` by ID, remove fully filled orders and skip cancelled entries before matching. A partially filled order stays active.
+
+Add the following operations.
 - `cancel(order_id)`: remove `order_id` from `self.active` (returning `True` if it was resting and active, `False` otherwise!).
 - Write a helper `_clean(heap)` that pops while `heap` is non-empty and `heap[0][2] not in self.active`!
 - `best_bid()`: clean `bids`, return `-bids[0][0]` if non-empty else `None`.
@@ -34,12 +36,12 @@ Keep `self.active` mapping live resting `order_id -> entry_list`:
 ## Starter: guided
 
 ```diff
--        return None if (b is None or a is None) else a - b
-+        # Is the spread positive when the ask is higher than the bid?
-+        return None if (b is None or a is None) else b - a
+-        return self.active.pop(order_id, None) is not None
++        # What should a second cancellation of the same order return?
++        return order_id in self.active
 ```
 
-## Starter: standard
+## Starter
 
 ```python
 import heapq
@@ -47,10 +49,38 @@ import heapq
 
 class LiveOrderBook:
     def __init__(self):
-        pass
+        self.bids = []
+        self.asks = []
+        self.seq = 0
 
     def submit(self, order_id, side, price, qty):
-        pass
+        if side not in ("buy", "sell") or price <= 0 or qty <= 0:
+            raise ValueError("invalid order")
+        self.seq += 1
+        trades = []
+        if side == "buy":
+            while qty > 0 and self.asks and self.asks[0][0] <= price:
+                top = self.asks[0]
+                fill = min(qty, top[3])
+                trades.append({"buy_id": order_id, "sell_id": top[2], "price": top[0], "qty": fill})
+                qty -= fill
+                top[3] -= fill
+                if top[3] == 0:
+                    heapq.heappop(self.asks)
+            if qty > 0:
+                heapq.heappush(self.bids, [-price, self.seq, order_id, qty])
+        else:
+            while qty > 0 and self.bids and -self.bids[0][0] >= price:
+                top = self.bids[0]
+                fill = min(qty, top[3])
+                trades.append({"buy_id": top[2], "sell_id": order_id, "price": -top[0], "qty": fill})
+                qty -= fill
+                top[3] -= fill
+                if top[3] == 0:
+                    heapq.heappop(self.bids)
+            if qty > 0:
+                heapq.heappush(self.asks, [price, self.seq, order_id, qty])
+        return trades
 
     def cancel(self, order_id):
         pass
@@ -63,11 +93,6 @@ class LiveOrderBook:
 
     def spread(self):
         pass
-```
-
-## Starter: challenge
-
-```python
 ```
 
 ## Checks

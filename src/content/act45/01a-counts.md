@@ -15,7 +15,7 @@ Two outposts label counts as text. Work out why the desk keeps reporting too man
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Compare joining the raw fields with adding the converted counts. Which fields survive the filter? Type each line exactly as it prints.
 
 ## Concept
 

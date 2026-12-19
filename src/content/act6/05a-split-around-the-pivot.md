@@ -14,7 +14,7 @@ In the survey office, merge sort needed extra memory to hold copied halves. **Qu
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Keep the list and the boundary index together as the pivot moves into position. Type each line exactly as it prints.
 
 ## Concept
 

@@ -15,6 +15,8 @@ The pilot controls, timer and collision detector all work in isolation. Decide t
 
 ## Objective
 
+The starter includes the game state you built in the previous mission. Add the update method inside `Game`.
+
 Complete `Game.update(dt, axis)`. If over, change nothing. Otherwise move the player, advance scroll by 36 pixels per second modulo 40, then advance the spawn clock. If due, append a new drift using the current count and increment count. Advance all objects including the new one. Resolve contacts, store the survivors, add the points to the existing score and update over. Time steps are at most 0.05 seconds.
 
 ## Concept
@@ -32,15 +34,7 @@ python-arcade
 1. Unpack the clock result and save its leftover time.
 2. The encounter result contains points earned in this frame alone.
 
-## Starter: guided
-
-```diff
--        self.score += points
-+        # Do earlier rewards survive a quiet frame?
-+        self.score = points
-```
-
-## Starter: standard
+## Provided
 
 ```python
 import random
@@ -117,7 +111,19 @@ class Game:
         self.score = 0
         self.over = False
         self.scroll = 0.0
+```
 
+## Starter: guided
+
+```diff
+-        self.score += points
++        # Do earlier rewards survive a quiet frame?
++        self.score = points
+```
+
+## Starter: standard
+
+```python
     def update(self, dt, axis):
         if self.over:
             return
@@ -126,68 +132,6 @@ class Game:
 ## Starter: challenge
 
 ```python
-import random
-import pygame
-
-
-class Skiff:
-    def __init__(self, x=160):
-        self.x = float(x)
-        self.y = 166
-        self.radius = 8
-
-    def move(self, dt, axis):
-        self.x = max(24, min(296, self.x + 140 * axis * dt))
-
-
-class Drift:
-    def __init__(self, kind, x, y, speed):
-        self.kind = kind
-        self.x = x
-        self.y = float(y)
-        self.speed = speed
-        self.radius = 5 if kind == "buoy" else 12
-
-    def advance(self, dt):
-        self.y += self.speed * dt
-        return self.y - self.radius < 200
-
-
-def touches(a, b):
-    dx, dy = a.x - b.x, a.y - b.y
-    return dx * dx + dy * dy <= (a.radius + b.radius) ** 2
-
-
-def spawn(rng, count):
-    kind = "buoy" if count % 3 == 0 else "ice"
-    x = rng.randint(30, 290)
-    speed = min(125, 70 + 2 * count)
-    return Drift(kind, x, -12, speed)
-
-
-def advance_clock(elapsed, dt):
-    elapsed += dt
-    if elapsed >= 0.75:
-        return elapsed - 0.75, True
-    return elapsed, False
-
-
-def drift_step(objects, dt):
-    return [obj for obj in objects if obj.advance(dt)]
-
-
-def resolve(skiff, objects):
-    survivors = []
-    points = 0
-    lost = False
-    for obj in objects:
-        if not touches(skiff, obj):
-            survivors.append(obj)
-        elif obj.kind == "buoy":
-            points += 5
-        else:
-            lost = True
-    return survivors, points, lost
 ```
 
 ## Checks
@@ -217,81 +161,6 @@ check("Frozen", lambda: g.player.x == 160 and abs(g.scroll-1.3)<0.001 and g.scor
 ## Solution
 
 ```python
-import random
-import pygame
-
-
-class Skiff:
-    def __init__(self, x=160):
-        self.x = float(x)
-        self.y = 166
-        self.radius = 8
-
-    def move(self, dt, axis):
-        self.x = max(24, min(296, self.x + 140 * axis * dt))
-
-
-class Drift:
-    def __init__(self, kind, x, y, speed):
-        self.kind = kind
-        self.x = x
-        self.y = float(y)
-        self.speed = speed
-        self.radius = 5 if kind == "buoy" else 12
-
-    def advance(self, dt):
-        self.y += self.speed * dt
-        return self.y - self.radius < 200
-
-
-def touches(a, b):
-    dx, dy = a.x - b.x, a.y - b.y
-    return dx * dx + dy * dy <= (a.radius + b.radius) ** 2
-
-
-def spawn(rng, count):
-    kind = "buoy" if count % 3 == 0 else "ice"
-    x = rng.randint(30, 290)
-    speed = min(125, 70 + 2 * count)
-    return Drift(kind, x, -12, speed)
-
-
-def advance_clock(elapsed, dt):
-    elapsed += dt
-    if elapsed >= 0.75:
-        return elapsed - 0.75, True
-    return elapsed, False
-
-
-def drift_step(objects, dt):
-    return [obj for obj in objects if obj.advance(dt)]
-
-
-def resolve(skiff, objects):
-    survivors = []
-    points = 0
-    lost = False
-    for obj in objects:
-        if not touches(skiff, obj):
-            survivors.append(obj)
-        elif obj.kind == "buoy":
-            points += 5
-        else:
-            lost = True
-    return survivors, points, lost
-
-
-class Game:
-    def __init__(self, seed=7):
-        self.rng = random.Random(seed)
-        self.player = Skiff()
-        self.objects = []
-        self.elapsed = 0.0
-        self.count = 0
-        self.score = 0
-        self.over = False
-        self.scroll = 0.0
-
     def update(self, dt, axis):
         if self.over:
             return

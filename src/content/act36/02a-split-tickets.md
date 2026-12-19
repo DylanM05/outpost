@@ -15,7 +15,7 @@ Ticket rolls contain five strips each. One number tells the operator how many ro
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Track the quotient and remainder separately. Which result survives the second call? Type each line exactly as it prints.
 
 ## Concept
 

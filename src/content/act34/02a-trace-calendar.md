@@ -15,7 +15,7 @@ The resupply planner booked a drop for "one month after January 31". The crew wa
 
 ## Objective
 
-Predict every line the two queries print, header rows included.
+Work through the date modifiers from left to right. Check how the final comparison treats an unpadded date. Predict both query results exactly, including headers.
 
 ## Concept
 

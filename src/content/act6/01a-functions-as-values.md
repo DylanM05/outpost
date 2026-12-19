@@ -14,7 +14,7 @@ Beyond the inner ridge, the deep survey stations send back raw readings in half 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Follow the function passed as `rule` through each call to `transform`. Type each line exactly as it prints.
 
 ## Concept
 

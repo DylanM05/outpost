@@ -7,9 +7,9 @@ The middle column identifies existing related missions. A dash means the corresp
 | Course or project | Related Outpost work | Remaining work |
 | --- | --- | --- |
 | [Python basics](https://www.boot.dev/courses/learn-python-beginners) | Acts 1–2 | Verify each chapter against the introductory missions |
-| [Shell and Linux](https://www.boot.dev/courses/learn-linux) | Act 3 | Audit local setup, shell configuration and permissions |
+| [Shell and Linux](https://www.boot.dev/courses/learn-linux) | Act 3, Tools I | The main road covers terminal, files, logs, scripts and basic security. Tools I adds advanced shell workflows and permissions |
 | [Git foundations](https://www.boot.dev/courses/learn-git) | Act 4 | Verify the beginner sequence in a fresh repository |
-| [Advanced Git](https://www.boot.dev/courses/learn-git-2) | Act 4 | Check teamwork and history recovery against the second syllabus |
+| [Advanced Git](https://www.boot.dev/courses/learn-git-2) | Tools II, Act 4 | Tools II covers rebasing, conflict recovery, worktrees, history forensics and release depth. Act 4 covers conflict resolution, restoring a file from history, an annotated tag and recovery in a shared repository |
 | [Python object design](https://www.boot.dev/courses/learn-object-oriented-programming-python) | Act 5 | Audit composition, inheritance and practice projects |
 | [Functional Python](https://www.boot.dev/courses/learn-functional-programming-python) | Acts 2, 6 and 46 | All nine chapter topics have exercises. The wind farm adds streaming transformations, recursive folds, closures, currying, decorator factories, sum types and a sensor monitor. |
 | [Algorithms and structures](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python) | Acts 2 and 6 | Compare complexity and structure exercises chapter by chapter |
@@ -26,7 +26,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Python agent project](https://www.boot.dev/courses/build-ai-agent-python) | Act 15 | Connect tools, validation, model responses and a complete task loop |
 | [Python site builder](https://www.boot.dev/courses/build-static-site-generator-python) | Acts 13 and 43 | Recursive rendering, Markdown, templates, relative links, asset copying and local publication implemented. External hosting remains optional. |
 | [Python maze project](https://www.boot.dev/courses/build-maze-solver-python) | Acts 2, 20 and 42 | Seeded generation, recursive search, stroke replay and a desktop Tkinter project implemented and tested. |
-| [Python web clients](https://www.boot.dev/courses/learn-http-clients-python) | Act 7 | Verify requests, URLs, headers, status handling and API integration |
+| [Python web clients](https://www.boot.dev/courses/learn-http-clients-python) | Act 7 | The settlement bridge stages paginated sync, authenticated orders and signed webhook retries |
 | [Python crawler](https://www.boot.dev/courses/build-web-scraper-python) | Act 11 | Audit the crawler against a full command-line scraping project |
 | [Go web clients](https://www.boot.dev/courses/learn-http-clients-golang) | Act 47, The coastal relay | All ten chapter topics have exercises, including DNS with an injected resolver, JSON, methods, URL encoding, HTTPS, errors and live curl and jq practice. The download uses a local HTTPS server. |
 | [TypeScript web clients](https://www.boot.dev/courses/learn-http-clients-typescript) | Act 32 | Complete the transport, parsing and application sequence |
@@ -57,5 +57,5 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Power BI](https://www.boot.dev/courses/learn-power-bi) | — | Build data models, measures, visual reports and refresh workflows |
 | [First independent build](https://www.boot.dev/courses/build-personal-project-1) | The open field after Act IX covers choosing, planning, building, testing, reviewing and releasing a project | Covered |
 | [Second independent build](https://www.boot.dev/courses/build-personal-project-2) | — | Add a second portfolio cycle with testing, release and feedback |
-| [Capstone](https://www.boot.dev/courses/build-capstone-project) | Act 9 | Support independent proposals, delivery and demo review |
+| [Capstone](https://www.boot.dev/courses/build-capstone-project) | Act 9 | Act 9 adds stats to a supplied broker before a live migration. The open field covers the independent build. Demo review remains open |
 | [Programming careers](https://www.boot.dev/courses/learn-job-search) | — | Practice portfolio presentation, applications, interviews and follow-up |

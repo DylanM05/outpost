@@ -14,7 +14,7 @@ When the supply officer asks "which categories have at least 15 units in stock, 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Track the rows left after `WHERE`, then check each group against `HAVING`. Type each line exactly as it prints.
 
 ## Concept
 

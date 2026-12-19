@@ -1,3 +1,4 @@
+import { isIndependent } from "./rules";
 import { crateFinish, earnedTool, lockerOf, toolPayout, TOOLS, validLocker, type FinishId, type Locker } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { COMMENDATIONS, isCommendationId, titleForCommendation } from "../content/commendations";
@@ -374,8 +375,8 @@ function handleFailedSubmit(rpg: RpgState, support: SupportLevel, alreadyRestore
   return rpg;
 }
 
-export function hasCleanCredit(rpg: RpgState, missionId: string, prior: Completion[]): boolean {
-  return prior.some((c) => !c.viaAssessment && !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0) ||
+export function hasCleanCredit(rpg: RpgState, missionId: string, prior: Completion[], kind?: MissionKind): boolean {
+  return prior.some((c) => isIndependent(c, kind && { kind })) ||
     rpg.masteryUpgraded.includes(missionId) ||
     rpg.scannedClears.includes(missionId);
 }
@@ -419,8 +420,8 @@ export function applyCampaignSubmitRpg(
   const scanProtected = !payload.noHelp && rpg.scanActiveFor === payload.missionId;
   const hintsUsed = prevSave.hintsRevealed[payload.missionId] ?? 0;
   const solutionViewed = Boolean(payload.solutionViewed || prevSave.solutionsViewed?.[payload.missionId]);
-  const isClean = payload.support !== "guided" && ((hintsUsed === 0 && !solutionViewed) || scanProtected);
-  const hadCleanCredit = hasCleanCredit(rpg, payload.missionId, prior);
+  const isClean = (payload.support !== "guided" || ctx.missionKind === "terminal") && ((hintsUsed === 0 && !solutionViewed) || scanProtected);
+  const hadCleanCredit = hasCleanCredit(rpg, payload.missionId, prior, ctx.missionKind);
   const hadViaAssessmentOnly = prior.length > 0 && !hadGenuine;
 
   let baseXp = 0;
@@ -915,7 +916,7 @@ export function hydrateRpg(
       continue;
     }
 
-    const isClean = !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0;
+    const isClean = isIndependent(c, m);
     const dKey = localDateKey(c.at);
     const hadGenuine = genuineSeen.has(missionId);
 

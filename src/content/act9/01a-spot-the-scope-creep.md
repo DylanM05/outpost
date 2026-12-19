@@ -9,7 +9,7 @@ skills: architecture, shortest-paths
 
 ## Briefing
 
-Kestrel Ridge is up, the exchange is running, and the valley wants you to design and build a brand-new settlement service from scratch. Before writing a line of code, every senior engineer learns the hardest skill of all: **scoping**. Every requested feature has a day cost, a value, a `"required"` flag, and dependencies on other features. Pull in every required feature (and anything it transitively depends on), then pick the highest-value optional features that still fit your schedule — and call out an impossible deadline early instead of promising the moon.
+The valley has five days to launch alerts. Sign-in is mandatory and depends on a database. The crew also wants themes. Work out which promises fit the deadline, including the work each promise depends on.
 
 ## Objective
 
@@ -34,10 +34,9 @@ plan_mvp([
 
 ## Concept
 
-Scoping is an architecture decision, not a wish list:
+Start with the required features. Follow each dependency until you have all the work needed to ship them. A set lets two features share one database without paying for it twice.
 
-- **Transitive dependencies are hidden cost:** marking `"auth"` required silently pulls `"db"` into your mandatory scope!
-- **Saying "impossible" early is a win:** if required work already exceeds the deadline, surfacing that before day one lets stakeholders cut scope or extend the deadline rather than shipping half-built software.
+Now spend the days left over. Each choice changes both the remaining time and which features are available. Rebuild the candidate list after each pick. The rule here favours value per day. It can miss the best overall combination, unlike the cargo planner that compares alternatives.
 
 ## Hints
 
@@ -49,9 +48,9 @@ Scoping is an architecture decision, not a wish list:
 ## Starter: guided
 
 ```diff
--        "selected": sorted(selected),
-+        # Check the order of the selected feature IDs.
-+        "selected": sorted(selected, reverse=True),
+-            and f["days"] <= remaining
++            # Use the time left after the work already selected.
++            and f["days"] <= budget_days
 ```
 
 ## Starter: standard

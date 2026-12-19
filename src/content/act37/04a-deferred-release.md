@@ -15,7 +15,7 @@ The end-of-shift log lists a locked door, a printed receipt and two cleanup jobs
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Note each argument when its call is deferred. In what order do the calls run? Type each line exactly as it prints.
 
 ## Concept
 

@@ -14,7 +14,7 @@ The workshop keeps its tool locker's code in a class, and the last engineer thou
 
 ## Objective
 
-Predict exactly what this program prints.
+Compare the attribute assigned outside the class with the one read by `code_matches`. Type each line exactly as it prints.
 
 ## Concept
 

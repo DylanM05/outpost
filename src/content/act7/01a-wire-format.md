@@ -14,7 +14,7 @@ Now that the deep survey is charted, Kestrel Ridge is opening a supply exchange 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Compare the original packet with the decoded one. Check the position type and the key for north. Type each line exactly as it prints.
 
 ## Concept
 

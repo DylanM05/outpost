@@ -15,7 +15,7 @@ The ridge librarian needs a tool to summarize thousands of pages of field notes.
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Distinguish defining `main` from calling it. Where does the reading room message appear? Type each line exactly as it prints.
 
 ## Concept
 

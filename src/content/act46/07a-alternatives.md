@@ -15,7 +15,7 @@ An earlier controller reported zero whenever a tower went offline. Dispatch cann
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Match each sample to a case. How does the display handle a measured speed of zero? Type each line exactly as it prints.
 
 ## Concept
 

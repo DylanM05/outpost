@@ -14,7 +14,7 @@ The night shift swears that flying the spare drone drained Mule's battery, even 
 
 ## Objective
 
-Predict exactly what this program prints.
+Draw one box per drone. Which box does `spare` point to after the assignment? Type each line exactly as it prints.
 
 ## Concept
 

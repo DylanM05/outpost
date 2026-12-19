@@ -15,7 +15,7 @@ Each cable carries an eight-byte label. The printer claims that one label is onl
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Compare the space reserved for the tag with the text visible before the first zero byte. Type each line exactly as it prints.
 
 ## Concept
 

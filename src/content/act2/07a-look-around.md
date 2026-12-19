@@ -14,7 +14,7 @@ The ridge map is a grid of squares, each one open ice or a crevasse. Every route
 
 ## Objective
 
-Predict exactly what this program prints.
+Try the steps in the order given. Discard moves off the map or into a wall. Type each line exactly as it prints.
 
 ## Concept
 

@@ -15,7 +15,7 @@ An inspector tests a proposed limit on a spare record. Decide whether the live s
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Keep separate readings for the live breaker and the trial copy. Type each line exactly as it prints.
 
 ## Concept
 

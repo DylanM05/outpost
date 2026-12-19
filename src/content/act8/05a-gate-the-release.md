@@ -14,7 +14,7 @@ Continuous Integration (CI) runs automated checks — formatting, linting, unit 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Follow each job’s dependencies after the test failure. Which jobs can still run? Type each line exactly as it prints.
 
 ## Concept
 

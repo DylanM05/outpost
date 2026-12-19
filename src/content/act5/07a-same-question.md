@@ -14,7 +14,7 @@ The fleet board calls `report()` on every drone in the hangar, one after another
 
 ## Objective
 
-Predict exactly what this program prints.
+When `report` calls `self.describe()`, which class supplies the method for each drone? Type each line exactly as it prints.
 
 ## Concept
 

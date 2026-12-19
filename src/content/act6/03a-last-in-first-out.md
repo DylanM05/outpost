@@ -14,7 +14,7 @@ Operators on the deep survey terminal enter multi-step commands and often need t
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Track the top of the stack. Which operations read it and which remove it? Type each line exactly as it prints.
 
 ## Concept
 

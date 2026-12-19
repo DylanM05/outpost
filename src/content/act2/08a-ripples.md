@@ -14,7 +14,7 @@ The drones need the shortest route between any two squares, and the route planne
 
 ## Objective
 
-Predict exactly what this program prints.
+Follow the queue from the starting square. When does each neighbour get a distance? Type each line exactly as it prints.
 
 ## Concept
 

@@ -15,7 +15,7 @@ One computer draws twice as often as another. Check how far the boat travels ove
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Carry the new position into the next frame, converting each interval from milliseconds. Type each line exactly as it prints.
 
 ## Concept
 

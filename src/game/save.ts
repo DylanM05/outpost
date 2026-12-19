@@ -1,3 +1,4 @@
+import { INSERTED_CHECKPOINTS } from "../content/route";
 import { blindPassed, isRestored, solvedCleanly } from "./rules";
 import { isExplainRecord, type ExplainRecord } from "./explain";
 import { changeLocker, type LockerAction } from "./locker";
@@ -553,6 +554,16 @@ export function parseSave(raw: string): SaveData | null {
           !Number.isFinite(Date.parse(entry.at))
         ) {
           return null;
+        }
+      }
+    }
+    // Keep prior assessment passes intact without awarding new skill evidence.
+    for (const [assessment, checkpoints] of Object.entries(INSERTED_CHECKPOINTS)) {
+      const pass = data.completions?.[assessment]?.[0];
+      if (!pass || !data.completions) continue;
+      for (const id of checkpoints ?? []) {
+        if (!data.completions[id]?.length) {
+          data.completions[id] = [{ support: pass.support, hintsUsed: 0, submits: 0, at: pass.at, viaAssessment: true }];
         }
       }
     }

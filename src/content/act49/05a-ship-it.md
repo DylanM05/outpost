@@ -139,6 +139,18 @@ git tag -a v1.0 -m "First release"
 
 ## Restored
 
-The field log ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it. That's the job-ready route done.
+Your project ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it. This is the last stop on the job-ready route.
 
-Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag. Everything else on the map is an optional side trip. SQL I is the one most junior job ads ask for.
+Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag. Check the Station Atlas for any main road stops you skipped. For more practice with databases, try SQL I.
+
+## Explain
+
+You fix a README command and commit the fix after tagging `v1.0`. Why does a fresh copy of `v1.0` still show the old command?
+
+Model answer: The tag still names the earlier commit. A new commit advances the branch, while someone checking out the tag sees the files as they were at release time.
+
+1. A fresh copy reads the README from your working folder.
+   Why not: A checkout of the tag uses committed files from the tagged revision.
+2. Annotated tags store only the release message.
+   Why not: An annotated tag also points to a specific Git object, here a commit.
+3. (correct) The new commit moved the branch but left the tag in place.

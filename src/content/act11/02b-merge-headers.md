@@ -21,6 +21,8 @@ RFC 9110 lets servers combine repeated headers with `", "` — **except** securi
 
 ## Objective
 
+The supplied `_parse_line(line)` returns a lowercase name and a trimmed value. Decide how to combine them when a name appears twice.
+
 Write `parse_headers(lines)` where `lines` is a list of raw header lines (`bytes` or `str`):
 
 - Parse each line strictly (valid token name, no whitespace before `:`, lowercase name, trimmed value).
@@ -37,8 +39,24 @@ Because if Proxy A picks the *first* `Content-Length` and Server B picks the *la
 
 ## Hints
 
-1. Reuse your strict `parse_header_line` logic for every line in `lines`.
+1. Call the supplied `_parse_line` helper for every line in `lines`.
 2. When `name in headers`: if `name == "content-length"`, compare `value != headers[name]` -> `raise ValueError`, else leave as-is; otherwise combine `f"{headers[name]}, {value}"`.
+
+## Provided
+
+```python
+TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
+
+
+def _parse_line(line):
+    text = line.decode("latin-1") if isinstance(line, bytes) else line
+    if ":" not in text:
+        raise ValueError("missing colon")
+    name, value = text.split(":", 1)
+    if not name or not all(ch in TOKEN_CHARS for ch in name):
+        raise ValueError("invalid header name")
+    return name.lower(), value.strip(" \t")
+```
 
 ## Starter: guided
 
@@ -95,19 +113,6 @@ expect("empty list returns {}", lambda: get("parse_headers")([]), {})
 ## Solution
 
 ```python
-TOKEN_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~")
-
-
-def _parse_line(line):
-    text = line.decode("latin-1") if isinstance(line, bytes) else line
-    if ":" not in text:
-        raise ValueError("missing colon")
-    name, value = text.split(":", 1)
-    if not name or not all(ch in TOKEN_CHARS for ch in name):
-        raise ValueError("invalid header name")
-    return name.lower(), value.strip(" \t")
-
-
 def parse_headers(lines):
     headers = {}
     for line in lines:

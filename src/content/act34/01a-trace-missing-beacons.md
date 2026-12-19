@@ -15,7 +15,7 @@ The night crew logs every sighting against a beacon. One sighting came in withou
 
 ## Objective
 
-Predict every line the two queries print, header rows included.
+Track how a missing beacon ID affects `NOT IN` and `NOT EXISTS`. Predict both query results exactly, including headers.
 
 ## Concept
 

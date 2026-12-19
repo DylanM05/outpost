@@ -14,7 +14,7 @@ The Supply Exchange works on your workbench, and now it has to run continuously 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+For each key, find the first source that supplies a value. Type each line exactly as it prints.
 
 ## Concept
 

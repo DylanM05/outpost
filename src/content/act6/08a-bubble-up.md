@@ -14,7 +14,7 @@ Not every repair ticket should wait in FIFO order: a dying beacon heater jumps a
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Follow the newly added value as it trades places with its parent. Type each line exactly as it prints.
 
 ## Concept
 

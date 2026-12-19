@@ -14,7 +14,7 @@ Every HTTP response comes back with a three-digit **status code**, a map of **he
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Find the first matching rule for each status, then check both content types. Type each line exactly as it prints.
 
 ## Concept
 

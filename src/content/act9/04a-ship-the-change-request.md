@@ -10,20 +10,20 @@ assessment: true
 
 ## Briefing
 
-Building a service from scratch is half the job; evolving a **live** service without breaking existing callers or wiping existing data is the other half. Your `OutpostBroker` is already running in production with real subscriptions and delivery logs in SQLite. Now the valley sends a four-part **change request**:
+The valley is using the v1 broker and its live stats endpoint. Operators want four changes while existing subscriptions and delivery records stay intact.
 
 1. Quiet hours per subscription — with an `"emergency"` priority override that always gets through.
 2. Safe, non-breaking schema migration on existing v1 databases.
 3. An admin-only dead-letter replay endpoint.
-4. A live audit stats endpoint.
+4. A count of suppressed alerts in the live stats endpoint.
 
 Ship every part of the change request while keeping 100% backward compatibility with existing v1 callers and data.
 
-This is the final independent mission of Outpost. Hints unlock after your second submission.
+This is the independent mission for Act IX. Hints unlock after your second submission.
 
 ## Objective
 
-Extend the working v1 `OutpostBroker` in the starter code to fulfill all four requirements:
+Extend the working v1 `OutpostBroker` in the starter. Run the checks after each change. Take them one at a time, keeping earlier checks green as you go.
 
 1. **Backward-compatible migration in `__init__`:**
    - Ensure `subscriptions` has nullable integer columns `quiet_start` and `quiet_end` (if connecting to an existing v1 database without them, `ALTER TABLE subscriptions ADD COLUMN ...` without losing existing rows!).
@@ -34,6 +34,7 @@ Extend the working v1 `OutpostBroker` in the starter code to fulfill all four re
    - Current hour is `hour = (self.now_fn() // 3600) % 24`. A subscription with non-null `quiet_start` and `quiet_end` is in quiet hours if:
      - When `quiet_start < quiet_end`: `quiet_start <= hour < quiet_end`.
      - When `quiet_start > quiet_end` (wraps past midnight, e.g. `22` to `6`): `hour >= quiet_start or hour < quiet_end`.
+   - Equal start and end hours leave the subscription active all day.
    - During quiet hours, if `priority != "emergency"`: do **not** call `deliver_fn`, record `(sub_id, event_id, topic, 'suppressed', priority)` in `deliveries`, and count it in `"suppressed"`. If `priority == "emergency"`, **bypass quiet hours** and deliver normally!
    - `POST /publish` now returns `{"delivered": ..., "failed": ..., "skipped": ..., "suppressed": ...}`.
 3. **`POST /dead-letters/replay` (admin-only):**
@@ -230,7 +231,18 @@ class OutpostBroker:
             self.conn.commit()
             return self._resp(200, {"delivered": delivered, "failed": failed, "skipped": skipped})
 
+        if method == "GET" and path == "/stats":
+            return self._resp(200, self.stats())
+
         return self._resp(404, {"error": "not found"})
+
+
+    def stats(self):
+        return {
+            "subscriptions": self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0],
+            "delivered": self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'delivered'").fetchone()[0],
+            "dead_letters": self.conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0],
+        }
 ```
 
 ## Checks
@@ -287,11 +299,7 @@ expect(
     lambda: _call("POST", "/publish", {"event_id": "e2", "topic": "weather.storm", "payload": {"kph": 120}, "priority": "emergency"}, token=mara),
     (200, {"delivered": 2, "failed": 0, "skipped": 0, "suppressed": 0}),
 )
-```
 
-## Hidden checks
-
-```python
 # Add flaky subscriber, trigger DLQ, verify 403 for operator and 200 replay for admin
 _call("POST", "/subscriptions", {"pattern": "supply.*", "target": "flaky"}, token=mara)
 expect("flaky subscriber dead-letters while down", lambda: _call("POST", "/publish", {"event_id": "s1", "topic": "supply.low", "payload": {"sku": "FUEL"}}, token=mara), (200, {"delivered": 0, "failed": 1, "skipped": 0, "suppressed": 0}))
@@ -306,6 +314,22 @@ expect(
     lambda: _call("GET", "/stats", token=mara),
     (200, {"subscriptions": 3, "delivered": 5, "suppressed": 1, "dead_letters": 0}),
 )
+```
+
+## Hidden checks
+
+```python
+# A failed replay should keep the entry so an admin can retry later.
+fail_target[0] = True
+expect("Record another failed delivery", lambda: _call("POST", "/publish", {"event_id": "s2", "topic": "supply.low", "payload": {}}, token=mara)[1]["failed"], 1)
+expect("Keep the dead letter while its target is down",
+       lambda: _call("POST", "/dead-letters/replay", {}, token=admin),
+       (200, {"replayed": 0, "remaining": 1}))
+fail_target[0] = False
+expect("Retry the retained letter after recovery",
+       lambda: _call("POST", "/dead-letters/replay", {}, token=admin),
+       (200, {"replayed": 1, "remaining": 0}))
+expect("Delivery reached the recovered target once", lambda: delivered_log.count(("flaky", "s2")), 1)
 
 # Outside quiet hours (hour 10): night-pager receives normal events
 clock[0] = 10 * 3600
@@ -599,18 +623,32 @@ class OutpostBroker:
             return self._resp(200, {"replayed": replayed, "remaining": remaining})
 
         if method == "GET" and path == "/stats":
-            subs_n = self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0]
-            del_n = self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'delivered'").fetchone()[0]
-            sup_n = self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'suppressed'").fetchone()[0]
-            dl_n = self.conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0]
-            return self._resp(
-                200,
-                {"subscriptions": subs_n, "delivered": del_n, "suppressed": sup_n, "dead_letters": dl_n},
-            )
+            return self._resp(200, self.stats())
 
         return self._resp(404, {"error": "not found"})
+
+
+    def stats(self):
+        return {
+            "subscriptions": self.conn.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0],
+            "delivered": self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'delivered'").fetchone()[0],
+            "suppressed": self.conn.execute("SELECT COUNT(*) FROM deliveries WHERE status = 'suppressed'").fetchone()[0],
+            "dead_letters": self.conn.execute("SELECT COUNT(*) FROM dead_letters").fetchone()[0],
+        }
 ```
 
 ## Restored
 
-The change request shipped cleanly on top of live data: zero broken callers, quiet hours respected, emergencies always breaking through, and admins able to replay dead letters on demand. Every lamp across all nine regions of Kestrel Ridge is lit.
+The change request shipped cleanly on top of live data: zero broken callers, quiet hours respected, emergencies always breaking through, and admins able to replay dead letters on demand. Next on the job-ready route is The open field. You’ll choose the brief and ship your own tool there.
+
+## Explain
+
+A subscription is quiet from 22 to 6. Why does the test for a quiet hour use `hour >= 22 or hour < 6`?
+
+Model answer: Midnight splits the interval into two parts. Hours 22 and 23 fall before midnight, and hours 0 through 5 fall after it. The end hour is excluded.
+
+1. Both comparisons must be true at midnight.
+   Why not: No hour can be at least 22 and less than 6 at the same time.
+2. (correct) Either side of midnight can fall inside the interval.
+3. The end hour of 6 is part of the interval.
+   Why not: The strict comparison makes 6 the first hour outside the interval.

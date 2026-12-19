@@ -37,7 +37,7 @@ git push
 
 Both branches have moved on, so the pull makes a merge commit, and opens `nano` for its message. Save and exit to keep the one Git wrote, or add `--no-edit` to the pull. Then the archive's `main` is part of your history, and the push goes through.
 
-`git pull` can combine the two lines by merging or by rebasing. A new Git install won't pull branches that have both moved on until you choose, and stops with "Need to specify how to reconcile divergent branches". This machine is set to merge, with `git config set --global pull.rebase false`; `true` rebases instead. Set it on your own computer too.
+`git pull` can combine the two lines by merging or by rebasing. A new Git install won't pull branches that have both moved on until you choose, and stops with "Need to specify how to reconcile divergent branches". This machine is set to merge, with `git config set --global pull.rebase false`; `true` rebases instead. On a shared project, check which approach the team uses.
 
 Never get round a refused push with `git push --force`. It does exactly what Git just refused to do: it throws away the archive's commits that you don't have.
 

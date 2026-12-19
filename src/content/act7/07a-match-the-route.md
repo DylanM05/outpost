@@ -14,7 +14,7 @@ Now flip to the server side of the wire. When an HTTP request arrives at an API 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Compare the path segments in order. Which become parameters, and which must match literally? Type each line exactly as it prints.
 
 ## Concept
 

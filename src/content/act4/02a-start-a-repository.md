@@ -38,7 +38,7 @@ The panel beside the terminal shows the repository you're working in, and update
 
 1. `git init` makes the folder you're in a repository, so go into `~/tools` first.
 2. Run `cd ~/tools`, then `git init`.
-3. If you ran `git init` in your home folder by mistake, `rm -rf ~/.git` undoes it.
+3. If you ran `git init` in the wrong folder, use Start over to reset this practice machine.
 
 ## Setup
 

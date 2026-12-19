@@ -15,7 +15,7 @@ The chart room's survey feed is a generator. A new operator expected "start" to 
 
 ## Objective
 
-Predict every line the program prints.
+Mark where the generator pauses and which call resumes it. Include the messages from inside the generator. Type each line exactly as it prints.
 
 ## Concept
 

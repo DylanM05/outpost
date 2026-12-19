@@ -88,6 +88,15 @@ test("every system has a distinct name", () => {
 const codeMissions = allMissions.filter((m) => m.kind === "code");
 const predictMissions = missions.filter((m) => m.kind === "predict");
 
+test("each prediction objective has its own tracing task", () => {
+  const seen = new Map<string, string>();
+  for (const mission of predictMissions) {
+    const objective = mission.objective.trim();
+    expect(seen.get(objective), `Repeated prediction objective in ${mission.id}`).toBeUndefined();
+    seen.set(objective, mission.id);
+  }
+});
+
 const testMissions = codeMissions.filter((m) => m.setup.trim() === "python-tests");
 
 test("test-writing missions exist", () => expect(testMissions.length).toBeGreaterThan(0));
@@ -146,6 +155,20 @@ describe.each(codeMissions)("$id", (mission) => {
     const hidden = result.checks.filter((c) => c.hidden).length;
     expect(hidden > 0).toBe(mission.hiddenChecks.trim() !== "");
   });
+});
+
+test.each([
+  ["sync-the-settlements", "authenticated-settlements"],
+  ["authenticated-settlements", "connect-the-settlements"],
+  ["diagnose-the-outage", "fix-the-outage"],
+  ["build-your-outpost", "ship-the-change-request"],
+])("%s still works in the Challenge starter for %s", async (previous, next) => {
+  const prior = missions.find(m => m.id === previous)!;
+  const starter = missions.find(m => m.id === next)!.starters.challenge;
+  const result = await run("python", starter, prior.checks, prior.hiddenChecks);
+  expect(result.error).toBeNull();
+  expect(result.checks.filter(c => !c.passed)).toEqual([]);
+  expect(passedAll(result)).toBe(true);
 });
 
 describe.each(predictMissions)("$id", (mission) => {

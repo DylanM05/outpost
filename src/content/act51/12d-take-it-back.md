@@ -2,15 +2,16 @@
 id: take-it-back
 kind: terminal
 title: Take back your notes
-system: Relay security
+system: Permissions recovery
 symbol: controller
+assessment: true
 scene: console
 skills: permissions
 ---
 
 ## Briefing
 
-Last night someone ran a repair script as root, and it rewrote your shift notes. The notes are still in your home folder, but they belong to root now, and you can't add to them. Make them yours again.
+Last night someone ran a repair script as root, and it rewrote your shift notes. The notes are still in your home folder, but they belong to root now, and you can't add to them. Make them yours again. This is an independent mission. Hints unlock after two submissions.
 
 ## Objective
 

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { parseMission } from "../src/content/parse";
 
-function lesson(edit: string, solution = "def read(x):\n    return x", language = "diff") {
+function lesson(edit: string, solution = "def read(x):\n    return x", language = "diff", provided = "") {
   const fence = "```";
   return parseMission(`---
 id: read-sensor
@@ -19,6 +19,7 @@ Return the reading.
 A function can return its argument.
 ## Hints
 1. Check the value you return.
+${provided}
 ## Starter: guided
 ${fence}${language}
 ${edit}
@@ -69,4 +70,14 @@ test.each([
   ["repeated", "-x\n+y", "x\nx"],
 ])("rejects a Guided edit with %s and names the lesson", (_, edit, solution) => {
   expect(() => lesson(edit, solution)).toThrow(/^sensor\.md: Guided diff/);
+});
+
+test("provided code appears once before every starter and the solution, outside the Guided edit", () => {
+  const provided = "## Provided\n```python\ndef helper(x):\n    return x\n```";
+  const m = lesson("-    return x\n+    return 0", undefined, "diff", provided);
+  const prefix = "def helper(x):\n    return x\n\n\n";
+  expect(m.starters.guided).toBe(prefix + "def read(x):\n    return 0\n");
+  expect(m.starters.standard).toBe(prefix + "def read(x): pass\n");
+  expect(m.starters.challenge).toBe(m.starters.standard);
+  expect(m.solution).toBe(prefix + "def read(x):\n    return x\n");
 });

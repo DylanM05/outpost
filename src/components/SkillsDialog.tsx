@@ -138,7 +138,8 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
       </div>
       <div className="dialog-body">
         <p className="dialog-intro">
-          Demonstrated means you solved a related mission without hints at Standard or Challenge support.
+          Demonstrated means you solved a related mission without hints at Standard or Challenge support,
+          or a terminal mission without hints at any support level.
           Retained means you passed an independent review at least a week later.
           Choose a path to see its own repairs and skill evidence.
         </p>

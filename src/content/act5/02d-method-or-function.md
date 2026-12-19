@@ -14,7 +14,7 @@ The old program still has its own range function, `range_of`, from before drones
 
 ## Objective
 
-Predict exactly what this program prints.
+Identify the drone used by each call. Which calls use Kite’s battery reading? Type each line exactly as it prints.
 
 ## Concept
 

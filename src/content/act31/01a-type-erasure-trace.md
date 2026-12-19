@@ -15,7 +15,7 @@ TypeScript adds a static type system on top of JavaScript. Before your program r
 
 ## Objective
 
-Trace the TypeScript program below and predict **every line it prints**.
+Follow the tuple through both power calculations. What can the last line observe at runtime? Type each line exactly as it prints.
 
 ## Concept
 

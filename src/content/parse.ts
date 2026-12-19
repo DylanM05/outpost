@@ -69,6 +69,9 @@ export interface Mission {
   explain?: Explain;
   // code missions
   inspection: Inspection | null;
+  // The "## Provided" helpers every starter and the solution begin with,
+  // including the blank lines before the player's task; empty for none.
+  provided?: string;
   starters: Record<SupportLevel, string>;
   checks: string;
   hiddenChecks: string;
@@ -133,6 +136,12 @@ function guidedRepair(solution: string, diff: string, fail: (message: string) =>
   return (source.slice(0, start) + after + source.slice(start + before.length)).slice(1);
 }
 
+// The text a "## Provided" block puts before every starter. The editor finds
+// the player's task by looking for exactly this prefix.
+export function providedPrefix(provided: string | null): string {
+  return provided ? provided + "\n\n" : "";
+}
+
 export function parseMission(source: string, file: string, region = ""): Mission {
   const fail = (message: string): never => {
     throw new Error(`${file}: ${message}`);
@@ -185,6 +194,9 @@ export function parseMission(source: string, file: string, region = ""): Mission
   if (reviewSkill && !meta.get("prerequisite")) fail("review needs a prerequisite mission id");
 
   const inspect = meta.get("inspect");
+  if (sections.has("provided") && (kind !== "code" || inspect !== undefined)) {
+    fail('only non-inspection code missions can use "## Provided"');
+  }
   if (inspect === undefined && sections.has("faults")) fail('"## faults" needs inspect:');
   if (inspect !== undefined && kind !== "code") fail("only code missions can use inspect:");
   if (sections.has("explain") && meta.get("assessment") !== "true") fail("Explain requires assessment: true");
@@ -251,6 +263,8 @@ export function parseMission(source: string, file: string, region = ""): Mission
     };
   }
 
+  // Shared helpers stay editable, including during a Challenge replay.
+  const prefix = providedPrefix(optionalCode("provided"));
   const solution = code("solution");
   const shared = optionalCode("starter");
   let inspection: Inspection | null = null;
@@ -271,15 +285,16 @@ export function parseMission(source: string, file: string, region = ""): Mission
   return {
     ...common,
     inspection,
+    provided: prefix,
     starters: {
-      guided,
-      standard: optionalCode("starter: standard") ?? shared ?? guided,
-      challenge: optionalCode("starter: challenge") ?? shared ?? "",
+      guided: prefix + guided,
+      standard: prefix + (optionalCode("starter: standard") ?? shared ?? guided),
+      challenge: prefix + (optionalCode("starter: challenge") ?? shared ?? ""),
     },
     checks: code("checks"),
     hiddenChecks: optionalCode("hidden checks") ?? "",
     subject: optionalCode("subject") ?? "",
-    solution,
+    solution: prefix + solution,
     program: "",
     expectedOutput: "",
     ...noTerminal,

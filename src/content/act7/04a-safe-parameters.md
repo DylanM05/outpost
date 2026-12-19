@@ -14,7 +14,7 @@ Building a SQL query with an f-string looks harmless until an untrusted string c
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Compare how the two queries treat the same input. Which rows does each select? Type each line exactly as it prints.
 
 ## Concept
 

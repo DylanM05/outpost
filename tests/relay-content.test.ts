@@ -77,6 +77,11 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     expect(untouched.length).toBeGreaterThan(0);
     expect(untouched.some((c) => !c.passed), "some check should fail before any work").toBe(true);
 
+    if (mission.id === "keep-the-data") {
+      // Parsing alone worked at the last checkpoint. Check should now show the missing data.
+      expect(untouched).toContainEqual(expect.objectContaining({ label: "search ICE", hidden: false, passed: false }));
+    }
+
     for (const line of commandsOf(mission.solution)) {
       // pytest takes seconds under emulation, and much longer on a busy host.
       const prompt = machine.nextPrompt(120_000);
@@ -89,6 +94,12 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     }
     const solved = await checks(mission, mission.report?.answer ?? "");
     expect(solved.filter((c) => !c.passed)).toEqual([]);
+    if (mission.id === "add-the-command") {
+      expect(solved).toContainEqual(expect.objectContaining({ label: "Example command", hidden: false }));
+    }
+    if (mission.id === "keep-the-data") {
+      expect(solved).toContainEqual(expect.objectContaining({ label: "search ice", hidden: true }));
+    }
   }, 300_000);
 
   it("prove it rejects five happy-path tests", async () => {

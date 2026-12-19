@@ -15,7 +15,7 @@ The recorder unwinds an old log by calling the same function for each previous f
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Match each entry into `replay` to its return. Which call finishes first? Type each line exactly as it prints.
 
 ## Concept
 

@@ -202,3 +202,15 @@ ORDER BY delivered_value DESC, d.depot_id ASC;
 ## Restored
 
 The query vault audit is complete — your relational query pipeline reconciles depots, shipments, and part valuations into real-time readiness telemetry.
+
+## Explain
+
+An active depot has two cancelled shipments and no deliveries. What happens if you filter for delivered rows in WHERE before grouping?
+
+Model answer: Both rows disappear before the group forms. Count all shipments for eligibility, and test the status inside each sum so this depot appears with zero delivered units.
+
+1. The depot appears with two delivered shipments.
+   Why not: Neither cancelled shipment passes the filter.
+2. The depot appears with zero delivered units.
+   Why not: A group needs a surviving row before its totals can be calculated.
+3. (correct) The depot disappears from the report.

@@ -228,13 +228,23 @@ test("the logbook opens alongside Git and keeps its own lesson order", () => {
   const lab = missions.filter(m => m.region === "act41");
   const before = player("new", relay.slice(0, -1).map(m => m.id));
   const after = player("new", relay.map(m => m.id));
-  for (const id of ["act41", "act4"]) {
+  for (const id of ["act41", "act51", "act4"]) {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
   expect(campaignContinuation(missions, offRoute(after), relay.at(-1)!)).toBe(lab[0]);
   expect(isUnlocked(missions, after, missions.indexOf(lab[1]))).toBe(false);
   expect(isUnlocked(missions, after, missions.indexOf(lab.at(-1)!))).toBe(false);
+});
+
+test("the collaboration desk opens with the workshop after Git", () => {
+  const archive = missions.filter(m => m.region === "act4");
+  const before = player("new", archive.slice(0, -1).map(m => m.id));
+  const after = player("new", archive.map(m => m.id));
+  for (const id of ["act52", "act5"]) {
+    expect(regionEntry(missions, id, before)).toBeNull();
+    expect(regionEntry(missions, id, after)?.region).toBe(id);
+  }
 });
 
 test("the maze, press, dispatch desk and exchange share the deep survey prerequisite", () => {

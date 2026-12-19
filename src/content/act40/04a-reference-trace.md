@@ -15,7 +15,7 @@ Two playback desks share the same clip. A temporary listener borrows it while on
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Follow the count through both pointers. What value can the listener see after each change? Type each line exactly as it prints.
 
 ## Concept
 

@@ -1,6 +1,7 @@
 import type { Mission } from "../content/parse";
 import type { SkillId } from "../content/skills";
-import type { Completion, SaveData } from "./save";
+import { isIndependent } from "./rules";
+import type { SaveData } from "./save";
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const REVIEW_INTERVALS = [1, 3, 7, 21] as const;
@@ -21,9 +22,6 @@ export interface MaintenanceCall {
   state: ReviewState;
 }
 
-const independent = (c: Completion) =>
-  !c.viaAssessment && !c.solutionViewed && c.support !== "guided" && c.hintsUsed === 0;
-
 // Old saves need no migration timestamp: the completed prerequisite supplies it.
 // Merely opening the game never changes a due date.
 export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: Pick<SaveData, "completions" | "reviews">): MaintenanceCall[] {
@@ -35,7 +33,7 @@ export function maintenanceCalls(campaign: Mission[], reviews: Mission[], save: 
     if (!completed || !Number.isFinite(Date.parse(completed.at))) return [];
     const previous = save.reviews[skill];
     const evidence = campaign.filter((m) => m.skills.includes(skill))
-      .flatMap((m) => save.completions[m.id] ?? []).filter(independent)
+      .flatMap((m) => (save.completions[m.id] ?? []).filter(c => isIndependent(c, m)))
       .map((c) => c.at).sort().at(-1);
     const state: ReviewState = previous ?? {
       round: 0, step: 0, dueAt: new Date(Date.parse(completed.at) + DAY).toISOString(),

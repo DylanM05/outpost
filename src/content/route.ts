@@ -4,18 +4,18 @@ export interface RouteStop {
 }
 
 export const JOB_READY_ROUTE: readonly RouteStop[] = [
-  { region: "act1", why: "Learn the Python basics you’ll use in every coding interview." },
-  { region: "act2", why: "Practise searching, sorting and explaining how much work your code does." },
-  { region: "act3", why: "Use a terminal to find files and run programs." },
-  { region: "act41", why: "Build a whole command-line tool that reads files and reports errors." },
-  { region: "act4", why: "Use Git to share changes and recover lost work." },
-  { region: "act5", why: "Read a program across several files and test it with pytest." },
-  { region: "act50", why: "Find your way around a codebase you didn't write, then fix and extend it." },
-  { region: "act6", why: "Choose data structures and reuse earlier results to solve interview problems." },
-  { region: "act7", why: "Build web services that fetch and store data." },
-  { region: "act8", why: "Automate checks and learn how a team ships code safely." },
-  { region: "act9", why: "Set limits on a project, review generated code and change a running service." },
-  { region: "act49", why: "Plan, build, test, review and ship a project of your own." },
+  { region: "act1", why: "Trace Python programs, repair faults and test your own functions." },
+  { region: "act2", why: "Compare algorithms and plan a survey flight across several stops." },
+  { region: "act3", why: "Navigate a Linux terminal and turn a log scanner into a command." },
+  { region: "act41", why: "Build a report from raw files and handle bad input and unreadable text." },
+  { region: "act4", why: "Share changes with Git, resolve a merge conflict and recover lost work." },
+  { region: "act5", why: "Extend a fleet of Python classes across files and test it with pytest." },
+  { region: "act50", why: "Reproduce a weather report bug, fix it and test a new date filter." },
+  { region: "act6", why: "Choose data structures for urgent jobs, cheap routes and limited cargo space." },
+  { region: "act7", why: "Sync a catalog, authenticate orders and handle repeated deliveries safely." },
+  { region: "act8", why: "Automate release checks, diagnose an outage from logs and repair the service." },
+  { region: "act9", why: "Review generated code, add live stats and upgrade a broker without losing data." },
+  { region: "act49", why: "Choose a brief, build and test a tool, then ship a release others can run." },
 ];
 
 export function isOnRoute(regionId: string): boolean {
@@ -24,4 +24,16 @@ export function isOnRoute(regionId: string): boolean {
 
 export const SIDE_TRIP_NOTE: Partial<Record<string, string>> = {
   act28: "Recommended side trip: most junior job ads ask for SQL.",
+  act51: "Practise file management, permissions and process control after Act III.",
+  act52: "Practise rebasing, history recovery and release tags after Act IV.",
+};
+
+// These checkpoints were inserted directly before existing assessments.
+// Returning learners may already have completed or started the longer version.
+export const INSERTED_CHECKPOINTS: Partial<Record<string, readonly string[]>> = {
+  "plan-the-survey": ["repair-the-route"],
+  "speed-up-the-planner": ["repair-the-planner"],
+  "recover-the-archive": ["restore-one-file"],
+  "connect-the-settlements": ["sync-the-settlements", "authenticated-settlements"],
+  "fix-the-outage": ["diagnose-the-outage"],
 };

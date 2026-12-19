@@ -14,7 +14,7 @@ Every operator on the exchange has a password, and the cardinal rule of authenti
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+For each comparison, check which inputs to `derive` are the same. Include the final length. Type each line exactly as it prints.
 
 ## Concept
 

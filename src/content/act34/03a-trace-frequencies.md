@@ -15,7 +15,7 @@ Each station's radio frequency is stored with the dates it applied. A query for 
 
 ## Objective
 
-Predict every line the two queries print, header rows included.
+Check each query’s date against the interval endpoints, including rows with no end date. Predict both query results exactly, including headers.
 
 ## Concept
 

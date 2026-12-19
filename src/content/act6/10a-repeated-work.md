@@ -14,7 +14,7 @@ A drone climbing a stepped ridge can hop up either `1` or `2` ledges at a time. 
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Draw the calls for `ways(4)`. Track the return value, total calls and visits to 1 separately. Type each line exactly as it prints.
 
 ## Concept
 

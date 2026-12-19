@@ -14,7 +14,7 @@ AI coding tools can write plausible-looking Python in seconds — which makes **
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Trace three changes in state. Follow the default list, the value of `n` when each function runs, and the list being edited during iteration. Type each line exactly as it prints.
 
 ## Concept
 

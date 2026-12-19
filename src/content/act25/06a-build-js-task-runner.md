@@ -286,3 +286,15 @@ class AsyncJobRunner {
 ## Restored
 
 The script annex is online — your JavaScript async job runner handles bounded concurrency, retries, caching, and defensive state end to end.
+
+## Explain
+
+Job B finishes before job A. How can two workers run at the same time and still return results in input order?
+
+Model answer: Keep the index assigned when each job starts. Writing to that slot lets B finish first while its result still appears second.
+
+1. Append each result as soon as it arrives.
+   Why not: Appending records completion order, which can change between runs.
+2. (correct) Write each result at the job’s original index.
+3. Sort the results by job ID at the end.
+   Why not: Callers can supply jobs in any order, including IDs that are out of sequence.

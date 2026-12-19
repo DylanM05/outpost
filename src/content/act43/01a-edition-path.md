@@ -15,7 +15,7 @@ The field crews have unreliable connections at the ridge. They need a manual tha
 
 ## Objective
 
-Predict each line printed by the Python program, including spaces.
+Follow each page from its source folder to its new path. Watch the two dots in the weather filename. Type each line exactly as it prints.
 
 ## Concept
 

@@ -16,8 +16,24 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref, type RefObject } from "react";
 import type { Language } from "../content/parse";
+import {
+  foldSupplied,
+  suppliedCode,
+  suppliedFoldRange,
+  suppliedInfoFor,
+  toTask,
+  unfoldSupplied,
+  type Supplied,
+  type SuppliedInfo,
+} from "./suppliedCode";
+
+// What the bench's supplied-code buttons can ask the editor to do.
+export interface EditorNavigation {
+  setSuppliedFolded(folded: boolean): void;
+  jumpToTask(): void;
+}
 
 interface Props {
   // Changing docKey starts a fresh editor state (and undo history).
@@ -35,6 +51,13 @@ interface Props {
   onSubmit(): void;
   flaggedLines?: number[];
   onToggleLine?(line: number): void;
+  id?: string;
+  // The "## Provided" prefix of this mission's starters, if any.
+  provided?: string;
+  // A fresh starter opens at the player's task instead of the top of the file.
+  openAtTask?: boolean;
+  onSupplied?(info: SuppliedInfo | null): void;
+  navigation?: Ref<EditorNavigation>;
 }
 
 // Marks changes made from outside (switching missions, resetting code) so
@@ -167,7 +190,7 @@ const sqlLanguage = StreamLanguage.define<{ inBlockComment: boolean }>({
   },
 });
 
-function createState(doc: string, props: RefObject<Props>): EditorState {
+function createState(doc: string, props: RefObject<Props>, supplied: Supplied | null): EditorState {
   const lang = props.current.language ?? "python";
   const twoSpace = lang === "javascript" || lang === "typescript" || lang === "sql";
   const langExt =
@@ -201,6 +224,7 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
     syntaxHighlighting(highlight),
     theme,
     errorLineField,
+    ...(supplied ? [supplied.extension] : []),
     ...(props.current.onToggleLine ? [flaggedField] : []),
     Prec.highest(
       keymap.of([
@@ -229,11 +253,57 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
 export function CodeEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const supplied = useRef<Supplied | null>(null);
+  const reported = useRef<string>("");
   const latest = useRef(props);
   latest.current = props;
 
+  // Tells the bench whenever the supplied block appears, folds or goes away.
+  const report = () => {
+    const editor = view.current, field = supplied.current?.field;
+    const info = editor && field ? suppliedInfoFor(editor.state, field) : null;
+    const key = JSON.stringify(info);
+    if (key === reported.current) return;
+    reported.current = key;
+    latest.current.onSupplied?.(info);
+  };
+
+  const fresh = (doc: string) => {
+    const prefix = latest.current.provided ?? "";
+    supplied.current = prefix ? suppliedCode(prefix) : null;
+    return createState(doc, latest, supplied.current);
+  };
+
+  const goToTask = (editor: EditorView) => {
+    const field = supplied.current?.field;
+    const spec = field && toTask(editor.state, field);
+    if (!spec) return false;
+    editor.dispatch(spec);
+    return true;
+  };
+
+  useImperativeHandle(props.navigation, () => ({
+    setSuppliedFolded(folded) {
+      const editor = view.current, field = supplied.current?.field;
+      if (!editor || !field) return;
+      const spec = folded ? foldSupplied(editor.state, field) : unfoldSupplied(editor.state, field);
+      if (spec) editor.dispatch(spec);
+    },
+    jumpToTask() {
+      const editor = view.current;
+      if (editor && goToTask(editor)) editor.focus();
+    },
+  }), []);
+
   useEffect(() => {
-    const editor = new EditorView({ parent: host.current!, state: createState(latest.current.value, latest) });
+    const editor = new EditorView({
+      parent: host.current!,
+      state: fresh(latest.current.value),
+      dispatchTransactions(trs, v) {
+        v.update(trs);
+        report();
+      },
+    });
     view.current = editor;
     return () => {
       editor.destroy();
@@ -244,9 +314,13 @@ export function CodeEditor(props: Props) {
   useEffect(() => {
     const editor = view.current;
     if (!editor) return;
-    editor.setState(createState(latest.current.value, latest));
-    // A new mission's code starts at the top, not where the last one was scrolled to.
-    editor.dispatch({ effects: EditorView.scrollIntoView(0, { y: "start" }) });
+    editor.setState(fresh(latest.current.value));
+    report();
+    // A new mission's code starts at the top, not where the last one was
+    // scrolled to; a fresh starter with supplied helpers opens at the task.
+    if (!(latest.current.openAtTask && goToTask(editor))) {
+      editor.dispatch({ effects: EditorView.scrollIntoView(0, { y: "start" }) });
+    }
   }, [props.docKey]);
 
   useEffect(() => {
@@ -255,6 +329,8 @@ export function CodeEditor(props: Props) {
     const doc = editor.state.doc.toString();
     if (doc !== props.value) {
       editor.dispatch({ changes: { from: 0, to: doc.length, insert: props.value }, annotations: external.of(true) });
+      // Reset code brings back the fresh starter, so it opens at the task again.
+      if (latest.current.openAtTask) goToTask(editor);
     }
   }, [props.value]);
 
@@ -263,8 +339,17 @@ export function CodeEditor(props: Props) {
   }, [props.docKey, props.flaggedLines]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: setErrorLine.of(props.errorLine) });
+    const editor = view.current;
+    if (!editor) return;
+    editor.dispatch({ effects: setErrorLine.of(props.errorLine) });
+    // An error inside folded supplied code must not stay hidden.
+    const field = supplied.current?.field, line = props.errorLine;
+    const range = field && suppliedFoldRange(editor.state, field);
+    if (range && line !== null && line >= 1 && line <= editor.state.doc.lines && editor.state.doc.line(line).from <= range.to) {
+      const spec = unfoldSupplied(editor.state, field);
+      if (spec) editor.dispatch(spec);
+    }
   }, [props.errorLine, props.runKey]);
 
-  return <div className={props.className ? `editor ${props.className}` : "editor"} ref={host} />;
+  return <div id={props.id} className={props.className ? `editor ${props.className}` : "editor"} ref={host} />;
 }

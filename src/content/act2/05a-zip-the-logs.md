@@ -14,7 +14,7 @@ Two survey teams each keep a log of the times they reached each marker, in order
 
 ## Objective
 
-Predict exactly what this program prints.
+Move one position at a time through the two logs. Check what remains when the loop stops. Type each line exactly as it prints.
 
 ## Concept
 

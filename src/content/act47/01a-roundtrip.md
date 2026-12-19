@@ -15,7 +15,7 @@ The coastal dispatchers are moving their forecast lookup from paper to HTTP. Ins
 
 ## Objective
 
-Predict each line printed by the Go program, including spaces.
+Separate the request host from the request URI, then read the recorded response. Type each line exactly as it prints.
 
 ## Concept
 

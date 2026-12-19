@@ -2,8 +2,9 @@
 id: tag-an-older-commit
 kind: terminal
 title: Retroactively tag and clean up
-system: Release rack
+system: Release history
 symbol: equipment
+assessment: true
 scene: repo
 repo: ~/logscan
 skills: commits, remotes
@@ -11,7 +12,7 @@ skills: commits, remotes
 
 ## Briefing
 
-Two tag housecleaning chores wait in `~/logscan`:
+Two release tasks remain in `~/logscan`. This is an independent mission. Hints unlock after two submissions.
 
 1. Nobody tagged the earlier commit `"Add the --level option"` as `v0.9.0` before `"Add summary totals"` landed on top of it.
 2. Someone accidentally created a mistyped local tag called `v1.0-typo` that needs to be deleted.
@@ -20,8 +21,8 @@ Two tag housecleaning chores wait in `~/logscan`:
 
 In `~/logscan`:
 
-1. Tag the earlier commit `"Add the --level option"` with an annotated tag `v0.9.0` (`git tag -a v0.9.0 <hash> -m "..."`).
-2. Delete the mistyped local tag `v1.0-typo` (`git tag -d v1.0-typo`).
+1. Tag the earlier commit `"Add the --level option"` with an annotated tag `v0.9.0`.
+2. Delete the mistyped local tag `v1.0-typo`.
 3. Push `v0.9.0` to `origin` (`/srv/archive/logscan.git`), and do **not** push `v1.0-typo`.
 
 ## Concept

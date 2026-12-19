@@ -15,7 +15,7 @@ The relay waits for a short countdown before it closes again. Follow the countdo
 
 ## Objective
 
-Predict each line printed by the C program, including spaces.
+Track when the loop prints the remaining count and when it increments the buzzer count. Type each line exactly as it prints.
 
 ## Concept
 

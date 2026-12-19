@@ -25,18 +25,17 @@ if known or brief == "own":
     script = brief + ".py"
     check("Command file committed", is_file(snap + "/" + script), "Create " + script + " and commit it.")
     check("Help works", run("python3 " + script + " --help", snap, timeout=30).code == 0, "Make --help exit successfully.")
-```
-
-## Hidden checks
-
-```python
 if known and is_dir(snap):
     folder = copy_of(snap)
     if brief == "tides":
         run("printf '%s\\n' Bay,2.5 Pier,2 West,3 > levels.csv", folder)
     def command(args, expected=None):
         result = run("python3 " + script + " " + args, folder, timeout=30)
-        check(args, result.code == 0 and (expected is None or result.out.splitlines() == expected), "Try the commands in sequence and compare each line.")
+        if expected is None:
+            expect(args + " exit code", result.code, 0, "Try this command from a fresh clone.")
+        else:
+            expect(args, (result.code, result.out.splitlines()), (0, expected),
+                   "Run the commands in sequence. Each starts a new Python process.")
     if brief == "fieldlog":
         command("add 'Blue ice'")
         command("add Rain")
@@ -51,6 +50,21 @@ if known and is_dir(snap):
     else:
         command("report levels.csv --limit 2", ["Bay", "West"])
         command("report levels.csv --limit 3", [])
+```
+
+## Hidden checks
+
+```python
+if known and is_dir(snap):
+    if brief == "fieldlog":
+        command("add 'Thin ice'")
+        command("search ice", ["Blue ice", "Thin ice"])
+    elif brief == "stockroom":
+        command("add oats 4")
+        command("show", ["oats 7"])
+    else:
+        run("printf '%s\\n' West,1 Bay,4 > levels.csv", folder)
+        command("report levels.csv --limit 2", ["Bay"])
 ```
 
 ## Solution
@@ -84,7 +98,7 @@ Connect the command to `core.py`. Work in `~/project`. Commit all the code the c
 
 ## Concept
 
-Each invocation starts with fresh variables. Choose a fixed data file for notes or stock. For tides the user already supplies a file. Submit runs several commands in a fresh copy of your last commit. Files you created while trying the command stay in your working folder.
+Each invocation starts with fresh variables. Choose a fixed data file for notes or stock. For tides the user already supplies a file. For a named brief, Check runs the examples above in a fresh copy of your last commit. Submit changes the inputs. For your own project, close the first command, then use a second command to read back what you saved. Files you created while trying the command stay in your working folder.
 
 ## Hints
 

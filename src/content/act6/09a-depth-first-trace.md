@@ -14,7 +14,7 @@ Not every map is a rectangular grid. Beyond the inner ridge, waystations are lin
 
 ## Objective
 
-Read the program below and type **exactly** what it prints, line by line.
+Keep a list of visited stations and a separate record of the calls waiting to resume. Type each line exactly as it prints.
 
 ## Concept
 

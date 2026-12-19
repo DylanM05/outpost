@@ -321,3 +321,15 @@ class CommandEngine {
 ## Restored
 
 The type foundry is fully online — your strictly typed `CommandEngine` guarantees compile-time immutability, exhaustive transitions, `unknown` boundary guards, and type-safe event dispatch.
+
+## Explain
+
+A command arrives as JSON. Why check its fields at runtime before treating it as a StationCommand?
+
+Model answer: The compiler cannot inspect a future message. A type guard checks the actual value and lets TypeScript narrow the type on the successful path.
+
+1. (correct) A type guard checks the incoming value before dispatch.
+2. A type assertion fills in any missing fields.
+   Why not: An assertion changes what the compiler assumes and supplies no values.
+3. Parsing JSON already checks the command type.
+   Why not: Parsing checks JSON syntax and can return values such as numbers or null.
