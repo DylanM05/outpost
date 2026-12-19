@@ -120,3 +120,17 @@ def diagnose(log):
 ## Restored
 
 The core controller accepts the fault report and brings Kestrel Ridge fully online. Every line on the schematic is live.
+
+## Explain
+
+Suppose `errors = {}`. For each error, you run `errors[system] += 1` without checking `if system in errors` first. What happens?
+
+Model answer: The first error raises a `KeyError`. Python tries to read `errors[system]` before adding 1, but the dictionary has no count for that system yet. The code needs to set the first count to 1 before it can add to it.
+
+1. Every count starts from 0 automatically, so nothing changes.
+   Why not: A plain dictionary has no starting value for a missing key.
+2. (correct) The first error raises a `KeyError`.
+3. Each system's count is reset to 1 every time it logs an error.
+   Why not: That's what `errors[system] = 1` would do. `+= 1` reads the old count first, and that read is what fails.
+4. Systems that only logged `WARN` lines appear in the result.
+   Why not: The `if level == "ERROR"` check still skips those lines before they reach the dictionary.

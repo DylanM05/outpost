@@ -92,18 +92,26 @@ Learners still need to work on their own computers eventually. A later chapter c
 
 ## Job-ready route
 
-The main road follows Acts I–IX, with Lab I after Act III. The open field opens alongside Act X. Its six terminal missions cover choosing a brief, planning a small tool, building it and testing it. Review and release are still planned. The Atlas marks every other region as a side trip.
+The main road follows Acts I–IX, with Lab I after Act III and Job I after Act V. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The Atlas marks every other region as a side trip.
+
+## Field jobs
+
+- **Job I, The weather post** is available after Act V. Across four terminal missions, learners run an unfamiliar Python project, trace a missing warning, fix it with a regression test and add a date filter.
+- **Job II, The supply desk** is planned after Act VII. Learners will track down a missing record in a paginated SQLite API and add a filtered endpoint.
+- **Job III, The night shift** is planned after Act IX. Learners will use `git bisect` to find a regression, make a backward-compatible change and review a teammate's branch.
+
+The next two jobs depend on the timed playthrough of Job I. Split any mission that takes over 30 minutes before starting Job II.
 
 ## Learning loop now implemented
 
-Outpost has **894 campaign missions across 49 regions**. The six tracks start unlocked and include Python & Systems (638 missions), Go (77), C (53), SQL & Databases (46), JavaScript (44) and TypeScript (36). The 322 maintenance calls revisit 106 browser-code skills. Each pool opens after its prerequisite and rotates through different tasks without blocking campaign progress.
+Outpost has **904 campaign missions across 49 regions** in six independent tracks. Python & Systems has 648 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 
 ## Next steps
 
 1. **Playtest the learning loop** with three to five beginners, including an unfamiliar problem about a week later. Use the result to revise the content, the schedule, and the support thresholds.
-2. **Extend maintenance to terminal skills (optional).** All 106 major browser-code skills across Python, JavaScript, SQL and TypeScript (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript) now have three or four maintenance tasks each (322 in total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
+2. **Extend maintenance to terminal skills (optional).** The 106 browser-code skills with maintenance coverage (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript) now have three or four maintenance tasks each (322 in total). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow if playtesting shows they benefit from timed return calls.
 3. **Playtest Guided repairs.** Each language has an exercise after a prediction where one visible check fails. See whether learners can explain the bug and fix it before starting the next exercise.
 4. **Playtest confidence calibration** — optional pre-submit confidence ratings and the private Calibration summary in Skills are now implemented; use playtests to verify learners find them helpful rather than distracting.
 5. **Extend maintenance coverage** to the remaining skills, with varied tasks that assess transfer instead of answer recall.

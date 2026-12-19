@@ -6,17 +6,18 @@ A region ends with one mission marked `assessment: true`, in a system of its own
 
 ## Systems and file names
 
-A **system** is one lamp on the schematic, and each system has two to four missions (repairs). The lamp lights when all of them are done.
+A **system** is one lamp on the schematic, and each system has two to four missions (repairs). It may hold one extra practice mission, such as find-the-bug or test-writing, up to five missions total. The lamp lights when all of them are done.
 
 File names set the order. The number is the system and the letter is the mission within it: `03a-read-gauges.md`, `03b-trace-the-readings.md`, `03c-convert-the-readings.md`. Consecutive files with the same `system` value form one system, so a system's missions must sit next to each other, and they must share the same `symbol`.
 
 To add a mission to a system, give it the next letter. To add a system, give it a new number. Players' progress is keyed by `id`, so renaming files is safe, but changing an `id` after release isn't.
 
-## Three kinds of mission
+## Kinds of mission
 
 - **Code missions** (the default): the player writes a program, Run checks it against the examples, and Submit adds hidden tests.
 - **Predict missions** (`kind: predict`): the player reads a program they can't run, types exactly what it prints, and checks the prediction. Use them to practice tracing code: variables changing, which branch runs, scope, loop order. Aim for programs where the obvious guess is wrong in one specific, teachable way.
 - **Terminal missions** (`kind: terminal`): the player works in the relay terminal, a real Linux shell, and Check and Submit look at what they've done to the machine. See [Terminal missions](#terminal-missions).
+- **Inspection missions** are code missions where the player flags faults before making a repair. See [Inspection missions](#inspection-missions).
 
 ## Code mission format
 
@@ -33,7 +34,7 @@ assessment: true             # optional; only for an act's final independent mis
 
 ## Briefing          story and why it matters (Markdown)
 ## Objective         exactly what to build, with an example
-## Concept           the lesson; open by default at Guided support
+## Concept           shown under Lesson, or Reference for assessments
 ## Hints             a numbered list, one hint per line, gentlest first
 ## Starter           code for every support level, or use the three below
 ## Starter: guided
@@ -43,11 +44,56 @@ assessment: true             # optional; only for an act's final independent mis
 ## Hidden checks     Python run by Submit only (optional)
 ## Solution          reference solution; must pass every check
 ## Restored          what happens in the world once it's fixed
+## Explain           optional; only on assessment missions
 ```
 
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
 
 If a support level's starter is missing, Standard falls back to Guided, and Challenge falls back to an empty file.
+
+### Inspection missions
+
+Use `inspect: stated` to show the fault count or `inspect: unstated` to keep it hidden. Give every support level the same fenced `## Starter`. Make the code look right at a glance and run without crashing. State the intended behaviour in the Objective. Include a short printed example so Run gives the player something to check before the editor opens.
+
+List each fault in one fenced text block. Count starter lines from 1, including blanks. Ranges include both ends and must not overlap. Flagging any line in a range finds that fault. The note appears when the player gets the verdict right.
+
+````markdown
+## Faults
+
+```text
+2: The total starts over each time.
+5-6: These lines run before the loop finishes.
+```
+````
+
+The solution may change only fault lines. Write checks that catch the original mistake. For a fault-free change use `inspect: unstated`, put only `none` inside the text block and copy the starter exactly into the solution. Both must pass. Choosing **No faults** finishes the mission immediately.
+
+| Python missions | Count shown | Faults |
+| --- | --- | --- |
+| Acts I–II | Yes | 1 |
+| Acts III–V and labs between them | Yes | 1–3 |
+| Acts VI–VIII | Usually hidden | At least 1 |
+| Act IX onward | Usually hidden | Allow a fault-free change about once in five inspections |
+
+### Explain prompts
+
+After `## Restored` on an assessment mission, you can ask the player to explain one idea. Players can skip it without affecting progress. Start with *what* the code does. Later, ask *why* it works or why it is fast enough. Start again with *what* when moving to a new domain such as the terminal.
+
+```markdown
+## Explain
+
+What happens if you run `errors[system] += 1` on an empty dictionary?
+
+Model answer: Python tries to read the old count first. The key is missing, so Python raises a `KeyError`.
+
+1. The count starts at zero automatically.
+   Why not: A plain dictionary has no starting value for a missing key.
+2. (correct) Python raises a `KeyError`.
+3. The count is set to 1.
+   Why not: Setting the count with `= 1` would work, but `+= 1` needs the old count.
+```
+
+Give three or four distinct choices, one per line. Mark exactly one with `(correct)` and vary its position across missions. Base each wrong choice on a mistake a learner might make. Follow it with one indented `Why not:` line that explains the mistake in one sentence. Use backticks for code. Saves remember the chosen position, so keep options in the same order after release.
 
 ### Guided repairs
 
@@ -73,6 +119,16 @@ Use a fenced `## Setup` containing `python-cli` to test an executable script. Th
 
 ```python
 expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", ""))
+```
+
+### Test-writing missions
+
+Put `python-tests` in a fenced `## Setup` block and the working Python in a fenced `## Subject` block. The brief shows that code under the objective. The learner must run at least one `assert` and call the last top-level function in the subject. An assertion inside a function only counts if the learner calls it. Save pytest for the relay in Act V.
+
+Each `caught(n, old, new, hint)` runs those tests again with one change to the subject. The text in `old` must appear exactly once. An exception counts as catching a broken version, so make sure it accepts the same input types as the working code. Put visible versions in `## Checks` and the rest in `## Hidden checks`. If all versions are hidden, leave a Python comment in the required Checks block. Describe the wrong behaviour in the hint without showing the changed code.
+
+```python
+caught(1, "t <= 0", "t < 0", "Version 1 is wrong at exactly 0.")
 ```
 
 ### Python survey plots
@@ -254,6 +310,24 @@ With a `## Report`, the bench shows an answer box under the terminal, and `answe
 
 `scene: repo` draws a Git repository beside the terminal, refreshed after every command: its commits as a graph across every branch, branch and remote-tracking labels, HEAD, and the staged, changed, and untracked files. It shows the repository the terminal is in, or, while the terminal isn't in one, the one named by `repo: ~/tools` in the front matter. Use `scene: console` instead for a report whose answer the panel would show before the player has done anything, such as a commit's hash or the branch HEAD is on. When the answer only appears once they've run the command the mission teaches, as in Fetch from the valley, keep the panel: watching it change is part of the lesson.
 
+### Project fixtures
+
+Put a text project in `src/content/fixtures/<project>/` and add `project: <project>` to a terminal mission. On a fresh start the relay copies it to `~/<project>` before running the player's setup. Use a small `sed` edit or heredoc in `## Setup` to bring a later checkpoint up to date. Each mission saves its own workspace. Returning players keep their files until they choose Start over.
+
+Checks always have the current fixture, even after restoring older work. Use `original(path)` with `copy_of` to put a bug back in a disposable copy. Keep any new constants the learner's test imports. In this example the original classifier runs with its own constants, and a failure to import the test file earns no credit.
+
+```python
+project = "~/weather-post"
+alerts = read(project + "/weatherpost/alerts.py") or ""
+buggy = copy_of(project, {
+    "weatherpost/alerts.py": alerts + "\nfrom ._original_alerts import classify\n",
+    "weatherpost/_original_alerts.py": original("weather-post/weatherpost/alerts.py"),
+})
+before = tests_in(buggy).get("test_gale", "")
+check("The test catches the old bug", tests_in(project).get("test_gale") == "passed"
+      and before.startswith("failed: AssertionError"))
+```
+
 ### Checks run in the machine
 
 Checks are Python, run by the check agent as root, so they can read anything. These helpers come with them (`src/relay/checks.ts`):
@@ -317,7 +391,7 @@ The tests reset the machine, run the setup, type each solution line into the rea
 ## Guidelines
 
 - **Test the boundaries in hidden checks.** Equal-to cases, empty lists, single items, and inputs that catch a `return` inside a loop.
-- **Make each starter fail.** The content tests enforce this, so a starter can't accidentally solve the mission.
+- **Make each starter fail unless the inspection is fault-free.** The content tests enforce this, so a starter can't accidentally solve the mission.
 - **Give Guided learners one repair to make.** For a dedicated Guided starter, make Run show at least one passing check and exactly one failure that points to the bug. Try the intended repair against Submit, too. A boss can combine several tasks, and a shared starter can teach syntax errors.
 - **Teach one new idea per mission**, and reuse earlier ones. An assessment can introduce a small tool (as `split()` does) if the Concept section explains it.
 - **Write the Restored text as a consequence in the world**, not as praise.

@@ -387,6 +387,7 @@ export function applyCampaignSubmitRpg(
     passed: boolean;
     support: SupportLevel;
     alsoRestores: string[];
+    noHelp?: boolean;
     solutionViewed?: boolean;
     now: string;
     context?: RpgSubmitContext;
@@ -413,7 +414,7 @@ export function applyCampaignSubmitRpg(
     allCampaignRestored: false,
   };
 
-  const scanProtected = rpg.scanActiveFor === payload.missionId;
+  const scanProtected = !payload.noHelp && rpg.scanActiveFor === payload.missionId;
   const hintsUsed = prevSave.hintsRevealed[payload.missionId] ?? 0;
   const solutionViewed = Boolean(payload.solutionViewed || prevSave.solutionsViewed?.[payload.missionId]);
   const isClean = payload.support !== "guided" && ((hintsUsed === 0 && !solutionViewed) || scanProtected);

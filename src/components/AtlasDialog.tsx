@@ -11,6 +11,8 @@ import { SKILLS } from "../content/skills";
 import { isRestored, isUnlocked, regionEntry, systemProgress, type SystemState } from "../game/rules";
 import { downloadFile, type SaveData } from "../game/save";
 
+import "./atlas.css";
+
 interface Props {
   open: boolean;
   currentRegion: string;
@@ -31,10 +33,11 @@ export function searchAtlas(missions: Mission[], save: SaveData, query: string, 
     const m = missions[i];
     const note = save.notebook?.[m.id];
     if (notebook && !note) continue;
-    if (!notebook && matches.length >= 60 && m.title.toLowerCase() !== trimmed) continue;
     const meta = regionMeta(m.region);
     const haystack = [
       m.title,
+      m.id,
+      meta.track,
       note?.text ?? "",
       m.system,
       meta.act,
@@ -54,8 +57,12 @@ export function searchAtlas(missions: Mission[], save: SaveData, query: string, 
     }
   }
   const rank = (mission: Mission) => {
-    if (trimmed && mission.title.toLowerCase() === trimmed) return 2;
-    return notebook && save.notebook?.[mission.id]?.pinned ? 1 : 0;
+    const title = mission.title.toLowerCase();
+    if (trimmed && (title === trimmed || mission.id === trimmed)) return 4;
+    if (notebook && save.notebook?.[mission.id]?.pinned) return 3;
+    if (!trimmed) return 0;
+    if (title.startsWith(trimmed)) return 2;
+    return title.includes(trimmed) ? 1 : 0;
   };
   matches.sort((a, b) => rank(b.mission) - rank(a.mission));
   return notebook ? matches : matches.slice(0, 60);
@@ -116,7 +123,10 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
       setQuery("");
       setNotebook(false);
       if (!element.open) element.showModal();
-      window.requestAnimationFrame(() => searchInput.current?.focus());
+      if (window.matchMedia("(pointer: fine)").matches) {
+        const frame = window.requestAnimationFrame(() => searchInput.current?.focus());
+        return () => window.cancelAnimationFrame(frame);
+      }
     } else if (element.open) {
       element.close();
     }
@@ -155,6 +165,27 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
   );
 
   const [viewMode, setViewMode] = useState<"map" | "list" | "projects">("map");
+
+  const results = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    results.current?.scrollTo(0, 0);
+  }, [trimmed, notebook]);
+
+  useEffect(() => {
+    if (!open || trimmed || notebook) return;
+    const selected = dialog.current?.querySelector(".atlas-region-btn.selected, .frontier-node.selected");
+    selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [open, selectedRegion, viewMode, trimmed, notebook]);
+
+  const selectOnMap = (id: string) => {
+    setSelectedRegion(id);
+    if (window.matchMedia("(max-width: 960px)").matches) {
+      window.requestAnimationFrame(() => {
+        dialog.current?.querySelector<HTMLElement>(".atlas-detail")?.focus({ preventScroll: true });
+        dialog.current?.querySelector(".atlas-detail")?.scrollIntoView({ block: "start" });
+      });
+    }
+  };
 
   const defeatedRegions = useMemo(() => {
     const defeated = new Set(save.rpg?.bossesDefeated ?? []);
@@ -217,23 +248,28 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
         <label htmlFor="atlas-search" className="sr-only">
           Search missions, systems, regions, or skills
         </label>
-        <input
-          ref={searchInput}
-          id="atlas-search"
-          type="search"
-          value={query}
-          placeholder={notebook ? "Search pins and notes…" : "Search missions, regions, skills or notes…"}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && trimmed) {
-              const firstUnlocked = searchMatches.find((m) => m.unlocked);
-              if (firstUnlocked) {
-                e.preventDefault();
-                jumpTo(firstUnlocked.mission.id);
+        <div className="atlas-query">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="10" cy="10" r="7" /><path d="M15 15l6 6" />
+          </svg>
+          <input
+            ref={searchInput}
+            id="atlas-search"
+            type="search"
+            value={query}
+            placeholder={notebook ? "Search pins and notes…" : "Search missions, regions, skills or notes…"}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && trimmed) {
+                const firstUnlocked = searchMatches.find((m) => m.unlocked);
+                if (firstUnlocked) {
+                  e.preventDefault();
+                  jumpTo(firstUnlocked.mission.id);
+                }
               }
-            }
-          }}
-        />
+            }}
+          />
+        </div>
         <button
           type="button"
           className={`filter-pill${notebook ? " active" : ""}`}
@@ -292,7 +328,10 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
       )}
 
       {trimmed || notebook ? (
-        <div className="atlas-results">
+        <div className="atlas-results" ref={results}>
+          <button className="quiet atlas-back" onClick={() => { setQuery(""); setNotebook(false); }}>
+            ‹ Back to atlas
+          </button>
           {notebook && searchMatches.length > 0 && (
             <button className="quiet notebook-export" onClick={() => {
               const entries = searchMatches.map(({ mission }) => {
@@ -354,14 +393,16 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
       ) : (
         <div className={`atlas-grid${viewMode === "map" ? " map-mode" : ""}`}>
           {viewMode === "map" ? (
-            <FrontierMap
-              track={selectedTrack}
-              regions={visibleRegionStats}
-              selectedRegion={activeEntry.region.id}
-              currentRegion={currentRegion}
-              bossesDefeated={defeatedRegions}
-              onSelectRegion={setSelectedRegion}
-            />
+            <div className="atlas-chart">
+              <FrontierMap
+                track={selectedTrack}
+                regions={visibleRegionStats}
+                selectedRegion={activeEntry.region.id}
+                currentRegion={currentRegion}
+                bossesDefeated={defeatedRegions}
+                onSelectRegion={selectOnMap}
+              />
+            </div>
           ) : (
             <nav className="atlas-regions" aria-label="Regions">
               {visibleRegionStats.map(({ region, state, systemsOnline, systemsTotal }) => {
@@ -403,7 +444,13 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
               onOpen={jumpTo}
             />
           ) : (
-          <section className="atlas-detail" aria-labelledby="atlas-region-heading">
+          <section key={activeEntry.region.id} tabIndex={-1} className="atlas-detail" aria-labelledby="atlas-region-heading">
+            {viewMode === "map" && (
+              <button className="quiet atlas-back-map" onClick={() => {
+                dialog.current?.querySelector<HTMLElement>(".frontier-node.selected")?.focus({ preventScroll: true });
+                dialog.current?.querySelector(".frontier-map")?.scrollIntoView({ block: "start" });
+              }}>‹ Back to map</button>
+            )}
             <header className="atlas-detail-head">
               <div>
                 <div className="atlas-detail-title-row">
@@ -412,6 +459,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                   <span className="tag route-tag">{isOnRoute(activeEntry.region.id) ? "Main road" : "Side trip"}</span>
                 </div>
                 <p className="atlas-detail-summary">{activeEntry.region.summary}</p>
+                <progress className="atlas-meter" aria-label="Repairs complete" max={activeEntry.missionsTotal || 1} value={activeEntry.missionsDone} />
                 {routeNote && <p className="atlas-detail-summary">{routeNote}</p>}
                 <p className="atlas-detail-progress">
                   {activeEntry.systemsOnline} of {activeEntry.systemsTotal} systems online, {activeEntry.missionsDone} of{" "}

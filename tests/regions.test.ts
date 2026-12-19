@@ -24,6 +24,36 @@ test("the survey office opens for beginners once Kestrel Ridge's final mission i
   expect(regionEntry(missions, survey, player("new", ridgeMissions.map((m) => m.id)))).toBe(firstSurvey);
 });
 
+test("inserted test missions never lock a restored mission", () => {
+  const inserted = new Set(["prove-the-interlock", "prove-the-panel-count", "prove-the-snow-line", "prove-the-loading-order", "prove-the-duplicate-check"]);
+  expect(new Set(missions.filter(m => m.setup.trim() === "python-tests").map(m => m.id))).toEqual(inserted);
+  const previous = missions.filter(m => (m.region === ridge || m.region === survey) && !inserted.has(m.id));
+  const oldSave = player("new", previous.map(m => m.id));
+  missions.forEach((m, i) => {
+    if (oldSave.completions[m.id]) expect(isUnlocked(missions, oldSave, i)).toBe(true);
+    if (inserted.has(m.id)) expect(isUnlocked(missions, oldSave, i)).toBe(true);
+  });
+});
+
+test("inserted test missions preserve access to existing drafts without skipping new work", () => {
+  for (const testMission of missions.filter(m => m.setup.trim() === "python-tests")) {
+    const index = missions.indexOf(testMission);
+    const next = missions[index + 1];
+    const previous = missions.filter(m => m.setup.trim() !== "python-tests");
+    const save = player("new", previous.slice(0, previous.indexOf(next)).map(m => m.id));
+    expect(isUnlocked(previous, save, previous.indexOf(next))).toBe(true);
+    expect(isUnlocked(missions, save, index + 1)).toBe(false);
+
+    save.drafts[next.id] = "work in progress";
+    save.lastMissionByTrack = { python: next.id };
+    const loaded = parseSave(JSON.stringify(save))!;
+    expect(isUnlocked(missions, loaded, index + 1), next.id).toBe(true);
+    expect(resumeTrack(missions, "python", loaded)).toBe(next);
+    expect(loaded.drafts[next.id]).toBe("work in progress");
+    expect(loaded.completions[testMission.id]).toBeUndefined();
+  }
+});
+
 test("experienced players can open every region from the start", () => {
   expect(regionEntry(missions, survey, player("experienced"))?.region).toBe(survey);
 });
@@ -217,11 +247,11 @@ test("the maze, press, dispatch desk and exchange share the deep survey prerequi
   }
 });
 
-test("the arcade and wind farm leave the deep survey open after the workshop", () => {
+test("the workshop side projects leave the deep survey open after the workshop", () => {
   const workshop = missions.filter(m => m.region === "act5");
   const before = player("new", workshop.slice(0, -1).map(m => m.id));
   const after = player("new", workshop.map(m => m.id));
-  for (const id of ["act44", "act46", "act6"]) {
+  for (const id of ["act44", "act46", "act50", "act6"]) {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
@@ -250,4 +280,16 @@ test("a restored Act X mission stays open whatever the open field holds", () => 
 test("the open field opens once Act IX is done", () => {
   const through9 = missions.slice(0, missions.findLastIndex((m) => m.region === "act9") + 1).map((m) => m.id);
   expect(regionEntry(missions, "act49", player("new", through9))?.region).toBe("act49");
+});
+
+test("the weather post opens in order and keeps returning players' deep survey progress", () => {
+  const workshop = missions.filter(m => m.region === "act5");
+  const job = missions.filter(m => m.region === "act50");
+  const after = player("new", workshop.map(m => m.id));
+  expect(regionEntry(missions, "act50", after)?.id).toBe("run-the-post");
+  expect(isUnlocked(missions, after, missions.indexOf(job[1]))).toBe(false);
+
+  const deep = missions.filter(m => m.region === "act6");
+  const returning = player("new", [...workshop, ...deep.slice(0, 5)].map(m => m.id));
+  for (const m of deep.slice(0, 6)) expect(isUnlocked(missions, returning, missions.indexOf(m))).toBe(true);
 });

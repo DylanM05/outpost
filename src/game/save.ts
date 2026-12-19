@@ -1,3 +1,5 @@
+import { blindPassed, isRestored, solvedCleanly } from "./rules";
+import { isExplainRecord, type ExplainRecord } from "./explain";
 import { changeLocker, type LockerAction } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { titleForCommendation } from "../content/commendations";
@@ -54,7 +56,28 @@ export interface Completion {
   viaAssessment: boolean;
   maintenance?: boolean;
   solutionViewed?: boolean;
+  noHelp?: true;
+  blind?: true;
+  seconds?: number;
 }
+
+export interface NoHelpSettings { enabled: boolean; timer: boolean }
+export interface BlindStash {
+  drafts: Record<string, string>;
+  hintsRevealed: Record<string, number>;
+  submits: Record<string, number>;
+  missionSupport: Record<string, SupportLevel>;
+  solutionsViewed: Record<string, boolean>;
+  verdicts: Record<string, number[]>;
+}
+export interface BlindRun {
+  region: string;
+  startedAt: string;
+  missionIds: string[];
+  stash: BlindStash;
+  completionCounts?: Record<string, number>;
+}
+export interface BlindRunSummary { region: string; startedAt: string; endedAt: string; total: number; passed: number; clean: number }
 
 export interface FieldNote {
   pinned: boolean;
@@ -63,6 +86,9 @@ export interface FieldNote {
 
 export interface SaveData {
   notebook?: Record<string, FieldNote>;
+  explanations?: Record<string, ExplainRecord>;
+  // Replaying keeps the old answer but hides its clues until another pass.
+  explanationReplays?: string[];
   version: 1;
   profile: Profile | null;
   currentMission: string | null;
@@ -71,6 +97,7 @@ export interface SaveData {
   projectSubmissions?: Record<string, { code: string; at: string }>;
   hintsRevealed: Record<string, number>;
   submits: Record<string, number>;
+  verdicts?: Record<string, number[]>;
   completions: Record<string, Completion[]>;
   reviews: Partial<Record<SkillId, ReviewState>>;
   // Missions the player switched to a different support level while stuck.
@@ -81,15 +108,24 @@ export interface SaveData {
   confidenceLog: ConfidenceRecord[];
   // Optional Boot.dev-style RPG progression state (version stays 1 for backward compatibility).
   rpg?: RpgState;
+  noHelp?: NoHelpSettings;
+  noHelpStarted?: Record<string, string>;
+  // Attempts already in progress, with help, when no-help was switched on.
+  // Their passes do not count as no-help until the player starts over.
+  helpedAttempts?: string[];
+  blindRun?: BlindRun;
+  blindHistory?: BlindRunSummary[];
 }
 
 export type Action =
   | LockerAction
+  | { type: "explain"; missionId: string; record: ExplainRecord }
   | { type: "review-start"; skill: SkillId; missionId: string; state: ReviewState; now?: string }
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
   | { type: "set-support"; support: SupportLevel | "adaptive" }
   | { type: "set-route"; route: "job-ready" | "off" }
+  | { type: "set-no-help"; enabled: boolean; timer: boolean }
   | { type: "pin-support"; missionId: string; support: SupportLevel }
   | { type: "view-solution"; missionId: string }
   | { type: "open"; missionId: string }
@@ -98,8 +134,11 @@ export type Action =
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
-  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
-  | { type: "replay"; missionId: string }
+  | { type: "verdict"; missionId: string; flagged: number[]; correct: boolean }
+  | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; noHelp?: boolean; seconds?: number; now?: string; rpgContext?: RpgSubmitContext }
+  | { type: "blind-start"; region: string; missionIds: string[]; now?: string }
+  | { type: "blind-end"; now?: string }
+  | { type: "replay"; missionId: string; hideExplanation?: boolean }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
   | { type: "erase" }
@@ -128,14 +167,40 @@ export function emptySave(): SaveData {
   };
 }
 
+function withoutHelped(save: SaveData, missionId: string): SaveData {
+  if (!save.helpedAttempts?.includes(missionId)) return save;
+  const helpedAttempts = save.helpedAttempts.filter(id => id !== missionId);
+  const { helpedAttempts: _, ...rest } = save;
+  return helpedAttempts.length ? { ...rest, helpedAttempts } : rest;
+}
+
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...record };
   delete copy[key];
   return copy;
 }
 
+// Clear only the replay missions, then restore their original values on exit.
+function replayWork(save: Partial<BlindStash>, ids: string[], stash?: BlindStash): BlindStash {
+  function replace<T>(record: Record<string, T> | undefined, original?: Record<string, T>) {
+    const copy = { ...record };
+    for (const id of ids) delete copy[id];
+    return original ? { ...copy, ...original } : copy;
+  }
+  return {
+    drafts: replace(save.drafts, stash?.drafts),
+    hintsRevealed: replace(save.hintsRevealed, stash?.hintsRevealed),
+    submits: replace(save.submits, stash?.submits),
+    missionSupport: replace(save.missionSupport, stash?.missionSupport),
+    solutionsViewed: replace(save.solutionsViewed, stash?.solutionsViewed),
+    verdicts: replace(save.verdicts, stash?.verdicts),
+  };
+}
+
 export function reducer(save: SaveData, action: Action): SaveData {
   switch (action.type) {
+    case "explain":
+      return { ...save, explanations: { ...(save.explanations ?? {}), [action.missionId]: action.record } };
     case "review-start": {
       const state = save.reviews[action.skill] ?? action.state;
       if (Date.parse(state.dueAt) > Date.parse(action.now ?? new Date().toISOString())) return save;
@@ -190,6 +255,15 @@ export function reducer(save: SaveData, action: Action): SaveData {
     case "set-route":
       if (!save.profile) return save;
       return { ...save, profile: { ...save.profile, route: action.route } };
+    case "set-no-help": {
+      const next = { ...save, noHelp: { enabled: action.enabled, timer: action.timer } };
+      if (!action.enabled || save.noHelp?.enabled) return next;
+      const helped = new Set(save.helpedAttempts);
+      for (const record of [save.drafts, save.hintsRevealed, save.missionSupport, save.solutionsViewed ?? {}]) {
+        for (const [id, value] of Object.entries(record)) if (value) helped.add(id);
+      }
+      return helped.size ? { ...next, helpedAttempts: [...helped] } : next;
+    }
     case "pin-support":
       // Dropping the draft loads the new level's starter. The editor keeps
       // the replaced code in its undo history.
@@ -219,16 +293,26 @@ export function reducer(save: SaveData, action: Action): SaveData {
     }
     case "edit":
       return { ...save, drafts: { ...save.drafts, [action.missionId]: action.code } };
-    case "reset-code":
-      return { ...save, drafts: without(save.drafts, action.missionId) };
+    case "reset-code": {
+      const next = { ...save, drafts: without(save.drafts, action.missionId) };
+      // Starting over clears the help taint unless hints or the solution were seen.
+      return save.hintsRevealed[action.missionId] || save.solutionsViewed?.[action.missionId]
+        ? next : withoutHelped(next, action.missionId);
+    }
     case "reveal-hint": {
       const revealed = (save.hintsRevealed[action.missionId] ?? 0) + 1;
       return { ...save, hintsRevealed: { ...save.hintsRevealed, [action.missionId]: revealed } };
+    }
+    case "verdict": {
+      if (!action.correct) return { ...save, submits: { ...save.submits, [action.missionId]: (save.submits[action.missionId] ?? 0) + 1 } };
+      return { ...save, verdicts: { ...(save.verdicts ?? {}), [action.missionId]: action.flagged } };
     }
     case "submitted": {
       const { missionId, passed, support, alsoRestores, confidence, solutionViewed } = action;
       const at = action.now ?? new Date().toISOString();
       const submits = (save.submits[missionId] ?? 0) + 1;
+      const noHelp = action.noHelp &&
+        (save.blindRun?.missionIds.includes(missionId) || !save.helpedAttempts?.includes(missionId));
       const confidenceLog = confidence
         ? [...save.confidenceLog, { missionId, confidence, passed, at }]
         : save.confidenceLog;
@@ -236,14 +320,22 @@ export function reducer(save: SaveData, action: Action): SaveData {
         missionId,
         passed,
         support,
+        noHelp,
         alsoRestores,
         solutionViewed,
         now: at,
         context: action.rpgContext,
       });
-      const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
+      let next: SaveData = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
+      if (noHelp && !save.noHelpStarted?.[missionId]) {
+        next.noHelpStarted = { ...save.noHelpStarted, [missionId]: at };
+      }
       if (!passed) return next;
+      next = withoutHelped(next, missionId);
 
+      if (save.explanationReplays?.includes(missionId)) {
+        next.explanationReplays = save.explanationReplays.filter(id => id !== missionId);
+      }
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
       const usedSolution = Boolean(solutionViewed || save.solutionsViewed?.[missionId]);
       const completions = { ...save.completions };
@@ -255,11 +347,17 @@ export function reducer(save: SaveData, action: Action): SaveData {
         viaAssessment: false,
         ...(usedSolution ? { solutionViewed: true } : {}),
       };
+      if (noHelp) {
+        completion.noHelp = true;
+        if (action.seconds !== undefined && Number.isFinite(action.seconds) && action.seconds >= 0) completion.seconds = action.seconds;
+        if (save.blindRun?.missionIds.includes(missionId)) completion.blind = true;
+      }
       completions[missionId] = [...(completions[missionId] ?? []), completion];
       for (const id of alsoRestores) {
         if (!completions[id]?.length) completions[id] = [{ support, hintsUsed: 0, submits: 0, at, viaAssessment: true }];
       }
       if (action.rpgContext?.isAssessment && action.rpgContext.missionKind === "code" && action.projectCode !== undefined) {
+        if (save.blindRun?.missionIds.includes(missionId)) return { ...next, completions };
         return {
           ...next, completions,
           projectSubmissions: { ...save.projectSubmissions, [missionId]: { code: action.projectCode, at } },
@@ -267,12 +365,36 @@ export function reducer(save: SaveData, action: Action): SaveData {
       }
       return { ...next, completions };
     }
+    case "blind-start": {
+      const { region, missionIds } = action;
+      if (save.blindRun || !missionIds.length || new Set(missionIds).size !== missionIds.length ||
+          missionIds.some(id => !isRestored(save, id))) return save;
+      const stash = replayStash(save, missionIds);
+      const completionCounts = Object.fromEntries(missionIds.map(id => [id, save.completions[id].length]));
+      const blindRun = { region, startedAt: action.now ?? new Date().toISOString(), missionIds, stash, completionCounts };
+      return { ...save, ...replayWork(save, missionIds), blindRun, currentMission: missionIds[0] };
+    }
+    case "blind-end": {
+      const { blindRun, ...rest } = save;
+      if (!blindRun) return save;
+      const { region, startedAt, missionIds, stash } = blindRun;
+      const passes = missionIds.map(id => blindPassed(save, id)).filter(c => c !== null);
+      const summary: BlindRunSummary = {
+        region, startedAt, endedAt: action.now ?? new Date().toISOString(), total: missionIds.length,
+        passed: passes.length, clean: passes.filter(solvedCleanly).length,
+      };
+      return { ...rest, ...replayWork(save, missionIds, stash), blindHistory: [...(save.blindHistory ?? []), summary] };
+    }
     case "replay":
       return {
-        ...save,
+        ...withoutHelped(save, action.missionId),
+        ...(action.hideExplanation && !save.explanationReplays?.includes(action.missionId)
+          ? { explanationReplays: [...(save.explanationReplays ?? []), action.missionId] }
+          : {}),
         drafts: without(save.drafts, action.missionId),
         hintsRevealed: without(save.hintsRevealed, action.missionId),
         submits: without(save.submits, action.missionId),
+        verdicts: without(save.verdicts ?? {}, action.missionId),
         missionSupport: without(save.missionSupport, action.missionId),
         solutionsViewed: without(save.solutionsViewed ?? {}, action.missionId),
         ...(save.rpg && save.rpg.scanActiveFor === action.missionId
@@ -362,6 +484,12 @@ export function parseSave(raw: string): SaveData | null {
       if (!positions || typeof positions !== "object" || Array.isArray(positions) ||
           Object.values(positions).some((id) => typeof id !== "string")) return null;
     }
+    if (data.explanationReplays !== undefined && (!Array.isArray(data.explanationReplays) ||
+        data.explanationReplays.some(id => typeof id !== "string"))) return null;
+    if (data.explanations !== undefined) {
+      if (!data.explanations || typeof data.explanations !== "object" || Array.isArray(data.explanations) ||
+          Object.values(data.explanations).some((record) => !isExplainRecord(record))) return null;
+    }
     if (data.notebook !== undefined) {
       if (!data.notebook || typeof data.notebook !== "object" || Array.isArray(data.notebook)) return null;
       for (const note of Object.values(data.notebook)) {
@@ -373,6 +501,13 @@ export function parseSave(raw: string): SaveData | null {
       if (!submissions || typeof submissions !== "object" || Array.isArray(submissions)) return null;
       for (const entry of Object.values(submissions)) {
         if (!entry || typeof entry.code !== "string" || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at))) return null;
+      }
+    }
+    if (data.verdicts !== undefined) {
+      const verdicts = data.verdicts;
+      if (!verdicts || typeof verdicts !== "object" || Array.isArray(verdicts) ||
+          Object.values(verdicts).some(value => !Array.isArray(value) || value.some(line => !Number.isInteger(line)))) {
+        delete data.verdicts;
       }
     }
     if (data.solutionsViewed !== undefined) {
@@ -420,6 +555,7 @@ export function parseSave(raw: string): SaveData | null {
         }
       }
     }
+    sanitizeNoHelp(data);
     if (data.rpg !== undefined) {
       const validRpg = validateRpgState(data.rpg);
       if (!validRpg) return null;
@@ -429,6 +565,81 @@ export function parseSave(raw: string): SaveData | null {
   } catch {
     return null;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+const validDate = (value: unknown) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
+const validCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+// The stash may be the only copy of a draft. Validate each value separately.
+function replayStash(source: Partial<BlindStash>, ids: string[]): BlindStash {
+  function pick<T>(map: Record<string, T> | undefined, valid: (value: T) => boolean) {
+    if (!isRecord(map)) return {};
+    return Object.fromEntries(ids.filter(id => Object.hasOwn(map, id) && valid(map[id])).map(id => [id, map[id]]));
+  }
+  return {
+    drafts: pick(source.drafts, value => typeof value === "string"),
+    hintsRevealed: pick(source.hintsRevealed, validCount),
+    submits: pick(source.submits, validCount),
+    missionSupport: pick(source.missionSupport, level => level === "guided" || level === "standard" || level === "challenge"),
+    solutionsViewed: pick(source.solutionsViewed, value => typeof value === "boolean"),
+    verdicts: pick(source.verdicts, lines => Array.isArray(lines) && lines.every(Number.isInteger)),
+  };
+}
+
+function sanitizeReplay(data: Partial<SaveData>) {
+  const run = data.blindRun;
+  if (!isRecord(run) || !isRecord(run.stash)) {
+    delete data.blindRun;
+    return;
+  }
+  const completed = (id: string) =>
+    typeof id === "string" && Array.isArray(data.completions?.[id]) && data.completions[id].length > 0;
+  const ids = Array.isArray(run.missionIds) ? run.missionIds.filter(completed) : [];
+  const validIds = ids.length > 0 && new Set(ids).size === run.missionIds.length;
+  const stash = replayStash(run.stash, validIds ? ids : Object.keys(data.completions ?? {}).filter(completed));
+  // Runs saved before verdicts were stashed have no verdicts entry.
+  const intact = validIds && Object.keys(stash).every(key =>
+    isRecord(run.stash[key as keyof BlindStash]) || (key === "verdicts" && run.stash.verdicts === undefined));
+  if (intact && typeof run.region === "string" && validDate(run.startedAt)) {
+    run.stash = stash;
+    const counts = run.completionCounts;
+    if (!isRecord(counts) || ids.some(id => !validCount(counts[id]) || counts[id] < 1 ||
+        counts[id] > data.completions![id].length)) delete run.completionCounts;
+    return;
+  }
+  // A broken header cannot resume the run. Recover intact entries before dropping it.
+  Object.assign(data, replayWork(data, intact ? ids : [], stash));
+  delete data.blindRun;
+}
+
+function sanitizeNoHelp(data: Partial<SaveData>) {
+  const settings = data.noHelp;
+  if (!isRecord(settings) || typeof settings.enabled !== "boolean" || typeof settings.timer !== "boolean") delete data.noHelp;
+  if (isRecord(data.noHelpStarted)) {
+    const starts = Object.entries(data.noHelpStarted).filter(([, at]) => validDate(at));
+    if (starts.length || !Object.keys(data.noHelpStarted).length) data.noHelpStarted = Object.fromEntries(starts);
+    else delete data.noHelpStarted;
+  } else delete data.noHelpStarted;
+  if (Array.isArray(data.helpedAttempts)) {
+    const helped = data.helpedAttempts.filter(id => typeof id === "string");
+    if (helped.length) data.helpedAttempts = helped;
+    else delete data.helpedAttempts;
+  } else delete data.helpedAttempts;
+  if (data.blindRun !== undefined) sanitizeReplay(data);
+  if (Array.isArray(data.blindHistory)) {
+    const history = data.blindHistory.filter(entry =>
+      isRecord(entry) && typeof entry.region === "string" && validDate(entry.startedAt) && validDate(entry.endedAt) &&
+      validCount(entry.total) && validCount(entry.passed) && validCount(entry.clean) &&
+      entry.clean <= entry.passed && entry.passed <= entry.total
+    );
+    if (history.length || !data.blindHistory.length) data.blindHistory = history;
+    else delete data.blindHistory;
+  } else delete data.blindHistory;
 }
 
 export type SaveLoad =

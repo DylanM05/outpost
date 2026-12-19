@@ -9,7 +9,7 @@
 //   git, is_repo, rev, commits, latest, branch, branches, tracked, show, status,
 //   staged, changed, untracked, config, git_calls,
 // and for Python projects:
-//   tests_in, copy_of, mutant
+//   tests_in, copy_of, mutant, original
 import type { RunResult } from "../python/harness";
 
 export const LIBRARY_PY = String.raw`
@@ -587,6 +587,32 @@ def tests_in(folder, timeout=20):
     return json.loads(data) if data else {"_error": "The tests couldn't run."}
 
 
+def _seed(name, files, into_home=False):
+    root = os.path.join("/var/lib/outpost/originals", name)
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root, mode=0o700)
+    for path, text in files.items():
+        target = os.path.join(root, path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w") as file:
+            file.write(text)
+    if into_home:
+        project = os.path.join(HOME, name)
+        # A failed workspace restore may have left a partial project behind.
+        if os.path.islink(project) or os.path.isfile(project):
+            os.unlink(project)
+        elif os.path.isdir(project):
+            shutil.rmtree(project)
+        shutil.copytree(root, project)
+        os.chmod(project, 0o755)
+        subprocess.run(["chown", "-R", "ranger:ranger", project], check=True)
+
+
+def original(path):
+    with open(os.path.join("/var/lib/outpost/originals", path)) as file:
+        return file.read()
+
+
 def copy_of(folder, changes=None):
     # A copy of a project folder in /tmp, owned by the player, with changes
     # made to it: {path: "text"} writes a file, {path: (old, new)} replaces
@@ -704,6 +730,7 @@ export const startCode = (epoch: number) => `_start(${epoch})`;
 export const resizeCode = (columns: number, rows: number) => `_resize(${columns}, ${rows})`;
 export const restartShellCode = () => "_restart_shell()";
 export const setupCode = (script: string, root = false) => `_setup(${py(script)}, root=${root ? "True" : "False"})`;
+export const seedCode = (name: string, files: Record<string, string>, intoHome: boolean) => `_seed(${py(name)}, ${py(files)}, into_home=${intoHome ? "True" : "False"})`;
 export const viewCode = () => "result = dict(cwd=cwd(), **_tree())";
 export const repoViewCode = (repo: string) => `result = _repo_view(${py(repo)})`;
 export const saveWorkspaceCode = (limit: number) => `result = _save_workspace(${limit})`;

@@ -6,11 +6,12 @@
 // player's files from their last visit, or runs the mission's setup the
 // first time. After each command the files are saved again.
 import wasmUrl from "v86/build/v86.wasm?url";
+import { projectFiles } from "../content/fixtures";
 import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
 import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
+import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
 import { clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
@@ -252,11 +253,14 @@ class RelaySession {
     clearTimeout(this.saveTimer);
     this.setStatus({ kind: "preparing" });
     try {
+      const files = mission.project ? projectFiles(mission.project) : null;
       const reset = async () => {
         await machine.reset();
         await machine.resize(this.size.columns, this.size.rows);
-        // Root setup can restore things outside a saved workspace, like users.
+        // The root setup always runs: it can do things a saved workspace can't
+        // bring back, like adding users. Then the player's files go on top.
         if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+        if (files) await machine.call(seedCode(mission.project, files, false));
       };
       const restore = async (home: string | null) => {
         if (!home) return false;
@@ -270,7 +274,10 @@ class RelaySession {
       const restored = await restore(saved);
       const inherited = !restored && mission.workspaceFrom &&
         await restore(await loadWorkspace("checkpoint:" + mission.workspaceFrom));
-      if (!restored && mission.setup.trim()) await machine.call(setupCode(mission.setup));
+      if (!restored) {
+        if (files) await machine.call(seedCode(mission.project, files, true));
+        if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
+      }
       this.replay = [];
       this.replaySize = 0;
       for (const clear of this.clears) clear();

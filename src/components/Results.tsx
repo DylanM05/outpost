@@ -1,4 +1,5 @@
 import { regionOf } from "../content";
+import type { ReactNode } from "react";
 import { trackMeta, trackOfRegion } from "../content/regions";
 import type { Mission } from "../content/parse";
 import type { RpgEvent } from "../game/rpg";
@@ -28,6 +29,7 @@ export function RestoredBanner({
   onOpen,
   rpgReward = null,
   quietHud = false,
+  children,
 }: {
   mission: Mission;
   systemOnline: boolean;
@@ -35,13 +37,14 @@ export function RestoredBanner({
   onOpen(missionId: string): void;
   rpgReward?: RpgBannerReward | null;
   quietHud?: boolean;
+  children?: ReactNode;
 }) {
   const currentTrack = trackOfRegion(regionOf(mission));
   const nextTrack = next && trackOfRegion(next.region);
   const switching = nextTrack && nextTrack !== currentTrack;
   const showReward = !quietHud && rpgReward && (rpgReward.xpGained > 0 || rpgReward.salvageGained > 0);
   return (
-    <div className="restored-box" role="status">
+    <div className="restored-box" role={children ? undefined : "status"}>
       <h3>{mission.reviewSkill ? "Maintenance complete" : systemOnline ? `${mission.system} is back online` : "Repair done"}</h3>
       {showReward && (
         <p className="rpg-reward-line">
@@ -98,6 +101,7 @@ export function RestoredBanner({
           without help to prove the rest.
         </p>
       )}
+      {children}
     </div>
   );
 }

@@ -11,6 +11,7 @@ export type WorkerRequest = {
   hidden: string;
   mode?: "python" | "sql";
   setup?: string;
+  subject?: string;
   stdin?: string;
 };
 
@@ -47,7 +48,7 @@ ready.then(
 );
 
 scope.onmessage = async (event) => {
-  const { id, code, checks, hidden, mode, setup } = event.data;
+  const { id, code, checks, hidden, mode, setup, subject } = event.data;
   const pyodide = await ready;
   try {
     if (mode !== "sql") await preparePackages(pyodide, setup);
@@ -61,7 +62,7 @@ scope.onmessage = async (event) => {
     const json =
       mode === "sql"
         ? (runMission(code, setup ?? "", checks, hidden) as string)
-        : (runMission(code, checks, hidden, setup ?? "") as string);
+        : (runMission(code, checks, hidden, setup ?? "", subject ?? "") as string);
     scope.postMessage({ type: "result", id, json });
   } catch (err) {
     // Recursion through built-in functions (sum() over a generator that

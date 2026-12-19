@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost has **894 campaign missions across 49 regions**. The six tracks start unlocked and include Python & Systems (638 missions), Go (77), C (53), SQL & Databases (46), JavaScript (44) and TypeScript (36). The 322 maintenance calls revisit 106 browser-code skills. Each pool opens after its prerequisite and rotates through different tasks without blocking campaign progress.
+Outpost has **904 campaign missions across 49 regions** in six independent tracks. Python & Systems has 648 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. The 322 maintenance tasks cover 106 browser-code skills (73 Python + 12 JavaScript + 12 SQL + 9 TypeScript). Terminal skills (Acts III–IV Linux/Git and Act V pytest) can follow once playtesting validates the review cadence. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -37,8 +37,8 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - Onboarding sets the starting level for every skill.
 - A **clean solve** (no hints, at most two submissions) gives the next mission for each of its skills one level less support: Guided, then Standard, then Challenge.
 - A **struggle** (two or more hints, or four or more submissions before passing) gives the next mission one level more support. Anything in between leaves the level alone.
-- Only code missions move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. Their lessons follow the same open-or-collapsed rule. Their completions count as skill evidence under the same rules as every other mission, so a player whose level for a skill is Guided records practice even though a terminal mission gives no code to start from. Revisit this in playtesting.
-- A mission's lesson opens by default at Guided, and at Standard the first time through a mission, since every mission introduces one new idea. At Challenge, and when replaying a mission at Standard, it starts collapsed, one click away.
+- Only code missions move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. Their completions count as skill evidence under the same rules as every other mission, so a player whose level for a skill is Guided records practice even though a terminal mission gives no code to start from. Revisit this in playtesting.
+- The briefing opens on **Objective** at every support level. For regular missions, **Lesson** is always available. Guided players also see a **Read lesson** shortcut under the objective. Standard players see it until they restore the mission. Assessments use **Reference** instead of **Lesson**. Maintenance calls have only **Objective** and **Hints**.
 - A mission with several skills uses the most supportive of their levels, so it's never harder to start than its least-practiced part. A mission's own completions don't count toward its level, so a replay starts where the original did.
 - Missions restored by passing the final mission don't count either way.
 - The briefing says when and why the level moved ("You solved Restore power without help, so this mission gives you less to start from"). The Skills panel shows which skills have moved.
@@ -46,6 +46,16 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - The Support menu defaults to Adaptive. Choosing a fixed level overrides adaptation for every mission, and choosing Adaptive again returns to the per-skill levels.
 
 The thresholds are guesses to tune in playtesting. A typo or one failed test never moves the level: it takes a whole mission's outcome.
+
+## No-help mode and blind replay
+
+Turn on **No help** beside Support to practise with Challenge starters. Existing drafts stay in place, but a mission you'd already started with help doesn't count as a no-help pass until you reset its code (if you hadn't used hints or the solution) or replay it. Lessons start closed and you can open them at any time. Hints unlock after two submissions. Reference solutions, easier starters and diagnostic scans are unavailable. Turning the mode off brings back your support choices. Maintenance calls keep their usual rules.
+
+**Show timer** counts time while the page is visible. It starts over when you switch missions or reload. There is no time limit.
+
+After finishing a region's code and prediction missions, choose **Blind replay this region** in the briefing. You get fresh Challenge starters, including any code you need to repair. Earlier inspection verdicts and Explain it answers stay hidden until you pass each mission again. Terminal workspaces stay out of the replay. Closing the tab or restoring a backup resumes the run. **End replay** restores your previous drafts, hints, attempt counts, inspection verdicts and support choices, and discards replay drafts. Completed missions stay unlocked throughout.
+
+**Skills** shows the latest no-help pass for each mission in the clean count, plus the last five replays. A clean pass takes at most two submissions with no hints or reference solution. Each replay counts only the first pass on each mission.
 
 ## Implemented: optional pre-submit confidence calibration
 
