@@ -64,6 +64,8 @@ export interface FieldNote {
 export interface SaveData {
   notebook?: Record<string, FieldNote>;
   explanations?: Record<string, ExplainRecord>;
+  // Replaying keeps the old answer but hides its clues until another pass.
+  explanationReplays?: string[];
   version: 1;
   profile: Profile | null;
   currentMission: string | null;
@@ -100,7 +102,7 @@ export type Action =
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
   | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
-  | { type: "replay"; missionId: string }
+  | { type: "replay"; missionId: string; hideExplanation?: boolean }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
   | { type: "erase" }
@@ -244,6 +246,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!passed) return next;
 
+      if (save.explanationReplays?.includes(missionId)) {
+        next.explanationReplays = save.explanationReplays.filter(id => id !== missionId);
+      }
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
       const usedSolution = Boolean(solutionViewed || save.solutionsViewed?.[missionId]);
       const completions = { ...save.completions };
@@ -270,6 +275,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
     case "replay":
       return {
         ...save,
+        ...(action.hideExplanation && !save.explanationReplays?.includes(action.missionId)
+          ? { explanationReplays: [...(save.explanationReplays ?? []), action.missionId] }
+          : {}),
         drafts: without(save.drafts, action.missionId),
         hintsRevealed: without(save.hintsRevealed, action.missionId),
         submits: without(save.submits, action.missionId),
@@ -362,6 +370,8 @@ export function parseSave(raw: string): SaveData | null {
       if (!positions || typeof positions !== "object" || Array.isArray(positions) ||
           Object.values(positions).some((id) => typeof id !== "string")) return null;
     }
+    if (data.explanationReplays !== undefined && (!Array.isArray(data.explanationReplays) ||
+        data.explanationReplays.some(id => typeof id !== "string"))) return null;
     if (data.explanations !== undefined) {
       if (!data.explanations || typeof data.explanations !== "object" || Array.isArray(data.explanations) ||
           Object.values(data.explanations).some((record) => !isExplainRecord(record))) return null;

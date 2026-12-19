@@ -92,6 +92,7 @@ interface Props {
 export function Game({ save, profile, dispatch, localSaveAvailable = true, initialDebugMode, initialQuietHud }: Props) {
   const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
+  const [restoreCount, setRestoreCount] = useState(0);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [energized, setEnergized] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -572,7 +573,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             now={now}
             localSaveAvailable={localSaveAvailable}
             save={save}
-            dispatch={dispatch}
+            dispatch={(action) => {
+              if (action.type === "load") {
+                setRestoreCount(count => count + 1);
+                setLastRun(null);
+                setLastReward(null);
+              }
+              dispatch(action);
+            }}
             debugMode={debugMode}
             rpgPrefs={rpgPrefs}
             onToggleDebug={() => toggleDebugMode(!debugMode)}
@@ -735,7 +743,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           onOpen={open}
           onOpenAtlas={() => setAtlasOpen(true)}
           onReplay={() => {
-            dispatch({ type: "replay", missionId: mission.id });
+            dispatch({ type: "replay", missionId: mission.id, hideExplanation: !!mission.explain });
             setLastRun(null);
             setLastReward(null);
           }}
@@ -751,9 +759,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
-          afterRestored={mission.explain && isRestored(save, mission.id) && (save.submits[mission.id] ?? 0) > 0 && (
+          afterRestored={mission.explain && isRestored(save, mission.id) && !save.explanationReplays?.includes(mission.id) && (
             <ExplainIt
-              key={mission.id}
+              key={`${mission.id}-${restoreCount}`}
               explain={mission.explain}
               record={save.explanations?.[mission.id]}
               firstTime={!save.explanations || Object.keys(save.explanations).length === 0}

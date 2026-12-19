@@ -68,7 +68,7 @@ Model answer: Python tries to read the old count first. The key is missing, so P
    Why not: Setting the count with `= 1` would work, but `+= 1` needs the old count.
 ```
 
-Give three or four distinct choices, one per line. Mark exactly one with `(correct)` and vary its position across missions. Base each wrong choice on a mistake a learner might make. Follow it with one indented `Why not:` line that explains the mistake in one sentence. Use backticks for code.
+Give three or four distinct choices, one per line. Mark exactly one with `(correct)` and vary its position across missions. Base each wrong choice on a mistake a learner might make. Follow it with one indented `Why not:` line that explains the mistake in one sentence. Use backticks for code. Saves remember the chosen position, so keep options in the same order after release.
 
 ### Guided repairs
 

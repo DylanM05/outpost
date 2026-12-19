@@ -154,7 +154,11 @@ function CodeBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <CodeResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <CodeResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -230,7 +234,11 @@ function PredictBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <PredictResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <PredictResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -288,8 +296,11 @@ function CodeResults({
   }
 
   if (!run) {
-    if (afterRestored) return <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} rpgReward={rpgReward} quietHud={quietHud}>{afterRestored}</RestoredBanner>;
-    return <p className="status muted">Press Run to try your code against the examples. Press Submit when you're ready to finish the repair.</p>;
+    return (
+      <p className="status muted">
+        Press Run to try your code against the examples. Press Submit when you're ready to finish the repair.
+      </p>
+    );
   }
 
   const { outcome, mode } = run;
@@ -334,8 +345,12 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   }
 
   if (!run) {
-    if (afterRestored) return <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} rpgReward={rpgReward} quietHud={quietHud}>{afterRestored}</RestoredBanner>;
-    return <p className="status muted">Work out what the program prints, type it above, then check your prediction. There's no Run button here: tracing the code in your head is the exercise.</p>;
+    return (
+      <p className="status muted">
+        Work out what the program prints, type it above, then check your prediction. There's no Run button here: tracing
+        the code in your head is the exercise.
+      </p>
+    );
   }
 
   const { outcome } = run;

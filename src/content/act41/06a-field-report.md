@@ -133,6 +133,6 @@ Model answer: `sorted` puts smaller keys first. For example, `-4` comes before `
    Why not: The minus sign changes only the count, so `a` still comes before `b` when they tie.
 2. It drops letters that appeared zero times.
    Why not: Letters that never appear are never added to `counts`.
-3. It does the same as sorting by `(counts[key], key)` with `reverse=True`.
+3. It does the same as sorting by `(counts[letter], letter)` with `reverse=True`.
    Why not: `reverse=True` reverses both parts, so `b` would come before `a` when they tie.
 4. (correct) It puts the highest counts first while ties stay in ascending string order.

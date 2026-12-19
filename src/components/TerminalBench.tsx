@@ -89,7 +89,11 @@ export function TerminalBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <TerminalResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <TerminalResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -137,8 +141,12 @@ function TerminalResults(props: BenchProps) {
     return <p className="status">{busy === "submit" ? "Running every check, including the hidden ones…" : "Checking the relay…"}</p>;
   }
   if (!run) {
-    if (props.afterRestored) return <RestoredBanner mission={mission} systemOnline={systemOnline} next={next} onOpen={onOpen} rpgReward={rpgReward} quietHud={quietHud}>{props.afterRestored}</RestoredBanner>;
-    return <p className="status muted">Type commands in the terminal and press Enter to run them. Press Check to see how the job is going, and Submit when it's done.</p>;
+    return (
+      <p className="status muted">
+        Type commands in the terminal and press Enter to run them. Press Check to see how the job is going, and Submit
+        when it's done.
+      </p>
+    );
   }
   const { outcome, mode } = run;
   if (outcome.kind !== "finished") return <RunProblem outcome={outcome} relay />;

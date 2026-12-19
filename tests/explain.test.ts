@@ -73,6 +73,8 @@ test("only assessments can include an explain section", () => {
 
 test.each([
   ["no model answer", VALID.replace("Model answer:", ""), /needs a "Model answer:"/],
+  ["two models", VALID.replace("There is no count yet.", "Model answer: Another."), /exactly one "Model answer:"/],
+  ["empty reason on correct option", VALID.replace("3. ", "   Why not:\n3. "), /the correct option can't have "Why not:"/],
   ["empty model", VALID.replace(/: The first[^]*?yet\./, ":"), /needs a "Model answer:"/],
   ["two correct options", VALID.replace("1. ", "1. (correct) "), /exactly one \(correct\) option/],
   ["no correct option", VALID.replace("(correct) ", ""), /exactly one \(correct\) option/],
@@ -119,6 +121,12 @@ test("malformed explanation records are rejected", () => {
     { x: { ...record, selfMark: "great" } }, { x: { ...record, at: "tomorrow" } },
     { x: { ...record, written: 5 } }, [record],
   ]) expect(parseSave(JSON.stringify({ ...emptySave(), explanations: bad }))).toBeNull();
+});
+
+test("invalid replay lists are rejected", () => {
+  for (const explanationReplays of [{}, [false], null]) {
+    expect(parseSave(JSON.stringify({ ...emptySave(), explanationReplays }))).toBeNull();
+  }
 });
 
 test("a downloaded progress backup restores the explanation", async () => {

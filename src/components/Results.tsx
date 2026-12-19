@@ -44,8 +44,7 @@ export function RestoredBanner({
   const switching = nextTrack && nextTrack !== currentTrack;
   const showReward = !quietHud && rpgReward && (rpgReward.xpGained > 0 || rpgReward.salvageGained > 0);
   return (
-    <div className="restored-box">
-      <div role="status">
+    <div className="restored-box" role={children ? undefined : "status"}>
       <h3>{mission.reviewSkill ? "Maintenance complete" : systemOnline ? `${mission.system} is back online` : "Repair done"}</h3>
       {showReward && (
         <p className="rpg-reward-line">
@@ -102,7 +101,6 @@ export function RestoredBanner({
           without help to prove the rest.
         </p>
       )}
-      </div>
       {children}
     </div>
   );

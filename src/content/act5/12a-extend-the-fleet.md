@@ -366,14 +366,14 @@ Lark and Swift wait on the pad, and the fleet sends every ordinary delivery past
 
 ## Explain
 
-In `test_dispatch_skips_rescue_drones`, both Kite and the rescue drone Lark can make the trip. The test expects `dispatch` to send Kite. Why give Lark the longer range?
+Suppose `test_dispatch_skips_rescue_drones` adds an ordinary drone, Kite, and a rescue drone, Lark. Both can make the trip. The test expects `dispatch` to send Kite. Why give Lark the longer range?
 
 Model answer: `dispatch` should choose the ordinary drone with the longest range that can make the trip. If it forgets to skip rescue drones, it will choose Lark and the test will fail. If Kite had the longer range, even the broken code would choose Kite.
 
 1. Rescue drones must always have the longest range.
-   Why not: Nothing requires that. Swift is a rescue drone with only 30 minutes of battery, so its range is shorter than Kite's. The test picks Lark's range on purpose.
-2. It makes the test run faster.
-   Why not: Range does not affect how fast the test runs. It sets which drone broken code would choose.
-3. `dispatch` crashes when no drone can make the trip.
-   Why not: `dispatch` returns `None` in that case, and this test has Kite able to fly.
+   Why not: A rescue drone can have a low battery and fly a shorter distance than an ordinary drone.
+2. A longer range makes Lark use less battery on this trip.
+   Why not: The test checks which drone gets picked, and Lark should stay on the pad.
+3. Lark needs extra range because rescue drones have to fly twice as far.
+   Why not: Both drones need enough range for the same trip out and back.
 4. (correct) If `dispatch` forgets to skip rescue drones, it will pick Lark and the test will catch the mistake.

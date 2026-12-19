@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { Game } from "../src/components/Game";
+import { emptySave, parseSave, reducer, type SaveData } from "../src/game/save";
 import { RestoredBanner } from "../src/components/Results";
 import { missionsById } from "../src/content";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -90,4 +92,27 @@ test("the prompt comes after the next mission button, so it never blocks", () =>
 test("terminal bench forwards the prompt", () => {
   const source = readFileSync("src/components/TerminalBench.tsx", "utf8");
   expect(source.match(/\{props\.afterRestored\}/g)).toHaveLength(2);
+});
+
+test("a restored finale reopens after reload but replay hides clues until a new pass", () => {
+  const missionId = "restart-outpost";
+  const start = reducer(emptySave(), {
+    type: "start", missionId, profile: { experience: "experienced", support: "challenge", background: [] },
+  });
+  const submit = (save: SaveData, passed: boolean) => reducer(save, {
+    type: "submitted", missionId, support: "challenge", passed, alsoRestores: [],
+  });
+  const reload = (save: SaveData) => renderToStaticMarkup(
+    <Game save={parseSave(JSON.stringify(save))!} profile={start.profile!} dispatch={() => {}} />,
+  );
+  expect(reload(start)).not.toContain("explain-it");
+  const passed = submit(start, true);
+  expect(reload(passed)).toContain("It never affects your progress.");
+  const saved = reducer(passed, { type: "explain", missionId, record: { choice: 1, correct: true, at } });
+  expect(reload(saved)).toContain('<details class="explain-it">');
+  const replay = reducer(saved, { type: "replay", missionId, hideExplanation: true });
+  expect(reload(replay)).not.toContain("explain-it");
+  const failed = submit(replay, false);
+  expect(reload(failed)).not.toContain("explain-it");
+  expect(reload(submit(failed, true))).toContain('<details class="explain-it">');
 });

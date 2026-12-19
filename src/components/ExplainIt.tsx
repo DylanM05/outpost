@@ -19,6 +19,7 @@ export function ExplainIt({ explain, record, firstTime, onSave }: {
   const [step, setStep] = useState(() => initialStep(record));
   // Saving the answer must leave the feedback open until the player closes it.
   const [initiallyOpen] = useState(!record);
+  const [showIntro] = useState(firstTime);
 
   function send(event: ExplainEvent) {
     const next = explainStep(step, event);
@@ -29,14 +30,14 @@ export function ExplainIt({ explain, record, firstTime, onSave }: {
   return (
     <details className="explain-it" open={initiallyOpen}>
       <summary>Explain it (optional)</summary>
-      {firstTime && <p>Optional. Choosing the best explanation helps the idea stick. It never affects your progress.</p>}
-      <fieldset>
+      {showIntro && <p>Optional. Choosing the best explanation helps the idea stick. It never affects your progress.</p>}
+      <fieldset aria-live="off">
         <legend><InlineMarkdown source={explain.question} /></legend>
         {step.at === "write" && (
           <>
             <label>
               In your own words (optional)
-              <textarea rows={3} value={step.written} onChange={e => send({ type: "type", text: e.target.value })} />
+              <textarea rows={3} maxLength={2000} value={step.written} onChange={e => send({ type: "type", text: e.target.value })} />
             </label>
             <button onClick={() => send({ type: "show-choices" })}>Show choices</button>
           </>
