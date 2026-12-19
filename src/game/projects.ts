@@ -1,5 +1,6 @@
 import type { Mission } from "../content/parse";
 import { trackOfRegion, type TrackId } from "../content/regions";
+import { isOnRoute, JOB_READY_ROUTE } from "../content/route";
 import { isRestored, isUnlocked, skillReport } from "./rules";
 import type { SaveData } from "./save";
 
@@ -12,14 +13,13 @@ export function projectPlan({
   save: SaveData;
   unlockAll?: boolean;
 }) {
-  // Until the release assessment lands, show the last project checkpoint
-  // without giving it assessment unlocks or credit for earlier work.
-  let index = missions.findIndex((mission) => mission.region === region && mission.assessment);
-  if (index < 0 && region === "act49") index = missions.findLastIndex(m => m.region === region);
+  const index = missions.findIndex((mission) => mission.region === region && mission.assessment);
   if (index < 0) return null;
   const project = missions[index];
   const track = trackOfRegion(region);
-  const earlier = missions.slice(0, index).filter((m) => trackOfRegion(m.region) === track);
+  // The route's finale counts only the road behind it, not optional side trips.
+  const finale = JOB_READY_ROUTE.at(-1)?.region === region;
+  const earlier = missions.slice(0, index).filter((m) => trackOfRegion(m.region) === track && (!finale || isOnRoute(m.region)));
   const available = (m: Mission) => isUnlocked(missions, save, missions.indexOf(m), unlockAll);
   const unfinished = earlier.filter((m) => !isRestored(save, m.id));
   const unlocked = available(project);

@@ -55,7 +55,7 @@ The middle column identifies existing related missions. A dash means the corresp
 | [Retrieval and generation](https://www.boot.dev/courses/learn-retrieval-augmented-generation) | Act 15 | Implement search, ranking, evaluation and grounded answers end to end |
 | [Pandas](https://www.boot.dev/courses/learn-pandas) | Act 45, The dispatch desk | Exercises cover the nine public chapter topics, from data formats and cleaning through joins, cohorts and lazy Polars queries. Includes a working Pandas CLI and PyArrow Parquet reads. |
 | [Power BI](https://www.boot.dev/courses/learn-power-bi) | — | Build data models, measures, visual reports and refresh workflows |
-| [First independent build](https://www.boot.dev/courses/build-personal-project-1) | The open field after Act IX covers choosing, planning, building and testing a project | Add teammate review and release |
+| [First independent build](https://www.boot.dev/courses/build-personal-project-1) | The open field after Act IX covers choosing, planning, building, testing, reviewing and releasing a project | Covered |
 | [Second independent build](https://www.boot.dev/courses/build-personal-project-2) | — | Add a second portfolio cycle with testing, release and feedback |
 | [Capstone](https://www.boot.dev/courses/build-capstone-project) | Act 9 | Support independent proposals, delivery and demo review |
 | [Programming careers](https://www.boot.dev/courses/learn-job-search) | — | Practice portfolio presentation, applications, interviews and follow-up |

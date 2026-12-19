@@ -17,6 +17,7 @@ function player(experience: "new" | "experienced", completed: string[] = []): Sa
 }
 
 const throughWorkshop = missions.filter((m) => ["act1", "act2", "act3", "act41", "act4", "act5"].includes(m.region)).map((m) => m.id);
+const throughWeatherPost = [...throughWorkshop, ...missions.filter((m) => m.region === "act50").map((m) => m.id)];
 
 test("every route stop is a real region, in play order", () => {
   const order = JOB_READY_ROUTE.map((s) => REGIONS.findIndex((r) => r.id === s.region));
@@ -39,10 +40,24 @@ test("every stop explains itself in one line", () => {
 test("a new player's next route mission is the first mission of Kestrel Ridge", () => {
   expect(routeProgress(missions, player("new")).next).toBe(missions.find((m) => m.region === "act1"));
 });
-test("after the workshop the road skips the Arcade and Wind and goes to the deep survey", () => {
+test("after the workshop the road skips the Arcade and Wind and goes to the weather post", () => {
   const p = routeProgress(missions, player("new", throughWorkshop));
-  expect(p.next?.region).toBe("act6");
+  expect(p.next?.region).toBe("act50");
   expect(p.stopsDone).toBe(6);
+});
+test("after the weather post the road goes to the deep survey", () => {
+  const p = routeProgress(missions, player("new", throughWeatherPost));
+  expect(p.next?.region).toBe("act6");
+  expect(p.stopsDone).toBe(7);
+});
+test("the route finishes only after the release is shipped", () => {
+  const road = missions.filter((m) => isOnRoute(m.region));
+  const beforeShip = road.filter((m) => m.id !== "ship-it").map((m) => m.id);
+  const almost = routeProgress(missions, player("new", beforeShip));
+  expect(almost.finished).toBe(false);
+  expect(almost.next?.id).toBe("ship-it");
+  expect(missions.filter((m) => m.region === "act49").map((m) => m.id).slice(-2)).toEqual(["review-a-teammates-change", "ship-it"]);
+  expect(routeProgress(missions, player("new", road.map((m) => m.id))).finished).toBe(true);
 });
 test("side-trip missions don't count toward the route", () => {
   const arcade = missions.filter((m) => m.region === "act44").map((m) => m.id);
@@ -58,9 +73,9 @@ test("experienced players get the same honest progress and nothing locks", () =>
   expect(p.next?.region).toBe("act1");
 });
 
-test("finishing the workshop continues to the deep survey on the route", () => {
+test("finishing the workshop continues to the weather post on the route", () => {
   const last = missions.filter((m) => m.region === "act5").at(-1)!;
-  expect(campaignContinuation(missions, player("new", throughWorkshop), last)?.region).toBe("act6");
+  expect(campaignContinuation(missions, player("new", throughWorkshop), last)?.region).toBe("act50");
 });
 test("with the route off, Continue is unchanged", () => {
   const save = { ...player("new", throughWorkshop), profile: { ...player("new").profile!, route: "off" as const } };
@@ -87,7 +102,7 @@ test("a finished route falls back to other tracks after Python", () => {
 
 test("finishing a side trip returns to the first unfinished route stop", () => {
   const arcade = missions.filter(m => m.region === "act44");
-  const save = player("new", [...throughWorkshop, ...arcade.map(m => m.id)]);
+  const save = player("new", [...throughWeatherPost, ...arcade.map(m => m.id)]);
   expect(campaignContinuation(missions, save, arcade.at(-1)!)?.region).toBe("act6");
 });
 

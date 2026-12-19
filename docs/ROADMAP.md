@@ -104,7 +104,7 @@ The next two jobs depend on the timed playthrough of Job I. Split any mission th
 
 ## Learning loop now implemented
 
-Outpost has **904 campaign missions across 49 regions** in six independent tracks. Python & Systems has 648 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **912 campaign missions across 50 regions** in six independent tracks. Python & Systems has 656 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 

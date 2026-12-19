@@ -56,7 +56,7 @@ It's playable entirely in the browser:
 
 ## Job-ready route
 
-Follow the **Main road** in the Station Atlas through Acts I–IX and Lab I. Finish in **The open field**, where you plan, build and test a Python tool from a brief or your own idea. Continue stays in an optional side trip until you finish that region. Turn off **Follow the route** in the top bar to continue in track order. Project files stay in this browser on this device.
+Follow the **Main road** in the Station Atlas through Acts I–IX, Lab I and Job I. Finish in **The open field**, where you plan, build and test a Python tool from a brief or your own idea, review a teammate's change and ship it as `v1.0`. Continue stays in an optional side trip until you finish that region. Turn off **Follow the route** in the top bar to continue in track order. Project files stay in this browser on this device.
 
 ## Set up your engineer
 
