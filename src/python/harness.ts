@@ -703,7 +703,7 @@ def _run_tests(subject_code, compiled_tests, out):
             sys.settrace(None)
     except _TooLong as exc:
         too_long = True
-        error = {"type": "TimeoutError", "message": "your tests took more than 100,000 steps on the working code. Look for a loop that never ends.", "line": _user_line(exc)}
+        error = {"type": "TimeoutError", "message": "your tests took more than 100,000 steps on the working code. Look for a loop that never ends or runs far too many times.", "line": _user_line(exc)}
     except AssertionError as exc:
         error = {"type": "AssertionError", "message": "this test failed on the working code. A test should pass when the code is right, so check what you expected.", "line": _user_line(exc)}
     except (Exception, SystemExit) as exc:
@@ -713,15 +713,34 @@ def _run_tests(subject_code, compiled_tests, out):
     return {"error": error, "too_long": too_long, "calls": calls}
 
 
-def _test_requirements(user_code, subject, calls):
+def _broad_handler(tree):
+    # Raising from the trace callback disables tracing. A catch-all could
+    # swallow the limit and let an endless loop continue without a counter.
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        if node.type is None or any(
+            isinstance(t, ast.Name) and t.id == "BaseException" or
+            isinstance(t, ast.Attribute) and t.attr == "BaseException"
+            for t in ast.walk(node.type)
+        ):
+            return node.lineno
+
+
+def _test_requirements(tree, subject, calls):
     functions = _functions(subject)
     target = functions[-1]
-    tree = ast.parse(user_code)
-    uses_assert = any(isinstance(node, ast.Assert) for node in ast.walk(tree))
-    redefined = next((node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in functions), None)
+    definitions = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    redefined = next((n.name for n in definitions if n.name in functions), None)
+    uses_assert = any(isinstance(n, ast.Assert) for n in ast.walk(tree))
     called = calls > 0 and not redefined
-    call_hint = (f"Don't define {redefined} yourself: the working code is already loaded. Call it and check what it returns." if redefined else
-                 f"Your tests never call {target}. A test has to run the code to check it.")
+    if redefined:
+        call_hint = f"Don't define {redefined} yourself: the working code is already loaded. Call it and check what it returns."
+    elif any(isinstance(n, ast.Assert) for fn in definitions for n in ast.walk(fn)):
+        call_hint = (f"Your tests never call {target}. If your checks are inside a function, "
+                     "write them outside it or call the function yourself.")
+    else:
+        call_hint = f"Your tests never call {target}. A test has to run the code to check it."
     return [
         ("Your tests use assert", uses_assert, "" if uses_assert else "Write at least one line that starts with assert."),
         (f"Your tests call {target}", called, "" if called else call_hint),
@@ -759,9 +778,17 @@ def run_mission(user_code, check_code, hidden_code="", setup="", subject=""):
         else:
             try:
                 if testing:
-                    working = _run_tests(subject, compiled, program_out)
-                    if working["error"]:
-                        result["error"] = {"phase": "runtime", **working["error"]}
+                    tree = ast.parse(user_code)
+                    handler_line = _broad_handler(tree)
+                    if handler_line:
+                        result["error"] = {
+                            "phase": "runtime", "type": "TestError", "line": handler_line,
+                            "message": "This except can catch the step limit. Remove it or name a specific error to catch.",
+                        }
+                    else:
+                        working = _run_tests(subject, compiled, program_out)
+                        if working["error"]:
+                            result["error"] = {"phase": "runtime", **working["error"]}
                 elif not cli:
                     exec(compiled, namespace)
             except SystemExit:
@@ -779,7 +806,7 @@ def run_mission(user_code, check_code, hidden_code="", setup="", subject=""):
             if cli:
                 extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
             elif testing:
-                before = _test_requirements(user_code, subject, working["calls"])
+                before = _test_requirements(tree, subject, working["calls"])
                 extra = lambda check: _test_scope(check, subject, compiled)
             _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra, before)
     finally:

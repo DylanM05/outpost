@@ -1,5 +1,6 @@
 import { loadPyodide, type PyodideInterface } from "pyodide";
 import { beforeAll, describe, expect, test } from "vitest";
+import { explainError } from "../src/game/errors";
 import { HARNESS_PY, type RunResult } from "../src/python/harness";
 
 let pyodide: PyodideInterface;
@@ -364,6 +365,30 @@ describe("test-writing missions", () => {
     const r = tests("while True:\n    pass\n");
     expect(r.error).toMatchObject({ type: "TimeoutError" });
     expect(r.error!.message).toContain("100,000 steps");
+  });
+
+  test.each(["except:", "except BaseException:", "except (ValueError, BaseException):"])(
+    "%s cannot swallow the step limit", (handler) => {
+      const r = tests(`for i in range(110000):\n    try:\n        x = i\n    ${handler}\n        pass\n`);
+      expect(r.error).toMatchObject({ line: 4, message: expect.stringContaining("step limit") });
+      expect(r.checks).toEqual([]);
+    },
+  );
+
+  test("ordinary exception handlers can still run", () => {
+    const r = tests("try:\n    assert is_cold(0)\nexcept ValueError:\n    pass");
+    expect(r.error).toBeNull();
+    expect(r.checks.every(c => c.passed)).toBe(true);
+  });
+
+  test("explains why an uncalled test function did not check the subject", () => {
+    const r = tests("def test_cold():\n    assert is_cold(0)\n");
+    expect(r.checks[1]).toMatchObject({ passed: false, detail: expect.stringContaining("call the function yourself") });
+  });
+
+  test("error help points back to the expected result and large loops", () => {
+    expect(explainError("AssertionError")).toContain("expected answer");
+    expect(explainError("TimeoutError")).toContain("too many times");
   });
 
   test("assert True alone fails the built-in checks", () => {

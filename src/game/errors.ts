@@ -20,8 +20,8 @@ const PYTHON_EXPLANATIONS: Record<string, string> = {
   RecursionError:
     "A function kept calling itself and never reached a base case that stops it. Check that every call moves closer to the base case, and that the base case catches every way of getting there.",
   SystemExit: "Remove the call to exit() so the tests can run.",
-  AssertionError: "An assert line was false. In a test, that means the code didn't do what the test expects.",
-  TimeoutError: "The code ran far longer than it should. Look for a loop whose condition never becomes false.",
+  AssertionError: "An assert line was false. If the code is known to work, check the expected answer in your test.",
+  TimeoutError: "The code ran far longer than it should. Look for a loop that never ends or runs too many times.",
 };
 
 const JS_EXPLANATIONS: Record<string, string> = {
