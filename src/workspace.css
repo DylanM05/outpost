@@ -47,6 +47,17 @@
   background: #29465b;
   color: white;
 }
+.game .topbar .repo-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  color: #7f93a6;
+  transition: color .15s, background .15s;
+}
+.game .topbar .repo-link:hover { color: #e1ecf6; background: #1a3042; }
 .game .topbar .region-switcher svg, .game .depot-trigger .rpg-stat { color: #ffb54f; }
 .game .topbar .region-switcher-name {
   border-left: 1px solid #526474;
