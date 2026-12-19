@@ -69,6 +69,44 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     expect(solved.filter((c) => !c.passed)).toEqual([]);
   }, 300_000);
 
+  it("prove it rejects five happy-path tests", async () => {
+    const mission = terminalMissions.find(m => m.id === "prove-it-with-tests")!;
+    await prepare(mission);
+    const tests = Array.from({ length: 5 }, (_, i) =>
+      "def test_add_" + i + "():\n    from core import add_entry\n    assert add_entry('log', 'rain', [])['text'] == 'rain'");
+    await machine.call(setupCode("cd project\ncat >test_core.py <<'PY'\n" + tests.join("\n") + "\nPY"));
+    const result = await checks(mission, "");
+    expect(result.filter(c => !c.hidden && !c.passed)).toEqual([]);
+    expect(result.some(c => c.label.includes("Broken version") && !c.passed)).toBe(true);
+  }, 300_000);
+
+  it("open field carries an original project between checkpoints", async () => {
+    const field = terminalMissions.filter(m => m.region === "act49");
+    const steps = [
+      field[0].solution.replace("echo fieldlog", "echo own"),
+      field[1].solution,
+      "cd project && echo 'print(42)' > core.py && git add core.py && git commit -qm Core",
+      "cd project && cp core.py own.py && git add own.py && git commit -qm Command",
+      "cd project && echo 'print(24)' >> own.py && git commit -qam Store",
+      'cd project && for i in 1 2 3 4 5; do echo "def test_$i(): assert 1" >> test_core.py; done',
+    ];
+    let home = "";
+    for (const [index, step] of steps.entries()) {
+      const mission = field[index];
+      await machine.reset();
+      if (mission.rootSetup) await machine.call(setupCode(mission.rootSetup, true));
+      if (index) {
+        expect(mission.workspaceFrom).toBe(field[index - 1].id);
+        await machine.call(loadWorkspaceCode(home));
+      }
+      await machine.call(setupCode(mission.setup));
+      expect((await checks(mission, "")).some(c => !c.passed)).toBe(true);
+      await machine.call(setupCode(step));
+      expect((await checks(mission, "")).filter(c => !c.passed)).toEqual([]);
+      home = await machine.call<string>(saveWorkspaceCode(1_000_000));
+    }
+  }, 600_000);
+
   it("coast-filter restores the local server and accepts a saved, two-step pipeline", async () => {
     const mission = terminalMissions.find(m => m.id === "coast-filter")!;
     await prepare(mission);
