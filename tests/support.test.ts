@@ -61,7 +61,7 @@ test("predict missions don't move support", () => {
   expect(supportChoice(byId("search-the-archive"), save, allMissions)).toMatchObject({ level: "standard", step: null });
 });
 
-test("the lesson starts open at Standard until the mission is done, and closed at Challenge", () => {
+test("the lesson shortcut appears at Guided and on unfinished Standard missions", () => {
   const fresh = player("standard");
   expect(lessonStartsOpen(byId("find-the-jumps"), fresh, "guided")).toBe(true);
   expect(lessonStartsOpen(byId("find-the-jumps"), fresh, "standard")).toBe(true);

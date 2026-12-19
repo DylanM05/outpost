@@ -12,7 +12,7 @@ const LANE_COLORS = 5;
 // last commit. It refreshes after every command.
 export function RepoScene() {
   const view = useSyncExternalStore(relay.subscribe, relay.getRepoView);
-  if (!view) return null;
+  if (!view) return <p className="muted">Git history will appear when the terminal connects.</p>;
   if (view.repo === null) {
     return (
       <figure className="repo" aria-label="Git repository">

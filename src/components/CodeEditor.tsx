@@ -166,6 +166,7 @@ function createState(doc: string, props: RefObject<Props>): EditorState {
           : lang === "go" ? go() : lang === "c" ? cpp() : python();
   const extensions: Extension[] = [
     lineNumbers(),
+    EditorView.lineWrapping,
     highlightActiveLineGutter(),
     highlightActiveLine(),
     drawSelection(),

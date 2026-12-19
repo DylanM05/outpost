@@ -33,7 +33,7 @@ assessment: true             # optional; only for an act's final independent mis
 
 ## Briefing          story and why it matters (Markdown)
 ## Objective         exactly what to build, with an example
-## Concept           the lesson; open by default at Guided support
+## Concept           shown under Lesson, or Reference for assessments
 ## Hints             a numbered list, one hint per line, gentlest first
 ## Starter           code for every support level, or use the three below
 ## Starter: guided
