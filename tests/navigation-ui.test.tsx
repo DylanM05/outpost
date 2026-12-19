@@ -545,6 +545,17 @@ test("RestoredBanner renders rpg-reward-line only when provided and not quiet", 
   expect(withoutReward).not.toContain("rpg-reward-line");
 });
 
+test.each(["guided", "standard", "challenge"] as const)("the objective opens first at %s support", support => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support, fixedSupport: support };
+  save.currentMission = missions[0].id;
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} />);
+
+  expect(html).toContain('aria-controls="brief-objective" aria-pressed="true"');
+  expect(html).toContain('id="brief-lesson" hidden=""');
+  expect(html.includes('class="lesson-link"')).toBe(support !== "challenge");
+});
+
 test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button when stocked", () => {
   const bossMission = missions.find((m) => m.assessment && m.region === "act1")!;
   const save = {

@@ -100,7 +100,7 @@ export function Brief({
   const viewedSolution = Boolean(save.solutionsViewed?.[mission.id]);
   const showSolutionOffer = canViewSolution(mission, save);
   const offerEasier = easierStart(mission, save, choice);
-  const lessonOpen = lessonStartsOpen(mission, save, support);
+  const showLessonShortcut = lessonStartsOpen(mission, save, support);
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
   const scanActive = save.rpg?.scanActiveFor === mission.id;
 
@@ -207,7 +207,7 @@ export function Brief({
 
         <Markdown source={mission.briefing} />
 
-        {lessonOpen && (
+        {showLessonShortcut && (
           <button type="button" className="lesson-link" onClick={() => setSection("lesson")}>
             <svg
               width="18"
@@ -220,7 +220,7 @@ export function Brief({
             >
               <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
             </svg>
-            {mission.assessment ? "Open reference" : "Read lesson"} on{" "}
+            Read lesson on{" "}
             {mission.skills.map((s) => SKILLS[s].name.toLowerCase()).join(", ")}
           </button>
         )}
@@ -503,7 +503,12 @@ function MaintenanceBrief({
             </p>
           </div>
         )}
-        <button className="quiet return-button" onClick={() => onOpen(campaign.id)}>
+        <button
+          type="button"
+          className="quiet return-button"
+          value={campaign.id}
+          onClick={event => onOpen(event.currentTarget.value)}
+        >
           Return to campaign
         </button>
 

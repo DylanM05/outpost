@@ -202,13 +202,8 @@ export function codeFor(mission: Mission, save: SaveData, catalog: Mission[]): s
   return save.drafts[mission.id] ?? mission.starters[supportFor(mission, save, catalog)];
 }
 
-// True when the mission uses a skill the player hasn't yet written code for
-// in another mission, so its lesson should open by default. Predict missions
-// don't count: the first time you write a binary search, you want the lesson
-// even if you've traced one.
-// Every mission brings one new idea, so its lesson starts open the first time
-// through, unless the player is at Challenge. A collapsed lesson stays one
-// click away, and the final mission's reference is always collapsed.
+// The briefing always opens on Objective. This rule adds a Read lesson
+// shortcut there. The Lesson or Reference tab is available at every level.
 export function lessonStartsOpen(mission: Mission, save: SaveData, support: SupportLevel): boolean {
   if (mission.assessment) return false;
   return support === "guided" || (support === "standard" && !isRestored(save, mission.id));

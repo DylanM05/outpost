@@ -195,8 +195,8 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
                 Which of these have you used? <span className="optional">Optional</span>
               </legend>
               <p className="field-note">
-                If you already program, select the languages you know. Other paths will start on Standard with the
-                lesson open.
+                Select the languages you know. If you already program, other paths start on Standard.
+                Each mission opens with its objective. Choose Lesson when you want help.
               </p>
               <div className="chips">
                 {BACKGROUND_OPTIONS.map((option) => (
