@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import type { Mission, SupportLevel } from "../content/parse";
 import { comparePrediction } from "../game/predict";
 import { SUPPORT_LABEL, type SupportChoice } from "../game/rules";
@@ -48,6 +48,7 @@ export interface BenchProps {
   // Set after several failed submissions, when a more complete starter exists.
   easierStart: SupportLevel | null;
   onEasierStart(): void;
+  afterRestored?: ReactNode;
 }
 
 export function shouldShowConfidence(mission: Mission, support: SupportChoice, completed?: boolean): boolean {
@@ -153,7 +154,11 @@ function CodeBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <CodeResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <CodeResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -229,7 +234,11 @@ function PredictBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <PredictResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <PredictResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -271,6 +280,7 @@ function CodeResults({
   onEasierStart,
   rpgReward,
   quietHud,
+  afterRestored,
 }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
@@ -309,7 +319,9 @@ function CodeResults({
           onOpen={onOpen}
           rpgReward={rpgReward}
           quietHud={quietHud}
-        />
+        >
+          {afterRestored}
+        </RestoredBanner>
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
@@ -322,7 +334,7 @@ function CodeResults({
   );
 }
 
-function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
+function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud, afterRestored }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
@@ -365,7 +377,9 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
           onOpen={onOpen}
           rpgReward={rpgReward}
           quietHud={quietHud}
-        />
+        >
+          {afterRestored}
+        </RestoredBanner>
         <Output result={result} title="The program printed" plain />
       </>
     );
