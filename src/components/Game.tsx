@@ -246,6 +246,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     }
   }, [save, rpgPrefs.quietHud, rpgPrefs.soundEnabled]);
   const review = mission.reviewSkill ? save.reviews[mission.reviewSkill] : undefined;
+  // A pass advances the schedule. Keep showing the just-finished workspace
+  // until the next review actually starts.
+  const reviewRound = review && (review.active ? review.round : review.round - 1);
   const noHelp = noHelpActive(mission, save);
   const replaying = inBlindRun(mission, save);
   const progress = blindProgress(save);
@@ -436,7 +439,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     setBusy(mode);
     const outcome =
       target.kind === "terminal"
-        ? await relay.check(target, mode, code)
+        ? await relay.check(target, mode, code, reviewRound)
         : await runnerFor(target.language).run(
             predicting ? target.program : inspecting ? target.starters.standard : code,
             predicting || inspecting ? "" : target.checks,
@@ -896,6 +899,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           busy={busy}
           runnerStatus={runnerStatus}
           run={run}
+          reviewRound={reviewRound}
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}

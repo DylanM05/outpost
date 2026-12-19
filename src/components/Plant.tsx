@@ -615,7 +615,7 @@ function StationLog({ missions, save }: { missions: Mission[]; save: SaveData })
 // The player's home directory in the relay machine, with the terminal's
 // current directory marked. It refreshes after every command.
 function FilesScene() {
-  const view = useSyncExternalStore(relay.subscribe, relay.getView);
+  const view = useSyncExternalStore(relay.subscribe, relay.getView, () => null);
   if (!view) return <p className="muted">Files will appear when the terminal connects.</p>;
   const outside = view.cwd !== null && view.cwd !== view.root && !view.cwd.startsWith(view.root + "/");
   return (

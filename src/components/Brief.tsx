@@ -20,6 +20,7 @@ import {
   starterChangesAtLevel,
   SUPPORT_LABEL,
   systemProgress,
+  campaignContinuation,
   trackEntry,
   type SupportChoice,
 } from "../game/rules";
@@ -519,7 +520,7 @@ function MaintenanceBrief({
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
   const scanActive = save.rpg?.scanActiveFor === mission.id;
   const track = trackOfRegion(regionOf(mission));
-  const campaign = trackEntry(missions, track, save) ?? missions[0];
+  const campaign = campaignContinuation(missions, save, mission) ?? trackEntry(missions, track, save) ?? missions[0];
 
   return (
     <section ref={pane} className="brief" data-tour="brief" aria-labelledby="mission-title">

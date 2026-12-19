@@ -72,3 +72,22 @@ test("Return to campaign targets the active maintenance call’s track", () => {
   const firstJsMission = missions.find(m => trackOfRegion(m.region) === "javascript")!;
   expect(html).toContain(`value="${firstJsMission.id}">Return to campaign</button>`);
 });
+
+test.each([
+  ["streams", "act41"],
+  ["git-history", "act5"],
+] as const)("a %s review returns a route learner to the next main-road repair", (skill, region) => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support: "guided" };
+  const next = missions.find(m => m.region === region)!;
+  const at = new Date(Date.now() - 2 * DAY).toISOString();
+  for (const m of missions.slice(0, missions.indexOf(next))) {
+    if (m.region === "act51" || m.region === "act52") continue;
+    save.completions[m.id] = [{ at, support: "guided", hintsUsed: 0, submits: 1, viaAssessment: false }];
+  }
+  const call = maintenanceCalls(missions, reviewMissions, save).find(c => c.skill === skill)!;
+  const active = reducer(save, { type: "review-start", skill: call.skill, missionId: call.mission.id, state: call.state });
+  const html = renderToStaticMarkup(<Game save={active} profile={save.profile} dispatch={() => {}} />);
+  expect(html).toContain(`value="${next.id}">Return to campaign</button>`);
+  expect(html).toContain("Maintenance call at the " + call.mission.system.toLowerCase());
+});
