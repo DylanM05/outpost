@@ -78,7 +78,7 @@ RUN npm run build
 FROM golang:1.25-bookworm AS go-tools
 FROM node:24-bookworm-slim AS test-tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates gcc libc6-dev python3-venv python3-tk xvfb xauth libgl1 libglib2.0-0 \
+      ca-certificates gcc libc6-dev python3-venv python3-tk xvfb libgl1 libglib2.0-0 \
  && rm -rf /var/lib/apt/lists/* \
  && python3 -m venv /opt/desktop \
  && /opt/desktop/bin/pip install --no-cache-dir --only-binary=:all: \
@@ -90,7 +90,7 @@ ENV PATH="/usr/local/go/bin:${PATH}" \
     OUTPOST_DATA_PYTHON=/opt/desktop/bin/python
 WORKDIR /app
 COPY --from=build /app/ /app/
-CMD ["xvfb-run", "-a", "bash", ".forgejo/scripts/test.sh"]
+CMD ["bash", ".forgejo/scripts/test.sh", "core"]
 
 FROM nginx:alpine AS production
 RUN apk upgrade --no-cache

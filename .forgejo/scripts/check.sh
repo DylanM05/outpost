@@ -3,6 +3,7 @@ set -euo pipefail
 sed 's#https://github.com/actions/#actions/#g' .forgejo/workflows/ci-cd.yml | actionlint -shellcheck= -
 for file in .forgejo/scripts/*.sh; do bash -n "$file"; done
 sh -n .forgejo/scripts/smoke.sh
+node --check .forgejo/scripts/relay-progress.mjs
 bash .forgejo/scripts/test-deploy.sh
 
 # Include committed files only. A branch's first push has a zero before SHA.

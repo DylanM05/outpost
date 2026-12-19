@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: outpost-${{ github.ref }}
-  cancel-in-progress: false
+  # A replacement branch build can supersede an old one. Never cancel a rollout.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
@@ -59,12 +60,20 @@ jobs:
           trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL \
             --ignore-unfixed --exit-code 1 --no-progress "outpost-ci:$GITHUB_RUN_ID"
           bash .forgejo/scripts/preview-image.sh "outpost-ci:$GITHUB_RUN_ID"
-      - name: Run all missions, native downloads and relay tests
+      - name: Test game, browser missions and native downloads
+        id: core
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
-        run: |
-          docker run --rm --network none --name "outpost-tests-$GITHUB_RUN_ID" "outpost-tests:$GITHUB_RUN_ID"
+        run: bash .forgejo/scripts/run-suite.sh core 15m
+      - name: Test the relay machine
+        id: machine
+        if: ${{ !cancelled() && steps.core.outcome == 'success' }}
+        run: bash .forgejo/scripts/run-suite.sh machine 5m
+      - name: Play every terminal mission on the relay
+        id: missions
+        if: ${{ !cancelled() && steps.machine.outcome == 'success' }}
+        run: bash .forgejo/scripts/run-suite.sh missions 60m
       - name: Replace the live service only for current main
-        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ success() && steps.missions.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID"
       - name: Clean up this run
         if: ${{ always() }}

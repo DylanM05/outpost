@@ -8,7 +8,8 @@
 - A locked dependency install, freshly built or cached relay snapshot, TypeScript checks and Vite build. The runner also builds the native download tests with Go, C, Python, Tk, pygame and the data libraries.
 - Validation of the existing Compose project and port binding. Branch runs inspect the deployment target without replacing the service.
 - Trivy on the production image for fixable high and critical vulnerabilities. Every built file must match the copy in the test image. An isolated nginx container must serve the entry point, language runtimes and relay snapshot with the expected content types.
-- Both Vitest suites, including the emulated Linux machine. The run fails if a test is skipped. The relay tests run serially to avoid competing for emulator time.
+- Three separately timed test steps cover the game and native downloads (15 minutes), relay machine (5 minutes), and all terminal missions (60 minutes). These are limits, not expected durations. Skipped tests fail the run. Only the first step needs a desktop display. It checks that Tk can open a window within 30 seconds.
+- The two relay steps run serially to avoid competing for emulator time. The log names each test as it starts, reports elapsed time every 30 seconds during long cases, and stops at the first failure. A newer push can supersede branch verification. Main deployments always run to completion.
 
 ## Automatic rollout
 
