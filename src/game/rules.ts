@@ -140,18 +140,26 @@ export interface SupportStep {
 
 // Support is about how much code you're given to write, so only code
 // missions move it: tracing a program cleanly says little about writing one.
+// A task inside a mostly supplied program only speaks for the skill the task
+// itself uses. A clean inspection doesn't fade support either, since spotting
+// faults isn't writing the fix from less, but a struggle there still brings
+// help back. Each mission fades support at most once: replaying a solved
+// mission cleanly is not new evidence.
 export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId, except?: string, missionTrack?: TrackId) {
   const firstCampaign = catalog.find((m) => !m.reviewSkill && m.skills.includes(skill));
   const track = missionTrack ?? (firstCampaign ? trackOfRegion(firstCampaign.region) : undefined);
   const history = catalog
-    .filter((m) => m.id !== except && m.kind === "code" && m.skills.includes(skill))
-    .flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ missionId: m.id, c })))
+    .filter((m) => m.id !== except && m.kind === "code" && creditedSkills(m).includes(skill))
+    .flatMap((m) => (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ missionId: m.id, inspection: !!m.inspection, c })))
     .sort((a, b) => a.c.at.localeCompare(b.c.at));
 
   let level: SupportLevel = (track && save.profile?.trackSupport?.[track]) ?? save.profile?.support ?? "guided";
   let step: SupportStep | null = null;
-  for (const { missionId, c } of history) {
-    const reason = solvedCleanly(c) ? "clean" : struggled(c) ? "struggle" : null;
+  const faded = new Set<string>();
+  for (const { missionId, inspection, c } of history) {
+    const clean = solvedCleanly(c) && !inspection && !faded.has(missionId);
+    const reason = clean ? "clean" : struggled(c) ? "struggle" : null;
+    if (clean) faded.add(missionId);
     const next = reason === "clean" ? lessSupport(level) : reason === "struggle" ? moreSupport(level) : level;
     if (reason && next !== level) step = { missionId, to: next, reason };
     level = next;
@@ -337,7 +345,70 @@ export function campaignContinuation(
   return nextMission(missions, save, anchor, unlockAll) ?? nextMission(missions, save, -1, unlockAll);
 }
 
-export type Evidence = "retained" | "demonstrated" | "practiced" | "untried";
+// The evidence ladder, weakest first. Recognized: predicted what a program
+// prints. Practiced: wrote or fixed code with help, at Guided support, or
+// inspected a change for faults. Demonstrated: implemented it independently,
+// or solved a terminal mission unaided. Retained: passed a spaced review.
+export type Evidence = "retained" | "demonstrated" | "practiced" | "recognized" | "untried";
+export const EVIDENCE_ORDER: readonly Evidence[] = ["untried", "recognized", "practiced", "demonstrated", "retained"];
+export const EVIDENCE_LABEL: Record<Evidence, string> = {
+  retained: "Retained",
+  demonstrated: "Demonstrated",
+  practiced: "Practiced",
+  recognized: "Recognized",
+  untried: "Not yet",
+};
+
+// A few missions hand over a working program and ask for one small piece of
+// it. Their front matter lists every skill the program shows, but the player
+// only writes the part named here, so only that part earns evidence or moves
+// support. Missions not listed credit all of their skills.
+export const SUPPLIED_TASK_SKILLS: Readonly<Record<string, readonly SkillId[]>> = {
+  // The broker, routing and auth are supplied; the task is three COUNT queries.
+  "build-your-outpost": ["sql"],
+  // The paint helpers are supplied; the task orders three calls in draw().
+  "skiff-render": ["python-game"],
+};
+
+export function creditedSkills(mission: Pick<Mission, "id" | "skills">): readonly SkillId[] {
+  return SUPPLIED_TASK_SKILLS[mission.id] ?? mission.skills;
+}
+
+// Skills that are themselves about predicting output, so an unaided
+// prediction demonstrates them rather than only recognizing them.
+export const PREDICTION_SKILLS: readonly SkillId[] = ["reading-code"];
+
+// Writing code or working a terminal can show any skill independently. A
+// prediction can only show a skill that is about predicting.
+export function canDemonstrate(mission: Pick<Mission, "kind" | "inspection">, skill?: SkillId): boolean {
+  if (mission.kind === "predict") return skill !== undefined && PREDICTION_SKILLS.includes(skill);
+  return mission.kind === "terminal" || (mission.kind === "code" && !mission.inspection);
+}
+
+// What one completion shows about one skill, or null when it shows nothing:
+// restored by an assessment, or a skill the player didn't work on.
+export function completionEvidence(
+  completion: Completion,
+  mission: Pick<Mission, "id" | "kind" | "skills" | "inspection">,
+  skill: SkillId,
+): "recognized" | "practiced" | "demonstrated" | null {
+  if (completion.viaAssessment || !creditedSkills(mission).includes(skill)) return null;
+  if (mission.kind === "predict") {
+    // A program to read is the same at every support level, like a terminal.
+    const unaided = !completion.solutionViewed && completion.hintsUsed === 0;
+    return canDemonstrate(mission, skill) && unaided ? "demonstrated" : "recognized";
+  }
+  return canDemonstrate(mission, skill) && isIndependent(completion, mission) ? "demonstrated" : "practiced";
+}
+
+// The test the maintenance baseline and the Skills page share.
+export function demonstratesSkill(
+  completion: Completion,
+  mission: Pick<Mission, "id" | "kind" | "skills" | "inspection">,
+  skill: SkillId,
+): boolean {
+  return completionEvidence(completion, mission, skill) === "demonstrated";
+}
 
 // Independent means the player solved it without step-by-step code, hints, or opening the reference solution.
 // Terminal missions start from the same empty shell at every level, so Guided
@@ -363,16 +434,13 @@ export interface SkillReport {
 export function skillReport(missions: Mission[], save: Pick<SaveData, "completions" | "reviews">): SkillReport[] {
   return (Object.keys(SKILLS) as SkillId[]).map((id) => {
     const related = missions.filter((m) => m.skills.includes(id));
-    const played = related.flatMap((m) =>
-      (save.completions[m.id] ?? []).filter((c) => !c.viaAssessment).map((c) => ({ mission: m, c })),
-    );
-    const evidence: Evidence = save.reviews[id]?.retainedAt
-      ? "retained"
-      : played.some(({ mission, c }) => isIndependent(c, mission))
-        ? "demonstrated"
-        : played.length > 0
-          ? "practiced"
-          : "untried";
+    let evidence: Evidence = save.reviews[id]?.retainedAt ? "retained" : "untried";
+    for (const m of related) {
+      for (const c of save.completions[m.id] ?? []) {
+        const shown = completionEvidence(c, m, id);
+        if (shown && EVIDENCE_ORDER.indexOf(shown) > EVIDENCE_ORDER.indexOf(evidence)) evidence = shown;
+      }
+    }
     return { id, ...SKILLS[id], evidence, missions: related };
   });
 }

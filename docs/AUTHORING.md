@@ -45,7 +45,7 @@ assessment: true             # optional; only for an act's final independent mis
 ## Hidden checks     Python run by Submit only (optional)
 ## Solution          reference solution; must pass every check
 ## Restored          what happens in the world once it's fixed
-## Explain           optional; only on assessment missions
+## Explain           optional on campaign missions
 ```
 
 Code sections hold one fenced code block. A `## ` heading can't appear inside a code block, because the parser splits sections on those headings.
@@ -84,7 +84,7 @@ The solution may change only fault lines. Write checks that catch the original m
 
 ### Explain prompts
 
-After `## Restored` on an assessment mission, you can ask the player to explain one idea. Players can skip it without affecting progress. Start with *what* the code does. Later, ask *why* it works or why it is fast enough. Start again with *what* when moving to a new domain such as the terminal.
+After `## Restored` on a practice mission or assessment, you can ask the player to explain one idea. Players can skip it without affecting progress. Start with *what* the code does. Later, ask *why* it works or why it is fast enough. Start again with *what* when moving to a new domain such as the terminal.
 
 ```markdown
 ## Explain

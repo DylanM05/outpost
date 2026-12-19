@@ -8,6 +8,8 @@ import { shouldShowConfidence, type BenchProps, type RunMode } from "./Bench";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { RelayTerminal } from "./RelayTerminal";
 import { MOD_KEY, RestoredBanner, RunProblem, Tests } from "./Results";
+import { submitFeedback } from "./feedback";
+import { SubmitFeedbackNote } from "./SubmitFeedback";
 
 const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
 
@@ -194,7 +196,15 @@ function TerminalResults(props: BenchProps) {
     );
   }
   const { outcome, mode } = run;
-  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} relay />;
+  const feedback = props.noHelp ? null : submitFeedback(mission, run);
+  if (outcome.kind !== "finished") {
+    return (
+      <>
+        <RunProblem outcome={outcome} relay />
+        <SubmitFeedbackNote feedback={feedback} />
+      </>
+    );
+  }
   const { result } = outcome;
   if (result.error) {
     return (
@@ -221,7 +231,8 @@ function TerminalResults(props: BenchProps) {
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
-      <Tests result={result} checks />
+      <SubmitFeedbackNote feedback={feedback} />
+      <Tests result={result} checks spotlight={feedback?.spotlight ?? null} />
     </>
   );
 }

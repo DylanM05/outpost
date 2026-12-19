@@ -117,3 +117,17 @@ def flight_length(grid, stops):
 ## Restored
 
 The pilot can check a whole flight. Next, the survey core will have to find the stops on the map itself.
+
+## Explain
+
+What would `flight_length(["S.#."], [(0, 0), (0, 1), (0, 3)])` return if the loop added every leg's distance without checking for `-1`?
+
+Model answer: It would return `0`. The first leg adds `1` and the blocked leg adds `-1`, so the impossible flight looks free. `-1` is a signal that no path exists. It isn't a distance, so it has to stop the plan before it reaches the total.
+
+1. A `TypeError`, because `-1` can't be added to a distance.
+   Why not: `-1` is an ordinary integer, so Python adds it without complaint. That is why the bug is easy to miss.
+2. (correct) `0`, so a blocked flight looks like it costs nothing.
+3. `-1`, because one negative leg makes the whole total negative.
+   Why not: The first leg already added `1`, so adding `-1` brings the total back up to `0`.
+4. `2`, because `route_length` walks around the crevasse.
+   Why not: The search never steps onto `#`, and this row has no way around it, so the leg returns `-1`.

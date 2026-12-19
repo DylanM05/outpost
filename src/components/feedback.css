@@ -1,0 +1,38 @@
+/* Progressive feedback after repeated failed submissions. */
+
+.submit-feedback {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--signal);
+  border-radius: 4px;
+  background: var(--panel-raised);
+}
+
+.submit-feedback p {
+  margin: 0;
+}
+
+.submit-feedback strong {
+  margin-right: 4px;
+  font-family: var(--cond);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.submit-feedback code {
+  overflow-wrap: anywhere;
+}
+
+/* The failure the note points at: a ruled edge and a text tag, not colour alone. */
+.tests li.spotlight {
+  margin-left: -8px;
+  padding: 4px 0 4px 5px;
+  border-left: 3px solid var(--signal);
+  border-radius: 2px;
+}
+
+.tests li.spotlight .tag.start-here {
+  border-color: var(--signal);
+}

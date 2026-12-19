@@ -37,7 +37,7 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - Onboarding sets the starting level for every skill.
 - A **clean solve** (no hints, at most two submissions) gives the next mission for each of its skills one level less support: Guided, then Standard, then Challenge.
 - A **struggle** (two or more hints, or four or more submissions before passing) gives the next mission one level more support. Anything in between leaves the level alone.
-- Only code missions move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. A terminal repair completed without hints demonstrates the skill at any support setting, including on existing saves.
+- Each distinct code mission can reduce support once. Repeating the same solve cannot move a learner straight from Guided to Challenge. Inspections and predictions never reduce support. Only skills used in the learner’s own code can move support. Support is about how much code you're given to write, and tracing a program cleanly in a predict mission says little about writing one. Terminal missions have no starter code, so they don't move it either. A terminal repair completed without hints demonstrates the skill at any support setting, including on existing saves.
 - The briefing opens on **Objective** at every support level. For regular missions, **Lesson** is always available. Guided players also see a **Read lesson** shortcut under the objective. Standard players see it until they restore the mission. Assessments use **Reference** instead of **Lesson**. Maintenance calls have only **Objective** and **Hints**.
 - A mission with several skills uses the most supportive of their levels, so it's never harder to start than its least-practiced part. A mission's own completions don't count toward its level, so a replay starts where the original did.
 - Missions restored by passing the final mission don't count either way.
@@ -46,6 +46,10 @@ Heavy scaffolding helps beginners but slows down learners who are past it (the e
 - The Support menu defaults to Adaptive. Choosing a fixed level overrides adaptation for every mission, and choosing Adaptive again returns to the per-skill levels.
 
 The thresholds are guesses to tune in playtesting. A typo or one failed test never moves the level: it takes a whole mission's outcome.
+
+## Feedback on retries
+
+The first failed submission shows the usual results. The second points to a visible discrepancy. The third offers a way to trace it. Running a program does not advance this count. Hidden tests stay private. On a fourth unsuccessful submission, the Objective tab offers a short, optional practice question when one matches the language and skill. It explains each answer and returns the learner to the same draft. It awards no XP and changes no saved evidence. No-help mode and blind replays omit these prompts.
 
 ## No-help mode and blind replay
 
@@ -59,7 +63,7 @@ After finishing a region's code and prediction missions, choose **Blind replay t
 
 ## Practice on the job-ready route
 
-The job-ready route has 306 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. They do not gate the next mission.
+The job-ready route has 306 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. Seven practice checkpoints also ask learners to explain a choice before they reach the next assessment. A wrong choice or an explanation marked Partly or I missed it appears under **Explanations to revisit** in Skills. A correct retry clears the reminder unless the learner still marks their explanation incomplete. Skipping or missing a question has no effect on progress, evidence or support.
 
 Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push and a merge conflict. Learners recover a single file and tag the repair before the shared history assessment. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
 
@@ -83,11 +87,12 @@ When a rating is chosen, the submission outcome (pass or fail) is recorded in `c
 
 ## Skill evidence
 
-- **Practiced:** completed with guided support, hints, or a heavily retried maintenance attempt.
+- **Recognized** means the learner predicted output. For Reading code itself, an unaided prediction demonstrates the skill.
+- **Practiced** includes inspection, guided code, hints, viewing the solution or a heavily retried maintenance attempt.
 - **Demonstrated:** completed a related mission at Standard or Challenge without hints. Unaided terminal work qualifies at any support level. Maintenance additionally requires at most two submissions.
 - **Retained:** a clean maintenance success at least seven elapsed days after earlier independent evidence. A supported maintenance result clears that baseline; later independent evidence establishes a new one.
 
-Retained records a historical achievement. It does not expire or imply permanent mastery. Calls continue after retention is recorded. The capstone earns evidence only for its explicitly tagged skills, not everything it unlocks.
+Retained records a historical achievement. It does not expire or imply permanent mastery. Calls continue after retention is recorded. A project earns evidence for the work the learner does. Writing the three stats queries in the supplied broker demonstrates SQL. The supplied routing and authentication earn no credit.
 
 Campaign restoration never depends on waiting days for a review. The earlier proposal to require every skill to be retained before game completion would create a calendar gate and currently cannot work for skills without review pools. Keep world completion and learning evidence distinct. Design any eventual graduation requirement around a broader independent project and delayed transfer assessment, informed by playtesting.
 

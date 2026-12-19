@@ -2,6 +2,7 @@ import { reviewMissions } from "../content";
 import { bossForRegion } from "../content/bosses";
 import { regionMeta } from "../content/regions";
 import { projectPlan } from "../game/projects";
+import { EVIDENCE_LABEL } from "../game/rules";
 import { ProjectSubmission } from "./ProjectSubmission";
 import { Markdown } from "./Markdown";
 
@@ -40,13 +41,13 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
         <ProjectSubmission mission={project} save={options.save} />
       )}
       <h4>Project skills · {proven} of {skills.length} demonstrated or retained</h4>
-      <p className="muted">To demonstrate a skill, solve a mission without hints or the reference solution. Use Standard or Challenge for code, or any support level in the terminal.</p>
+      <p className="muted">To demonstrate a skill, write the code for a repair yourself without hints or the reference solution at Standard or Challenge, or solve a terminal mission without hints. Predicting output counts as recognition, except for Reading code, and inspecting a change counts as practice.</p>
       <ul className="project-skills">
         {skills.map(({ id, name, evidence, practice }) => (
           <li key={id}>
             <div>
               <strong>{name}</strong>
-              <span className={`project-evidence ${evidence}`}>{evidence}</span>
+              <span className={`project-evidence ${evidence}`}>{EVIDENCE_LABEL[evidence]}</span>
             </div>
             {practice ? (
               <button className="quiet" onClick={() => onOpen(practice.id)}>Practice · {practice.title}</button>

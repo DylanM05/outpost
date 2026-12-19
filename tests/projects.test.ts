@@ -46,6 +46,7 @@ test("shared skills require evidence in the selected path and suggest unlocked p
   });
   const js = pathProgress(catalog, save, "javascript");
   const sql = pathProgress(catalog, save, "sql");
+  // An unaided prediction demonstrates Reading code, the skill about predicting.
   expect(js.report.find((s) => s.id === "reading-code")?.evidence).toBe("demonstrated");
   expect(sql.report.find((s) => s.id === "reading-code")?.evidence).toBe("untried");
   const jsMissions = missions.filter((m) => trackOfRegion(m.region) === "javascript");

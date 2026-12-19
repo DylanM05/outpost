@@ -1,18 +1,12 @@
+import { ExplanationReview } from "./ExplanationReview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Mission } from "../content/parse";
 import { regionMeta, TRACKS, type TrackId } from "../content/regions";
 import type { SkillId } from "../content/skills";
-import { pathProgress } from "../game/projects";
+import { NEEDS_PRACTICE, pathProgress } from "../game/projects";
 import { calibrationSummary } from "../game/confidence";
-import { isUnlocked, noHelpStats, skillReport, skillSupport, SUPPORT_LABEL, type Evidence } from "../game/rules";
+import { EVIDENCE_LABEL, isUnlocked, noHelpStats, skillReport, skillSupport, SUPPORT_LABEL, type Evidence } from "../game/rules";
 import type { SaveData } from "../game/save";
-
-const EVIDENCE_TEXT: Record<Evidence, string> = {
-  retained: "Retained",
-  demonstrated: "Demonstrated",
-  practiced: "Practiced with help",
-  untried: "Not yet",
-};
 
 type Filter = "all" | Evidence;
 type TrackFilter = "all" | TrackId;
@@ -22,6 +16,7 @@ const FILTER_LABELS: { id: Filter; label: string }[] = [
   { id: "retained", label: "Retained" },
   { id: "demonstrated", label: "Demonstrated" },
   { id: "practiced", label: "Practiced" },
+  { id: "recognized", label: "Recognized" },
   { id: "untried", label: "Not yet" },
 ];
 
@@ -91,10 +86,11 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
   const suggested = progress.practice ?? progress.next;
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: trackScoped.length, retained: 0, demonstrated: 0, practiced: 0, untried: 0 };
+    const c: Record<Filter, number> = { all: trackScoped.length, retained: 0, demonstrated: 0, practiced: 0, recognized: 0, untried: 0 };
     for (const s of trackScoped) c[s.evidence]++;
     return c;
   }, [trackScoped]);
+  const needsPractice = NEEDS_PRACTICE.reduce((sum, evidence) => sum + counts[evidence], 0);
 
   const inScope = trackFilter === "all" ? null : new Set(progress.scoped.map((m) => m.id));
   const calibration = calibrationSummary(inScope ? save.confidenceLog.filter((entry) => inScope.has(entry.missionId)) : save.confidenceLog);
@@ -138,8 +134,10 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
       </div>
       <div className="dialog-body">
         <p className="dialog-intro">
-          Demonstrated means you solved a related mission without hints at Standard or Challenge support,
-          or a terminal mission without hints at any support level.
+          Recognized means you predicted what a related program prints. For Reading code itself, an unaided prediction demonstrates the skill.
+          Practiced means you wrote or fixed related code with help, at Guided support, or by inspecting a change.
+          Demonstrated means you wrote a related solution yourself without hints at Standard or Challenge support,
+          or solved a terminal mission without hints at any support level.
           Retained means you passed an independent review at least a week later.
           Choose a path to see its own repairs and skill evidence.
         </p>
@@ -200,7 +198,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
             <p>
               {progress.repairsLeft} {progress.repairsLeft === 1 ? "repair" : "repairs"} remaining · {progress.totalProjects - progress.projectsLeft}/{progress.totalProjects} projects complete
             </p>
-            <p>{counts.practiced} {counts.practiced === 1 ? "skill needs" : "skills need"} independent practice</p>
+            <p>{needsPractice} {needsPractice === 1 ? "skill needs" : "skills need"} independent practice</p>
             {suggested && (
               <button className="link" onClick={() => {
                 onOpen(suggested.id);
@@ -210,6 +208,10 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
               </button>
             )}
           </div>
+          <ExplanationReview missions={progress.scoped} save={save} onOpen={id => {
+            onOpen(id);
+            onClose();
+          }} />
           <div className="skills-filters" role="group" aria-label="Filter skills by status">
             {FILTER_LABELS.map(({ id, label }) => (
               <button
@@ -250,7 +252,7 @@ export function SkillsDialog({ open, missions, reviews, save, unlockAll = false,
                       <span className="skill-name">{skill.name}</span>
                       {originRegion && <span className="act-plate">{originRegion.act}</span>}
                     </span>
-                    <span className="evidence">{EVIDENCE_TEXT[skill.evidence]}</span>
+                    <span className="evidence">{EVIDENCE_LABEL[skill.evidence]}</span>
                   </div>
                   <p>{skill.summary}</p>
                   <AdaptedLevel catalog={progress.scoped} save={save} skill={skill.id} />

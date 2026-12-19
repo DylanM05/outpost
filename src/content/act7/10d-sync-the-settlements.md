@@ -216,3 +216,17 @@ expect("authorized refresh preserves unrelated rows", _refresh, (("GET", "https:
 ## Restored
 
 Valley's snapshot is in SQLite. Kestrel Ridge can now open the catalog to local orders.
+
+## Explain
+
+Page 1 arrives, then page 2 fails three times. Why does the catalog still hold the old rows instead of page 1's new stock?
+
+Model answer: The method collects every page in `items` before it opens the transaction. The `RuntimeError` is raised while it is still fetching, so nothing has been written and the old catalog is untouched.
+
+1. `with self.conn:` rolls back the page 1 writes when page 2 fails.
+   Why not: Nothing is written while pages are being fetched. The `with` block only starts after every page has arrived.
+2. Each retry downloads page 1 again and throws away what it had.
+   Why not: A retry repeats only the page that failed. Page 1's items are already in the list.
+3. SQLite blocks writes while an HTTP request is open.
+   Why not: The database knows nothing about the network. The code simply hasn't reached its writes.
+4. (correct) The error is raised while pages are still being collected in memory, before any write.

@@ -101,7 +101,7 @@ export function DossierDialog({
 
   const masteryCounts = useMemo(() => {
     const report = skillReport([...missions, ...reviews], save);
-    const counts = { retained: 0, demonstrated: 0, practiced: 0, untried: 0 };
+    const counts = { retained: 0, demonstrated: 0, practiced: 0, recognized: 0, untried: 0 };
     for (const s of report) counts[s.evidence] += 1;
     return counts;
   }, [missions, reviews, save]);
@@ -237,9 +237,9 @@ export function DossierDialog({
         </section>
 
         <section className="dossier-section" aria-labelledby="dossier-mastery-heading">
-          <h3 id="dossier-mastery-heading">Verified skill mastery</h3>
+          <h3 id="dossier-mastery-heading">Skill evidence</h3>
           <p className="muted">
-            Honest mastery evidence synced directly from your unassisted solves and spaced maintenance checks:
+            Each skill appears once, at the strongest level you have shown.
           </p>
           <div className="dossier-mastery-grid">
             <div className="mastery-stat">
@@ -253,6 +253,10 @@ export function DossierDialog({
             <div className="mastery-stat">
               <strong>{masteryCounts.practiced}</strong>
               <span>Practiced</span>
+            </div>
+            <div className="mastery-stat">
+              <strong>{masteryCounts.recognized}</strong>
+              <span>Recognized</span>
             </div>
             <div className="mastery-stat">
               <strong>{masteryCounts.untried}</strong>

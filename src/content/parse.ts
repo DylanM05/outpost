@@ -189,6 +189,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
   if (hints.length === 0) fail(`"## hints" needs a numbered list`);
 
   const reviewSkill = meta.get("reviewSkill");
+  if (reviewSkill && sections.has("explain")) fail("Explain prompts belong on campaign missions");
   if (reviewSkill && !isSkillId(reviewSkill)) fail(`unknown review skill "${reviewSkill}"`);
   if (reviewSkill && !skills.includes(reviewSkill)) fail("review skill must appear in skills");
   if (reviewSkill && !meta.get("prerequisite")) fail("review needs a prerequisite mission id");
@@ -199,7 +200,6 @@ export function parseMission(source: string, file: string, region = ""): Mission
   }
   if (inspect === undefined && sections.has("faults")) fail('"## faults" needs inspect:');
   if (inspect !== undefined && kind !== "code") fail("only code missions can use inspect:");
-  if (sections.has("explain") && meta.get("assessment") !== "true") fail("Explain requires assessment: true");
 
   const common = {
     inspection: null,

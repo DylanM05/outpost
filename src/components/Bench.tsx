@@ -12,6 +12,8 @@ import { InspectPanel } from "./InspectPanel";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { EasierStartOffer } from "./EasierStartOffer";
 import { ErrorBox, MOD_KEY, Output, RestoredBanner, RunProblem, Tests, type RpgBannerReward } from "./Results";
+import { submitFeedback } from "./feedback";
+import { SubmitFeedbackNote } from "./SubmitFeedback";
 
 // The terminal and its emulator load only when a terminal mission opens.
 const TerminalBench = lazy(() => import("./TerminalBench").then((module) => ({ default: module.TerminalBench })));
@@ -26,6 +28,8 @@ export interface RunRecord {
   // Predict missions: what the player had typed when they checked.
   prediction?: string;
   interactiveCode?: string;
+  // Failed submissions in a row on this mission, counting this one when it failed.
+  failedSubmits?: number;
 }
 
 export interface BenchProps {
@@ -55,6 +59,8 @@ export interface BenchProps {
   verdict?: number[];
   onVerdict(flagged: number[]): string | null;
   afterRestored?: ReactNode;
+  // No-help mode keeps the plain results: no spotlight or debugging steps.
+  noHelp?: boolean;
 }
 
 export function shouldShowConfidence(mission: Mission, support: SupportChoice, completed?: boolean): boolean {
@@ -378,6 +384,7 @@ function CodeResults({
   rpgReward,
   quietHud,
   afterRestored,
+  noHelp,
 }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
@@ -401,10 +408,19 @@ function CodeResults({
   }
 
   const { outcome, mode } = run;
-  if (outcome.kind !== "finished") return <RunProblem outcome={outcome} language={mission.language} />;
+  const feedback = noHelp ? null : submitFeedback(mission, run);
+  if (outcome.kind !== "finished") {
+    return (
+      <>
+        <RunProblem outcome={outcome} language={mission.language} />
+        <SubmitFeedbackNote feedback={feedback} />
+      </>
+    );
+  }
 
   const { result } = outcome;
   const testsFirst = mission.scene !== "console";
+  const spotlight = feedback?.spotlight ?? null;
 
   return (
     <>
@@ -422,16 +438,17 @@ function CodeResults({
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}
+      <SubmitFeedbackNote feedback={feedback} />
       {mode === "submit" && easierStart && <EasierStartOffer level={easierStart} onSwitch={onEasierStart} />}
       {result.error && <ErrorBox error={result.error} language={mission.language} />}
-      {testsFirst && <Tests result={result} />}
+      {testsFirst && <Tests result={result} spotlight={spotlight} />}
       <Output result={result} />
-      {!testsFirst && <Tests result={result} />}
+      {!testsFirst && <Tests result={result} spotlight={spotlight} />}
     </>
   );
 }
 
-function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud, afterRestored }: BenchProps) {
+function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, onOpen, rpgReward, quietHud, afterRestored, noHelp }: BenchProps) {
   const runtime = runtimeNameFor(mission.language);
   if (busy) {
     return (
@@ -483,6 +500,7 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
   }
 
   const { matched, expectedCount, predictedCount } = comparison;
+  const feedback = noHelp ? null : submitFeedback(mission, run);
   const lineWord = (n: number) => (n === 1 ? "line" : "lines");
   return (
     <>
@@ -494,12 +512,13 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
               ? ` The program prints ${expectedCount} ${lineWord(expectedCount)}, and your prediction has ${predictedCount}.`
               : "")}
       </p>
+      <SubmitFeedbackNote feedback={feedback} />
       {predictedCount > 0 && (
         <section className="tests">
           <h3>Your prediction, line by line</h3>
           <ul>
             {comparison.lines.map((line, i) => (
-              <li key={i} className={line.matches ? "pass" : "fail"}>
+              <li key={i} className={(line.matches ? "pass" : "fail") + (i === feedback?.spotlight ? " spotlight" : "")}>
                 <span className="lamp-dot" aria-hidden="true" />
                 <div>
                   <span className="sr-only">{line.matches ? "Matches: " : "Doesn't match: "}</span>
@@ -510,6 +529,7 @@ function PredictResults({ mission, run, busy, runnerStatus, systemOnline, next, 
                   ) : (
                     <code>{line.predicted}</code>
                   )}
+                  {i === feedback?.spotlight && <span className="tag start-here">Start here</span>}
                 </div>
               </li>
             ))}

@@ -115,3 +115,17 @@ def diagnose_incident(log_lines):
 ## Restored
 
 Request `r-2` is the first failure. The orders endpoint accounts for two errors, and two lines exposed secrets. Take those findings to the incident room.
+
+## Explain
+
+A request returns `200`, but its `headers` hold a raw `Authorization` value. Why does that line still count toward `leaked_secret_count`?
+
+Model answer: A leak is a security failure, separate from service health. The secret is written to the log whether the request succeeded or not, so the redaction tally checks every line and the error tally checks only 5xx statuses.
+
+1. It shouldn't count, because only 5xx lines belong to the incident.
+   Why not: The secret is exposed in the log whatever the status. Anyone who can read the log can use it.
+2. A line with a secret also counts as an error, so it gets counted in both places.
+   Why not: `error_count` only counts statuses from 500 through 599. The two tallies are independent.
+3. (correct) The secret is now in the log, whatever the status was.
+4. Any `Authorization` key counts as a leak, even a `"[REDACTED]"` one.
+   Why not: A `"[REDACTED]"` value has already been scrubbed, so that line is safe.

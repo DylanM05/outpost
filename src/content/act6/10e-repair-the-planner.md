@@ -86,3 +86,17 @@ def can_fill(target, sizes):
 ## Restored
 
 The planner counts each canister once. The deep survey will need the same rule when it chooses the most valuable cargo.
+
+## Explain
+
+With one two-litre canister, why does the ascending loop `for total in range(size, target + 1)` say six litres is possible?
+
+Model answer: The ascending pass sets `possible[2]`, then reads it at total `4` and sets that, then reads `possible[4]` at total `6`. One canister gets used three times in the same pass. Counting down reads each smaller total before this canister can change it.
+
+1. (correct) It reads `possible[2]` after this same canister set it, then builds `4` and `6` from it.
+2. The table starts with every total marked possible.
+   Why not: Only `possible[0]` starts `True`. Every other total starts `False`.
+3. `range(size, target + 1)` runs past the end of the table.
+   Why not: `range` stops before its end value, so the last total it visits is `target`, which is in the table.
+4. The planner sorts the sizes first, which turns each size into an unlimited supply.
+   Why not: The code never sorts. The order of totals inside one pass causes the reuse.

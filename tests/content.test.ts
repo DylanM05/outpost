@@ -433,7 +433,7 @@ test("the first explain prompts are in place", () => {
 });
 
 describe.each(prompted.map(m => [m.id, m] as const))("explain prompt in %s", (_, mission) => {
-  test("it's on an independent mission", () => expect(mission.assessment).toBe(true));
+  test("it appears after a campaign mission", () => expect(mission.reviewSkill).toBeUndefined());
   test("exactly one option is correct and every wrong option says why", () => {
     const { options } = mission.explain!;
     expect(options.filter(o => o.correct)).toHaveLength(1);
