@@ -30,7 +30,7 @@ def test_charge_stops_at_full():
 
 Give each test a name that says what it checks, so a failure tells you what broke before you read any further. Each test should check one behaviour, and stand on its own, making its own drones rather than sharing them with other tests.
 
-A test is only worth having if it would fail when the code is wrong. A good habit: once your test passes, break the code on purpose for a moment, check that the test fails, and put the code back.
+A test is only worth having if it would fail when the code is wrong. A good habit: once your test passes, break the code on purpose for a moment, check that the test fails, and put the code back. This is what the broken versions in earlier missions did for you. From here on, you'll do it yourself.
 
 ## Hints
 

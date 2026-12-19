@@ -72,6 +72,7 @@ export interface Mission {
   starters: Record<SupportLevel, string>;
   checks: string;
   hiddenChecks: string;
+  subject: string;
   solution: string;
   // predict missions: the program to read, and what the author says it prints
   // (the content tests confirm the two agree)
@@ -215,6 +216,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
       starters: { guided: "", standard: "", challenge: "" },
       checks: "",
       hiddenChecks: "",
+      subject: "",
       solution: "",
       program: code("program"),
       expectedOutput: code("output"),
@@ -230,6 +232,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
       starters: { guided: "", standard: "", challenge: "" },
       checks: code("checks"),
       hiddenChecks: optionalCode("hidden checks") ?? "",
+      subject: "",
       solution: code("solution"),
       program: "",
       expectedOutput: "",
@@ -267,6 +270,7 @@ export function parseMission(source: string, file: string, region = ""): Mission
     },
     checks: code("checks"),
     hiddenChecks: optionalCode("hidden checks") ?? "",
+    subject: optionalCode("subject") ?? "",
     solution,
     program: "",
     expectedOutput: "",

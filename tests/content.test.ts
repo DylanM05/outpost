@@ -25,7 +25,7 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-async function run(language: Language, code: string, checks: string, hidden = "", setup = ""): Promise<RunResult> {
+async function run(language: Language, code: string, checks: string, hidden = "", setup = "", subject = ""): Promise<RunResult> {
   if (language === "c") {
     clang ??= loadClang();
     return runCMission(await clang, code, checks, hidden, setup);
@@ -51,7 +51,7 @@ async function run(language: Language, code: string, checks: string, hidden = ""
   await preparePackages(pyodide, setup);
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup, subject)) as RunResult;
   } finally {
     runMission.destroy();
   }
@@ -88,9 +88,48 @@ test("every system has a distinct name", () => {
 const codeMissions = allMissions.filter((m) => m.kind === "code");
 const predictMissions = missions.filter((m) => m.kind === "predict");
 
+const testMissions = codeMissions.filter((m) => m.setup.trim() === "python-tests");
+
+test("test-writing missions exist", () => expect(testMissions.length).toBeGreaterThan(0));
+
+test("a subject appears exactly when the setup is python-tests", () => {
+  for (const m of codeMissions) expect(m.subject.trim() !== "").toBe(m.setup.trim() === "python-tests");
+});
+
+test("test-writing: a distinct iterator does not catch any duplicate bugs", async () => {
+  const m = testMissions.find(m => m.id === "prove-the-duplicate-check")!;
+  const result = await run("python", "assert not has_duplicate(iter([1, 2, 3]))", m.checks, m.hiddenChecks, m.setup, m.subject);
+  expect(result.error).toBeNull();
+  expect(result.checks.map(c => c.passed)).toEqual([true, true, false, false, false]);
+});
+
+test("test-writing: sorting a tuple cannot demonstrate that the input list stays unchanged", async () => {
+  const m = testMissions.find(m => m.id === "prove-the-loading-order")!;
+  const code = 'assert loading_order((("B", 1), ("C", 2), ("A", 2))) == [("A", 2), ("C", 2), ("B", 1)]';
+  const result = await run("python", code, m.checks, m.hiddenChecks, m.setup, m.subject);
+  expect(result.error).toBeNull();
+  expect(result.checks.map(c => c.passed)).toEqual([true, true, true, true, false]);
+});
+
+describe.each(testMissions)("$id (test-writing)", (mission) => {
+  test("assert True alone fails", async () => {
+    const r = await run("python", "assert True\n", mission.checks, mission.hiddenChecks, mission.setup, mission.subject);
+    expect(passedAll(r)).toBe(false);
+  });
+  test("Run shows only the built-ins and visible versions", async () => {
+    const result = await run("python", mission.starters.guided, mission.checks, "", mission.setup, mission.subject);
+    expect(result.error).toBeNull();
+    expect(result.checks.slice(0, 2).map(c => c.label)).toEqual(["Your tests use assert", expect.stringMatching(/^Your tests call /)]);
+    expect(result.checks.slice(2).map(c => c.label)).toEqual(mission.checks.includes("caught(") ? ["Catch broken version 1"] : []);
+  });
+  test("the subject is valid Python", () => {
+    expect(() => pyodide.runPython(`compile(${JSON.stringify(mission.subject)}, "subject", "exec")`)).not.toThrow();
+  });
+});
+
 describe.each(codeMissions)("$id", (mission) => {
   test("the reference solution passes every check, including hidden ones", async () => {
-    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup);
+    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup, mission.subject);
     expect(result.error).toBeNull();
     expect(result.checks.filter((c) => !c.passed)).toEqual([]);
     expect(passedAll(result)).toBe(true);
@@ -98,12 +137,12 @@ describe.each(codeMissions)("$id", (mission) => {
 
   test.each(SUPPORT_LEVELS)("the %s starter code doesn't already pass", async (level) => {
     if (mission.inspection?.faults.length === 0) return;
-    const result = await run(mission.language, mission.starters[level], mission.checks, mission.hiddenChecks, mission.setup);
+    const result = await run(mission.language, mission.starters[level], mission.checks, mission.hiddenChecks, mission.setup, mission.subject);
     expect(passedAll(result)).toBe(false);
   });
 
   test("hidden checks are marked hidden", async () => {
-    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup);
+    const result = await run(mission.language, mission.solution, mission.checks, mission.hiddenChecks, mission.setup, mission.subject);
     const hidden = result.checks.filter((c) => c.hidden).length;
     expect(hidden > 0).toBe(mission.hiddenChecks.trim() !== "");
   });
@@ -111,13 +150,13 @@ describe.each(codeMissions)("$id", (mission) => {
 
 describe.each(predictMissions)("$id", (mission) => {
   test("the program runs and prints what the Output section says", async () => {
-    const result = await run(mission.language, mission.program, "", "", mission.setup);
+    const result = await run(mission.language, mission.program, "", "", mission.setup, mission.subject);
     expect(result.error).toBeNull();
     expect(outputLines(result.stdout)).toEqual(outputLines(mission.expectedOutput));
   });
 
   test("the expected output passes and an empty prediction doesn't", async () => {
-    const { stdout } = await run(mission.language, mission.program, "", "", mission.setup);
+    const { stdout } = await run(mission.language, mission.program, "", "", mission.setup, mission.subject);
     expect(comparePrediction(mission.expectedOutput, stdout).passed).toBe(true);
     expect(comparePrediction("", stdout).passed).toBe(false);
   });
@@ -252,7 +291,7 @@ const tiered = new Set(Object.values(import.meta.glob<string>("../src/content/ac
 const guidedLessons = codeMissions.filter(m => tiered.has(m.id) ||
   (!m.assessment && !m.reviewSkill && m.language !== "python"));
 test.each(guidedLessons)("$id gives Guided learners feedback on Run", async m => {
-  const result = await run(m.language, m.starters.guided, m.checks, "", m.setup);
+  const result = await run(m.language, m.starters.guided, m.checks, "", m.setup, m.subject);
   expect(result.error).toBeNull();
   const failures = result.checks.filter(check => !check.passed);
   expect(failures.length).toBeGreaterThan(0);

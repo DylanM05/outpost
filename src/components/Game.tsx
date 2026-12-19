@@ -413,7 +413,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             predicting ? target.program : inspecting ? target.starters.standard : code,
             predicting || inspecting ? "" : target.checks,
             !predicting && !inspecting && mode === "submit" ? target.hiddenChecks : "",
-            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup, subject: target.subject },
           );
     if (outcome.kind === "finished" && target.kind === "code" && target.inspection && !inspecting) {
       outcome.result.checks.unshift(leaveCorrectCheck(target.inspection, target.starters.standard, code));

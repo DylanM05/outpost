@@ -57,6 +57,15 @@ function adaptation(mission: Mission, { level, step }: SupportChoice): string | 
     : `${from} took a few tries, so this mission gives you more to start from: ${SUPPORT_LABEL[level]} support.`;
 }
 
+function Subject({ code }: { code: string }) {
+  return (
+    <>
+      <h2>The code you're testing</h2>
+      <Markdown source={"```python\n" + code + "```"} />
+    </>
+  );
+}
+
 export function Brief({
   mission,
   missions,
@@ -154,6 +163,7 @@ export function Brief({
       <div id="brief-objective" hidden={section !== "objective"}>
         <div className="objective">
           <Markdown source={mission.objective} />
+          {mission.subject && <Subject code={mission.subject} />}
         </div>
 
         {mission.assessment && (
@@ -490,6 +500,7 @@ function MaintenanceBrief({
       <div id="brief-objective" hidden={section !== "objective"}>
         <div className="objective">
           <Markdown source={mission.objective} />
+          {mission.subject && <Subject code={mission.subject} />}
         </div>
         {state?.active ? (
           <p className="call-note">
