@@ -20,10 +20,21 @@ docker() {
     "create --name") echo lock ;;
     "rm lock") touch "$state/released" ;;
     "ps -q") echo "${SERVICES-abcdef}" ;;
+    "port abcdef")
+      [[ $3 == 80/tcp ]] || return 1
+      if [[ ${FAIL_ADDRESS:-} == yes && $(cat "$state/live") == new ]]; then
+        echo 0.0.0.0:8221
+      elif [[ -z ${IP-127.0.0.1} ]]; then
+        printf '%s\n' '0.0.0.0:8221' '[::]:8221'
+      else
+        echo "${IP-127.0.0.1}:8221"
+      fi ;;
     "inspect -f")
       case "$3" in
         *project*) echo game ;;
-        *PortBindings*) printf '{"80/tcp":[{"HostIp":"%s","HostPort":"%s"}]}\n' "${IP:-127.0.0.1}" "${PORT:-8221}" ;;
+        *PortBindings*)
+          if [[ -n ${BINDINGS:-} ]]; then echo "$BINDINGS"; return; fi
+          printf '{"80/tcp":[{"HostIp":"%s","HostPort":"%s"}]}\n' "${IP-127.0.0.1}" "${PORT:-8221}" ;;
         *Image*) cat "$state/live" ;;
         *) return 1 ;;
       esac ;;
@@ -35,7 +46,7 @@ docker() {
   esac
 }
 docker-compose() {
-  [[ $1 == -p && $2 == game && $OUTPOST_BIND == 127.0.0.1:8221 ]] || return 1
+  [[ $1 == -p && $2 == game && $OUTPOST_BIND == "${EXPECTED_BIND:-127.0.0.1:8221}" ]] || return 1
   case " $* " in
     *" config "*) return 0 ;;
     *" up "*)
@@ -53,7 +64,7 @@ try_deploy() {
   rm -f "$state/released" "$state/attempts"
   bash .forgejo/scripts/deploy.sh candidate >"$state/log" 2>&1 || result=$?
   if [[ $result != "$expected" ]]; then cat "$state/log"; exit 1; fi
-  if [[ $expected == 1 && -z ${FAIL_SMOKE:-} && -z ${FAIL_HEALTH:-} ]]; then
+  if [[ $expected == 1 && -z ${FAIL_SMOKE:-} && -z ${FAIL_HEALTH:-} && -z ${FAIL_ADDRESS:-} ]]; then
     [[ ! -e $state/attempts && $(cat "$state/live") == old ]]
   fi
 }
@@ -65,13 +76,20 @@ GITHUB_EVENT_NAME=workflow_dispatch try_deploy 1
 REVISION=wrong try_deploy 1
 SERVICES='' try_deploy 1
 SERVICES=$'aaaa\nbbbb' try_deploy 1
-IP=0.0.0.0 try_deploy 1
+IP='' EXPECTED_BIND=8221 try_deploy 0
+[[ $(cat "$state/live") == new ]]
+IP=0.0.0.0 EXPECTED_BIND=0.0.0.0:8221 try_deploy 0
+[[ $(cat "$state/live") == new ]]
+IP=192.0.2.10 try_deploy 1
+BINDINGS='{}' try_deploy 1
+BINDINGS='{"80/tcp":[{"HostIp":"","HostPort":"8221"}],"443/tcp":[{"HostIp":"","HostPort":"443"}]}' try_deploy 1
+BINDINGS='{"80/tcp":[{"HostIp":"","HostPort":"8221"},{"HostIp":"","HostPort":"8080"}]}' try_deploy 1
 PORT=8080 try_deploy 1
 TIP=newer try_deploy 0
 [[ ! -e $state/attempts && -e $state/released ]]
 try_deploy 0
 [[ $(cat "$state/live") == new && -e $state/released ]]
-for failure in FAIL_SMOKE FAIL_HEALTH; do
+for failure in FAIL_SMOKE FAIL_HEALTH FAIL_ADDRESS; do
   export "$failure=yes"
   try_deploy 1
   [[ $(cat "$state/attempts") == $'new\nold' && $(cat "$state/live") == old && -e $state/released ]]

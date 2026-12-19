@@ -45,21 +45,26 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: bash .forgejo/scripts/check.sh
       - name: Build the relay, type-check the game and package nginx
+        id: package
         run: |
           docker build --pull --target test-tools -t "outpost-tests:$GITHUB_RUN_ID" .
           docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "outpost-ci:$GITHUB_RUN_ID" .
       - name: Verify the existing deployment target without changing it
         run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID" --check
+      # A target configuration error must still fail the job, but should
+      # not hide unrelated image or mission failures.
       - name: Scan and smoke-test the production image
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: |
           trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL \
             --ignore-unfixed --exit-code 1 --no-progress "outpost-ci:$GITHUB_RUN_ID"
           bash .forgejo/scripts/preview-image.sh "outpost-ci:$GITHUB_RUN_ID"
       - name: Run all missions, native downloads and relay tests
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: |
           docker run --rm --network none --name "outpost-tests-$GITHUB_RUN_ID" "outpost-tests:$GITHUB_RUN_ID"
       - name: Replace the live service only for current main
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID"
       - name: Clean up this run
         if: ${{ always() }}

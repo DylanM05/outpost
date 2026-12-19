@@ -21,18 +21,31 @@ current=$(docker ps -q --filter label=com.docker.compose.service=outpost)
 project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$current")
 [[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fail "Invalid project name"
 previous=$(docker inspect -f '{{.Image}}' "$current")
-export OUTPOST_BIND=127.0.0.1:8221
-check_binding() {
+# HostConfig stores the requested binding. An empty HostIp uses Docker's
+# default, which can publish both IPv4 and IPv6. Reuse that exact request.
+http_binding() {
   local binding
   binding=$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$1") || return 1
   node -e '
     const bindings = JSON.parse(process.argv[1]);
     const ports = bindings?.["80/tcp"];
+    const port = ports?.[0];
     if (ports?.length !== 1 || Object.keys(bindings).length !== 1 ||
-        ports[0].HostIp + ":" + ports[0].HostPort !== process.env.OUTPOST_BIND) process.exit(1);
+        port?.HostPort !== "8221" || !["", "0.0.0.0", "127.0.0.1"].includes(port.HostIp)) {
+      console.error("Unexpected Outpost port bindings:", JSON.stringify(bindings));
+      process.exit(1);
+    }
+    console.log(port.HostIp ? port.HostIp + ":" + port.HostPort : port.HostPort);
   ' "$binding"
 }
-check_binding "$current" || fail "Expected Outpost at $OUTPOST_BIND only. No changes made."
+published_addresses() {
+  docker port "$1" 80/tcp | LC_ALL=C sort
+}
+OUTPOST_BIND=$(http_binding "$current") || fail "Expected one HTTP mapping from port 8221 to 80. No changes made."
+export OUTPOST_BIND
+published=$(published_addresses "$current")
+[[ -n $published ]] || fail "Outpost has no published HTTP endpoint. No changes made."
+echo "Preserving Docker binding $OUTPOST_BIND and published addresses: $published"
 compose=(docker-compose -p "$project" -f compose.yaml -f deploy/production.yaml)
 export OUTPOST_IMAGE="$candidate"
 "${compose[@]}" config --quiet
@@ -53,7 +66,13 @@ rollout() {
   local id
   id=$("${compose[@]}" ps -q outpost) || return 1
   [[ -n $id && $(docker inspect -f '{{.Image}}' "$id") == "$(docker image inspect -f '{{.Id}}' "$1")" ]] || return 1
-  check_binding "$id" || return 1
+  local binding addresses
+  binding=$(http_binding "$id") || return 1
+  addresses=$(published_addresses "$id") || return 1
+  if [[ $binding != "$OUTPOST_BIND" || $addresses != "$published" ]]; then
+    echo "::error::Published HTTP binding changed during rollout" >&2
+    return 1
+  fi
   docker exec -i "$id" sh -e < .forgejo/scripts/smoke.sh
 }
 docker tag "$candidate" outpost:main
