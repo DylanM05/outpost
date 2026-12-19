@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allMissions } from "../src/content";
 import { projectFiles } from "../src/content/fixtures";
-import { checkCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply } from "../src/relay/checks";
+import { checkCode, loadWorkspaceCode, projectStartCode, saveWorkspaceCode, seedCode, setupCode, withProjectStart, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -40,17 +40,33 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
   }, 120_000);
   afterAll(() => machine?.destroy());
 
+  // The brief and commit a project mission starts from, as the session records them.
+  let start: string | null = null;
+  async function recordStart(mission: (typeof terminalMissions)[number]) {
+    start = mission.workspaceFrom ? JSON.stringify(await machine.call(projectStartCode())) : null;
+  }
+
   async function prepare(mission: (typeof terminalMissions)[number]) {
     await machine.reset();
     await machine.resize(100, 30);
     if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
     if (mission.project) await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
+    if (mission.assessment && mission.workspaceFrom) {
+      // Stand in for the checkpoint the release inherits: the previous mission, solved.
+      const previous = terminalMissions.find(m => m.id === mission.workspaceFrom)!;
+      if (previous.rootSetup.trim()) await machine.call(setupCode(previous.rootSetup, true));
+      await machine.call(setupCode(previous.setup + "\n" + previous.solution));
+    }
     if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
+    await recordStart(mission);
     await machine.restartShell();
   }
 
   async function checks(mission: (typeof terminalMissions)[number], answer: string) {
-    const reply = await machine.call<CheckReply>(checkCode(mission.checks, mission.hiddenChecks, answer, mission.scene));
+    const visible = withProjectStart(mission.checks, start);
+    // The session gives project checks two minutes; so does this test.
+    const reply = await machine.call<CheckReply>(checkCode(visible, mission.hiddenChecks, answer, mission.scene), false,
+      mission.projectCheckpoint ? 120_000 : undefined);
     expect(reply.error).toBeNull();
     return reply.checks;
   }
@@ -80,7 +96,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     await prepare(mission);
     const tests = Array.from({ length: 5 }, (_, i) =>
       "def test_add_" + i + "():\n    from core import add_entry\n    assert add_entry('log', 'rain', [])['text'] == 'rain'");
-    await machine.call(setupCode("cd project\ncat >test_core.py <<'PY'\n" + tests.join("\n") + "\nPY"));
+    await machine.call(setupCode("cd project\ncat >test_core.py <<'PY'\n" + tests.join("\n") + "\nPY\ngit add test_core.py && git commit -qm Tests"));
     const result = await checks(mission, "");
     expect(result.filter(c => !c.hidden && !c.passed)).toEqual([]);
     expect(result.some(c => c.label.includes("Broken version") && !c.passed)).toBe(true);
@@ -96,7 +112,8 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
       "cd project && echo 'print(42)' > core.py && git add core.py && git commit -qm Core",
       "cd project && cp core.py own.py && git add own.py && git commit -qm Command",
       "cd project && echo 'print(24)' >> own.py && git commit -qam Store",
-      'cd project && for i in 1 2 3 4 5; do echo "def test_$i(): assert 1" >> test_core.py; done',
+      'cd project && for i in 1 2 3 4 5; do echo "def test_$i(): assert 1" >> test_core.py; done && git add test_core.py && git commit -qm Tests',
+      "cd project && printf '%s\\n' '## How to run it' '~~~' 'python3 own.py' '~~~' >> README.md && git commit -qam Release && git tag -a v1.0 -m v1.0",
     ];
     let home = "";
     for (const [index, step] of steps.entries()) {
@@ -108,11 +125,41 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
         await machine.call(loadWorkspaceCode(home));
       }
       await machine.call(setupCode(mission.setup));
+      await recordStart(mission);
       expect((await checks(mission, "")).some(c => !c.passed)).toBe(true);
       await machine.call(setupCode(step));
       expect((await checks(mission, "")).filter(c => !c.passed)).toEqual([]);
       home = await machine.call<string>(saveWorkspaceCode(1_000_000));
     }
+  }, 600_000);
+
+  it("build the core grades the last commit, not uncommitted files", async () => {
+    const mission = terminalMissions.find(m => m.id === "build-the-core")!;
+    await prepare(mission);
+    // The implementation is written but only a README change is committed.
+    const uncommitted = mission.solution.replace("git add core.py && git commit -qm 'Store and find notes'",
+      "echo more >> README.md && git commit -qam 'Update the plan'");
+    await machine.call(setupCode(uncommitted));
+    const failed = (await checks(mission, "")).filter(c => !c.passed).map(c => c.label);
+    // The acceptance tests can't run without a committed core.py.
+    expect(failed).toEqual(["Core file committed"]);
+    // Editing files in the home folder can't change the graded brief.
+    await machine.call(setupCode("echo own > ~/project/brief.txt; echo own > ~/.project-brief"));
+    expect((await checks(mission, "")).find(c => c.label === "Original brief")?.passed).toBe(false);
+  }, 300_000);
+
+  it("ship it needs an annotated tag on a clean, runnable release", async () => {
+    const mission = terminalMissions.find(m => m.id === "ship-it")!;
+    const failing = async (extra: string) => {
+      await prepare(mission);
+      await machine.call(setupCode(mission.solution + "\n" + extra));
+      return (await checks(mission, "")).filter(c => !c.passed).map(c => c.label);
+    };
+    expect(await failing("git tag -d v1.0 && git tag v1.0")).toEqual(["Annotated tag v1.0"]);
+    expect(await failing("echo draft >> core.py")).toEqual(["Nothing left uncommitted"]);
+    expect(await failing("echo x > later.txt && git add later.txt && git commit -qm Later")).toEqual(["Tag on the latest commit"]);
+    expect(await failing("git tag -d v1.0 && sed -i 's/fieldlog.py list/fieldlog.py lst/' README.md && git commit -qam Typo && git tag -a v1.0 -m v1"))
+      .toEqual(["README runs: python3 fieldlog.py lst"]);
   }, 600_000);
 
   it("fix-the-gale distinguishes a calm-only test from one using a new constant", async () => {

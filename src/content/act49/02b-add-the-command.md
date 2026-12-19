@@ -12,18 +12,19 @@ skills: python-cli, commits
 
 ```python
 project = "~/project"
-brief = (read("~/.project-brief") or "").strip()
+brief = PROJECT_START["brief"]
 check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check brief.txt against the four choices.")
-base = (read("~/.project-base") or "").strip()
 head = rev(project)
-check("New checkpoint", head and head != base, "Commit this step in ~/project.")
-check("Core file", is_file(project + "/core.py"), "Keep core.py in the project.")
+check("New checkpoint", head and head != PROJECT_START["base"], "Commit this step in ~/project.")
+# Submit grades a fresh copy of the last commit, not the working folder.
+snap = committed(project) or "/nonexistent"
+check("Core file committed", is_file(snap + "/core.py"), "Keep core.py committed in the project.")
 if known or brief == "own":
     script = brief + ".py"
-    check("Command file", is_file(project + "/" + script), "Create " + script + ".")
-    check("Help works", run("python3 " + script + " --help", copy_of(project)).code == 0, "Make --help exit successfully.")
+    check("Command file committed", is_file(snap + "/" + script), "Create " + script + " and commit it.")
+    check("Help works", run("python3 " + script + " --help", snap).code == 0, "Make --help exit successfully.")
 ```
 
 ## Hidden checks
@@ -31,7 +32,7 @@ if known or brief == "own":
 ```python
 if known:
     example = {"fieldlog": "add 'Blue ice'", "stockroom": "add oats 2", "tides": "report levels.csv --limit 2"}[brief]
-    folder = copy_of(project, {"levels.csv": "W,1\nE,3\n"})
+    folder = copy_of(snap, {"levels.csv": "W,1\nE,3\n"})
     result = run("python3 " + script + " " + example, folder)
     check("Example command", result.code == 0, "Try " + example + " with your script.")
     check("Reject unknown commands", run("python3 " + script + " unknown", folder).code != 0, "Return a nonzero exit code for unknown commands.")

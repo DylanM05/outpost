@@ -1221,6 +1221,7 @@ function ProgressMenu({
           onClick={() => {
             if (window.confirm("Erase all progress and start over? This can't be undone.")) {
               clearBackupEvent();
+              void relay.eraseAll();
               dispatch({ type: "erase" });
             }
           }}

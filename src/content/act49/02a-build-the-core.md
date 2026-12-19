@@ -12,22 +12,23 @@ skills: modules, commits
 
 ```python
 project = "~/project"
-brief = (read("~/.project-brief") or "").strip()
+brief = PROJECT_START["brief"]
 check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check brief.txt against the four choices.")
-base = (read("~/.project-base") or "").strip()
 head = rev(project)
-check("New checkpoint", head and head != base, "Commit this step in ~/project.")
-check("Core file", is_file(project + "/core.py"), "Write core.py in ~/project.")
+check("New checkpoint", head and head != PROJECT_START["base"], "Commit this step in ~/project.")
+# Submit grades a fresh copy of the last commit, not the working folder.
+snap = committed(project) or "/nonexistent"
+check("Core file committed", is_file(snap + "/core.py"), "Write core.py in ~/project and commit it.")
 if brief == "own":
-    check("Help works", run("python3 core.py --help", project).code == 0, "Give core.py a --help option.")
+    check("Help works", run("python3 core.py --help", snap).code == 0, "Give core.py a --help option and commit it.")
 ```
 
 ## Hidden checks
 
 ```python
-if known and is_file(project + "/core.py"):
+if known and is_file(snap + "/core.py"):
     cases = {
         "fieldlog": """
 def test_log():
@@ -73,7 +74,7 @@ def test_levels():
     with pytest.raises(ValueError):
         read_levels("sample.csv")
 """}
-    results = tests_in(copy_of(project, {"test_outpost_accept.py": cases[brief]}))
+    results = tests_in(copy_of(snap, {"test_outpost_accept.py": cases[brief]}))
     check("Core matches the brief", results.get({"fieldlog":"test_log","stockroom":"test_stock","tides":"test_levels"}[brief]) == "passed", "Check the examples, empty input and error cases.")
 ```
 
@@ -118,7 +119,7 @@ Run `cd ~/project` and `cat brief.txt`. Write `core.py` for **your choice only**
 
 ## Concept
 
-Keep the command line separate from the rules. Try `python3 -c 'import core'`. Importing the module should leave the terminal quiet. Submit tries the functions on a copy of the project for a named brief. For your own idea it checks the file, help and commit.
+Keep the command line separate from the rules. Try `python3 -c 'import core'`. Importing the module should leave the terminal quiet. Submit tries the functions on a fresh copy of your last commit for a named brief, so commit before you submit. For your own idea it checks the file, help and commit.
 
 ## Hints
 

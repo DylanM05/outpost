@@ -65,17 +65,21 @@ PY
 ```python
 import ast
 project = "~/project"
-brief = (read("~/.project-brief") or "").strip()
+brief = PROJECT_START["brief"]
 check("Original brief", brief == (read(project + "/brief.txt") or "").strip(), "Keep the original brief. To switch, return to Choose your project.")
 known = brief in ("fieldlog", "stockroom", "tides")
 check("Project selected", known or brief == "own", "Check the name in brief.txt.")
-source = read(project + "/test_core.py") or ""
+head = rev(project)
+check("New checkpoint", head and head != PROJECT_START["base"], "Commit your tests in ~/project.")
+# Submit grades a fresh copy of the last commit, not the working folder.
+snap = committed(project) or "/nonexistent"
+source = read(snap + "/test_core.py") or ""
 try:
     names = {node.name for node in ast.parse(source).body
              if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")}
 except SyntaxError:
     names = set()
-results = tests_in(copy_of(project))
+results = tests_in(copy_of(snap)) if is_dir(snap) else {}
 minimum = 5 if brief == "own" else 1
 ready = check("Tests in test_core.py", len(names) >= minimum, f"Write at least {minimum} test_ functions in test_core.py.")
 passed = check("Your tests pass", names and names <= results.keys() and all(v == "passed" for v in results.values()), "Run pytest in ~/project. Use plain functions with no arguments.")
@@ -150,7 +154,7 @@ A note can disappear even when the command says it saved it. Give the next shift
 
 ## Objective
 
-Write plain `test_` functions with no arguments in `~/project/test_core.py`. Run `pytest`. All tests must pass on your code.
+Write plain `test_` functions with no arguments in `~/project/test_core.py`. Run `pytest`. All tests must pass on your code. Commit `test_core.py` before you submit.
 
 For a named brief, import only the public functions from `core` and make your own data in a temporary folder. Your tests must also pass on a correct reference and catch four broken versions. Try these cases for your brief.
 
@@ -161,7 +165,7 @@ For a named brief, import only the public functions from `core` and make your ow
 
 ## Concept
 
-A test earns its keep when a mistake makes it fail. If you’ve played *Prove the interlock* or *Prove the snow line*, use the same trick here. What input would expose a wrong comparison? Submit runs your tests against fresh copies. Use `tempfile.TemporaryDirectory` for files. The checker calls functions directly, so pytest fixtures such as `tmp_path` are unavailable.
+A test earns its keep when a mistake makes it fail. If you’ve played *Prove the interlock* or *Prove the snow line*, use the same trick here. What input would expose a wrong comparison? Submit runs the tests in your last commit against fresh copies, so commit them first. Use `tempfile.TemporaryDirectory` for files. The checker calls functions directly, so pytest fixtures such as `tmp_path` are unavailable.
 
 ## Hints
 

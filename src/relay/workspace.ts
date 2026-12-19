@@ -62,3 +62,10 @@ export async function clearWorkspace(missionId: string): Promise<void> {
   unsaved.delete(missionId);
   await transact("readwrite", (store) => store.delete(missionId));
 }
+
+// Erasing progress removes every saved workspace and project checkpoint, so a
+// new player never inherits the previous player's files.
+export async function clearAllWorkspaces(): Promise<void> {
+  unsaved.clear();
+  await transact("readwrite", (store) => store.clear());
+}

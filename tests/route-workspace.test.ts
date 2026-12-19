@@ -59,3 +59,12 @@ test("the relay inherits only passed submissions and recovers from a damaged che
     vi.doUnmock("../src/relay/machine");
   }
 });
+
+test("the release starts from the last checkpoint and never from a finished example", () => {
+  const ship = missions.find(m => m.id === "ship-it")!;
+  expect(ship.assessment).toBe(true);
+  expect(ship.workspaceFrom).toBe("prove-it-with-tests");
+  expect(ship.setup).not.toContain("add_entry");
+  const tests = missions.find(m => m.id === "prove-it-with-tests")!;
+  expect(tests.setup).toContain("add_entry");
+});

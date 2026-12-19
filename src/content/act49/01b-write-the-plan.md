@@ -35,7 +35,7 @@ Draw a line around the first version. A local log that one ranger can search is 
 ```python
 import re
 brief = (read("~/project/brief.txt") or "").strip()
-check("Original brief", brief and brief == (read("~/.project-brief") or "").strip(), "Keep the brief you chose. To switch, return to Choose your project.")
+check("Original brief", brief and brief == PROJECT_START["brief"], "Keep the brief you chose. To switch, return to Choose your project.")
 plan = read("~/project/README.md") or ""
 parts = re.split(r"(?m)^## +(.+?) *$", plan)
 sections = dict(zip(parts[1::2], parts[2::2]))

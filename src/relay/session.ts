@@ -11,10 +11,10 @@ import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
 import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
+import { checkCode, loadWorkspaceCode, projectStartCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, withProjectStart, type CheckReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
-import { clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
+import { clearAllWorkspaces, clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
 
 const BASE = `${import.meta.env.BASE_URL}vm/`;
 // A home directory bigger than this, compressed, isn't saved between visits.
@@ -27,6 +27,8 @@ const REPLAY_LIMIT = 200_000;
 
 export const NOT_INSTALLED =
   "The relay terminal isn't installed on this server. Whoever runs it needs to build it once with `npm run vm`, which uses Docker.";
+
+const PROJECT_CHECK_TIMEOUT_MS = 120_000;
 
 export type RelayStatus =
   | { kind: "off" }
@@ -129,6 +131,8 @@ class RelaySession {
   private holding: number[] | null = null;
   // Shown above that first prompt.
   private notice = "";
+  // JSON of the project's starting brief and commit, for project missions.
+  private projectStart: string | null = null;
   private replay: Uint8Array[] = [];
   private replaySize = 0;
   private size = { columns: 80, rows: 24 };
@@ -153,6 +157,16 @@ class RelaySession {
     }).catch(() => {});
   }
 
+  // Erasing progress: forget every saved workspace and checkpoint, and set
+  // the machine up again before the next mission opens.
+  eraseAll(): Promise<void> {
+    return this.enqueue(async () => {
+      await clearAllWorkspaces();
+      this.mission = null;
+      this.projectStart = null;
+    }).catch(() => {});
+  }
+
   // Throws away the player's files and starts the mission over.
   reset(mission: Mission): Promise<void> {
     return this.enqueue(async () => {
@@ -167,7 +181,11 @@ class RelaySession {
         if (this.mission?.id !== mission.id) await this.prepare(mission, await loadWorkspace(mission.id));
         const machine = await this.start();
         const hidden = mode === "submit" ? mission.hiddenChecks : "";
-        const reply = await machine.call<CheckReply>(checkCode(mission.checks, hidden, answer, mission.scene));
+        const visible = withProjectStart(mission.checks, this.projectStart);
+        // Project checks start several fresh Python processes, each taking
+        // seconds under emulation, so they get longer than the usual limit.
+        const limit = mission.projectCheckpoint ? PROJECT_CHECK_TIMEOUT_MS : undefined;
+        const reply = await machine.call<CheckReply>(checkCode(visible, hidden, answer, mission.scene), false, limit);
         const result = toRunResult(reply);
         const home = await this.save(mission.id, this.generation);
         if (mission.projectCheckpoint && mode === "submit" && passedAll(result)) {
@@ -284,7 +302,20 @@ class RelaySession {
       this.holding = [];
       this.notice = restored ? "Your files and command history are as you left them. Start over to begin again." : "";
       if (!restored && mission.workspaceFrom) {
-        this.notice = inherited ? "Starting from your previous submission." : "No usable local checkpoint. Starting with the fieldlog example.";
+        this.notice = inherited ? "Starting from your previous submission."
+          : mission.assessment ? "No project checkpoint found on this device. Submit Prove it with tests first, or build your project here."
+          : "No usable local checkpoint. Starting with the fieldlog example.";
+      }
+      this.projectStart = null;
+      if (mission.workspaceFrom) {
+        // Recorded once per attempt, so a restored workspace keeps its start.
+        const key = "start:" + mission.id;
+        let start = restored ? await loadWorkspace(key) : null;
+        if (start === null) {
+          start = JSON.stringify(await machine.call<{ brief: string; base: string }>(projectStartCode()));
+          await saveWorkspace(key, start);
+        }
+        this.projectStart = start;
       }
       try {
         await machine.restartShell();
