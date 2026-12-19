@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Region, TrackId } from "../content/regions";
+import { isOnRoute } from "../content/route";
 import type { SystemState } from "../game/rules";
 
 export interface FrontierMapRegion {
@@ -120,6 +121,7 @@ export function FrontierMap({
           const pos = coords[idx];
           const selected = region.id === selectedRegion;
           const isCurrent = region.id === currentRegion;
+          const route = isOnRoute(region.id) ? "Main road" : "Side trip";
           const bossCleared = defeatedSet.has(region.id);
           return (
             <div
@@ -132,8 +134,8 @@ export function FrontierMap({
                 type="button"
                 className={`frontier-node ${state}${selected ? " selected" : ""}${isCurrent ? " current" : ""}${bossCleared ? " boss-cleared" : ""}`}
                 aria-pressed={selected}
-                aria-label={`${region.act} · ${region.name}, ${state}, ${systemsOnline} of ${systemsTotal} systems online${bossCleared ? ", crisis contained" : ""}${isCurrent ? ", current region" : ""}`}
-                title={`${region.act} — ${region.name}: ${region.summary}`}
+                aria-label={`${region.act} · ${region.name}, ${route}, ${state}, ${systemsOnline} of ${systemsTotal} systems online${bossCleared ? ", crisis contained" : ""}${isCurrent ? ", current region" : ""}`}
+                title={`${region.act} — ${region.name} · ${route}: ${region.summary}`}
                 onPointerEnter={() => setPreview(region.id)}
                 onPointerLeave={() => setPreview(null)}
                 onFocus={() => setPreview(region.id)}

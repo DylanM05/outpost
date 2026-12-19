@@ -2,6 +2,7 @@ import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
 import type { Completion, Experience, Profile, SaveData } from "./save";
+import { followsRoute, routeNext } from "./route";
 
 export const SUPPORT_FOR_EXPERIENCE: Record<Experience, SupportLevel> = {
   new: "guided",
@@ -147,6 +148,13 @@ export function skillSupport(catalog: Mission[], save: SaveData, skill: SkillId,
     level = next;
   }
   return { level, step };
+}
+
+// The open field's release can be passed before its optional review. A review
+// restored that way earns no XP; playing it later still does.
+export function skippedWithoutXp(missions: Mission[], save: SaveData, target: Mission): Mission[] {
+  if (!target.assessment || !target.projectCheckpoint) return [];
+  return missions.filter(m => m.region === target.region && m.inspection && !isRestored(save, m.id));
 }
 
 export function inBlindRun(mission: Mission, save: SaveData): boolean {
@@ -311,6 +319,10 @@ export function campaignContinuation(
     ? missions.findIndex((m) => m.id === current.prerequisite)
     : missions.indexOf(current);
   if (from < 0) return nextMission(missions, save, -1, unlockAll);
+  if (followsRoute(save.profile) && !current.reviewSkill) {
+    const next = routeNext(missions, save, current, unlockAll);
+    if (next) return next;
+  }
   const track = trackOfRegion(missions[from].region);
   const anchor = current.reviewSkill ? missions.findLastIndex((m) => trackOfRegion(m.region) === track) : from;
   return nextMission(missions, save, anchor, unlockAll) ?? nextMission(missions, save, -1, unlockAll);

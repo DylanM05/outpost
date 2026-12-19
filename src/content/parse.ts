@@ -78,6 +78,9 @@ export interface Mission {
   // (the content tests confirm the two agree)
   program: string;
   expectedOutput: string;
+  // Submitted project snapshots are separate from editable mission workspaces.
+  projectCheckpoint?: boolean;
+  workspaceFrom?: string;
   // terminal missions: bash scripts that build the scene before the player
   // starts, one run as root and then one as the player; the commands that
   // solve it are the solution. A report is a question the player answers

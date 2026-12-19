@@ -9,11 +9,12 @@ import wasmUrl from "v86/build/v86.wasm?url";
 import { projectFiles } from "../content/fixtures";
 import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
+import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, loadWorkspaceCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, type CheckReply } from "./checks";
+import { checkCode, exportFilesCode, loadWorkspaceCode, projectStartCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, withProjectStart, type CheckReply, type ExportReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
-import { clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
+import { clearAllWorkspaces, clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
 
 const BASE = `${import.meta.env.BASE_URL}vm/`;
 // A home directory bigger than this, compressed, isn't saved between visits.
@@ -27,11 +28,24 @@ const REPLAY_LIMIT = 200_000;
 export const NOT_INSTALLED =
   "The relay terminal isn't installed on this server. Whoever runs it needs to build it once with `npm run vm`, which uses Docker.";
 
+// The largest zip Download files hands over.
+export const EXPORT_LIMIT = 5_000_000;
+
+const PROJECT_CHECK_TIMEOUT_MS = 120_000;
+
+function readExample(start: string | null): boolean {
+  try {
+    return start !== null && JSON.parse(start).example === true;
+  } catch {
+    return false;
+  }
+}
+
 export type RelayStatus =
   | { kind: "off" }
   | { kind: "loading"; loaded: number; total: number }
   | { kind: "preparing" }
-  | { kind: "ready"; missionId: string }
+  | { kind: "ready"; missionId: string; temporaryCheckpoint?: boolean }
   | { kind: "failed"; message: string };
 
 export type FileEntry = [name: string, children: FileEntry[] | null];
@@ -128,6 +142,8 @@ class RelaySession {
   private holding: number[] | null = null;
   // Shown above that first prompt.
   private notice = "";
+  // JSON of the project's starting brief and commit, for project missions.
+  private projectStart: string | null = null;
   private replay: Uint8Array[] = [];
   private replaySize = 0;
   private size = { columns: 80, rows: 24 };
@@ -152,6 +168,33 @@ class RelaySession {
     }).catch(() => {});
   }
 
+  // A zip of the player's files for this mission, to download. Queued like
+  // a check, so it sees the files as they are once earlier work finishes.
+  exportFiles(mission: Mission): Promise<ExportReply> {
+    const failed: ExportReply = { status: "failed", name: "", data: null, leftOut: 0 };
+    return this.enqueue(async () => {
+      if (this.mission?.id !== mission.id) return failed;
+      const machine = await this.start();
+      // The VM gives up after 45 seconds; this allows for the transfer.
+      const reply = await machine.exec(exportFilesCode(mission.id, EXPORT_LIMIT), false, 90_000);
+      return reply.ok ? (reply.value as ExportReply) : failed;
+    }).catch(() => failed);
+  }
+
+  // Erasing progress: forget every saved workspace and checkpoint, and set
+  // the machine up again before the next mission opens.
+  eraseAll(): Promise<void> {
+    // Clear storage now, not behind a running check, and stop that check's
+    // results from saving anything afterwards.
+    this.generation++;
+    void clearAllWorkspaces();
+    return this.enqueue(async () => {
+      await clearAllWorkspaces();
+      this.mission = null;
+      this.projectStart = null;
+    }).catch(() => {});
+  }
+
   // Throws away the player's files and starts the mission over.
   reset(mission: Mission): Promise<void> {
     return this.enqueue(async () => {
@@ -166,9 +209,24 @@ class RelaySession {
         if (this.mission?.id !== mission.id) await this.prepare(mission, await loadWorkspace(mission.id));
         const machine = await this.start();
         const hidden = mode === "submit" ? mission.hiddenChecks : "";
-        const reply = await machine.call<CheckReply>(checkCode(mission.checks, hidden, answer, mission.scene));
-        await this.save(mission.id, this.generation);
-        return { kind: "finished", result: toRunResult(reply) };
+        const visible = withProjectStart(mission.checks, this.projectStart);
+        // Project checks start several fresh Python processes, each taking
+        // seconds under emulation, so they get longer than the usual limit.
+        const limit = mission.projectCheckpoint || mission.project ? PROJECT_CHECK_TIMEOUT_MS : undefined;
+        const generation = this.generation;
+        // The checkpoint is the project as it was when grading began, so
+        // edits made while the checks run never carry forward unchecked.
+        const checkpoint = mission.projectCheckpoint && mode === "submit"
+          ? await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT)) : null;
+        const reply = await machine.call<CheckReply>(checkCode(visible, hidden, answer, mission.scene), false, limit);
+        const result = toRunResult(reply);
+        await this.save(mission.id, generation);
+        if (mission.projectCheckpoint && mode === "submit" && passedAll(result) && generation === this.generation) {
+          if (!checkpoint) return { kind: "failed", message: "Project too large to carry forward. Remove large files and submit again." };
+          const stored = await saveWorkspace("checkpoint:" + mission.id, checkpoint);
+          this.setStatus({ kind: "ready", missionId: mission.id, temporaryCheckpoint: !stored });
+        }
+        return { kind: "finished", result };
       } catch (error) {
         return { kind: "failed", message: message(error) };
       }
@@ -246,15 +304,27 @@ class RelaySession {
     clearTimeout(this.saveTimer);
     this.setStatus({ kind: "preparing" });
     try {
-      await machine.reset();
-      await machine.resize(this.size.columns, this.size.rows);
-      // The root setup always runs: it can do things a saved workspace can't
-      // bring back, like adding users. Then the player's files go on top.
-      if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
       const files = mission.project ? projectFiles(mission.project) : null;
-      if (files) await machine.call(seedCode(mission.project, files, false));
-      let restored = false;
-      if (saved) restored = (await machine.exec(loadWorkspaceCode(saved))).ok;
+      const reset = async () => {
+        await machine.reset();
+        await machine.resize(this.size.columns, this.size.rows);
+        // The root setup always runs: it can do things a saved workspace can't
+        // bring back, like adding users. Then the player's files go on top.
+        if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+        if (files) await machine.call(seedCode(mission.project, files, false));
+      };
+      const restore = async (home: string | null) => {
+        if (!home) return false;
+        if ((await machine.exec(loadWorkspaceCode(home))).ok) return true;
+        // A damaged archive can leave partial files behind. Seed the fallback
+        // on a clean machine, without deleting the original snapshot.
+        await reset();
+        return false;
+      };
+      await reset();
+      const restored = await restore(saved);
+      const inherited = !restored && mission.workspaceFrom &&
+        await restore(await loadWorkspace("checkpoint:" + mission.workspaceFrom));
       if (!restored) {
         if (files) await machine.call(seedCode(mission.project, files, true));
         if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
@@ -264,6 +334,27 @@ class RelaySession {
       for (const clear of this.clears) clear();
       this.holding = [];
       this.notice = restored ? "Your files and command history are as you left them. Start over to begin again." : "";
+      if (!restored && mission.workspaceFrom) {
+        this.notice = inherited ? "Starting from your previous submission."
+          : mission.assessment ? "No project checkpoint found on this device. Build and commit your project in ~/project here, or submit Prove it with tests and then Start over."
+          : "No usable local checkpoint. Starting with the fieldlog example.";
+      }
+      this.projectStart = null;
+      if (mission.workspaceFrom) {
+        // Recorded once per attempt, so a restored workspace keeps its start.
+        const key = "start:" + mission.id;
+        let start = restored ? await loadWorkspace(key) : null;
+        if (start === null) {
+          const recorded = await machine.call<{ brief: string; base: string }>(projectStartCode());
+          // Whether this project chain began from the fieldlog example rather
+          // than the player's own checkpoints. The release refuses it.
+          const previous = inherited ? await loadWorkspace("start:" + mission.workspaceFrom) : null;
+          const example = inherited ? readExample(previous) : !mission.assessment;
+          start = JSON.stringify({ ...recorded, example });
+          await saveWorkspace(key, start);
+        }
+        this.projectStart = start;
+      }
       try {
         await machine.restartShell();
       } finally {
@@ -312,6 +403,7 @@ class RelaySession {
     const machine = await this.start();
     const home = await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT));
     if (home && generation === this.generation) await saveWorkspace(missionId, home);
+    return home;
   }
 
   // The files scene's view of the home directory, or the repo scene's view of

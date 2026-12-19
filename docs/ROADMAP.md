@@ -90,6 +90,10 @@ From Act III on, missions need a real environment, not an imitation of one. The 
 
 Learners still need to work on their own computers eventually. A later chapter can take them there: install Python and Git, configure a shell, and do one job locally. That's where a small `outpost` command-line tool, which runs a mission's checks on the player's machine and reports back, would come in.
 
+## Job-ready route
+
+The main road follows Acts I–IX, with Lab I after Act III and Job I after Act V. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The Atlas marks every other region as a side trip.
+
 ## Field jobs
 
 - **Job I, The weather post** is available after Act V. Across four terminal missions, learners run an unfamiliar Python project, trace a missing warning, fix it with a regression test and add a date filter.
@@ -100,7 +104,7 @@ The next two jobs depend on the timed playthrough of Job I. Split any mission th
 
 ## Learning loop now implemented
 
-Outpost has **904 campaign missions across 49 regions** in six independent tracks. Python & Systems has 648 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **912 campaign missions across 50 regions** in six independent tracks. Python & Systems has 656 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 322 maintenance calls cover 106 browser-code skills. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 

@@ -1,7 +1,9 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Mission } from "../content/parse";
 import { passedAll, type RunResult } from "../python/harness";
-import { relay, type RelayStatus } from "../relay/session";
+import type { ExportReply } from "../relay/checks";
+import { EXPORT_LIMIT, relay, type RelayStatus } from "../relay/session";
+import { downloadFile } from "../game/save";
 import { shouldShowConfidence, type BenchProps, type RunMode } from "./Bench";
 import { ConfidencePicker } from "./ConfidencePicker";
 import { RelayTerminal } from "./RelayTerminal";
@@ -13,7 +15,9 @@ const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
 // shell, and Check looks at what they've done to the machine.
 export function TerminalBench(props: BenchProps) {
   const { mission, busy } = props;
-  const status = useSyncExternalStore(relay.subscribe, relay.getStatus);
+  const status = useSyncExternalStore(relay.subscribe, relay.getStatus, relay.getStatus);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
   useEffect(() => void relay.open(mission), [mission]);
 
   // Until this mission's files are in place, the terminal still shows the last one.
@@ -27,6 +31,18 @@ export function TerminalBench(props: BenchProps) {
     }
   };
 
+  const download = async () => {
+    setExporting(true);
+    setExported(null);
+    const reply = await relay.exportFiles(mission);
+    if (reply.status === "ok" && reply.data) {
+      const bytes = Uint8Array.from(atob(reply.data), (c) => c.charCodeAt(0));
+      downloadFile(bytes, reply.name, "application/zip");
+    }
+    setExported(exportMessage(reply));
+    setExporting(false);
+  };
+
   return (
     <section className="bench" aria-label="Relay terminal">
       <div className="bench-head">
@@ -35,7 +51,16 @@ export function TerminalBench(props: BenchProps) {
         <button className="quiet" onClick={startOver} disabled={busy !== null || status.kind === "loading" || status.kind === "preparing" || props.completed}>
           Start over
         </button>
+        <button
+          className="quiet"
+          title="Save a zip of your project, or your home folder, to this computer"
+          onClick={() => void download()}
+          disabled={busy !== null || !ready || exporting}
+        >
+          {exporting ? "Zipping…" : "Download files"}
+        </button>
       </div>
+      {exported && <p className="status" role="status">{exported}</p>}
 
       <div className="relay-terminal">
         <RelayTerminal label={`Relay terminal for ${mission.title}`} onCheck={check} onSubmit={submit} />
@@ -90,6 +115,9 @@ export function TerminalBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
+        {ready && status.temporaryCheckpoint && (
+          <p className="status">Browser storage is unavailable. You can continue here, but reloading or closing this page will lose your project files.</p>
+        )}
         {!props.run && !props.busy && props.afterRestored ? (
           <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
         ) : (
@@ -98,6 +126,22 @@ export function TerminalBench(props: BenchProps) {
       </div>
     </section>
   );
+}
+
+// What happened after Download files, in a sentence.
+export function exportMessage(reply: ExportReply): string {
+  switch (reply.status) {
+    case "ok":
+      return reply.leftOut
+        ? `Downloaded ${reply.name}. ${reply.leftOut} item${reply.leftOut === 1 ? "" : "s"} you can't read ${reply.leftOut === 1 ? "was" : "were"} left out.`
+        : `Downloaded ${reply.name}.`;
+    case "too-big":
+      return `Your files come to more than ${megabytes(EXPORT_LIMIT)} MB zipped, too big to download. Remove large files and try again.`;
+    case "slow":
+      return "Zipping took too long. Remove large files and try again.";
+    default:
+      return "Your files couldn't be downloaded. Try again.";
+  }
 }
 
 function TerminalStatus({ status, onRetry }: { status: RelayStatus; onRetry(): void }) {

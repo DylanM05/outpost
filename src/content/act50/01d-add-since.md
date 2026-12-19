@@ -68,7 +68,7 @@ PROJECT = "~/weather-post"
 COMMAND = "python3 -m weatherpost report data/ridge.csv"
 
 def report_rows(options):
-    report = run(COMMAND + options, cwd=PROJECT)
+    report = run(COMMAND + options, cwd=PROJECT, timeout=30)
     if report.code:
         return report.err.strip()
     return [" ".join(line.split()) for line in report.out.splitlines() if re.match(r"\s*\d{4}-", line)]
@@ -116,7 +116,7 @@ expect("Every test passes", [name for name, outcome in results.items() if outcom
 ## Hidden checks
 
 ```python
-bad = run(COMMAND + " --since 12/03", cwd=PROJECT)
+bad = run(COMMAND + " --since 12/03", cwd=PROJECT, timeout=30)
 check("A bad date gives a date error and exit code 2",
       bad.code == 2 and any(word in bad.err.lower() for word in ("date", "yyyy-mm-dd", "12/03")),
       "Use the report parser to reject 12/03 and explain the date format.")

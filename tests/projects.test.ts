@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { missions, reviewMissions } from "../src/content";
 import { REGIONS, trackOfRegion } from "../src/content/regions";
+import { isOnRoute } from "../src/content/route";
 import { pathProgress, projectPlan } from "../src/game/projects";
 import { isUnlocked } from "../src/game/rules";
 import { emptySave, reducer } from "../src/game/save";
@@ -54,4 +55,20 @@ test("shared skills require evidence in the selected path and suggest unlocked p
     type: "submitted", missionId: "wake-terminal", passed: true, support: "guided", alsoRestores: [],
   });
   expect(pathProgress(catalog, guided, "python").practice?.id).toBe("read-before-you-run");
+});
+
+test("the open field's project is the release, and its plan counts only the road behind it", () => {
+  const plan = projectPlan({ ...catalog, region: "act49", save: emptySave() });
+  expect(plan?.project.id).toBe("ship-it");
+  expect(plan?.project.assessment).toBe(true);
+  expect(plan?.unlocked).toBe(false);
+  const done = (ids: string[]) => {
+    const save = emptySave();
+    for (const id of ids) save.completions[id] = [{ support: "standard", hintsUsed: 0, submits: 1, at: "2026-01-01T00:00:00Z", viaAssessment: false }];
+    return save;
+  };
+  const road = missions.filter(m => isOnRoute(m.region) && m.id !== "ship-it" && m.id !== "review-a-teammates-change").map(m => m.id);
+  const nearly = projectPlan({ ...catalog, region: "act49", save: done(road) });
+  expect(nearly?.remaining).toBe(1);
+  expect(nearly?.next?.id).toBe("review-a-teammates-change");
 });

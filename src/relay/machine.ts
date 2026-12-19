@@ -201,8 +201,8 @@ export class RelayMachine {
   }
 
   // exec, for code that must work: a Python error becomes a thrown Error.
-  async call<T = unknown>(code: string, persist = false): Promise<T> {
-    const reply = await this.exec(code, persist);
+  async call<T = unknown>(code: string, persist = false, timeoutMs = AGENT_TIMEOUT_MS): Promise<T> {
+    const reply = await this.exec(code, persist, timeoutMs);
     if (!reply.ok) throw new Error(reply.error);
     return reply.value as T;
   }

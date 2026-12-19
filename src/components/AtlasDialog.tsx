@@ -6,6 +6,7 @@ import { FrontierMap } from "./FrontierMap";
 import { systemsIn } from "../content";
 import type { Mission } from "../content/parse";
 import { REGIONS, regionMeta, TRACKS, trackOfRegion, type TrackId } from "../content/regions";
+import { JOB_READY_ROUTE, isOnRoute, SIDE_TRIP_NOTE } from "../content/route";
 import { SKILLS } from "../content/skills";
 import { isRestored, isUnlocked, regionEntry, systemProgress, type SystemState } from "../game/rules";
 import { downloadFile, type SaveData } from "../game/save";
@@ -213,6 +214,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     return latest;
   }, [activeEntry, missions, save.completions]);
   const trackIdx = visibleRegionStats.findIndex((r) => r.region.id === activeEntry.region.id);
+  const routeNote = JOB_READY_ROUTE.find(stop => stop.region === activeEntry.region.id)?.why ?? SIDE_TRIP_NOTE[activeEntry.region.id];
   const previousRegion = visibleRegionStats.slice(0, trackIdx).findLast(entry => !entry.region.sideProject)?.region;
 
   const jumpTo = (missionId: string) => {
@@ -418,6 +420,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                       <span className="atlas-region-top">
                         <span className="act-plate">{region.act}</span>
                         <span className="atlas-region-name">{region.name}</span>
+                        <span className="tag route-tag">{isOnRoute(region.id) ? "Main road" : "Side trip"}</span>
                         {isCurrent && <span className="tag current-tag">Here</span>}
                       </span>
                       <span className="atlas-region-sub">{region.summary}</span>
@@ -453,9 +456,11 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                 <div className="atlas-detail-title-row">
                   <span className="act-plate">{activeEntry.region.act}</span>
                   <h3 id="atlas-region-heading">{activeEntry.region.name}</h3>
+                  <span className="tag route-tag">{isOnRoute(activeEntry.region.id) ? "Main road" : "Side trip"}</span>
                 </div>
                 <p className="atlas-detail-summary">{activeEntry.region.summary}</p>
                 <progress className="atlas-meter" aria-label="Repairs complete" max={activeEntry.missionsTotal || 1} value={activeEntry.missionsDone} />
+                {routeNote && <p className="atlas-detail-summary">{routeNote}</p>}
                 <p className="atlas-detail-progress">
                   {activeEntry.systemsOnline} of {activeEntry.systemsTotal} systems online, {activeEntry.missionsDone} of{" "}
                   {activeEntry.missionsTotal} repairs done
