@@ -14,16 +14,16 @@
 
 Only a push to `main` can deploy. A merge starts a new build for the merged commit. After verification the runner checks the remote branch tip again. A stale run leaves the service alone. A Docker lock prevents overlapping replacements.
 
-The runner must use the Docker daemon that hosts exactly one running Compose service named `outpost`, with one fixed port published to container port 80. The rollout reuses that project name and binding with [compose.yaml](../compose.yaml) and the [production override](production.yaml). Keep other deployment settings in those files. No server checkout, SSH key, image registry or environment file is needed. A new host needs an initial `OUTPOST_BIND=127.0.0.1:8080 docker compose up -d --build` with the desired address and an available port.
+The runner must use the Docker daemon that hosts exactly one running Compose service named `outpost`, with only `127.0.0.1:8221` published to container port 80. The rollout reuses that project name and binding with [compose.yaml](../compose.yaml) and the [production override](production.yaml). Keep other deployment settings in those files. No server checkout, SSH key, image registry or environment file is needed. A new host needs an initial `OUTPOST_BIND=127.0.0.1:8221 docker compose up -d --build` on that host.
 
 The previous image is tagged `outpost:previous`. Compose recreates just the game using the tested image tagged `outpost:main`. A brief interruption is possible. The job verifies the live image ID and runs the HTTP checks again. Health or HTTP failure triggers rollback and a failed job. Players get the update on the next page load at the same address. Open sessions are never forcibly reloaded.
 
 ## Recovery
 
-For a bad release that passed health checks, revert the change through a PR. For an immediate rollback on the Docker host, use the existing Compose project and published binding from the deployment. Run these commands in a checkout with the production override, replacing the example values.
+For a bad release that passed health checks, revert the change through a PR. For an immediate rollback on the Docker host, use the existing Compose project and published binding from the deployment. Run these commands in a checkout with the production override, replacing the example project name.
 
 ```sh
-export OUTPOST_BIND=127.0.0.1:8080
+export OUTPOST_BIND=127.0.0.1:8221
 export OUTPOST_IMAGE=outpost:previous
 docker compose -p example -f compose.yaml -f deploy/production.yaml \
   up -d --no-deps --no-build --pull never --wait --wait-timeout 90 outpost

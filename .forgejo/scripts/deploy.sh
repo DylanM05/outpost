@@ -21,17 +21,18 @@ current=$(docker ps -q --filter label=com.docker.compose.service=outpost)
 project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$current")
 [[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fail "Invalid project name"
 previous=$(docker inspect -f '{{.Image}}' "$current")
-# Keep the published address. Do not guess a production port from local defaults.
-export OUTPOST_BIND
-OUTPOST_BIND=$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$current" | node -e '
-  const bindings = JSON.parse(require("fs").readFileSync(0,"utf8"));
-  const ports = bindings?.["80/tcp"];
-  if (ports?.length !== 1 || Object.keys(bindings).length !== 1) throw Error("Expected one HTTP binding");
-  const { HostIp, HostPort } = ports[0];
-  if (!/^[1-9]\d*$/.test(HostPort)) throw Error("Expected a fixed HTTP port");
-  const ip = HostIp?.includes(":") ? "[" + HostIp + "]" : HostIp;
-  console.log((ip ? ip + ":" : "") + HostPort);
-')
+export OUTPOST_BIND=127.0.0.1:8221
+check_binding() {
+  local binding
+  binding=$(docker inspect -f '{{json .HostConfig.PortBindings}}' "$1") || return 1
+  node -e '
+    const bindings = JSON.parse(process.argv[1]);
+    const ports = bindings?.["80/tcp"];
+    if (ports?.length !== 1 || Object.keys(bindings).length !== 1 ||
+        ports[0].HostIp + ":" + ports[0].HostPort !== process.env.OUTPOST_BIND) process.exit(1);
+  ' "$binding"
+}
+check_binding "$current" || fail "Expected Outpost at $OUTPOST_BIND only. No changes made."
 compose=(docker-compose -p "$project" -f compose.yaml -f deploy/production.yaml)
 export OUTPOST_IMAGE="$candidate"
 "${compose[@]}" config --quiet
@@ -52,6 +53,7 @@ rollout() {
   local id
   id=$("${compose[@]}" ps -q outpost) || return 1
   [[ -n $id && $(docker inspect -f '{{.Image}}' "$id") == "$(docker image inspect -f '{{.Id}}' "$1")" ]] || return 1
+  check_binding "$id" || return 1
   docker exec -i "$id" sh -e < .forgejo/scripts/smoke.sh
 }
 docker tag "$candidate" outpost:main

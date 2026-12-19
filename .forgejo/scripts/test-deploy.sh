@@ -23,7 +23,7 @@ docker() {
     "inspect -f")
       case "$3" in
         *project*) echo game ;;
-        *PortBindings*) echo '{"80/tcp":[{"HostIp":"127.0.0.1","HostPort":"9876"}]}' ;;
+        *PortBindings*) printf '{"80/tcp":[{"HostIp":"%s","HostPort":"%s"}]}\n' "${IP:-127.0.0.1}" "${PORT:-8221}" ;;
         *Image*) cat "$state/live" ;;
         *) return 1 ;;
       esac ;;
@@ -35,7 +35,7 @@ docker() {
   esac
 }
 docker-compose() {
-  [[ $1 == -p && $2 == game && $OUTPOST_BIND == 127.0.0.1:9876 ]] || return 1
+  [[ $1 == -p && $2 == game && $OUTPOST_BIND == 127.0.0.1:8221 ]] || return 1
   case " $* " in
     *" config "*) return 0 ;;
     *" up "*)
@@ -65,6 +65,8 @@ GITHUB_EVENT_NAME=workflow_dispatch try_deploy 1
 REVISION=wrong try_deploy 1
 SERVICES='' try_deploy 1
 SERVICES=$'aaaa\nbbbb' try_deploy 1
+IP=0.0.0.0 try_deploy 1
+PORT=8080 try_deploy 1
 TIP=newer try_deploy 0
 [[ ! -e $state/attempts && -e $state/released ]]
 try_deploy 0
