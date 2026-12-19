@@ -92,6 +92,30 @@ EOF`));
     expect(await regression()).toMatchObject({ passed: true });
   }, 300_000);
 
+  it("fix-the-gale rejects a calm-only test even when it imports a new constant", async () => {
+    const mission = terminalMissions.find(m => m.id === "fix-the-gale")!;
+    await prepare(mission);
+    await machine.call(setupCode(mission.solution
+      .replace("import classify", "import GALE_MS, classify")
+      .replace("max_wind_ms=19.0", "max_wind_ms=0.0")
+      .replace('"GALE" in classify(day)', "classify(day) == []")
+      + "\necho 'GALE_MS = GALE_KMH / 3.6' >> weatherpost/alerts.py"));
+    const failed = (await checks(mission, "")).filter(c => !c.passed);
+    expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual(["The test catches the original bug"]);
+  }, 180_000);
+
+  it("add-since rejects dates alone and reports missing the warnings", async () => {
+    const mission = terminalMissions.find(m => m.id === "add-since")!;
+    await prepare(mission);
+    await machine.call(setupCode(mission.solution + `
+sed -i 's/print(figures, .*/print(day.day if args.since else figures)/' weatherpost/cli.py`));
+    const failed = (await checks(mission, "")).filter(c => !c.passed);
+    expect(failed.map(c => c.label), JSON.stringify(failed)).toEqual([
+      "The report starts on 3 December",
+      "The usual report keeps all four days",
+    ]);
+  }, 180_000);
+
   it("coast-filter restores the local server and accepts a saved, two-step pipeline", async () => {
     const mission = terminalMissions.find(m => m.id === "coast-filter")!;
     await prepare(mission);

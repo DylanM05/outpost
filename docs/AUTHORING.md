@@ -314,15 +314,18 @@ With a `## Report`, the bench shows an answer box under the terminal, and `answe
 
 Put a text project in `src/content/fixtures/<project>/` and add `project: <project>` to a terminal mission. On a fresh start the relay copies it to `~/<project>` before running the player's setup. Use a small `sed` edit or heredoc in `## Setup` to bring a later checkpoint up to date. Each mission saves its own workspace. Returning players keep their files until they choose Start over.
 
-Checks always have the current fixture, even after restoring older work. Use `original(path)` with `copy_of` to put a bug back in a disposable copy and see if the player's test catches it.
+Checks always have the current fixture, even after restoring older work. Use `original(path)` with `copy_of` to put a bug back in a disposable copy. Keep any new constants the learner's test imports. In this example the original classifier runs with its own constants, and a failure to import the test file earns no credit.
 
 ```python
-buggy = copy_of("~/weather-post", {
-    "weatherpost/alerts.py": original("weather-post/weatherpost/alerts.py"),
+project = "~/weather-post"
+alerts = read(project + "/weatherpost/alerts.py") or ""
+buggy = copy_of(project, {
+    "weatherpost/alerts.py": alerts + "\nfrom ._original_alerts import classify\n",
+    "weatherpost/_original_alerts.py": original("weather-post/weatherpost/alerts.py"),
 })
-before = tests_in(buggy)
-caught = before.get("test_gale", "").startswith("failed:") or before.get("test_alerts.py", "").startswith("failed: ImportError")
-check("The test catches the old bug", tests_in("~/weather-post").get("test_gale") == "passed" and caught)
+before = tests_in(buggy).get("test_gale", "")
+check("The test catches the old bug", tests_in(project).get("test_gale") == "passed"
+      and before.startswith("failed: AssertionError"))
 ```
 
 ### Checks run in the machine

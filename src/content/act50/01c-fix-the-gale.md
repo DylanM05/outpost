@@ -51,18 +51,25 @@ check("A new test in test_alerts.py", names,
       "Put test_alerts.py in ~/weather-post itself, not in a subfolder. Start the function name with test_.")
 
 def catches_gale():
+    # Keep any constants the test imports. Load the old classifier in its
+    # own module so it uses the original threshold, even if the player changed it.
+    alerts = read(PROJECT + "/weatherpost/alerts.py") or ""
     buggy = copy_of(PROJECT, {
-        "weatherpost/alerts.py": original("weather-post/weatherpost/alerts.py"),
+        "weatherpost/alerts.py": alerts + "\nfrom ._original_alerts import classify\n",
+        "weatherpost/_original_alerts.py": original("weather-post/weatherpost/alerts.py"),
         "weatherpost/summary.py": original("weather-post/weatherpost/summary.py"),
     })
     old = tests_in(buggy)
-    # A test importing a new name can fail while the old module loads.
-    load_error = old.get("test_alerts.py", "").startswith("failed: ImportError")
-    return any(results.get(name) == "passed" and (load_error or old.get(name, "").startswith("failed:"))
-               for name in names)
+    for name in names:
+        outcome = old.get(name, "")
+        if results.get(name) == "passed" and outcome.startswith("failed:") and not outcome.startswith(
+            ("failed: ImportError", "failed: ModuleNotFoundError")
+        ):
+            return True
+    return False
 
 check("The test catches the original bug", catches_gale,
-      "Your test should fail on the code as you found it. Try the peak wind on 2 December.")
+      "Your test should run and fail when the original gale rule is back. Try the peak wind on 2 December.")
 ```
 
 ## Hidden checks

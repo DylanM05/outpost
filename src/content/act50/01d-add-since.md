@@ -67,16 +67,22 @@ sed -i 's/day.max_wind_ms >= GALE_KMH/day.max_wind_ms * 3.6 >= GALE_KMH/' weathe
 PROJECT = "~/weather-post"
 COMMAND = "python3 -m weatherpost report data/ridge.csv"
 
-def days(options):
+def report_rows(options):
     report = run(COMMAND + options, cwd=PROJECT)
     if report.code:
         return report.err.strip()
-    return [line[:10] for line in report.out.splitlines() if re.match(r"\d{4}-", line)]
+    return [" ".join(line.split()) for line in report.out.splitlines() if re.match(r"\s*\d{4}-", line)]
 
-expect("The report starts on 3 December", lambda: days(" --since 2026-12-03"),
-       ["2026-12-03", "2026-12-04"], "Filter before the call to summarize.")
-expect("The usual report keeps all four days", lambda: days(""),
-       ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"], "Leave the option off to check the original command.")
+ridge = [
+    "2026-12-01 low 1.0 high 4.0 wind 10.0 m/s",
+    "2026-12-02 low 3.0 high 6.0 wind 19.0 m/s GALE",
+    "2026-12-03 low -2.5 high 2.0 wind 11.0 m/s FROST",
+    "2026-12-04 low 2.0 high 5.0 wind 12.0 m/s",
+]
+expect("The report starts on 3 December", lambda: report_rows(" --since 2026-12-03"), ridge[2:],
+       "Filter before summarizing. Keep the daily figures and the frost warning.")
+expect("The usual report keeps all four days", lambda: report_rows(""), ridge,
+       "Leave --since off and check the daily figures, gale and frost warnings.")
 
 cases = """
 from weatherpost.readings import Reading, since
