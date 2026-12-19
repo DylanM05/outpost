@@ -22,7 +22,7 @@ check("New checkpoint", head and head != PROJECT_START["base"], "Commit this ste
 snap = committed(project) or "/nonexistent"
 check("Core file committed", is_file(snap + "/core.py"), "Write core.py in ~/project and commit it.")
 if brief == "own":
-    check("Help works", run("python3 core.py --help", snap).code == 0, "Give core.py a --help option and commit it.")
+    check("Help works", run("python3 core.py --help", snap, timeout=30).code == 0, "Give core.py a --help option and commit it.")
 ```
 
 ## Hidden checks

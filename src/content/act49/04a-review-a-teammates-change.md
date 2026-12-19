@@ -27,8 +27,8 @@ With the notes below, `list --since 2026-12-02` should give the rain note and th
 
 Reviewing a change means checking it against what it promised, not just running it. Read the rules in the Objective, then try each one on paper.
 
-- A boundary word like **or later** decides whether `>` or `>=` is right.
-- When code removes an option from a list of arguments, check what's left. `args[:at] + args[at + 1:]` removes one item. An option with a value takes up two.
+- Words like **or later** and **before** decide what happens at the boundary. Check the exact day named in a rule.
+- An option that takes a value, like `--since DAY`, fills two places in the argument list. Whatever handles it should leave the rest exactly as the command expects.
 - Try an input the author didn't print. Their example might not reach every line.
 
 ## Hints
@@ -76,7 +76,7 @@ print(run(["list", "--since", "2026-12-02"], NOTES))
 ## Faults
 
 ```text
-13: Notes from the start day are dropped. "From DAY or later" needs >=.
+12-13: Notes from the start day are dropped. "From DAY or later" needs >=.
 20: The day stays in the arguments, so search looks for the date instead of the word. Remove two items: args[at + 2:].
 ```
 

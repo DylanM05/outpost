@@ -24,18 +24,18 @@ check("Core file committed", is_file(snap + "/core.py"), "Keep core.py committed
 if known or brief == "own":
     script = brief + ".py"
     check("Command file committed", is_file(snap + "/" + script), "Create " + script + " and commit it.")
-    check("Help works", run("python3 " + script + " --help", snap).code == 0, "Make --help exit successfully.")
+    check("Help works", run("python3 " + script + " --help", snap, timeout=30).code == 0, "Make --help exit successfully.")
 ```
 
 ## Hidden checks
 
 ```python
-if known:
+if known and is_dir(snap):
     folder = copy_of(snap)
     if brief == "tides":
         run("printf '%s\\n' Bay,2.5 Pier,2 West,3 > levels.csv", folder)
     def command(args, expected=None):
-        result = run("python3 " + script + " " + args, folder)
+        result = run("python3 " + script + " " + args, folder, timeout=30)
         check(args, result.code == 0 and (expected is None or result.out.splitlines() == expected), "Try the commands in sequence and compare each line.")
     if brief == "fieldlog":
         command("add 'Blue ice'")
@@ -46,7 +46,7 @@ if known:
         command("add oats 5")
         command("take oats 2")
         command("show", ["oats 3"])
-        check("No overdraft", run("python3 stockroom.py take oats 4", folder).code != 0, "Reject a withdrawal below zero.")
+        check("No overdraft", run("python3 stockroom.py take oats 4", folder, timeout=30).code != 0, "Reject a withdrawal below zero.")
         command("show", ["oats 3"])
     else:
         command("report levels.csv --limit 2", ["Bay", "West"])

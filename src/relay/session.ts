@@ -30,6 +30,14 @@ export const NOT_INSTALLED =
 
 const PROJECT_CHECK_TIMEOUT_MS = 120_000;
 
+function readExample(start: string | null): boolean {
+  try {
+    return start !== null && JSON.parse(start).example === true;
+  } catch {
+    return false;
+  }
+}
+
 export type RelayStatus =
   | { kind: "off" }
   | { kind: "loading"; loaded: number; total: number }
@@ -160,6 +168,10 @@ class RelaySession {
   // Erasing progress: forget every saved workspace and checkpoint, and set
   // the machine up again before the next mission opens.
   eraseAll(): Promise<void> {
+    // Clear storage now, not behind a running check, and stop that check's
+    // results from saving anything afterwards.
+    this.generation++;
+    void clearAllWorkspaces();
     return this.enqueue(async () => {
       await clearAllWorkspaces();
       this.mission = null;
@@ -184,13 +196,18 @@ class RelaySession {
         const visible = withProjectStart(mission.checks, this.projectStart);
         // Project checks start several fresh Python processes, each taking
         // seconds under emulation, so they get longer than the usual limit.
-        const limit = mission.projectCheckpoint ? PROJECT_CHECK_TIMEOUT_MS : undefined;
+        const limit = mission.projectCheckpoint || mission.project ? PROJECT_CHECK_TIMEOUT_MS : undefined;
+        const generation = this.generation;
+        // The checkpoint is the project as it was when grading began, so
+        // edits made while the checks run never carry forward unchecked.
+        const checkpoint = mission.projectCheckpoint && mode === "submit"
+          ? await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT)) : null;
         const reply = await machine.call<CheckReply>(checkCode(visible, hidden, answer, mission.scene), false, limit);
         const result = toRunResult(reply);
-        const home = await this.save(mission.id, this.generation);
-        if (mission.projectCheckpoint && mode === "submit" && passedAll(result)) {
-          if (!home) return { kind: "failed", message: "Project too large to carry forward. Remove large files and submit again." };
-          const stored = await saveWorkspace("checkpoint:" + mission.id, home);
+        await this.save(mission.id, generation);
+        if (mission.projectCheckpoint && mode === "submit" && passedAll(result) && generation === this.generation) {
+          if (!checkpoint) return { kind: "failed", message: "Project too large to carry forward. Remove large files and submit again." };
+          const stored = await saveWorkspace("checkpoint:" + mission.id, checkpoint);
           this.setStatus({ kind: "ready", missionId: mission.id, temporaryCheckpoint: !stored });
         }
         return { kind: "finished", result };
@@ -303,7 +320,7 @@ class RelaySession {
       this.notice = restored ? "Your files and command history are as you left them. Start over to begin again." : "";
       if (!restored && mission.workspaceFrom) {
         this.notice = inherited ? "Starting from your previous submission."
-          : mission.assessment ? "No project checkpoint found on this device. Submit Prove it with tests first, or build your project here."
+          : mission.assessment ? "No project checkpoint found on this device. Build and commit your project in ~/project here, or submit Prove it with tests and then Start over."
           : "No usable local checkpoint. Starting with the fieldlog example.";
       }
       this.projectStart = null;
@@ -312,7 +329,12 @@ class RelaySession {
         const key = "start:" + mission.id;
         let start = restored ? await loadWorkspace(key) : null;
         if (start === null) {
-          start = JSON.stringify(await machine.call<{ brief: string; base: string }>(projectStartCode()));
+          const recorded = await machine.call<{ brief: string; base: string }>(projectStartCode());
+          // Whether this project chain began from the fieldlog example rather
+          // than the player's own checkpoints. The release refuses it.
+          const previous = inherited ? await loadWorkspace("start:" + mission.workspaceFrom) : null;
+          const example = inherited ? readExample(previous) : !mission.assessment;
+          start = JSON.stringify({ ...recorded, example });
           await saveWorkspace(key, start);
         }
         this.projectStart = start;

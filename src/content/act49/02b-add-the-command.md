@@ -24,18 +24,18 @@ check("Core file committed", is_file(snap + "/core.py"), "Keep core.py committed
 if known or brief == "own":
     script = brief + ".py"
     check("Command file committed", is_file(snap + "/" + script), "Create " + script + " and commit it.")
-    check("Help works", run("python3 " + script + " --help", snap).code == 0, "Make --help exit successfully.")
+    check("Help works", run("python3 " + script + " --help", snap, timeout=30).code == 0, "Make --help exit successfully.")
 ```
 
 ## Hidden checks
 
 ```python
-if known:
+if known and is_dir(snap):
     example = {"fieldlog": "add 'Blue ice'", "stockroom": "add oats 2", "tides": "report levels.csv --limit 2"}[brief]
     folder = copy_of(snap, {"levels.csv": "W,1\nE,3\n"})
-    result = run("python3 " + script + " " + example, folder)
+    result = run("python3 " + script + " " + example, folder, timeout=30)
     check("Example command", result.code == 0, "Try " + example + " with your script.")
-    check("Reject unknown commands", run("python3 " + script + " unknown", folder).code != 0, "Return a nonzero exit code for unknown commands.")
+    check("Reject unknown commands", run("python3 " + script + " unknown", folder, timeout=30).code != 0, "Return a nonzero exit code for unknown commands.")
 ```
 
 ## Solution

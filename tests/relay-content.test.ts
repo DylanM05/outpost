@@ -66,7 +66,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     const visible = withProjectStart(mission.checks, start);
     // The session gives project checks two minutes; so does this test.
     const reply = await machine.call<CheckReply>(checkCode(visible, mission.hiddenChecks, answer, mission.scene), false,
-      mission.projectCheckpoint ? 120_000 : undefined);
+      mission.projectCheckpoint || mission.project ? 120_000 : undefined);
     expect(reply.error).toBeNull();
     return reply.checks;
   }
@@ -156,6 +156,16 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
       return (await checks(mission, "")).filter(c => !c.passed).map(c => c.label);
     };
     expect(await failing("git tag -d v1.0 && git tag v1.0")).toEqual(["Annotated tag v1.0"]);
+    // A chain that began from the fieldlog example can't be released.
+    await prepare(mission);
+    await machine.call(setupCode(mission.solution));
+    start = JSON.stringify({ ...JSON.parse(start!), example: true });
+    expect((await checks(mission, "")).filter(c => !c.passed).map(c => c.label)).toEqual(["Your own project"]);
+    // With no checkpoint on this device, a project built here passes on its committed brief.
+    await prepare(mission);
+    start = JSON.stringify({ brief: "", base: "", example: false });
+    await machine.call(setupCode(mission.solution));
+    expect((await checks(mission, "")).filter(c => !c.passed)).toEqual([]);
     expect(await failing("echo draft >> core.py")).toEqual(["Nothing left uncommitted"]);
     expect(await failing("echo x > later.txt && git add later.txt && git commit -qm Later")).toEqual(["Tag on the latest commit"]);
     expect(await failing("git tag -d v1.0 && sed -i 's/fieldlog.py list/fieldlog.py lst/' README.md && git commit -qam Typo && git tag -a v1.0 -m v1"))
