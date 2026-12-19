@@ -71,9 +71,9 @@ def has_duplicate(codes):
 ## Hidden checks
 
 ```python
-caught(1, "    seen = set()\n    for code in codes:\n        if code in seen:\n            return True\n        seen.add(code)\n    return False", "    for i in range(1, len(codes)):\n        if codes[i] == codes[i - 1]:\n            return True\n    return False", "Version 1 only notices a repeat when the two codes sit side by side.")
-caught(2, "for code in codes:", "for code in codes[:-1]:", "Version 2 misses a repeat at the very end of the list.")
-caught(3, "    return False", "    return len(codes) == 0", "Version 3 is wrong about an empty list.")
+caught(1, "    seen = set()\n    for code in codes:\n        if code in seen:\n            return True\n        seen.add(code)\n    return False", "    codes = list(codes)\n    for i in range(1, len(codes)):\n        if codes[i] == codes[i - 1]:\n            return True\n    return False", "Version 1 only notices a repeat when the two codes sit side by side.")
+caught(2, "for code in codes:", "for code in list(codes)[:-1]:", "Version 2 misses a repeat at the very end of the list.")
+caught(3, "    return False", "    return not seen", "Version 3 is wrong about an empty list.")
 ```
 
 ## Solution

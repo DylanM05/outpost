@@ -96,6 +96,21 @@ test("a subject appears exactly when the setup is python-tests", () => {
   for (const m of codeMissions) expect(m.subject.trim() !== "").toBe(m.setup.trim() === "python-tests");
 });
 
+test("test-writing: a distinct iterator does not catch any duplicate bugs", async () => {
+  const m = testMissions.find(m => m.id === "prove-the-duplicate-check")!;
+  const result = await run("python", "assert not has_duplicate(iter([1, 2, 3]))", m.checks, m.hiddenChecks, m.setup, m.subject);
+  expect(result.error).toBeNull();
+  expect(result.checks.map(c => c.passed)).toEqual([true, true, false, false, false]);
+});
+
+test("test-writing: sorting a tuple cannot demonstrate that the input list stays unchanged", async () => {
+  const m = testMissions.find(m => m.id === "prove-the-loading-order")!;
+  const code = 'assert loading_order((("B", 1), ("C", 2), ("A", 2))) == [("A", 2), ("C", 2), ("B", 1)]';
+  const result = await run("python", code, m.checks, m.hiddenChecks, m.setup, m.subject);
+  expect(result.error).toBeNull();
+  expect(result.checks.map(c => c.passed)).toEqual([true, true, true, true, false]);
+});
+
 describe.each(testMissions)("$id (test-writing)", (mission) => {
   test("assert True alone fails", async () => {
     const r = await run("python", "assert True\n", mission.checks, mission.hiddenChecks, mission.setup, mission.subject);

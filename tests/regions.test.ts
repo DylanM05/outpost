@@ -35,6 +35,25 @@ test("inserted test missions never lock a restored mission", () => {
   });
 });
 
+test("inserted test missions preserve access to existing drafts without skipping new work", () => {
+  for (const testMission of missions.filter(m => m.setup.trim() === "python-tests")) {
+    const index = missions.indexOf(testMission);
+    const next = missions[index + 1];
+    const previous = missions.filter(m => m.setup.trim() !== "python-tests");
+    const save = player("new", previous.slice(0, previous.indexOf(next)).map(m => m.id));
+    expect(isUnlocked(previous, save, previous.indexOf(next))).toBe(true);
+    expect(isUnlocked(missions, save, index + 1)).toBe(false);
+
+    save.drafts[next.id] = "work in progress";
+    save.lastMissionByTrack = { python: next.id };
+    const loaded = parseSave(JSON.stringify(save))!;
+    expect(isUnlocked(missions, loaded, index + 1), next.id).toBe(true);
+    expect(resumeTrack(missions, "python", loaded)).toBe(next);
+    expect(loaded.drafts[next.id]).toBe("work in progress");
+    expect(loaded.completions[testMission.id]).toBeUndefined();
+  }
+});
+
 test("experienced players can open every region from the start", () => {
   expect(regionEntry(missions, survey, player("experienced"))?.region).toBe(survey);
 });

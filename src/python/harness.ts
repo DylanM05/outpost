@@ -668,9 +668,22 @@ def _functions(code):
     return [node.name for node in ast.parse(code).body if isinstance(node, ast.FunctionDef)]
 
 
+def _compile_tests(tree):
+    # A line trace cannot distinguish an inline assert from the condition
+    # that skipped it. Mark evaluation of the assertion itself instead.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            node.test = ast.copy_location(ast.Call(
+                func=ast.Name(id="__outpost_assert__", ctx=ast.Load()),
+                args=[node.test], keywords=[],
+            ), node.test)
+    return compile(ast.fix_missing_locations(tree), "main.py", "exec")
+
+
 def _run_tests(subject_code, compiled_tests, out):
     namespace = {"__name__": "__main__"}
     calls = 0
+    asserted = False
     steps = 0
     error = None
     too_long = False
@@ -695,6 +708,12 @@ def _run_tests(subject_code, compiled_tests, out):
             calls += 1
             return fn(*args, **kwargs)
 
+        def record_assert(value):
+            nonlocal asserted
+            asserted = True
+            return value
+
+        namespace["__outpost_assert__"] = record_assert
         namespace[target] = counted
         sys.settrace(trace)
         try:
@@ -710,7 +729,7 @@ def _run_tests(subject_code, compiled_tests, out):
         error = {"type": type(exc).__name__, "message": str(exc), "line": _user_line(exc)}
     finally:
         sys.stdout = old_stdout
-    return {"error": error, "too_long": too_long, "calls": calls}
+    return {"error": error, "too_long": too_long, "calls": calls, "asserted": asserted}
 
 
 def _broad_handler(tree):
@@ -727,13 +746,13 @@ def _broad_handler(tree):
             return node.lineno
 
 
-def _test_requirements(tree, subject, calls):
+def _test_requirements(tree, subject, working):
     functions = _functions(subject)
     target = functions[-1]
     definitions = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
     redefined = next((n.name for n in definitions if n.name in functions), None)
-    uses_assert = any(isinstance(n, ast.Assert) for n in ast.walk(tree))
-    called = calls > 0 and not redefined
+    uses_assert = working["asserted"]
+    called = working["calls"] > 0 and not redefined
     if redefined:
         call_hint = f"Don't define {redefined} yourself: the working code is already loaded. Call it and check what it returns."
     elif any(isinstance(n, ast.Assert) for fn in definitions for n in ast.walk(fn)):
@@ -742,7 +761,7 @@ def _test_requirements(tree, subject, calls):
     else:
         call_hint = f"Your tests never call {target}. A test has to run the code to check it."
     return [
-        ("Your tests use assert", uses_assert, "" if uses_assert else "Write at least one line that starts with assert."),
+        ("Your tests use assert", uses_assert, "" if uses_assert else "Make sure at least one assert runs. If it is inside a function, call that function."),
         (f"Your tests call {target}", called, "" if called else call_hint),
     ]
 
@@ -772,13 +791,16 @@ def run_mission(user_code, check_code, hidden_code="", setup="", subject=""):
     sys.stdout = program_out
     try:
         try:
-            compiled = compile(user_code, "main.py", "exec")
+            if testing:
+                tree = ast.parse(user_code, filename="main.py")
+                compiled = _compile_tests(tree)
+            else:
+                compiled = compile(user_code, "main.py", "exec")
         except SyntaxError as exc:
             result["error"] = {"phase": "syntax", "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno}
         else:
             try:
                 if testing:
-                    tree = ast.parse(user_code)
                     handler_line = _broad_handler(tree)
                     if handler_line:
                         result["error"] = {
@@ -806,7 +828,7 @@ def run_mission(user_code, check_code, hidden_code="", setup="", subject=""):
             if cli:
                 extra = {"run_cli": lambda args, files=None, collect=(): _cli_case(compiled, args, files, collect)}
             elif testing:
-                before = _test_requirements(tree, subject, working["calls"])
+                before = _test_requirements(tree, subject, working)
                 extra = lambda check: _test_scope(check, subject, compiled)
             _run_checks(user_code, check_code, hidden_code, namespace, result["stdout"], result, extra, before)
     finally:

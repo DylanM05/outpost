@@ -87,7 +87,7 @@ caught(1, "return (-weight, label)", "return (weight, label)", "Version 1 puts t
 
 ```python
 caught(2, "return (-weight, label)", "return -weight", "Version 2 gets crates of equal weight in the wrong order. Try two of them, listed out of alphabetical order.")
-caught(3, "return sorted(crates, key=loading_key)", "crates.sort(key=loading_key)\n    return crates", "Version 3 changes the list you hand it. Keep a copy and check it afterwards.")
+caught(3, "return sorted(crates, key=loading_key)", "if not isinstance(crates, list):\n        return sorted(crates, key=loading_key)\n    crates.sort(key=loading_key)\n    return crates", "Version 3 changes the list you hand it. Keep a copy and check it afterwards.")
 ```
 
 ## Solution

@@ -35,13 +35,18 @@ export function isRestored(save: SaveData, missionId: string): boolean {
 // back and forth freely.
 export function isUnlocked(missions: Mission[], save: SaveData, index: number, unlockAll = false): boolean {
   if (unlockAll || index <= 0 || canSkipAhead(save.profile)) return true;
-  if (trackOfRegion(missions[index].region) !== trackOfRegion(missions[index - 1].region)) return true;
-  if (isRestored(save, missions[index].id) || isRestored(save, missions[index - 1].id)) return true;
-  if (missions[index - 1].inspection && !isRestored(save, missions[index - 1].id)) {
+  const mission = missions[index];
+  const previousMission = missions[index - 1];
+  if (trackOfRegion(mission.region) !== trackOfRegion(previousMission.region)) return true;
+  if (isRestored(save, mission.id) || isRestored(save, previousMission.id)) return true;
+  // A new test mission is required for new players, but must not block a
+  // draft that was already reachable before the mission was inserted.
+  const resumingDraft = previousMission.setup.trim() === "python-tests" && Object.hasOwn(save.drafts, mission.id);
+  if (previousMission.inspection || resumingDraft) {
     return isUnlocked(missions, save, index - 1, unlockAll);
   }
-  const previous = missions[index - 1].region;
-  if (missions[index].region === previous || !regionMeta(previous).sideProject) return false;
+  const previous = previousMission.region;
+  if (mission.region === previous || !regionMeta(previous).sideProject) return false;
   // An interleaved project shares the next region’s prerequisite. Inserting a
   // lab must never take an existing route away from returning players.
   return isUnlocked(missions, save, missions.findIndex(m => m.region === previous), unlockAll);

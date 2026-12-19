@@ -556,6 +556,17 @@ test.each(["guided", "standard", "challenge"] as const)("the objective opens fir
   expect(html.includes('class="lesson-link"')).toBe(support !== "challenge");
 });
 
+test("the airlock tests show the working function in the initial objective", () => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support: "guided" };
+  save.currentMission = "prove-the-interlock";
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} />);
+  const objective = html.slice(html.indexOf('id="brief-objective"'), html.indexOf('id="brief-lesson"'));
+  expect(objective).toContain("def can_open(pressure_ok, crew_inside, override):");
+  expect(objective).toContain("return (pressure_ok and not crew_inside) or override");
+  expect(objective).not.toContain("assert can_open");
+});
+
 test("Brief renders CrisisBossCard on assessments and Diagnostic Scan button when stocked", () => {
   const bossMission = missions.find((m) => m.assessment && m.region === "act1")!;
   const save = {

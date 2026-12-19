@@ -414,6 +414,22 @@ describe("test-writing missions", () => {
     expect(bad.checks.at(-1)).toMatchObject({ passed: false, detail: 'Broken version 1 doesn\'t apply: "nope" must appear exactly once in the subject.' });
   });
 
+  test.each([
+    "def unused(): assert False",
+    "if False: assert False",
+    "if is_cold(5): assert False",
+  ])("an assertion must actually run: %s", unused => {
+    const r = tests(unused + "\n1 / is_cold(0)");
+    expect(r.error).toBeNull();
+    expect(r.checks[0]).toMatchObject({ passed: false, detail: expect.stringContaining("run") });
+  });
+
+  test("an assertion inside a called helper counts and reports the original line", () => {
+    const body = "def check(t):\n    assert is_cold(t), 'expected cold'\ncheck";
+    expect(tests(body + "(0)").checks.every(c => c.passed)).toBe(true);
+    expect(tests(body + "(4)").error).toMatchObject({ type: "AssertionError", line: 2 });
+  });
+
   test("a call alone needs an assertion", () => {
     expect(tests("is_cold(0)").checks[0]).toMatchObject({ passed: false, hidden: false });
   });

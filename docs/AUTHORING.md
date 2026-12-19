@@ -123,9 +123,9 @@ expect("Read the log", lambda: run_cli(["a.txt"], {"a.txt": "ok"}), (0, "ok\n", 
 
 ### Test-writing missions
 
-Put `python-tests` in a fenced `## Setup` block and the working Python in a fenced `## Subject` block. The brief shows that code under the objective. The learner writes plain `assert` checks and must call the last top-level function in the subject. Save pytest for the relay in Act V.
+Put `python-tests` in a fenced `## Setup` block and the working Python in a fenced `## Subject` block. The brief shows that code under the objective. The learner must run at least one `assert` and call the last top-level function in the subject. An assertion inside a function only counts if the learner calls it. Save pytest for the relay in Act V.
 
-Each `caught(n, old, new, hint)` runs those tests again with one change to the subject. The text in `old` must appear exactly once. Put visible versions in `## Checks` and the rest in `## Hidden checks`. If all versions are hidden, leave a Python comment in the required Checks block. Describe the wrong behaviour in the hint without showing the changed code.
+Each `caught(n, old, new, hint)` runs those tests again with one change to the subject. The text in `old` must appear exactly once. An exception counts as catching a broken version, so make sure it accepts the same input types as the working code. Put visible versions in `## Checks` and the rest in `## Hidden checks`. If all versions are hidden, leave a Python comment in the required Checks block. Describe the wrong behaviour in the hint without showing the changed code.
 
 ```python
 caught(1, "t <= 0", "t < 0", "Version 1 is wrong at exactly 0.")
