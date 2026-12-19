@@ -89,7 +89,11 @@ export function TerminalBench(props: BenchProps) {
       </div>
 
       <div className="results" aria-live="polite">
-        <TerminalResults {...props} />
+        {!props.run && !props.busy && props.afterRestored ? (
+          <RestoredBanner {...props}>{props.afterRestored}</RestoredBanner>
+        ) : (
+          <TerminalResults {...props} />
+        )}
       </div>
     </section>
   );
@@ -131,7 +135,8 @@ function TerminalStatus({ status, onRetry }: { status: RelayStatus; onRetry(): v
   );
 }
 
-function TerminalResults({ mission, run, busy, systemOnline, next, onOpen, rpgReward, quietHud }: BenchProps) {
+function TerminalResults(props: BenchProps) {
+  const { mission, run, busy, systemOnline, next, onOpen, rpgReward, quietHud } = props;
   if (busy) {
     return <p className="status">{busy === "submit" ? "Running every check, including the hidden ones…" : "Checking the relay…"}</p>;
   }
@@ -165,7 +170,9 @@ function TerminalResults({ mission, run, busy, systemOnline, next, onOpen, rpgRe
           onOpen={onOpen}
           rpgReward={rpgReward}
           quietHud={quietHud}
-        />
+        >
+          {props.afterRestored}
+        </RestoredBanner>
       ) : (
         <p className="status">{summary(mission, mode, result)}</p>
       )}

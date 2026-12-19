@@ -1,7 +1,5 @@
-import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { Brief } from "../src/components/Brief";
 import { Game } from "../src/components/Game";
 import { Maintenance } from "../src/components/Maintenance";
 import { missions, regionOf, reviewMissions } from "../src/content";
@@ -47,16 +45,20 @@ test("the queue explains an empty state without requiring a calendar wait to con
   expect(html).toContain("Calls never block your campaign");
 });
 
-test("maintenance queue shows act badges and Return to campaign opens the call's active track", () => {
+test("maintenance queue shows act badges", () => {
   const now = Date.now();
   const readySave = ready();
   const dueCalls = maintenanceCalls(missions, reviewMissions, readySave);
   const queueHtml = renderToStaticMarkup(<Maintenance calls={dueCalls} now={now} dispatch={() => {}} onOpen={() => {}} />);
   expect(queueHtml).toContain('class="act-plate"');
   expect(queueHtml).toContain("Act I");
+});
 
+test("Return to campaign targets the active maintenance call’s track", () => {
+  const now = Date.now();
   const jsReview = reviewMissions.find((m) => trackOfRegion(regionOf(m)) === "javascript")!;
-  let jsSave = emptySave();
+  const jsSave = emptySave();
+  jsSave.currentMission = jsReview.id;
   jsSave.profile = { experience: "new", background: [], support: "guided" };
   jsSave.reviews[jsReview.reviewSkill!] = {
     dueAt: new Date(now - DAY).toISOString(),
@@ -66,40 +68,7 @@ test("maintenance queue shows act badges and Return to campaign opens the call's
     missionId: jsReview.id,
   };
 
-  let returnedTo = "";
-  const findReturnButton = (node: ReactNode): { onClick?: () => void } | null => {
-    if (!node || typeof node !== "object") return null;
-    if (Array.isArray(node)) {
-      for (const child of node) {
-        const hit = findReturnButton(child);
-        if (hit) return hit;
-      }
-      return null;
-    }
-    const el = node as { type?: unknown; props?: { className?: string; onClick?: () => void; children?: ReactNode } };
-    if (typeof el.type === "function") {
-      return findReturnButton((el.type as (p: unknown) => ReactNode)(el.props));
-    }
-    if (el.type === "button" && el.props?.className?.includes("return-button")) return el.props;
-    return findReturnButton(el.props?.children);
-  };
-
-  const tree = Brief({
-    mission: jsReview,
-    missions,
-    system: { name: jsReview.system, region: "", symbol: jsReview.symbol, missions: [jsReview] },
-    save: jsSave,
-    support: { level: "challenge", source: "maintenance", step: null },
-    assessment: undefined,
-    dispatch: () => {},
-    onOpen: (id) => {
-      returnedTo = id;
-    },
-    onOpenAtlas: () => {},
-    onReplay: () => {},
-  });
-  findReturnButton(tree)?.onClick?.();
-  const targetMission = missions.find((m) => m.id === returnedTo);
-  expect(targetMission).toBeDefined();
-  expect(trackOfRegion(targetMission!.region)).toBe("javascript");
+  const html = renderToStaticMarkup(<Game save={jsSave} profile={jsSave.profile} dispatch={() => {}} />);
+  const firstJsMission = missions.find(m => trackOfRegion(m.region) === "javascript")!;
+  expect(html).toContain(`value="${firstJsMission.id}">Return to campaign</button>`);
 });

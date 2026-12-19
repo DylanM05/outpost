@@ -185,3 +185,17 @@ def plan_survey(grid):
 ## Restored
 
 The survey core plans the whole day's flight in a moment, marker by marker. The survey office is fully online, and the drones map the ridge from end to end.
+
+## Explain
+
+Suppose `leg` uses breadth-first search to find a route between two markers. If the goal is reachable, why is the first route it finds a shortest one?
+
+Model answer: Breadth-first search takes squares from the queue in order of distance from the start. It checks all squares 1 move away before any 2 moves away, and so on. So the first time it reaches the goal, no shorter route exists, because it would have been found earlier.
+
+1. Marking squares as visited guarantees the shortest route.
+   Why not: A search can avoid revisiting squares and still follow a long detour first.
+2. Using a `deque` makes the route shorter because it can remove items faster than a list.
+   Why not: A list used as the same queue would give just as short a route.
+3. (correct) It explores squares in order of distance from the start, so the first route to reach the goal is a shortest one.
+4. It tries every possible route and keeps the shortest.
+   Why not: The search stops when it takes the goal from the queue, even if other routes remain.

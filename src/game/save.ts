@@ -1,3 +1,4 @@
+import { isExplainRecord, type ExplainRecord } from "./explain";
 import { changeLocker, type LockerAction } from "./locker";
 import { isAvatarId, type AvatarId } from "../content/avatars";
 import { titleForCommendation } from "../content/commendations";
@@ -62,6 +63,9 @@ export interface FieldNote {
 
 export interface SaveData {
   notebook?: Record<string, FieldNote>;
+  explanations?: Record<string, ExplainRecord>;
+  // Replaying keeps the old answer but hides its clues until another pass.
+  explanationReplays?: string[];
   version: 1;
   profile: Profile | null;
   currentMission: string | null;
@@ -70,6 +74,7 @@ export interface SaveData {
   projectSubmissions?: Record<string, { code: string; at: string }>;
   hintsRevealed: Record<string, number>;
   submits: Record<string, number>;
+  verdicts?: Record<string, number[]>;
   completions: Record<string, Completion[]>;
   reviews: Partial<Record<SkillId, ReviewState>>;
   // Missions the player switched to a different support level while stuck.
@@ -84,6 +89,7 @@ export interface SaveData {
 
 export type Action =
   | LockerAction
+  | { type: "explain"; missionId: string; record: ExplainRecord }
   | { type: "review-start"; skill: SkillId; missionId: string; state: ReviewState; now?: string }
   | { type: "review-submitted"; skill: SkillId; missionId: string; round: number; passed: boolean; confidence?: Confidence; now?: string; rpgContext?: RpgSubmitContext }
   | { type: "start"; profile: Profile; missionId: string }
@@ -96,8 +102,9 @@ export type Action =
   | { type: "edit"; missionId: string; code: string }
   | { type: "reset-code"; missionId: string }
   | { type: "reveal-hint"; missionId: string }
+  | { type: "verdict"; missionId: string; flagged: number[]; correct: boolean }
   | { type: "submitted"; missionId: string; projectCode?: string; passed: boolean; support: SupportLevel; alsoRestores: string[]; confidence?: Confidence; solutionViewed?: boolean; now?: string; rpgContext?: RpgSubmitContext }
-  | { type: "replay"; missionId: string }
+  | { type: "replay"; missionId: string; hideExplanation?: boolean }
   | { type: "change-profile" }
   | { type: "load"; save: SaveData }
   | { type: "erase" }
@@ -134,6 +141,8 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
 
 export function reducer(save: SaveData, action: Action): SaveData {
   switch (action.type) {
+    case "explain":
+      return { ...save, explanations: { ...(save.explanations ?? {}), [action.missionId]: action.record } };
     case "review-start": {
       const state = save.reviews[action.skill] ?? action.state;
       if (Date.parse(state.dueAt) > Date.parse(action.now ?? new Date().toISOString())) return save;
@@ -220,6 +229,10 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const revealed = (save.hintsRevealed[action.missionId] ?? 0) + 1;
       return { ...save, hintsRevealed: { ...save.hintsRevealed, [action.missionId]: revealed } };
     }
+    case "verdict": {
+      if (!action.correct) return { ...save, submits: { ...save.submits, [action.missionId]: (save.submits[action.missionId] ?? 0) + 1 } };
+      return { ...save, verdicts: { ...(save.verdicts ?? {}), [action.missionId]: action.flagged } };
+    }
     case "submitted": {
       const { missionId, passed, support, alsoRestores, confidence, solutionViewed } = action;
       const at = action.now ?? new Date().toISOString();
@@ -239,6 +252,9 @@ export function reducer(save: SaveData, action: Action): SaveData {
       const next = { ...save, submits: { ...save.submits, [missionId]: submits }, confidenceLog, rpg: nextRpg };
       if (!passed) return next;
 
+      if (save.explanationReplays?.includes(missionId)) {
+        next.explanationReplays = save.explanationReplays.filter(id => id !== missionId);
+      }
       const hintsUsed = save.hintsRevealed[missionId] ?? 0;
       const usedSolution = Boolean(solutionViewed || save.solutionsViewed?.[missionId]);
       const completions = { ...save.completions };
@@ -265,9 +281,13 @@ export function reducer(save: SaveData, action: Action): SaveData {
     case "replay":
       return {
         ...save,
+        ...(action.hideExplanation && !save.explanationReplays?.includes(action.missionId)
+          ? { explanationReplays: [...(save.explanationReplays ?? []), action.missionId] }
+          : {}),
         drafts: without(save.drafts, action.missionId),
         hintsRevealed: without(save.hintsRevealed, action.missionId),
         submits: without(save.submits, action.missionId),
+        verdicts: without(save.verdicts ?? {}, action.missionId),
         missionSupport: without(save.missionSupport, action.missionId),
         solutionsViewed: without(save.solutionsViewed ?? {}, action.missionId),
         ...(save.rpg && save.rpg.scanActiveFor === action.missionId
@@ -357,6 +377,12 @@ export function parseSave(raw: string): SaveData | null {
       if (!positions || typeof positions !== "object" || Array.isArray(positions) ||
           Object.values(positions).some((id) => typeof id !== "string")) return null;
     }
+    if (data.explanationReplays !== undefined && (!Array.isArray(data.explanationReplays) ||
+        data.explanationReplays.some(id => typeof id !== "string"))) return null;
+    if (data.explanations !== undefined) {
+      if (!data.explanations || typeof data.explanations !== "object" || Array.isArray(data.explanations) ||
+          Object.values(data.explanations).some((record) => !isExplainRecord(record))) return null;
+    }
     if (data.notebook !== undefined) {
       if (!data.notebook || typeof data.notebook !== "object" || Array.isArray(data.notebook)) return null;
       for (const note of Object.values(data.notebook)) {
@@ -368,6 +394,13 @@ export function parseSave(raw: string): SaveData | null {
       if (!submissions || typeof submissions !== "object" || Array.isArray(submissions)) return null;
       for (const entry of Object.values(submissions)) {
         if (!entry || typeof entry.code !== "string" || typeof entry.at !== "string" || !Number.isFinite(Date.parse(entry.at))) return null;
+      }
+    }
+    if (data.verdicts !== undefined) {
+      const verdicts = data.verdicts;
+      if (!verdicts || typeof verdicts !== "object" || Array.isArray(verdicts) ||
+          Object.values(verdicts).some(value => !Array.isArray(value) || value.some(line => !Number.isInteger(line)))) {
+        delete data.verdicts;
       }
     }
     if (data.solutionsViewed !== undefined) {

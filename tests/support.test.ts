@@ -61,7 +61,7 @@ test("predict missions don't move support", () => {
   expect(supportChoice(byId("search-the-archive"), save, allMissions)).toMatchObject({ level: "standard", step: null });
 });
 
-test("the lesson starts open at Standard until the mission is done, and closed at Challenge", () => {
+test("the lesson shortcut appears at Guided and on unfinished Standard missions", () => {
   const fresh = player("standard");
   expect(lessonStartsOpen(byId("find-the-jumps"), fresh, "guided")).toBe(true);
   expect(lessonStartsOpen(byId("find-the-jumps"), fresh, "standard")).toBe(true);
@@ -281,4 +281,23 @@ test("reference solution unlocks only after retries and hints, excludes assessme
 
   save = reducer(save, { type: "replay", missionId: mission.id });
   expect(save.solutionsViewed?.[mission.id]).toBeUndefined();
+});
+
+test("an unplayed inspection doesn't lock the mission after it", () => {
+  const list = [
+    { ...byId("restore-power"), id: "a", inspection: null },
+    { ...byId("restore-power"), id: "b", inspection: { stated: true, faults: [{ from: 1, to: 1, note: "x" }] } },
+    { ...byId("restore-power"), id: "c", inspection: null },
+  ];
+  const save = player("standard", { a: [done()] });
+  expect(isUnlocked(list, save, 1)).toBe(true);
+  expect(isUnlocked(list, save, 2)).toBe(true);
+});
+test("a locked inspection still locks what follows", () => {
+  const list = [
+    { ...byId("restore-power"), id: "a", inspection: null },
+    { ...byId("restore-power"), id: "b", inspection: { stated: true, faults: [{ from: 1, to: 1, note: "x" }] } },
+    { ...byId("restore-power"), id: "c", inspection: null },
+  ];
+  expect(isUnlocked(list, player("standard", {}), 2)).toBe(false);
 });
