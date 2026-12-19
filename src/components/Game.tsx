@@ -1,3 +1,4 @@
+import "../workspace.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
 import { REGIONS, regionMeta, regionsInTrack, TRACKS, type TrackId } from "../content/regions";
@@ -39,6 +40,7 @@ import { parseSave, type Action, type Confidence, type Profile, type SaveData } 
 import { applyTheme, loadTheme, type ThemePreference } from "../game/theme";
 import { avatarById } from "../content/avatars";
 import { passedAll } from "../python/harness";
+import { leaveCorrectCheck, scoreVerdict, verdictFeedback } from "../game/inspect";
 import { PythonRunner, type RunnerStatus } from "../python/runner";
 import { CRunner } from "../c/runner";
 import { GoRunner } from "../go/runner";
@@ -47,6 +49,7 @@ import { TsRunner } from "../ts/runner";
 import { relay } from "../relay/session";
 import { AtlasDialog } from "./AtlasDialog";
 import { Bench, type RunMode, type RunRecord } from "./Bench";
+import { ExplainIt } from "./ExplainIt";
 import { Brief } from "./Brief";
 import { ControlRoomTour, hasSeenTour } from "./ControlRoomTour";
 import { finishStyle } from "./Locker";
@@ -91,6 +94,8 @@ interface Props {
 export function Game({ save, profile, dispatch, localSaveAvailable = true, initialDebugMode, initialQuietHud }: Props) {
   const [runnerStatus, setRunnerStatus] = useState<RunnerStatus>("loading");
   const [busy, setBusy] = useState<RunMode | null>(null);
+  const [inspectionReplay, setInspectionReplay] = useState(0);
+  const [restoreCount, setRestoreCount] = useState(0);
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [energized, setEnergized] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -258,6 +263,12 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     [completions, reviews],
   );
 
+  // On phones the document scrolls, so a long briefing can otherwise
+  // leave the newly selected editor below its first line.
+  useLayoutEffect(() => {
+    if (window.matchMedia("(max-width: 820px)").matches) window.scrollTo(0, 0);
+  }, [mission.id, mobilePane]);
+
   const open = (missionId: string) => {
     setMobilePane("brief");
     setLastRun(null);
@@ -390,6 +401,8 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     const predicting = target.kind === "predict";
     if (predicting && !code.trim()) return;
     const mode: RunMode = predicting ? "submit" : requested;
+    const inspecting = target.kind === "code" && target.inspection !== null && save.verdicts?.[target.id] === undefined;
+    if (inspecting && mode === "submit") return;
     const prediction = predicting ? code : undefined;
     const chosenConfidence = mode === "submit" ? confidence : null;
     setBusy(mode);
@@ -397,11 +410,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       target.kind === "terminal"
         ? await relay.check(target, mode, code)
         : await runnerFor(target.language).run(
-            predicting ? target.program : code,
-            predicting ? "" : target.checks,
-            !predicting && mode === "submit" ? target.hiddenChecks : "",
-            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup },
+            predicting ? target.program : inspecting ? target.starters.standard : code,
+            predicting || inspecting ? "" : target.checks,
+            !predicting && !inspecting && mode === "submit" ? target.hiddenChecks : "",
+            target.language === "sql" ? { mode: "sql", setup: target.setup } : { setup: target.setup, subject: target.subject },
           );
+    if (outcome.kind === "finished" && target.kind === "code" && target.inspection && !inspecting) {
+      outcome.result.checks.unshift(leaveCorrectCheck(target.inspection, target.starters.standard, code));
+    }
     setBusy(null);
     const interactiveCode = (target.scene === "arcade" || target.scene === "shore") && outcome.kind === "finished" &&
       !outcome.result.error && outcome.result.checks.some(c => !c.hidden) &&
@@ -418,6 +434,11 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
       (predicting
         ? outcome.result.error === null && comparePrediction(code, outcome.result.stdout).passed
         : passedAll(outcome.result));
+    recordSubmission(passed, chosenConfidence);
+  }
+
+  function recordSubmission(passed: boolean, chosenConfidence: Confidence | null) {
+    const target = mission;
     // Passing a region's final mission restores the rest of that region.
     const alsoRestores =
       passed && target.assessment
@@ -457,25 +478,26 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     }
   }
 
+  function onVerdict(flagged: number[]) {
+    if (!mission.inspection || busy || save.verdicts?.[mission.id]) return null;
+    const score = scoreVerdict(mission.inspection.faults, flagged);
+    dispatch({ type: "verdict", missionId: mission.id, flagged, correct: score.correct });
+    if (score.correct) {
+      setLastRun(null);
+      setLastReward(null);
+      if (!mission.inspection.faults.length) recordSubmission(true, null);
+    }
+    return verdictFeedback(mission.inspection, score);
+  }
+
   return (
     <div className={rpgPrefs.quietHud ? "game focus-mode" : "game"}>
       <header className="topbar">
         <div className="brand">
-          <span className="wordmark">Outpost</span>
-          <div className="track-switcher" role="group" aria-label="Learning path">
-            {TRACKS.map((track) => (
-              <button
-                key={track.id}
-                type="button"
-                className={track.id === currentTrack ? "active" : undefined}
-                aria-pressed={track.id === currentTrack}
-                title={`Switch to the ${track.name} path`}
-                onClick={() => switchTrack(track.id)}
-              >
-                {track.shortName}
-              </button>
-            ))}
-          </div>
+          <span className="wordmark">
+            <img src="/favicon.svg" width="34" height="34" alt="" />
+            <span>Outpost</span>
+          </span>
           <button
             className="region-switcher"
             data-tour="region-switcher"
@@ -484,8 +506,10 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             aria-haspopup="dialog"
             aria-label={`Open station atlas. Currently in ${currentRegionMeta.act}, ${currentRegionMeta.name}, ${online} of ${regionSystems.length} systems online.`}
           >
-            <span className="act-plate">{currentRegionMeta.act}</span>
-            <span className="compact-atlas">Atlas</span>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" />
+            </svg>
+            Atlas
             <span className="region-switcher-name">{currentRegionMeta.name}</span>
             <span className="region-switcher-count">
               {online}/{regionSystems.length} online
@@ -493,37 +517,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             <kbd>{MOD_KEY}+K</kbd>
           </button>
         </div>
-        <div className="topbar-actions" data-tour="topbar-tools">
-          <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
-            <span>Support</span>
-            <select
-              value={mission.reviewSkill || mission.assessment ? "challenge" : (profile.fixedSupport ?? "adaptive")}
-              disabled={!!mission.reviewSkill || mission.assessment}
-              onChange={(e) => dispatch({ type: "set-support", support: e.target.value as SupportLevel | "adaptive" })}
-            >
-              <option value="adaptive">Adaptive</option>
-              {SUPPORT_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {SUPPORT_LABEL[level]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className="quiet skills-trigger"
-            title="Inspect skills you've practiced, demonstrated, or retained"
-            onClick={() => setSkillsOpen(true)}
-          >
-            Skills
-            {provenSkills > 0 && <span className="topbar-badge">{provenSkills}</span>}
-          </button>
-          <button
-            className="quiet guide-trigger"
-            title="Walk through the control room panels and shortcuts"
-            onClick={() => setTourOpen(true)}
-          >
-            Guide
-          </button>
+        <div className="topbar-actions" data-tour={rpgPrefs.quietHud ? undefined : "topbar-tools"}>
           {!rpgPrefs.quietHud && (
             <>
               <button
@@ -571,7 +565,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             now={now}
             localSaveAvailable={localSaveAvailable}
             save={save}
-            dispatch={dispatch}
+            dispatch={(action) => {
+              if (action.type === "load") {
+                setRestoreCount(count => count + 1);
+                setLastRun(null);
+                setLastReward(null);
+              }
+              dispatch(action);
+            }}
             debugMode={debugMode}
             rpgPrefs={rpgPrefs}
             onToggleDebug={() => toggleDebugMode(!debugMode)}
@@ -582,6 +583,62 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           />
         </div>
       </header>
+      <nav className="learning-bar" aria-label="Learning tools" data-tour={rpgPrefs.quietHud ? "topbar-tools" : undefined}>
+        <div className="track-switcher" role="group" aria-label="Learning path">
+          <select
+            aria-label="Learning path"
+            value={currentTrack}
+            onChange={(event) => switchTrack(event.target.value as TrackId)}
+          >
+            {TRACKS.map((track) => (
+              <option key={track.id} value={track.id}>{track.name}</option>
+            ))}
+          </select>
+          {TRACKS.map((track) => (
+            <button
+              key={track.id}
+              type="button"
+              className={track.id === currentTrack ? "active" : undefined}
+              aria-pressed={track.id === currentTrack}
+              title={`Switch to the ${track.name} path`}
+              onClick={() => switchTrack(track.id)}
+            >
+              <span className="track-short">{track.shortName}</span>
+              <span className="track-full">{track.name}</span>
+            </button>
+          ))}
+        </div>
+        <label className="support-picker" title="Controls how much starter code and lesson guidance you get">
+          <span>Support</span>
+          <select
+            value={mission.reviewSkill || mission.assessment ? "challenge" : (profile.fixedSupport ?? "adaptive")}
+            disabled={!!mission.reviewSkill || mission.assessment}
+            onChange={(e) => dispatch({ type: "set-support", support: e.target.value as SupportLevel | "adaptive" })}
+          >
+            <option value="adaptive">Adaptive</option>
+            {SUPPORT_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {SUPPORT_LABEL[level]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          className="quiet skills-trigger"
+          title="Inspect skills you've practiced, demonstrated, or retained"
+          onClick={() => setSkillsOpen(true)}
+        >
+          Skills
+          {provenSkills > 0 && <span className="topbar-badge">{provenSkills}</span>}
+        </button>
+        <button
+          className="quiet guide-trigger"
+          title="Walk through the control room panels and shortcuts"
+          onClick={() => setTourOpen(true)}
+        >
+          Guide
+        </button>
+      </nav>
 
       {!rpgPrefs.quietHud && rpg.legacyCredit && !rpg.legacyCredit.dismissed && (
         <aside className="legacy-credit" aria-label="Returning engineer rewards">
@@ -687,34 +744,31 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           className={mobilePane === "plant" ? "active" : undefined}
           onClick={() => setMobilePane("plant")}
         >
-          {interactiveTab ?? "Board"} &amp; station log ({online}/{regionSystems.length})
+          {interactiveTab ?? "Station"} ({online}/{regionSystems.length} online)
         </button>
       </div>
 
-      <div className="mobile-tabs" role="tablist" aria-label="Workspace panels">
+      <div className="mobile-tabs" role="group" aria-label="Workspace panels">
         <button
-          role="tab"
-          aria-selected={mobilePane === "brief"}
+          aria-pressed={mobilePane === "brief"}
           className={mobilePane === "brief" ? "active" : undefined}
           onClick={() => setMobilePane("brief")}
         >
           Briefing
         </button>
         <button
-          role="tab"
-          aria-selected={mobilePane === "bench"}
+          aria-pressed={mobilePane === "bench"}
           className={mobilePane === "bench" ? "active" : undefined}
           onClick={() => setMobilePane("bench")}
         >
           {mission.kind === "terminal" ? "Terminal" : mission.kind === "predict" ? "Predict" : "Code"}
         </button>
         <button
-          role="tab"
-          aria-selected={mobilePane === "plant"}
+          aria-pressed={mobilePane === "plant"}
           className={mobilePane === "plant" ? "active" : undefined}
           onClick={() => setMobilePane("plant")}
         >
-          {interactiveTab ?? <>Board ({online}/{regionSystems.length})</>}
+          {interactiveTab ?? <>Station ({online}/{regionSystems.length})</>}
         </button>
       </div>
 
@@ -734,12 +788,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           onOpen={open}
           onOpenAtlas={() => setAtlasOpen(true)}
           onReplay={() => {
-            dispatch({ type: "replay", missionId: mission.id });
+            dispatch({ type: "replay", missionId: mission.id, hideExplanation: !!mission.explain });
+            if (mission.inspection) setInspectionReplay(count => count + 1);
             setLastRun(null);
             setLastReward(null);
           }}
         />
         <Bench
+          key={inspectionReplay}
           mission={mission}
           code={code}
           edited={mission.id in save.drafts}
@@ -750,9 +806,18 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           completed={!!mission.reviewSkill && !review?.active}
           systemOnline={!mission.reviewSkill && systemProgress(missions, system, save, debugMode).state === "online"}
           next={campaignContinuation(missions, save, mission, debugMode)}
+          afterRestored={mission.explain && isRestored(save, mission.id) && !save.explanationReplays?.includes(mission.id) && (
+            <ExplainIt
+              key={`${mission.id}-${restoreCount}`}
+              explain={mission.explain}
+              record={save.explanations?.[mission.id]}
+              firstTime={!save.explanations || Object.keys(save.explanations).length === 0}
+              onSave={(record) => dispatch({ type: "explain", missionId: mission.id, record })}
+            />
+          )}
           onEdit={(updated) => dispatch({ type: "edit", missionId: mission.id, code: updated })}
           onReset={() => dispatch({ type: "reset-code", missionId: mission.id })}
-          onExecute={(mode) => void execute(mode)}
+          onExecute={execute}
           onOpen={open}
           confidence={confidence}
           onConfidence={setConfidence}
@@ -763,8 +828,12 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             const level = easierStart(mission, save, support);
             if (level) dispatch({ type: "pin-support", missionId: mission.id, support: level });
           }}
+          verdict={mission.inspection ? save.verdicts?.[mission.id] : undefined}
+          onVerdict={onVerdict}
         />
         <Plant
+          key={`plant-${mission.id}`}
+          touring={tourOpen}
           missions={missions}
           systems={regionSystems}
           region={currentRegionMeta}
@@ -921,7 +990,10 @@ function ProgressMenu({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && detailsRef.current?.open) detailsRef.current.open = false;
+      if (event.key === "Escape" && detailsRef.current?.open) {
+        detailsRef.current.open = false;
+        detailsRef.current.querySelector("summary")?.focus();
+      }
     };
     document.addEventListener("mousedown", closeOnOutside);
     window.addEventListener("keydown", closeOnEscape);
@@ -965,7 +1037,7 @@ function ProgressMenu({
       if (!e.currentTarget.open) setMessage(null);
     }}>
       <summary>
-        Progress{protection.due && <span className="backup-due"> Backup due</span>}
+        <span>Progress</span>{protection.due && <span className="backup-due"> Backup due</span>}
       </summary>
       <div className="menu-panel">
         {protection.due && (

@@ -1,4 +1,4 @@
-import type { Dispatch } from "react";
+import { useRef, useState, type Dispatch } from "react";
 import { allMissions, regionOf } from "../content";
 import { SUPPORT_LEVELS, type Mission, type System } from "../content/parse";
 import { regionMeta, trackOfRegion } from "../content/regions";
@@ -57,6 +57,15 @@ function adaptation(mission: Mission, { level, step }: SupportChoice): string | 
     : `${from} took a few tries, so this mission gives you more to start from: ${SUPPORT_LABEL[level]} support.`;
 }
 
+function Subject({ code }: { code: string }) {
+  return (
+    <>
+      <h2>The code you're testing</h2>
+      <Markdown source={"```python\n" + code + "```"} />
+    </>
+  );
+}
+
 export function Brief({
   mission,
   missions,
@@ -72,6 +81,7 @@ export function Brief({
   onOpenAtlas,
   onReplay,
 }: Props) {
+  const [section, setSection, pane] = useBriefSection();
   if (mission.reviewSkill) {
     return (
       <MaintenanceBrief
@@ -87,17 +97,19 @@ export function Brief({
   const fieldNote = save.notebook?.[mission.id] ?? { text: "", pinned: false };
   const support = choice.level;
   const restored = isRestored(save, mission.id);
-  const canImprove = restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
+  const canImprove =
+    restored && !quietHud && save.rpg && !hasCleanCredit(save.rpg, mission.id, save.completions[mission.id]);
   const progress = systemProgress(missions, system, save, unlockAll);
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const submits = save.submits[mission.id] ?? 0;
   const nothingRestoredYet = Object.keys(save.completions).length === 0;
   const offerSkip = canSkipAhead(save.profile) && nothingRestoredYet && assessment && !mission.assessment;
-  const adapted = mission.kind === "code" && choice.source === "adaptive" && !restored ? adaptation(mission, choice) : null;
+  const adapted =
+    mission.kind === "code" && choice.source === "adaptive" && !restored ? adaptation(mission, choice) : null;
   const viewedSolution = Boolean(save.solutionsViewed?.[mission.id]);
   const showSolutionOffer = canViewSolution(mission, save);
   const offerEasier = easierStart(mission, save, choice);
-  const lessonOpen = lessonStartsOpen(mission, save, support);
+  const showLessonShortcut = lessonStartsOpen(mission, save, support);
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
   const scanActive = save.rpg?.scanActiveFor === mission.id;
 
@@ -120,9 +132,13 @@ export function Brief({
       : null;
 
   return (
-    <section className="brief" data-tour="brief" aria-labelledby="mission-title">
+    <section ref={pane} className="brief" data-tour="brief" aria-labelledby="mission-title">
       <div className="brief-context">
-        <button className="brief-region-link" title="Open the Station Atlas to jump to another region or mission" onClick={onOpenAtlas}>
+        <button
+          className="brief-region-link"
+          title="Open the Station Atlas to jump to another region or mission"
+          onClick={onOpenAtlas}
+        >
           <span className="act-plate">{region.act}</span>
           <span>{region.name}</span>
         </button>
@@ -143,120 +159,142 @@ export function Brief({
             : `${system.name} is offline`}
       </p>
 
-      <div className="field-tools">
-        <button
-          type="button"
-          className="quiet"
-          aria-pressed={fieldNote.pinned}
-          onClick={() => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, pinned: !fieldNote.pinned } })}
-        >
-          {fieldNote.pinned ? "Pinned" : "Pin repair"}
-        </button>
-        <details>
-          <summary>{fieldNote.text ? "My note" : "Add a note"}</summary>
-          <textarea
-            aria-label="Field note"
-            placeholder="What would you check first next time?"
-            rows={4}
-            value={fieldNote.text}
-            onChange={(event) => dispatch({ type: "field-note", missionId: mission.id, note: { ...fieldNote, text: event.target.value } })}
+      <BriefLinks assessment={mission.assessment} current={section} onSelect={setSection} />
+      <div id="brief-objective" hidden={section !== "objective"}>
+        <div className="objective">
+          <Markdown source={mission.objective} />
+          {mission.subject && <Subject code={mission.subject} />}
+        </div>
+
+        {mission.assessment && (
+          <CrisisBossCard
+            regionId={mission.region}
+            missionId={mission.id}
+            run={run}
+            restored={restored}
+            submits={submits}
+            terminal={mission.kind === "terminal"}
+            quiet={quietHud}
           />
-          <p className="note">Find your notes and pins in Atlas → Notebook. Progress backups include your notes.</p>
-        </details>
-      </div>
+        )}
 
-      {mission.assessment && (
-        <CrisisBossCard
-          regionId={mission.region}
-          missionId={mission.id}
-          run={run}
-          restored={restored}
-          submits={submits}
-          terminal={mission.kind === "terminal"}
-          quiet={quietHud}
-        />
-      )}
+        {offerSkip && (
+          <div className="skip-ahead">
+            <p>
+              You said you can already program. You can go straight to the final mission. Passing it restores this
+              act. Other acts keep their own progress.
+            </p>
+            <button onClick={() => onOpen(assessment.id)}>Open {assessment.title}</button>
+          </div>
+        )}
 
-      {system.missions.length > 1 && (
-        <ol className="repairs" aria-label={`${system.name} repairs`}>
-          {system.missions.map((step) => {
-            const state = isRestored(save, step.id)
-              ? "done"
-              : isUnlocked(missions, save, missions.indexOf(step), unlockAll)
-                ? "open"
-                : "locked";
-            const here = step === mission;
-            return (
-              <li key={step.id} className={`repair ${state}${here ? " current" : ""}`} aria-current={here ? "step" : undefined}>
-                {here || state === "locked" ? (
-                  <span>{step.title}</span>
-                ) : (
-                  <button className="link" onClick={() => onOpen(step.id)}>
-                    {step.title}
-                  </button>
-                )}
-                {step.kind === "predict" && <span className="tag">Predict</span>}
-                <span className="sr-only">{state === "done" ? ", done" : state === "locked" ? ", locked" : ""}</span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+        {adapted && <p className="adapt-note">{adapted}</p>}
 
-      {offerSkip && (
-        <div className="skip-ahead">
-          <p>
-            You said you can already program. You can go straight to the final mission. Passing it restores this act. Other acts keep their own progress.
-          </p>
-          <button onClick={() => onOpen(assessment.id)}>Open {assessment.title}</button>
-        </div>
-      )}
+        {restored && (
+          <div className="restored-note">
+            <p>
+              Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.
+            </p>
+            {canImprove && (
+              <>
+                <p>Earn clean credit by solving it without hints, scans or the reference solution.</p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    onReplay();
+                    dispatch({ type: "pin-support", missionId: mission.id, support: "challenge" });
+                  }}
+                >
+                  Replay on Challenge
+                </button>
+              </>
+            )}
+            <button className="quiet" onClick={onReplay}>
+              Replay this mission
+            </button>
+          </div>
+        )}
 
-      {adapted && <p className="adapt-note">{adapted}</p>}
+        <Markdown source={mission.briefing} />
 
-      {restored && (
-        <div className="restored-note">
-          <p>Replaying replaces your draft with starter code and clears your hints. Your repair stays complete.</p>
-          {canImprove && (
-            <>
-              <p>Earn clean credit by solving it without hints, scans or the reference solution.</p>
-              <button
-                className="primary"
-                onClick={() => {
-                  onReplay();
-                  dispatch({ type: "pin-support", missionId: mission.id, support: "challenge" });
-                }}
-              >
-                Replay on Challenge
-              </button>
-            </>
-          )}
-          <button className="quiet" onClick={onReplay}>
-            Replay this mission
+        {showLessonShortcut && (
+          <button type="button" className="lesson-link" onClick={() => setSection("lesson")}>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+            </svg>
+            Read lesson on{" "}
+            {mission.skills.map((s) => SKILLS[s].name.toLowerCase()).join(", ")}
           </button>
-        </div>
-      )}
+        )}
+        {system.missions.length > 1 && (
+          <details className="repair-list">
+            <summary>
+              {system.name} repairs ({progress.done}/{progress.total})
+            </summary>
+            <ol className="repairs" aria-label={`${system.name} repairs`}>
+              {system.missions.map((step) => {
+                const state = isRestored(save, step.id)
+                  ? "done"
+                  : isUnlocked(missions, save, missions.indexOf(step), unlockAll)
+                    ? "open"
+                    : "locked";
+                const here = step === mission;
+                return (
+                  <li
+                    key={step.id}
+                    className={`repair ${state}${here ? " current" : ""}`}
+                    aria-current={here ? "step" : undefined}
+                  >
+                    {here || state === "locked" ? (
+                      <span>{step.title}</span>
+                    ) : (
+                      <button className="link" onClick={() => onOpen(step.id)}>
+                        {step.title}
+                      </button>
+                    )}
+                    {step.kind === "predict" && <span className="tag">Predict</span>}
+                    <span className="sr-only">
+                      {state === "done" ? ", done" : state === "locked" ? ", locked" : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        )}
 
-      <Markdown source={mission.briefing} />
-
-      <details className="lesson" key={`${mission.id}-${support}`} open={lessonOpen}>
-        <summary>
-          <span className="lesson-title">
-            {mission.assessment ? "Reference" : "Lesson"}: {mission.skills.map((s) => SKILLS[s].name.toLowerCase()).join(", ")}
-          </span>
-          <span className="lesson-hint">
-            {lessonOpen ? "Read this first, then take on the objective below." : "Open it if you'd like a refresher."}
-          </span>
-        </summary>
-        <Markdown source={mission.concept} className="lesson-body" />
-      </details>
-
-      <div className="objective">
-        <h2>Objective</h2>
-        <Markdown source={mission.objective} />
+        {(prevMission || nextStep) && (
+          <nav className="mission-pager" aria-label="Adjacent missions">
+            {prevMission ? (
+              <button className="pager-btn prev" onClick={() => onOpen(prevMission.id)}>
+                <span className="pager-dir">Previous</span>
+                <span className="pager-title">{prevMission.title}</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            {nextStep && (
+              <button className="pager-btn next" onClick={() => onOpen(nextStep.id)}>
+                <span className="pager-dir">Next</span>
+                <span className="pager-title">{nextStep.title}</span>
+              </button>
+            )}
+          </nav>
+        )}
       </div>
-
-      <section className="hints" aria-labelledby="hints-title">
+      <section id="brief-lesson" hidden={section !== "lesson"}>
+        <h2>{mission.skills.map((s) => SKILLS[s].name).join(", ")}</h2>
+        <Markdown source={mission.concept} />
+      </section>
+      <section className="hints" id="brief-hints" hidden={section !== "hints"} aria-labelledby="hints-title">
         <h2 id="hints-title">Hints</h2>
         {revealed > 0 && (
           <ol>
@@ -316,7 +354,9 @@ export function Brief({
             </details>
           ) : (
             <div className="solution-offer">
-              <p className="note">Still stuck after hints and retries? Compare your draft against the reference solution.</p>
+              <p className="note">
+                Still stuck after hints and retries? Compare your draft against the reference solution.
+              </p>
               <button
                 type="button"
                 className="quiet"
@@ -337,25 +377,98 @@ export function Brief({
         </p>
       </section>
 
-      {(prevMission || nextStep) && (
-        <nav className="mission-pager" aria-label="Adjacent missions">
-          {prevMission ? (
-            <button className="pager-btn prev" onClick={() => onOpen(prevMission.id)}>
-              <span className="pager-dir">Previous</span>
-              <span className="pager-title">{prevMission.title}</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          {nextStep && (
-            <button className="pager-btn next" onClick={() => onOpen(nextStep.id)}>
-              <span className="pager-dir">Next</span>
-              <span className="pager-title">{nextStep.title}</span>
-            </button>
-          )}
-        </nav>
-      )}
+      <div className="field-tools" id="brief-field-tools" hidden={section !== "field-tools"}>
+        <button
+          type="button"
+          className="quiet"
+          aria-pressed={fieldNote.pinned}
+          onClick={() =>
+            dispatch({
+              type: "field-note",
+              missionId: mission.id,
+              note: { ...fieldNote, pinned: !fieldNote.pinned },
+            })
+          }
+        >
+          {fieldNote.pinned ? "Pinned" : "Pin repair"}
+        </button>
+        <label>
+          Field note
+          <textarea
+            aria-label="Field note"
+            placeholder="What would you check first next time?"
+            rows={6}
+            value={fieldNote.text}
+            onChange={(event) =>
+              dispatch({
+                type: "field-note",
+                missionId: mission.id,
+                note: { ...fieldNote, text: event.target.value },
+              })
+            }
+          />
+          <p className="note">
+            Find your notes and pins in Atlas → Notebook. Progress backups include your notes.
+          </p>
+        </label>
+      </div>
     </section>
+  );
+}
+
+type Section = "objective" | "lesson" | "hints" | "field-tools";
+
+function useBriefSection() {
+  const [section, select] = useState<Section>("objective");
+  const pane = useRef<HTMLElement>(null);
+  function setSection(next: Section) {
+    select(next);
+    const brief = pane.current;
+    if (!brief) return;
+    brief.scrollTop = 0;
+    if (brief.getBoundingClientRect().top < 45) brief.scrollIntoView({ block: "start" });
+    brief.querySelector<HTMLButtonElement>(`[aria-controls="brief-${next}"]`)?.focus({ preventScroll: true });
+  }
+  return [section, setSection, pane] as const;
+}
+
+function BriefLinks({
+  assessment,
+  maintenance,
+  current,
+  onSelect,
+}: {
+  assessment?: boolean;
+  maintenance?: boolean;
+  current: Section;
+  onSelect(section: Section): void;
+}) {
+  const links: [Section, string][] = maintenance
+    ? [
+        ["objective", "Objective"],
+        ["hints", "Hints"],
+      ]
+    : [
+        ["objective", "Objective"],
+        ["lesson", assessment ? "Reference" : "Lesson"],
+        ["hints", "Hints"],
+        ["field-tools", "Notes"],
+      ];
+
+  return (
+    <div className="panel-links" role="group" aria-label="Briefing sections">
+      {links.map(([section, label]) => (
+        <button
+          type="button"
+          key={section}
+          aria-controls={`brief-${section}`}
+          aria-pressed={current === section}
+          onClick={() => onSelect(section)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -367,6 +480,7 @@ function MaintenanceBrief({
   missions,
   quietHud = false,
 }: Pick<Props, "mission" | "save" | "dispatch" | "onOpen" | "missions" | "quietHud">) {
+  const [section, setSection, pane] = useBriefSection();
   const state = save.reviews[mission.reviewSkill!];
   const revealed = Math.min(save.hintsRevealed[mission.id] ?? 0, mission.hints.length);
   const scansLeft = save.rpg?.inventory.diagnosticScans ?? 0;
@@ -375,34 +489,44 @@ function MaintenanceBrief({
   const campaign = trackEntry(missions, track, save) ?? missions[0];
 
   return (
-    <section className="brief" data-tour="brief" aria-labelledby="mission-title">
+    <section ref={pane} className="brief" data-tour="brief" aria-labelledby="mission-title">
       <h1 id="mission-title">{mission.title}</h1>
       <p className="system-state">
         <span className={`dot ${state?.active ? "underway" : "online"}`} aria-hidden="true" />
         Maintenance call at the {mission.system.toLowerCase()}
       </p>
 
-      {state?.active ? (
-        <p className="call-note">Solve this new fault from what you remember. There's no lesson here, but documentation is welcome.</p>
-      ) : (
-        <div className="restored-note" role="status">
-          <p>
-            Maintenance complete. The next call for this skill arrives {state ? dueIn(state.dueAt, Date.now()) : "later"}. Open
-            Skills to see your evidence.
-          </p>
+      <BriefLinks maintenance current={section} onSelect={setSection} />
+      <div id="brief-objective" hidden={section !== "objective"}>
+        <div className="objective">
+          <Markdown source={mission.objective} />
+          {mission.subject && <Subject code={mission.subject} />}
         </div>
-      )}
-      <button className="quiet return-button" onClick={() => onOpen(campaign.id)}>
-        Return to campaign
-      </button>
+        {state?.active ? (
+          <p className="call-note">
+            Solve this new fault from what you remember. There's no lesson here, but documentation is welcome.
+          </p>
+        ) : (
+          <div className="restored-note" role="status">
+            <p>
+              Maintenance complete. The next call for this skill arrives{" "}
+              {state ? dueIn(state.dueAt, Date.now()) : "later"}. Open Skills to see your evidence.
+            </p>
+          </div>
+        )}
+        <button
+          type="button"
+          className="quiet return-button"
+          value={campaign.id}
+          onClick={event => onOpen(event.currentTarget.value)}
+        >
+          Return to campaign
+        </button>
 
-      <Markdown source={mission.briefing} />
-      <div className="objective">
-        <h2>Objective</h2>
-        <Markdown source={mission.objective} />
+        <Markdown source={mission.briefing} />
       </div>
 
-      <section className="hints" aria-labelledby="hints-title">
+      <section className="hints" id="brief-hints" hidden={section !== "hints"} aria-labelledby="hints-title">
         <h2 id="hints-title">Need a reminder?</h2>
         {revealed > 0 && (
           <ol>
@@ -444,8 +568,8 @@ function MaintenanceBrief({
           </div>
         )}
         <p className="note">
-          Hints make this call practice, and so do three or more submissions. Either way, the call comes back sooner. Nothing you've
-          already earned is taken away.
+          Hints make this call practice, and so do three or more submissions. Either way, the call comes back
+          sooner. Nothing you've already earned is taken away.
         </p>
       </section>
     </section>

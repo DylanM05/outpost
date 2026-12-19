@@ -1,5 +1,6 @@
 import { loadPyodide, type PyodideInterface } from "pyodide";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
+import { explainError } from "../src/game/errors";
 import { HARNESS_PY, type RunResult } from "../src/python/harness";
 
 let pyodide: PyodideInterface;
@@ -9,10 +10,10 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-function run(code: string, checks = "", hidden = "", setup = ""): RunResult {
+function run(code: string, checks = "", hidden = "", setup = "", subject = ""): RunResult {
   const runMission = pyodide.globals.get("run_mission");
   try {
-    return JSON.parse(runMission(code, checks, hidden, setup ?? "")) as RunResult;
+    return JSON.parse(runMission(code, checks, hidden, setup, subject)) as RunResult;
   } finally {
     runMission.destroy();
   }
@@ -326,4 +327,117 @@ check("contents", lambda: result[3] == {"site/data": b"\x00\xff", "site/x": "caf
   const runResult = run(code, checks, "", "python-cli");
   expect(runResult.error).toBeNull();
   expect(runResult.checks.map(row => row.passed)).toEqual([true, true]);
+});
+
+describe("test-writing missions", () => {
+  const SUBJECT = "def is_cold(t):\n    return t <= 0\n";
+  const tests = (body: string) => run(body, CHECKS, HIDDEN, "python-tests", SUBJECT);
+  const CHECKS = 'caught(1, "t <= 0", "t < 0", "Version 1 is wrong at exactly 0.")';
+  const HIDDEN = 'caught(2, "t <= 0", "t <= -5")';
+
+  test("good tests pass on the working code and catch every broken version", () => {
+    const r = tests("assert is_cold(0) == True\nassert is_cold(-3) == True\nassert is_cold(4) == False\n");
+    expect(r.error).toBeNull();
+    expect(r.checks.map((c) => [c.label, c.passed])).toEqual([
+      ["Your tests use assert", true],
+      ["Your tests call is_cold", true],
+      ["Catch broken version 1", true],
+      ["Catch broken version 2", true],
+    ]);
+  });
+
+  test("a broken version that slips through names it and gives the hint, not the code", () => {
+    const r = tests("assert is_cold(-10) == True\nassert is_cold(4) == False\n");
+    const v1 = r.checks.find((c) => c.label === "Catch broken version 1")!;
+    expect(v1.passed).toBe(false);
+    expect(v1.detail).toBe("Your tests passed on broken version 1. What input would show it's wrong? Version 1 is wrong at exactly 0.");
+    expect(v1.detail).not.toContain("t < 0");
+  });
+
+  test("a failing assert on the working code is the player's error", () => {
+    const r = tests("assert is_cold(0) == True\nassert is_cold(5) == True\n");
+    expect(r.error).toMatchObject({ phase: "runtime", type: "AssertionError", line: 2 });
+    expect(r.error!.message).toBe("this test failed on the working code. A test should pass when the code is right, so check what you expected.");
+    expect(r.checks).toEqual([]);
+  });
+
+  test("a test file that never finishes is stopped by the step limit", () => {
+    const r = tests("while True:\n    pass\n");
+    expect(r.error).toMatchObject({ type: "TimeoutError" });
+    expect(r.error!.message).toContain("100,000 steps");
+  });
+
+  test.each(["except:", "except BaseException:", "except (ValueError, BaseException):"])(
+    "%s cannot swallow the step limit", (handler) => {
+      const r = tests(`for i in range(110000):\n    try:\n        x = i\n    ${handler}\n        pass\n`);
+      expect(r.error).toMatchObject({ line: 4, message: expect.stringContaining("step limit") });
+      expect(r.checks).toEqual([]);
+    },
+  );
+
+  test("ordinary exception handlers can still run", () => {
+    const r = tests("try:\n    assert is_cold(0)\nexcept ValueError:\n    pass");
+    expect(r.error).toBeNull();
+    expect(r.checks.every(c => c.passed)).toBe(true);
+  });
+
+  test("explains why an uncalled test function did not check the subject", () => {
+    const r = tests("def test_cold():\n    assert is_cold(0)\n");
+    expect(r.checks[1]).toMatchObject({ passed: false, detail: expect.stringContaining("call the function yourself") });
+  });
+
+  test("error help points back to the expected result and large loops", () => {
+    expect(explainError("AssertionError")).toContain("expected answer");
+    expect(explainError("TimeoutError")).toContain("too many times");
+  });
+
+  test("assert True alone fails the built-in checks", () => {
+    const r = tests("assert True\n");
+    expect(r.checks.find((c) => c.label === "Your tests call is_cold")!.passed).toBe(false);
+  });
+
+  test("defining the function yourself doesn't count as calling it", () => {
+    const r = tests("def is_cold(t):\n    return True\nassert is_cold(0)\n");
+    const call = r.checks.find((c) => c.label === "Your tests call is_cold")!;
+    expect(call.passed).toBe(false);
+    expect(call.detail).toBe("Don't define is_cold yourself: the working code is already loaded. Call it and check what it returns.");
+  });
+
+  test("a broken version that loops forever on the player's input counts as caught", () => {
+    const r = run("assert is_cold(1) == False\n",
+      'caught(1, "return t <= 0", "while t > 0:\\n        pass\\n    return True")', "", "python-tests", SUBJECT);
+    expect(r.checks.find((c) => c.label === "Catch broken version 1")!.passed).toBe(true);
+  });
+
+  test("a broken version whose text isn't in the subject fails loudly for authors", () => {
+    const bad = run("assert is_cold(0)\n", 'caught(1, "nope", "x")', "", "python-tests", SUBJECT);
+    expect(bad.checks.at(-1)).toMatchObject({ passed: false, detail: 'Broken version 1 doesn\'t apply: "nope" must appear exactly once in the subject.' });
+  });
+
+  test.each([
+    "def unused(): assert False",
+    "if False: assert False",
+    "if is_cold(5): assert False",
+  ])("an assertion must actually run: %s", unused => {
+    const r = tests(unused + "\n1 / is_cold(0)");
+    expect(r.error).toBeNull();
+    expect(r.checks[0]).toMatchObject({ passed: false, detail: expect.stringContaining("run") });
+  });
+
+  test("an assertion inside a called helper counts and reports the original line", () => {
+    const body = "def check(t):\n    assert is_cold(t), 'expected cold'\ncheck";
+    expect(tests(body + "(0)").checks.every(c => c.passed)).toBe(true);
+    expect(tests(body + "(4)").error).toMatchObject({ type: "AssertionError", line: 2 });
+  });
+
+  test("a call alone needs an assertion", () => {
+    expect(tests("is_cold(0)").checks[0]).toMatchObject({ passed: false, hidden: false });
+  });
+
+  test("only the working run prints and each version gets fresh state", () => {
+    const r = tests("print(is_cold(0))\nassert is_cold(0)");
+    expect(r.stdout).toBe("True\n");
+    expect(r.checks.map(c => c.hidden)).toEqual([false, false, false, true]);
+    expect(pyodide.runPython("sys.gettrace() is None")).toBe(true);
+  });
 });
