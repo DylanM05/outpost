@@ -1,175 +1,129 @@
 # Outpost
 
-Outpost is a self-hosted programming game. Restore Kestrel Ridge with Python, JavaScript, TypeScript, SQL, Go and C. Each path starts unlocked and keeps its own progress. See the [curriculum coverage checklist](docs/CURRICULUM.md) for the courses and projects still in progress.
+A self-hosted programming game. You bring an outpost called Kestrel Ridge back online by writing real code in the browser.
 
-It's playable entirely in the browser:
+There are six paths: Python, JavaScript, TypeScript, SQL, Go and C. They all start unlocked and each one keeps its own progress. Player code runs in the browser, never on the server.
 
-- **Kestrel Ridge**: 39 missions of Python fundamentals across thirteen systems.
-- **The survey office**, the first algorithms region: 29 missions on measuring work, binary search, sorting, recursion, merge sort, hashing, flood fill, and breadth-first search. Work budgets fail slow solutions, and the side panel shows your code at work: sorting bars, a call tree, and a map that lights up as your search explores it.
-- **The relay line**: 43 missions in a real Linux terminal that runs inside the page. They cover the command line, files and folders, reading and searching files, running and writing Python programs from the shell, input and output, and permissions. The region ends by building `logscan`, a real command-line tool, and bringing the last relay online on your own.
-- **The logbook** opens alongside Git after the relay line. Its 13 missions build a standalone Python text analyzer with ranked letter counts, file arguments, standard error and exit codes. Download the finished script from your Dossier.
-- **The ice tunnels** opens after the deep survey. Its 13 Python missions build a seeded maze generator and a recursive solver. Inspect each drawing stroke in the survey plotter or run the downloaded program with Tkinter. Set `OUTPOST_TK_PYTHON` to a Tk-enabled Python executable to include the desktop test.
-- **The field press** adds 18 missions that turn a tree of Markdown notes into a static field manual. Build an HTML renderer, parse inline and block markup, and copy illustrations into a portable site. Download the Python script to publish your own notes locally.
-- **The archive**: 56 missions of Git on the same Linux machine, covering both Boot.dev's Learn Git 1 & 2: setting Git up, staging and committing, reading diffs and history, what Git stores inside a commit, settings, branches, merging, rebasing, undoing with restore and reset, remotes, cloning, pushing and pulling, `.gitignore`, merge and rebase conflicts, `merge --abort`, `stash`, `worktree`, `revert`, `cherry-pick`, squash merges, `reflog`, `bisect`, and annotated release tags. A panel beside the terminal draws the repository as you work: its commits, branches, and changed files. The region puts `logscan` under version control, and ends with recovering a broken repository from its history.
-- **The workshop**: 35 missions of object-oriented programming, in the order Boot.dev's Learn OOP teaches it: clean code, classes and objects, constructors, class and instance attributes, encapsulation, raising exceptions, abstraction, inheritance, polymorphism, and special methods like `__str__`, `__eq__`, and `__lt__`. A guided build in the editor turns them into fleet control for the outpost's drones. Then the region moves to the relay terminal, to split the code into modules and packages and test it with pytest, and ends with extending fleet control, tests and all, on your own.
-- **The ice channel** unlocks after the workshop. In 19 missions, build and play Ice drift with pygame-ce. Steer the rescue skiff, collect buoys and dodge ice. The same code runs in the browser and as a desktop game. Set `OUTPOST_PYGAME_PYTHON` to a Python executable with pygame-ce 2.5.7 to compare desktop frames with Pyodide in the test suite.
-- **The wind farm** offers 22 functional Python missions after the workshop. Compose lazy transformations, inspect recursive calls, configure decorators and distinguish sensor outcomes with pattern matching. The final monitor handles a stream of raw packets on demand.
-- **The deep survey**, the second algorithms and data structures region: 34 missions across eleven systems, folding in the practical tools from Boot.dev's Learn Functional Programming (first-class functions, `lambda`, comprehensions, pure functions, closures, and memoization decorators) before moving through stacks, queues, linked lists, in-place quicksort, binary search trees, prefix tries, binary min-heaps and `heapq`, adjacency-list graphs and DFS, Dijkstra's weighted shortest paths (with a guided fuel-aware terrain planner on the grid scene), dynamic programming, and P vs NP / TSP heuristics. It ends with an independent optimization finale that speeds up a slow planner without changing its answers.
-- **The dispatch desk** offers 36 data missions after the deep survey. Parse manifests, clean and join Pandas tables, retrieve Parquet columns with PyArrow, and run Polars queries. Finish with a command-line CSV report measuring next-week returns. To include desktop tests, set `OUTPOST_DATA_PYTHON` to a Python executable with pandas 3.0.2, pyarrow 22.0.0 and polars 1.33.1.
-- **The exchange**: 31 missions across eleven systems following Boot.dev's Learn HTTP Clients, Learn SQL, and Learn HTTP Servers progression: JSON serialization and validation, URL parsing, HTTP methods/headers/status codes, paginated clients with retries, real SQLite 3 schemas, constraints, parameterized CRUD, aggregations, subqueries, foreign keys, joins, indexes, atomic transactions, HTTP routing, salted HMAC-SHA256 password hashing, HMAC-signed Bearer tokens, authentication vs authorization, signed idempotent webhooks, ETag caching, a guided Supply Exchange API build, and an independent finale bridging Kestrel Ridge and Valley Station.
-- **The grid**: 20 missions across eight systems following Boot.dev's Learn Docker, Learn CI/CD, and Learn Web Security progression: 12-factor environment configuration and secret redaction, Dockerfile layer caching and security auditing, Compose topology validation, structured JSON logging and RED latency/error metrics, path traversal/XSS/CORS/security-header defenses, sliding-window rate limiting, topological CI pipelines, transactional SQLite schema migrations, checksummed backups and retention policies, health/readiness probes, a guided production gateway build, and an independent incident-response finale diagnosing and repairing a live outage.
-- **Your own outpost**: 8 capstone missions across four systems covering feature scoping and transitive dependencies, event-driven pub/sub brokers with wildcard routing, backpressure and dead-letter queues (following Boot.dev's Learn Pub/Sub Architecture), reviewing AI-generated code for subtle bugs, automated API contract auditing, building your own authenticated SQLite alert broker from a spec, and shipping a backward-compatible production change request as the graduation finale.
-- **The cipher room**: 21 missions across seven systems following Boot.dev's Learn Cryptography progression: UTF-8 bytes/hex/Base64 framing, XOR & Hamming distance, Caesar keyspace brute force, one-time pads and two-time-pad crib dragging, counter-mode stream ciphers, bit-flipping malleability, salted iterated key derivation, PKCS#7 padding, ECB leak detection, CBC block chaining, SHA-256 avalanche and Hashcash proof-of-work, Merkle trees and inclusion proofs, Diffie-Hellman key exchange, RSA key generation and signatures, Encrypt-then-MAC authenticated channels, versioned key rotation, and an independent radio-cipher hardening finale.
-- **The wire room**: 20 missions across seven systems following Boot.dev's Learn the HTTP Protocol, concurrency primitives, and Build a Web Scraper progression: raw TCP stream framing (`\r\n`), strict RFC 9110/9112 request-line and header parsing (smuggling defenses), `Content-Length` and `Transfer-Encoding: chunked` encoding/decoding, HTTP/1.1 response serialization, cooperative generator event loops, timeouts & `finally` cancellation, Go-style bounded channels, lock ordering for deadlock freedom, bounded worker pools, URL normalization, HTML link extraction, a concurrent same-origin web crawler, keep-alive request pipelining, and an independent raw-bytes HTTP/1.1 server finale.
-- **The cluster**: 16 missions across six systems following Boot.dev's Learn Kubernetes and distributed systems foundations: declarative reconciliation loops, ReplicaSet controllers, resource/taint/toleration pod scheduling, zero-downtime rolling updates (`maxSurge`/`maxUnavailable`), hysteresis readiness probes, append-only revision history & rollbacks, namespace-scoped service discovery, consistent hashing with virtual nodes, ConfigMaps & Base64 Secrets, leader leases with monotonic fencing tokens, quorum replication (`W + R > N`) with read repair, vector clocks, a guided mini cluster controller, sticky canary traffic splitting, commit log compaction, and an independent node-failure & rolling-upgrade finale.
-- **The engine room**: 17 missions across six systems following Boot.dev's Learn Memory Management and language-runtime internals: stack vs heap allocation, word-aligned bump-pointer arenas, first-fit free-list allocators with adjacent coalescing, reference counting & cyclic leaks, mark-and-sweep GC, copying/compacting GC with pointer forwarding, hand-written lexers & escaped string scanning, safe Markdown-to-HTML compilation, recursive-descent expression parsing with operator precedence, tree-walking AST evaluation with short-circuiting, lexical environments & closures, constant folding, jump-backpatching bytecode compilation, a step-limited stack VM, and an independent end-to-end script engine finale.
-- **The storage vault**: 15 missions across six systems covering database storage-engine internals and full-text search: CRC32-checksummed write-ahead logs (WAL) with torn-tail recovery, commit-order transactional replay, Bloom filters, sparse-indexed immutable SSTables, k-way LSM-tree compaction with tombstones, $O(1)$ LRU buffer pools, self-balancing B-Tree splits and pruned range scans, MVCC snapshot isolation with First-Committer-Wins conflict detection, boolean inverted indexes, positional phrase search, Okapi BM25 ranking, and an independent crash-recoverable `MiniLSM` database finale.
-- **The signal tower**: 15 missions across six systems covering AI engineering, RAG, and tool-calling agents: context-window trimming, Byte-Pair Encoding (BPE) merges, overlapping sliding-window chunking, L2 vector normalization and cosine similarity, metadata-filtered top-k vector search, hybrid Reciprocal Rank Fusion (RRF), token-budgeted prompt packing, grounded citation auditing, strict JSON-schema tool dispatch, multi-turn ReAct tool loops, canonical repeat-call circuit breakers, role allowlists & POSIX path jails, nonce-delimited prompt-injection isolation, deterministic eval harnesses, and an independent `OutpostAssistant` finale.
-- **The packet floor**: 14 missions across six systems covering computer networking, transport protocols, and traffic engineering: 32-bit IPv4 CIDR masking, longest-prefix-match routing, RFC 1035 DNS wire encoding, TTL-expiring DNS caches (including negative `NXDOMAIN` hits), RFC 1071 one's-complement checksums, out-of-order TCP segment reassembly, AIMD slow-start congestion control, stateful NAT translation tables, continuous-time token-bucket shaping, Nginx smooth weighted round-robin load balancing, closed/open/half-open circuit breakers, capped exponential backoff with full jitter, and an independent `EdgeProxy` finale.
-- **The telemetry lab**: 13 missions across six systems covering data engineering, stream processing, and analytical storage: monotonic event-time watermarks & late-event rejection, aligned tumbling windows, inactivity-gap session windows, dictionary + RLE columnar compression, Parquet-style min/max zone-map pruning, Count-Min Sketches, Algorithm R reservoir sampling, schema coercion with dead-letter queues, idempotent CDC upserts, minimal downstream DAG backfills, rolling Z-score anomaly detection, backward time-series ASOF joins, and an independent `TelemetryPipeline` finale.
-- **The iron room**: 13 missions across six systems covering operating systems and kernel internals: Round-Robin time-slice tracing, preemptive SRTF scheduling, Multi-Level Feedback Queues with anti-starvation priority boosts, Banker's deadlock safety checks, transitive priority inheritance, two-level virtual page tables with privilege/write checks, Clock (second-chance) page replacement, Copy-on-Write `fork()` memory sharing, contiguous block-bitmap allocators, Unix reference-counted inode & hard-link filesystems, binary buddy XOR allocators, POSIX symlink loop resolution, and an independent `MiniKernel` finale.
-- **The ledger house**: 12 missions across six systems covering financial and transactional systems engineering: binary float drift vs. integer minor units, largest-remainder penny allocation, immutable balanced double-entry journals, idempotency-keyed transfer guards, append-only event stores with optimistic concurrency control, snapshot-accelerated projections, compensating Saga orchestrators, settlement reconciliation, price-time priority limit order books with $O(1)$ lazy cancellation and VWAP, and an independent `ClearingHouse` finale.
-- **The observatory**: 12 missions across six systems covering spatial computing, 2D geometry, physics simulation, and pathfinding: fixed-timestep accumulator loops, 2D vector projections and point-to-segment distance, AABB/circle collision detection, exact integer Bresenham line rasterization, 2D ray-segment intersections and grid line-of-sight, uniform spatial hash grids, recursive Quadtree range queries, elastic bounded 2D physics, weighted A* pathfinding, obstacle-avoiding steering, and an independent `OutpostSim` finale.
-- **The media depot**: 12 missions across six systems covering object storage, file servers, and CDNs: `Cache-Control` shared-cache precedence, content-addressed SHA-256 blob deduplication, S3-style multipart uploads, HMAC presigned URLs, RFC 9110 `206`/`416` byte-range streaming, magic-byte MIME sniffing, LRU edge caching with TTL & SWR, surrogate-key cache invalidation, adaptive HLS `.m3u8` playlists, singleflight origin shields, storage lifecycle tiering, and an independent `MediaCDN` finale.
-- **The cloud foundry**: 12 missions across six systems covering cloud infrastructure, IAM, VPCs, and IaC: explicit-Deny-wins IAM policy engines with conditions, stateful VPC security groups, aligned CIDR subnet carving, parallel IaC apply/destroy DAG waves, Terraform-style create/update/replace/destroy plans, live drift detection, TTL-locked state backends, asymmetric-cooldown autoscaling, SQS visibility-timeout queues with DLQs, warm/cold serverless pools, and an independent `CloudFoundry` finale.
-- **The analytics hall**: 12 missions across six systems covering data analysis and applied statistics: Simpson's paradox tracing, DataFrame-style filtering & groupby aggregations, $O(N + M)$ inner/left hash joins, wide/long pivot & melt transforms, linear-interpolated quantiles & Tukey IQR outlier fences, Pearson correlation matrices, two-proportion A/B Z-tests with exact p-values, deterministic bootstrap confidence intervals, OLS linear regression & $R^2$, EWMA forecasting, cohort retention matrices, and an independent `AnalyticsReport` finale.
-- **The protocol spire**: 12 missions across six systems covering modern API wire protocols: Base-128 varint tracing, RFC 6455 WebSocket upgrade handshakes, masked binary frame encoding/decoding, multi-room presence brokers with heartbeat reaping, Protobuf varint/ZigZag and forward-compatible tagged wire messages, gzip-safe gRPC length-prefixed framing, deadline-propagating gRPC routers, recursive-descent GraphQL selection parsers, depth-capped GraphQL executors with partial errors, DataLoader N+1 batching, and an independent `ProtocolGateway` finale.
-- **The script annex (`JS I`, JavaScript path)**: 12 missions across six systems running in a native sandboxed JavaScript Web Worker with JS syntax highlighting: strict vs. loose equality & nullish coalescing, `const`/`let` & template literals, immutable `map`/`filter`/`reduce` & numeric sort pipelines, destructuring/rest/spread & optional chaining, stateful closures & `Map` memoizers, ES6 classes with private `#fields` & callback-safe arrow methods, event-loop microtask vs. macrotask tracing, `async`/`await` retries & `Promise.allSettled`, concurrency-limited Promise pools, leading-edge throttling, prototype-pollution-safe deep merging, and an independent `AsyncJobRunner` finale. Both the **Python & Systems** path and the **JavaScript** path start unlocked from day one so you can switch back and forth anytime.
-- **The module bay (`JS II`, JavaScript path)**: 12 missions across six systems covering full-stack JavaScript web patterns: `URL`/`URLSearchParams`, resilient JSON `fetch` clients, Express-style parameterized routers with `405` detection, Koa-style async middleware chains, composable Zod-style runtime validators, Web Crypto HS256 JWTs, immutable reactive state stores & selectors, fine-grained computed signals, XSS-safe virtual DOM rendering, SPA history routers, async LRU+TTL `QueryCache` deduplication, and an independent `MiniApp` full-stack framework finale.
-- **The runtime deck (`JS III`, JavaScript path)**: 12 missions across six systems covering JS/Node runtime engineering: `ArrayBuffer`/`DataView`/`Uint8Array` endianness & streaming binary frame codecs, snapshot-safe `EventEmitter` with `waitFor`, async generator channels & stream pipelines, a mini `describe`/`it`/`expect` test runner, callable spies & `spyOn` mocks, circular-safe CommonJS module loaders, post-order DFS dependency bundlers with cycle detection, ES6 `Proxy` schema guards, abortable priority task schedulers, and an independent `OutpostRuntime` finale.
-- **The query vault (`SQL I`, SQL path)**: 12 native SQLite SQL missions across six systems running in a real in-browser SQLite engine with SQL syntax highlighting and live schema drawers: `SELECT`/`WHERE`/`ORDER BY`/`LIMIT`, `IN`/`BETWEEN`/`LIKE`/`IS NULL`, `CASE`/`COALESCE`, `NULL`-aware `COUNT`/`AVG` aggregations, `GROUP BY`/`HAVING`, `INNER`/`LEFT`/self/anti-joins, correlated `EXISTS` subqueries, `UNION`/`INTERSECT`/`EXCEPT`, conditional rollups, and an independent query vault audit finale. All three paths (**Python & Systems**, **JavaScript**, and **SQL & Databases**) start unlocked from day one so you can switch back and forth anytime.
-- **The ledger schema (`SQL II`, SQL path)**: 12 native SQLite SQL missions across six systems covering advanced relational engineering: `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals and `LAG` windows, multi-stage `WITH` pipelines, `WITH RECURSIVE` graph traversal, normalized DDL constraints (`PRIMARY KEY`, `UNIQUE`, `CHECK`, `FOREIGN KEY ... ON DELETE CASCADE`), views & `AFTER UPDATE` audit triggers, idempotent `ON CONFLICT DO UPDATE` upserts, correlated archival mutations, `EXPLAIN QUERY PLAN` composite/partial covering indexes, `json_extract`/`json_each`, and an independent double-entry SQL ledger finale.
-- **The transaction hall (`SQL III`, SQL path)**: 12 native SQLite SQL missions across six systems covering production database engineering: `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`RELEASE`/`COMMIT` transactions, `UPDATE ... RETURNING`, `FTS5` full-text search with BM25 ranking & trigger sync, sliding 3-day moving averages, Gaps-and-Islands streak collapsing, half-open temporal overlap detection, `STRICT` tables & `GENERATED ALWAYS AS (...) STORED` columns, atomic zero-loss table-rebuild migrations, `FILTER (WHERE ...)` pivots, pure-SQL cohort retention matrices, and an independent `STRICT` + `FTS5` operations warehouse finale.
-- **The type foundry (`TS I`, TypeScript path)**: 12 native TypeScript missions across six systems compiled & typechecked live in the browser with TypeScript 5.9 (`strict: true`, compile-time `expectType`/`expectTypeError` checks, and `TSxxxx` diagnostics): type erasure & `readonly` tuples, strict interfaces & optional narrowing, literal unions, discriminated unions with `never` exhaustiveness, `unknown` user-defined type guards (`val is T`), `asserts` narrowing functions, generic `extends keyof T` collections, `Result<T, E>` error handling, `as const` / `keyof typeof`, `Pick`/`Omit`/`Partial`/`Readonly`/`Record` transforms, generic `TypedBus<Events>`, and an independent `CommandEngine` finale. All four paths (**Python & Systems**, **JavaScript**, **TypeScript**, and **SQL & Databases**) start unlocked from day one.
-- **The dispatch station (TS II)** adds 12 missions across six systems. Players build typed snapshots, poll sensors concurrently, and protect a live dispatch console from late replies. Nine maintenance calls revisit the three new skills.
-- **The freight yard (TS III)** adds 12 missions on template literal types, typed events and replaying records. Players build a two-bay ledger that counts each receipt once. Nine maintenance calls revisit the three skills.
-- **The records office (SQL IV)** adds 10 missions on cleaning records, calendar reports and effective-dated history. Players build a fuel bill from a radio log with misspelled callsigns, resent readings and a mid-month price change. Nine maintenance calls revisit the three skills.
-- **The chart room (JS IV)** adds 8 missions on generators, regular expressions and undo history. Players build a route plotter that reads a radio log one line at a time and replays its corrections. Nine maintenance calls revisit the three skills.
-- **The freight lift (Go I)** introduces Go through 20 missions. Use functions, structs, interfaces, slices, maps and pointers to dispatch a car without double-counting cargo.
-- **Signal works (Go II)** adds 15 missions on packages, typed constants, channels, goroutines, locks and generics. The final project routes storm warnings and handles simultaneous operator claims.
-- **The coastal relay (Go III)** introduces HTTP clients in 23 missions. Build requests, handle status codes and malformed responses, and inspect a local forecast service with curl and jq in the relay terminal. Download the final client from the Dossier with a loopback HTTPS server to run four practice cases. The native test uses Go on PATH or the executable specified by `OUTPOST_GO`.
-- **The tide pools (Go IV)** has 19 missions on command loops, JSON pages, cache expiry and keeping a survey journal. Pass the visible checks to try the guide on the board. The browser replays commands against three local fixtures with a simulated clock. Download the standalone guide to query the same sites over loopback HTTPS with a real clock.
-- **The switchyard (C I)** adds 20 missions on C arithmetic, loops, arrays, pointers, structs, strings and flags. The final project isolates overloaded lines while preserving service records.
-- **The train recorder (C II)** adds 14 missions on unions, stack frames, heap allocations, copying and ownership. Recover a growing archive under simulated memory pressure and verify that shutdown releases storage.
-- **The memory exchange (C III)** adds 19 missions on runtime objects, arenas and two ways to reclaim memory. The final project collects unreachable cycles while preserving shared recordings.
-- **322 spaced maintenance calls** across 106 skills that bring back earlier concepts across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills).
+## Quick start
 
-## Job-ready route
-
-Follow the **Main road** in the Station Atlas through Acts I–IX, Lab I and Job I. Finish in **The open field**, where you plan, build and test a Python tool from a brief or your own idea, review a teammate's change and ship it as `v1.0`. Continue stays in an optional side trip until you finish that region. Turn off **Follow the route** in the top bar to continue in track order. Project files stay in this browser on this device.
-
-## Set up your engineer
-
-Choose a callsign and portrait when you start, or keep the defaults and edit them later in your dossier. The Station Atlas shows how many systems are online in each region. Restore a region to light the route out of it. Select a region to read its latest repair report.
-
-Choose **Progress → Focus mode** for a wider editor on desktop. Focus mode mutes sound effects and hides reward alerts. XP, streaks, and orders still count. Open **Progress** to visit your dossier or collect rewards. Choose **Exit focus** to bring the board and reward controls back.
-
-## Equip tools and customize your portrait
-
-Open **Locker** to equip one field tool. Changing tools is free. Your existing commendations unlock the same tools when you restore a backup.
-
-| Tool | Unlock | Bonus while equipped |
-| --- | --- | --- |
-| Salvage magnet | Complete a repair | 4 extra salvage on each new campaign repair |
-| Relay tuner | Restore a system | 20 extra XP per completed maintenance call |
-| Induction coil | Contain a crisis boss | 10 extra XP on each clean campaign clear that earns XP |
-
-Overclock doubles base XP before the tool bonus. Repeating an identical clear earns no extra XP or salvage.
-
-Select a finish to preview it on your engineer pass. **Buy & equip** spends salvage once. Switch between owned finishes for free. Epic and Mythic crates include the next unowned finish, or 50 extra salvage after you collect all five. The **Supplies** tab sells consumables separately.
-
-## Protecting your progress
-
-Outpost saves progress in this browser for this site address. When you enter the control room, Outpost asks the browser for persistent storage once. Check **Progress** to see the result or retry if the browser declined. Clearing site data still deletes your local progress.
-
-After your first completed mission, **Backup due** appears beside **Progress**. Choose **Download a backup** to keep a JSON copy or **Remind me tomorrow** to wait 24 hours. After a download starts or you restore a backup, the next reminder comes in 30 days with persistent storage or 7 days without it.
-
-To move devices or change the site address, download a backup first. Open **Progress → Restore from a backup** at the new address. The file includes your progress, drafts, notebook and saved code projects. The relay terminal’s working files stay in the original browser.
-
-## Returning with an older save
-
-Open Outpost in the browser where you played, or restore your progress backup. The first time Outpost reads a pre-RPG save, it awards XP and salvage for recorded repairs, projects, maintenance calls, and restoration bonuses. It also rebuilds your activity history and commendations. You can earn up to three milestone crates. Players below the first milestone get a starter crate.
-
-Open your portrait to see **Returning engineer rewards**. Dismissing the welcome message keeps the breakdown in your dossier. Your save records the transfer so reloading or importing the upgraded backup keeps your balance and opened crates intact.
-
-## Plan a practice session
-
-During onboarding, you can try three short examples for the selected language. Apply the suggested level to change the starter code for that path. The check awards no XP or skill evidence.
-
-Pin a campaign repair or add a note in its briefing. Open **Station Atlas → Notebook** to search your saved repairs. Download all entries or just the search results as plain text. Progress backups include the notebook and the last campaign mission you opened in each language.
-
-1. Open **Orders** to resume a repair, take a due maintenance call, or revisit a repair on Challenge. Claim completed orders before local midnight.
-2. Open **Station Atlas** and choose **Projects** to see the final project for an act. Choose a skill to practice or open the next repair on the path.
-3. Use **Run** to check examples. **Submit** runs the full checks and records your attempt. Terminal missions use **Check** for practice.
-4. Open your portrait to set a weekly goal or download your latest passing code projects. The portfolio stores submissions in your local save and progress backups. Terminal projects do not create source files.
-
-## What's in it
-
-- **Onboarding that asks your experience** and sets your starting support level: Guided (most of the code is there for you to finish), Standard (a starting point and the lesson on request), or Challenge (an empty file and the requirements). Experienced players can open any mission, or go straight to the final one, which restores that act if they pass.
-- **Support that adapts per skill.** Solve a mission cleanly and the next one for that skill gives you less to start from; struggle and it gives you more. The briefing says when and why the level changed. After three failed submissions, a mission offers a more complete starting point, and undo brings your own code back. You can fix one level for everything from the Support menu.
-- **39 missions in thirteen systems**, in roughly the order Boot.dev teaches Python: output and comments, syntax and runtime errors, variables and arithmetic, types, functions and scope, decisions and boolean logic, `for` and `while` loops, `break` and `continue`, lists, looping by position with `range`, changing lists in place, slicing, nested loops and grids, strings, dictionaries, sets, debugging, and handling errors with `try`/`except`. A final independent mission combines them. Each system on the schematic needs two to four repairs before its lamp lights.
-- **Three kinds of mission.** Code missions have Run and Submit, as in Boot.dev: Run checks the examples, and Submit adds hidden tests for edge cases. Predict missions give you a program you can't run: you type exactly what it prints, and the game compares your prediction line by line without revealing the answer. Terminal missions give you a shell on a small Linux machine: you work with real commands, and Check looks at what you've done to the machine. A side panel maps your files and marks where the terminal is, or, in the archive, draws the Git repository you're working in, and your files survive a reload.
-- **Skill evidence that's kept separate from progress.** A skill counts as *demonstrated* only when you solve a mission without step-by-step code or hints, or demonstrate that skill in the final mission without hints. Guided play and hints count as practice. The Skills panel shows which is which.
-- **Spaced maintenance calls** revisit 106 skills across the first thirty-five acts (73 Python skills, 12 JavaScript skills, 12 SQL skills, and 9 TypeScript skills) with three or four distinct tasks per skill. Calls start a day after their prerequisite, return at wider intervals after independent successes, and return sooner after supported practice. They never block the campaign.
-- **Retention evidence** records independent maintenance success at least a week after earlier independent evidence. Scheduling and attempts survive reloads and backup restores; old saves remain compatible.
-- **Errors explained in plain language**, with the failing line highlighted in the editor. Runaway loops are stopped after 5 seconds.
-- **Progress saved in the browser**, with backup download and restore.
-
-## Run it
-
-You need Node.js 22.15 or later, and Docker (or Podman) to build the relay terminal.
+You need Node.js 22.15+ and Docker (or Podman).
 
 ```sh
-npm install      # also copies the Python runtime into public/pyodide
-npm run vm       # builds the relay terminal's Linux machine into public/vm (needs Docker)
+git clone <repo-url> outpost && cd outpost
+npm install      # also copies the Python and C runtimes into public/
+npm run vm       # builds the Linux machine for terminal missions (~2 min, needs Docker)
 npm run dev      # http://localhost:5173
 ```
 
-Installation downloads the pygame-ce, Pandas, PyArrow and Polars wheels and their dependencies from the Pyodide distribution. The installer verifies them against the installed Pyodide lockfile. To use a local mirror set `PYODIDE_MIRROR` to the full package directory URL ending in a slash. Players fetch lesson packages on demand from the Outpost server.
+`npm run vm` is optional. Without it the editor missions still work, the terminal missions just show a "machine isn't installed" message. You only need to run it again when `vm/` or the relay stages of the `Dockerfile` change, then restart `npm run dev`.
 
-`npm run vm` takes about two minutes and only needs re-running when `vm/` or the relay stages of the `Dockerfile` change. Restart `npm run dev` afterwards: Vite's dev server can miss thousands of files being replaced at once. Without it, missions in the editor still work, and terminal missions say the machine isn't installed.
-
-Other scripts:
-
-| Command | What it does |
-|---|---|
-| `npm test` | Runs every mission's reference solution and starter code through the real Python harness, and plays every terminal mission on the real relay machine (skipped until `npm run vm` has built it) |
-| `npm run typecheck` | Type-checks the app and tests |
-| `npm run build` | Builds the static site into `dist/` |
-| `npm run check` | Type-check and tests together |
-| `npm run vm` | Builds the relay machine: the Linux image with Docker, then a saved state players start from |
-
-## Self-host it
+## Self-host
 
 ```sh
 docker compose up -d --build   # http://localhost:8080
 ```
 
-The image is a static site served by nginx, and it builds the relay machine too. That stage runs 32-bit x86 Linux, which x86 hosts run directly; on ARM hosts, Docker Desktop and OrbStack emulate it. Any static file server works if it serves `.mjs` as JavaScript and `.wasm` as `application/wasm`, and returns a 404, not the game's page, for missing files under `/vm/`. See [deploy/nginx.conf](deploy/nginx.conf).
+The image builds the game and the Linux machine, then serves it all as static files with nginx. On ARM hosts, Docker Desktop and OrbStack emulate the 32-bit x86 build stage.
+
+You can use any static file server instead, as long as it:
+
+- serves `.mjs` as JavaScript and `.wasm` as `application/wasm`
+- returns a real 404 for missing files under `/vm/`, not the game's page
+
+Theres a working config in [deploy/nginx.conf](deploy/nginx.conf).
+
+## Whats in it
+
+Six paths of acts, most of them follow Boot.dev's course order.
+
+| Path | Covers |
+| --- | --- |
+| Python & Systems | Python basics, algorithms, Linux shell, Git, OOP, functional Python, data (Pandas, Polars), HTTP, SQL, Docker, cryptography, networking, OS internals, distributed systems, AI agents and more |
+| JavaScript | Language core, async, web patterns, Node runtime internals |
+| TypeScript | Type system, generics, typed async and events |
+| SQL | Queries, joins, window functions, transactions, full-text search |
+| Go | Basics, concurrency, HTTP clients, a CLI field guide |
+| C | Pointers, memory, allocators, garbage collection |
+
+Mission kinds:
+
+- code, Run checks the examples and Submit adds hidden edge-case tests. Some code missions have you flag the bugs before you fix them, or write tests that catch broken versions
+- predict, you read a program and type exactly what it prints
+- terminal, you use a real Linux shell and Check looks at what you changed on the machine
+
+Support adapts per skill. Solve it cleanly and the next mission gives you less starter code, struggle and it gives you more. No-help mode starts every mission from the Challenge starter and holds back hints until youve submitted twice. Blind replay lets you redo a finished region from fresh starters. Spaced maintenance calls bring earlier skills back over the next few days and weeks.
+
+[docs/CURRICULUM.md](docs/CURRICULUM.md) lists every course and whats still missing.
+
+## Job-ready route
+
+If youre not sure where to go, follow the Main road in the Station Atlas. Its Python through Act IX, with Lab I and Job I, The weather post, on the way. It ends in The open field, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`.
+
+Everything else is an optional side trip. Continue finishes the side trip youre in before it takes you back to the road. If youd rather go in path order, turn off Follow the route next to Support.
+
+## Saving progress
+
+There are no accounts. Progress lives in your browser and is tied to the site address, so clearing site data deletes it.
+
+Backups:
+
+- Progress → Download a backup saves a JSON copy
+- Progress → Restore from a backup loads it on another device or address
+- the game reminds you to back up
+
+Files inside the terminal arent in the backup. To keep them, use Download files above the terminal. It saves a zip of `~/project` with its Git history, or of your home folder if theres no project.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the dev server |
+| `npm test` | Runs every mission's solution and starter code. Terminal missions are skipped until `npm run vm` has run |
+| `npm run typecheck` | Type-checks the app and tests |
+| `npm run check` | Type-check, then tests |
+| `npm run build` | Builds the static site into `dist/` |
+| `npm run vm` | Builds the relay terminal's Linux image and boot snapshot |
+
+### Optional environment variables
+
+| Variable | Use |
+| --- | --- |
+| `PYODIDE_MIRROR` | Download Python packages from a mirror during `npm install`. Use the full package directory URL with a trailing slash |
+| `OUTPOST_VM_DEBUG=1` | Show kernel boot messages when `npm run vm` fails |
+| `OUTPOST_VM_TIMEOUT` | Seconds to wait for the VM boot (default 600) |
+| `OUTPOST_GO` | Go executable for native Go tests (defaults to `go` on PATH) |
+| `OUTPOST_TK_PYTHON` | Python with Tkinter, to run the maze desktop test |
+| `OUTPOST_PYGAME_PYTHON` | Python with pygame-ce 2.5.7, to run the desktop game test |
+| `OUTPOST_DATA_PYTHON` | Python with pandas 3.0.2, pyarrow 22.0.0 and polars 1.33.1, to run the data tests |
+
+The desktop tests skip themselves if their Python variable isnt set or Go is missing.
 
 ## How it works
 
-- **Learner code never runs on the server.** Python runs in the player's browser through [Pyodide](https://pyodide.org) (Python 3.14 compiled to WebAssembly), inside a Web Worker. The worker is terminated and replaced if a run goes past its time limit. The Python runtime ships with the game, so nothing is loaded from a CDN, and a self-hosted copy works offline.
-- **C runs locally** with Clang and the WebAssembly linker in an isolated worker. The first C visit loads about 28 MB of compressed compiler and system assets from your server. Programs target 32-bit WASI.
-- **Go runs locally** in a separate worker with [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly. The first Go visit downloads the interpreter from your own server (about 8.6 MB with gzip). Each run starts with fresh memory and a virtual filesystem. Interpreter diagnostics can differ from the Go compiler.
-- **The relay terminal is a real Linux machine running in the page.** [v86](https://github.com/copy/v86) emulates a 32-bit PC in WebAssembly, running a small Alpine Linux with bash, coreutils, nano, less, man pages, Python 3.14, pytest, and Git. The game downloads about 15 MB once: a saved state taken just after boot, so the terminal is ready in a few seconds. Each file of the system is then fetched only when something reads it. A check agent on the machine's second serial port, out of the player's sight, sets up each mission and checks it. The player's files are saved in the browser (IndexedDB) after every command. See [vm/](vm/) and [src/relay/](src/relay/).
-- **Missions are Markdown files** in region folders (`src/content/act*/`) and `src/content/maintenance/`. Each one holds the story, lesson, starter code for each support level, hints, tests, and a reference solution. See [docs/AUTHORING.md](docs/AUTHORING.md).
-- **Progress lives in the browser's local storage.** There are no accounts yet, so a different browser or device starts fresh unless you restore a backup.
+- Python runs in [Pyodide](https://pyodide.org) inside a Web Worker. The runtime ships with the game, so a self-hosted copy works offline
+- SQL runs on SQLite inside that same Pyodide worker
+- JavaScript and TypeScript run in their own browser workers, TypeScript type-checks live with TypeScript 5.9
+- Go runs in [Yaegi](https://github.com/traefik/yaegi) compiled to WebAssembly (about 8.6 MB on first visit)
+- C compiles with Clang to 32-bit WASI in the browser (about 28 MB on first visit)
+- the terminal is a real Alpine Linux machine emulated by [v86](https://github.com/copy/v86). It has bash, Python, pytest and Git, and a hidden agent on a second serial port sets up and checks each mission
 
 ```
 src/
-  content/       mission files, the parser, and the skill list
-  python/        harness (Python side), worker, and runner
-  relay/         the relay terminal: emulator, check library, session, saved files
-  game/          save data, unlock and skill rules, error explanations
+  content/       missions (Markdown, one folder per act), parser, skill list
+  python/        Python and SQL harness, worker and runner
+  js/ ts/        JavaScript and TypeScript workers
+  go/ c/         Go interpreter and C compiler workers
+  relay/         terminal emulator, check library, saved files
+  game/          save data, unlock rules, error explanations
   components/    the interface
-vm/              the relay machine: guest files, check agent, and build scripts
-tests/           harness and content tests (run against real Pyodide and the relay machine)
-docs/            authoring guide and roadmap
+vm/              Linux machine: guest files, check agent, build scripts
+tests/           harness and content tests
+docs/            guides and plans
 ```
 
-## Where it's going
+## Docs
 
-[docs/ROADMAP.md](docs/ROADMAP.md) maps the whole game, from this slice to a capstone project, and lists what to do next.
-
-[docs/LEARNING.md](docs/LEARNING.md) explains the learning strategy, review rules, research basis, and playtest plan.
+- [AUTHORING.md](docs/AUTHORING.md) is how to write a mission
+- [CURRICULUM.md](docs/CURRICULUM.md) tracks course coverage
+- [ROADMAP.md](docs/ROADMAP.md) is whats next
+- [LEARNING.md](docs/LEARNING.md) covers the teaching approach and review rules
