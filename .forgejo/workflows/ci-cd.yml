@@ -54,7 +54,7 @@ jobs:
         run: bash .forgejo/scripts/deploy.sh "${{ steps.package.outputs.image }}" --check
       # A target configuration error must still fail the job, but should
       # not hide unrelated image or mission failures.
-      - name: Scan and smoke-test the production image
+      - name: Scan the production image and test nginx with headless Chromium
         id: scan
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         env:
@@ -67,7 +67,7 @@ jobs:
           bash .forgejo/scripts/preview-image.sh "${{ steps.package.outputs.image }}"
       - name: Test game, browser missions and native downloads
         id: core
-        if: ${{ !cancelled() && steps.package.outcome == 'success' && steps.package.outputs.reused == 'false' }}
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' && steps.package.outputs.reused == 'false' }}
         run: bash .forgejo/scripts/run-suite.sh core 15m
       - name: Test the relay machine
         id: machine
@@ -88,5 +88,5 @@ jobs:
       - name: Clean up this run
         if: ${{ always() }}
         run: |
-          docker rm -f "outpost-tests-$GITHUB_RUN_ID" "outpost-preview-$GITHUB_RUN_ID" 2>/dev/null || true
+          docker rm -f "outpost-browser-$GITHUB_RUN_ID" "outpost-tests-$GITHUB_RUN_ID" "outpost-preview-$GITHUB_RUN_ID" 2>/dev/null || true
           docker image rm "outpost-tests:$GITHUB_RUN_ID" "outpost-ci:$GITHUB_RUN_ID" 2>/dev/null || true

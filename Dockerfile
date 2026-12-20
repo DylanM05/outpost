@@ -83,6 +83,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && python3 -m venv /opt/desktop \
  && /opt/desktop/bin/pip install --no-cache-dir --only-binary=:all: \
       pygame-ce==2.5.7 pandas==3.0.2 pyarrow==22.0.0 polars==1.33.1
+# The locked Playwright package selects its matching headless browser.
+# Keep the download cached across changes to lessons and game code.
+COPY --from=dependencies /app/node_modules/playwright-core /opt/playwright-core
+RUN node /opt/playwright-core/cli.js install --with-deps --only-shell chromium \
+ && rm -rf /var/lib/apt/lists/* /opt/playwright-core
 COPY --from=go-tools /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}" \
     OUTPOST_TK_PYTHON=/opt/desktop/bin/python \

@@ -4,3 +4,6 @@ public/pyodide/
 public/vm/
 .DS_Store
 public/clang/
+
+test-results/
+playwright-report/
