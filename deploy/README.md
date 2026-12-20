@@ -2,7 +2,7 @@
 
 [Forgejo Actions](../.forgejo/workflows/ci-cd.yml) verifies trusted branch pushes and manual runs on the shared Docker runner. The commit status for merging into `main` is **Outpost CI/CD / Verify release (push)**. Branch protection requires this check and an up-to-date branch for merges, including admin merges. Direct pushes remain enabled and go through verification before deployment. Only grant write access to people trusted to run Docker on the host. To check a fork, review the changes first, then push the reviewed commit to a branch in this repository.
 
-## What a passing check covers
+## Full verification
 
 - Workflow and shell syntax, simulated rollout and rollback, Gitleaks on the committed tree and new history, and high or critical npm advisories.
 - A locked dependency install, freshly built or cached relay snapshot, TypeScript checks and Vite build. The runner also builds the native download tests with Go, C, Python, Tk, pygame and the data libraries.
@@ -13,7 +13,17 @@
 
 ## Automatic rollout
 
-Only a push to `main` can deploy. A merge starts a new build for the merged commit. After verification the runner checks the remote branch tip again. A stale run leaves the service alone. A Docker lock prevents overlapping replacements.
+Only a push to `main` can deploy. After the full suite passes on a branch, the runner retains the production image locally. It keeps the five newest verification tags under `outpost-verified`. Each records the Forgejo run ID, Git tree and immutable Docker image ID. Normal cleanup removes temporary tags and test images.
+
+A `main` run can skip rebuilding and replaying the test suites when all of these checks pass.
+
+- The verified tag still points at the recorded Docker image ID.
+- The image’s source commit is available locally. Its Git tree, the recorded tree and the complete tree of `main` match, including tests, workflow files and file modes. The merge commit itself can have a different SHA.
+- Forgejo reports that the original run of `ci-cd.yml` succeeded for that source commit on a branch push.
+
+Any missing proof, including an unavailable Forgejo API, sends the run through full verification. Conflict resolutions that change the files also trigger full verification. A manual dispatch always builds and tests without deploying.
+
+Even on a match, the runner repeats the workflow, dependency, secret and image scans, validates the Compose target, and runs the isolated HTTP checks. The original image keeps its source revision label. The deployment log records both the source and the merged SHA. The runner checks the remote branch tip against the merged SHA just before rollout. A stale run leaves the service alone. A Docker lock prevents overlapping replacements.
 
 The runner must use the Docker daemon that hosts exactly one running Compose service named `outpost`, with one mapping from host port `8221` to container port `80`. A service reachable at `127.0.0.1:8221` can be bound to loopback, all IPv4 interfaces, or Docker’s default interfaces. The rollout preserves the existing choice and Compose project name with [compose.yaml](../compose.yaml) and the [production override](production.yaml). Keep other deployment settings in those files. No server checkout, SSH key, image registry or environment file is needed. A new host needs an initial `OUTPOST_BIND=127.0.0.1:8221 docker compose up -d --build` on that host.
 

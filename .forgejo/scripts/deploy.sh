@@ -9,7 +9,14 @@ else
 fi
 candidate=${1:?Expected the verified image}
 revision=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$candidate")
-[[ $revision == "${GITHUB_SHA:?}" && $(git rev-parse HEAD) == "$revision" ]] || fail "Wrong image or checkout"
+[[ $(git rev-parse HEAD) == "${GITHUB_SHA:?}" ]] || fail "Wrong checkout"
+if [[ ${REUSED:-false} == true ]]; then
+  [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main && $revision =~ ^[0-9a-f]{40}$ ]] || fail "Invalid image source"
+  source_tree=$(git rev-parse --verify "$revision^{tree}") || fail "Unknown image source"
+  [[ $source_tree == "$(git rev-parse 'HEAD^{tree}')" ]] || fail "Image source differs from main"
+else
+  [[ $revision == "$GITHUB_SHA" ]] || fail "Wrong image revision"
+fi
 
 # Serialize across runner containers, even on hosts without workflow concurrency.
 if ! "$check"; then
@@ -55,7 +62,7 @@ if "$check"; then
   echo "Verified the existing Compose target, published port and access to main."
   exit 0
 fi
-if [[ $tip != "$revision" ]]; then
+if [[ $tip != "$GITHUB_SHA" ]]; then
   echo "main has advanced. Leaving this rollout to the newer run."
   exit 0
 fi
@@ -82,4 +89,4 @@ if ! rollout outpost:main; then
   rollout outpost:main || fail "Rollback failed. The previous image is tagged outpost:previous."
   exit 1
 fi
-echo "Outpost is running revision $revision."
+echo "Deployed main $GITHUB_SHA using the image built from $revision."

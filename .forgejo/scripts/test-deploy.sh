@@ -8,7 +8,13 @@ trap 'rm -rf "$state"' EXIT
 
 git() {
   case "$1" in
-    rev-parse) echo "$GITHUB_SHA" ;;
+    rev-parse)
+      case "$2" in
+        HEAD) echo "$GITHUB_SHA" ;;
+        'HEAD^{tree}') echo tree ;;
+        --verify) echo "${SOURCE_TREE:-tree}" ;;
+        *) return 1 ;;
+      esac ;;
     ls-remote) echo "${TIP:-$GITHUB_SHA}" ;;
     *) return 1 ;;
   esac
@@ -74,6 +80,13 @@ GITHUB_REF=refs/heads/topic bash .forgejo/scripts/deploy.sh candidate --check
 GITHUB_REF=refs/heads/topic try_deploy 1
 GITHUB_EVENT_NAME=workflow_dispatch try_deploy 1
 REVISION=wrong try_deploy 1
+source_sha=$(printf '%040d' 12)
+REVISION=$source_sha try_deploy 1
+REUSED=true REVISION=$source_sha SOURCE_TREE=different try_deploy 1
+REUSED=true REVISION=$source_sha try_deploy 0
+[[ $(cat "$state/live") == new && -e $state/released ]]
+REUSED=true REVISION=$source_sha TIP=newer try_deploy 0
+[[ ! -e $state/attempts && -e $state/released ]]
 SERVICES='' try_deploy 1
 SERVICES=$'aaaa\nbbbb' try_deploy 1
 IP='' EXPECTED_BIND=8221 try_deploy 0
