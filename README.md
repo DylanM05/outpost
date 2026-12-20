@@ -83,6 +83,7 @@ Files inside the terminal arent in the backup. To keep them, use Download files 
 | --- | --- |
 | `npm run dev` | Starts the dev server |
 | `npm test` | Runs every mission's solution and starter code. Terminal missions are skipped until `npm run vm` has run |
+| `npm run test:ui` | Runs headless desktop, tablet and phone checks. Install Chromium once with `npx playwright install --only-shell chromium`, then run `npm run build` before testing |
 | `npm run typecheck` | Type-checks the app and tests |
 | `npm run check` | Type-check, then tests |
 | `npm run build` | Builds the static site into `dist/` |

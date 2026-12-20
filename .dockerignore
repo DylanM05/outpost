@@ -11,3 +11,6 @@ public/clang
 **/.env.*
 .review
 .superpowers
+
+test-results/
+playwright-report/
