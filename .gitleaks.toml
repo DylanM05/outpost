@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+# Only these literal lesson fixtures are public. Scan all other values.
+[[allowlists]]
+description = "WebSocket sample nonce and mock configuration strings"
+regexTarget = "secret"
+regexes = [
+  '^dGhlIHNhbXBsZSBub25jZQ={0,2}$',
+  '^prod-secret-0123456789$',
+  '^0123456789abcdef$',
+]

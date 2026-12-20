@@ -2,7 +2,7 @@
 // saving the home directory, and reset. Skipped until `npm run vm` has built
 // the machine into public/vm.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkCode, exportFilesCode, loadWorkspaceCode, saveWorkspaceCode, seedCode, setupCode, type CheckReply, type ExportReply } from "../src/relay/checks";
+import { checkCode, exportFilesCode, loadWorkspaceCode, runSetup, saveWorkspaceCode, seedCode, type CheckReply, type ExportReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
 import { machineBuilt, startMachine } from "./relay-support";
 
@@ -53,7 +53,7 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
   });
 
   it("runs setup as the player and checks the result", async () => {
-    await machine.call(setupCode("mkdir -p relay/logs\necho 'link up' > relay/logs/today.log"));
+    await runSetup(machine, "mkdir -p relay/logs\necho 'link up' > relay/logs/today.log");
     const reply = await machine.call<CheckReply>(
       checkCode(
         'expect("today.log", read("~/relay/logs/today.log"), "link up\\n")\ncheck("owned by the player", owner("~/relay") == "ranger")',
@@ -104,7 +104,7 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
 
   it("replaces a partial project when a workspace restore fails", async () => {
     await machine.reset();
-    await machine.call(setupCode("mkdir demo && touch demo/stale.py"));
+    await runSetup(machine, "mkdir demo && touch demo/stale.py");
     await machine.call(seedCode("demo", { "README.md": "fresh" }, true));
     expect(await machine.call('result = [read("demo/README.md"), exists("demo/stale.py"), owner("demo")]'))
       .toEqual(["fresh", false, "ranger"]);
@@ -112,7 +112,7 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
 
   it("refreshes originals without replacing a saved workspace", async () => {
     await machine.reset();
-    await machine.call(setupCode("mkdir demo && echo edited > demo/README.md"));
+    await runSetup(machine, "mkdir demo && echo edited > demo/README.md");
     const saved = await machine.call<string>(saveWorkspaceCode(1_000_000));
     await machine.reset();
     await machine.call(seedCode("demo", { "README.md": "new\n" }, false));
@@ -124,7 +124,7 @@ describe.skipIf(!machineBuilt)("relay machine", () => {
 
   it("sees same-size edits after a checkout, including unstaged changes and commit -a", async () => {
     await machine.reset();
-    await machine.call(setupCode(`player_git
+    await runSetup(machine, `player_git
 mkdir meter && cd meter
 git init -q
 echo A=12 > reading
@@ -134,7 +134,7 @@ git commit -qm initial
 git switch -qc branch
 echo A=24 > reading
 git commit -qam second
-git switch -q main`));
+git switch -q main`);
     await machine.restartShell();
     await typeLine(machine, "cd meter && echo A=14 > reading && echo B=14 > notes && git add reading");
     expect(await machine.call(`result = [git("show :reading", "meter"), git("show :notes", "meter"), git("diff --name-only", "meter"), git("show branch:reading", "meter")]`))
@@ -146,7 +146,7 @@ git switch -q main`));
   it("survives a reset straight after reading files", async () => {
     for (let round = 0; round < 6; round++) {
       await machine.reset();
-      await machine.call(setupCode("echo hi > note.txt"));
+      await runSetup(machine, "echo hi > note.txt");
       await machine.restartShell();
       expect(await machine.call("result = [read('~/note.txt'), len(history())]")).toEqual(["hi\n", 0]);
     }
@@ -154,7 +154,7 @@ git switch -q main`));
 
   it("exports ~/project as a zip with its Git history, as the player sees it", async () => {
     await machine.reset();
-    await machine.call(setupCode(`player_git
+    await runSetup(machine, `player_git
 mkdir -p project/fleet/__pycache__ project/.pytest_cache project/empty
 cd project
 git init -q
@@ -169,8 +169,8 @@ git commit -qam "Second flight"
 echo cached > fleet/__pycache__/main.cpython-312.pyc
 echo cached > .pytest_cache/README.md
 ln -s /etc/shadow shadow
-echo ls > ~/.bash_history`));
-    await machine.call(setupCode("echo hidden > /home/ranger/project/root-only.txt && chmod 600 /home/ranger/project/root-only.txt", true));
+echo ls > ~/.bash_history`);
+    await runSetup(machine, "echo hidden > /home/ranger/project/root-only.txt && chmod 600 /home/ranger/project/root-only.txt", true);
     const reply = await machine.call<ExportReply>(exportFilesCode("ship-it", 5_000_000));
     expect(reply).toMatchObject({ status: "ok", name: "project.zip", leftOut: 1 });
     const bytes = Buffer.from(reply.data!, "base64");
@@ -190,14 +190,14 @@ echo ls > ~/.bash_history`));
 
   it("exports the home folder when there's no project, and refuses one that's too big", async () => {
     await machine.reset();
-    await machine.call(setupCode("mkdir -p notes/__pycache__ && echo 'link up' > notes/today.txt && echo ls > .bash_history && echo x > notes/__pycache__/a.pyc"));
+    await runSetup(machine, "mkdir -p notes/__pycache__ && echo 'link up' > notes/today.txt && echo ls > .bash_history && echo x > notes/__pycache__/a.pyc");
     const reply = await machine.call<ExportReply>(exportFilesCode("grep-the-faults", 5_000_000));
     expect(reply).toMatchObject({ status: "ok", name: "grep-the-faults.zip", leftOut: 0 });
     const found = await machine.call<{ names: string[] }>(unzipped(reply.data!, "grep-the-faults"));
     expect(found.names).toEqual(expect.arrayContaining(["grep-the-faults/", "grep-the-faults/notes/today.txt"]));
     expect(found.names.filter((name) => /__pycache__|bash_history/.test(name))).toEqual([]);
 
-    await machine.call(setupCode("head -c 200000 /dev/urandom > noise.bin"));
+    await runSetup(machine, "head -c 200000 /dev/urandom > noise.bin");
     expect(await machine.call<ExportReply>(exportFilesCode("grep-the-faults", 100_000))).toEqual({
       status: "too-big",
       name: "grep-the-faults.zip",

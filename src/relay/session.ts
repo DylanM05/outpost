@@ -11,7 +11,7 @@ import type { Mission } from "../content/parse";
 import type { RunMode } from "../components/Bench";
 import { passedAll } from "../python/harness";
 import type { RunOutcome } from "../python/runner";
-import { checkCode, exportFilesCode, loadWorkspaceCode, projectStartCode, repoViewCode, saveWorkspaceCode, seedCode, setupCode, toRunResult, viewCode, withProjectStart, type CheckReply, type ExportReply } from "./checks";
+import { checkCode, exportFilesCode, loadWorkspaceCode, projectStartCode, repoViewCode, runSetup, saveWorkspaceCode, seedCode, toRunResult, viewCode, withProjectStart, type CheckReply, type ExportReply } from "./checks";
 import type { GraphCommit } from "./graph";
 import type { Manifest, RelayMachine } from "./machine";
 import { clearAllWorkspaces, clearWorkspace, loadWorkspace, saveWorkspace } from "./workspace";
@@ -313,7 +313,7 @@ class RelaySession {
         await machine.resize(this.size.columns, this.size.rows);
         // The root setup always runs: it can do things a saved workspace can't
         // bring back, like adding users. Then the player's files go on top.
-        if (mission.rootSetup.trim()) await machine.call(setupCode(mission.rootSetup, true));
+        if (mission.rootSetup.trim()) await runSetup(machine, mission.rootSetup, true);
         if (files) await machine.call(seedCode(mission.project, files, false));
       };
       const restore = async (home: string | null) => {
@@ -330,7 +330,7 @@ class RelaySession {
         await restore(await loadWorkspace("checkpoint:" + mission.workspaceFrom));
       if (!restored) {
         if (files) await machine.call(seedCode(mission.project, files, true));
-        if (mission.setup.trim()) await machine.call(setupCode(mission.setup));
+        if (mission.setup.trim()) await runSetup(machine, mission.setup);
       }
       this.replay = [];
       this.replaySize = 0;

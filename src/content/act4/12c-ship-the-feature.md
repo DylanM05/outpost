@@ -115,12 +115,11 @@ printf '__pycache__/\n*.log\n' > .gitignore
 git add .
 commit_as Ranger "2026-11-17 13:00" "Add logscan"
 git remote add origin /srv/archive/logscan.git
-git push -q -u origin main
 git switch -q -c total-line
 sed -i 's/^        print(level, count)$/        print(level, count)\n    print("TOTAL", sum(counts.values()))/' logscan.py
 git add logscan.py
 commit_as Ranger "2026-11-17 14:00" "Print a total line"
-git push -q -u origin total-line
+git push -q -u origin main total-line
 cd
 git clone -q /srv/archive/logscan.git /tmp/valley
 cd /tmp/valley

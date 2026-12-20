@@ -59,7 +59,7 @@ test("the terminal resumes unfinished files but never reuses a solved workspace 
     machine.call.mockClear();
     await relay.open(task, 3);
     expect(relay.status).toMatchObject({ kind: "ready", missionId: task.id, reviewRound: 3 });
-    expect(machine.call).toHaveBeenCalledWith(setupCode(task.setup));
+    expect(machine.call).toHaveBeenCalledWith(setupCode(task.setup), false, 90_000);
     expect(machine.exec).not.toHaveBeenCalledWith(loadWorkspaceCode("in-progress"));
     await relay.check(task, "run", "", 3);
     expect(await loadWorkspace(task.id, 0)).toBeNull();

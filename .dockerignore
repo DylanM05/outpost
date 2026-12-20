@@ -5,3 +5,9 @@ public/vm
 .git
 .DS_Store
 public/clang
+.env
+.env.*
+**/.env
+**/.env.*
+.review
+.superpowers
