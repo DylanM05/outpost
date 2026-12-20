@@ -40,6 +40,18 @@ test("topbar uses a compact region switcher and track switcher instead of inline
   expect(html).toContain("Display shift");
 });
 
+test.each([false, true])("GitHub stays between station and player controls, including focus mode (%s)", quiet => {
+  const save = emptySave();
+  save.profile = { experience: "new", background: [], support: "guided" };
+  const html = renderToStaticMarkup(<Game save={save} profile={save.profile} dispatch={() => {}} initialQuietHud={quiet} />);
+  const header = html.split('<header class="topbar">')[1].split("</header>")[0];
+  expect(header.match(/class="repo-link"/g)).toHaveLength(1);
+  expect(header).toMatch(/class="region-switcher".*<\/div><a class="repo-link".*<\/a><div class="topbar-actions"/);
+  expect(header).toContain('href="https://github.com/DylanM05/outpost" target="_blank" rel="noopener noreferrer"');
+  expect(header).toContain("Outpost source code on GitHub (opens in a new tab)");
+  expect(header).toContain("<span>GitHub</span>");
+});
+
 test("AtlasDialog scopes regions by learning track and exposes track tabs", () => {
   const save = emptySave();
   save.profile = { experience: "experienced", background: [], support: "challenge" };
