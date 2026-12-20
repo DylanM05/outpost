@@ -36,11 +36,22 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 4px 0;
+  min-height: 44px;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
   cursor: pointer;
 }
 
+.practice-option:hover { background: var(--panel); }
+
+.practice-option:has(input:checked) {
+  background: var(--panel);
+  border-color: var(--ok);
+}
+
 .practice-option input {
+  accent-color: var(--ok);
   margin-top: 4px;
 }
 

@@ -1,3 +1,4 @@
+import { MenuIcon } from "./MenuIcon";
 import "../workspace.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { allMissions, missions, regionOf, reviewMissions, systemOf, systemsIn } from "../content";
@@ -554,9 +555,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             aria-haspopup="dialog"
             aria-label={`Open station atlas. Currently in ${currentRegionMeta.act}, ${currentRegionMeta.name}, ${online} of ${regionSystems.length} systems online.`}
           >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" />
-            </svg>
+            <MenuIcon name="map" />
             Atlas
             <span className="region-switcher-name">{currentRegionMeta.name}</span>
             <span className="region-switcher-count">
@@ -583,6 +582,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
             <>
               <button
                 type="button"
+                aria-haspopup="dialog"
                 className="quiet dossier-trigger"
                 style={finishStyle(rpg)}
                 aria-label={`Engineer dossier, ${rpg.callsign}, level ${rpgLevel.level}`}
@@ -603,6 +603,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
               </button>
               <button
                 type="button"
+                aria-haspopup="dialog"
                 className="quiet depot-trigger"
                 aria-label={`Orders and supply depot, ${rpg.salvage} salvage, ${rpg.shields} shields, ${rpg.spree} clean spree, ${streakStatus(rpg).days} day streak${unreadRpg ? ", rewards available" : ""}`}
                 title="Open Supply Depot, Crates & Daily Orders"
@@ -612,7 +613,7 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
                 <span className="rpg-stat">◆ {rpg.salvage}</span>
                 {unreadRpg && <span className="rpg-unread-dot" aria-label="Unclaimed rewards" />}
               </button>
-              <button type="button" className="quiet locker-trigger" onClick={() => openRewardPanel("locker")}
+              <button type="button" aria-haspopup="dialog" className="quiet locker-trigger" onClick={() => openRewardPanel("locker")}
                 title={tool ? `${tool.name} equipped. ${toolPayout(tool)} ${tool.condition}` : "Equip tools and customize your portrait"}>
                 {tool && <img src={`/art/tools/${tool.id}.svg`} width="22" height="22" alt="" />}
                 Locker
@@ -693,13 +694,14 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
           No help
         </label>
         {noHelp && (
-          <label className="support-picker">
+          <label className="support-picker timer-toggle">
             <input type="checkbox" checked={save.noHelp?.timer ?? false}
               onChange={e => dispatch({ type: "set-no-help", enabled: save.noHelp?.enabled ?? false, timer: e.target.checked })} />
-            Show timer
+            Timer
           </label>
         )}
         <button
+          aria-haspopup="dialog"
           className="quiet skills-trigger"
           title="Inspect skills you've practiced, demonstrated, or retained"
           onClick={() => setSkillsOpen(true)}
@@ -1083,22 +1085,28 @@ function ProgressMenu({
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const closeMenu = () => {
+    const menu = detailsRef.current;
+    if (!menu?.open) return;
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  };
+
   useEffect(() => {
-    const closeOnOutside = (event: MouseEvent) => {
+    const closeOnOutside = (event: Event) => {
       if (detailsRef.current?.open && !detailsRef.current.contains(event.target as Node)) {
         detailsRef.current.open = false;
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && detailsRef.current?.open) {
-        detailsRef.current.open = false;
-        detailsRef.current.querySelector("summary")?.focus();
-      }
+      if (event.key === "Escape") closeMenu();
     };
-    document.addEventListener("mousedown", closeOnOutside);
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("focusin", closeOnOutside);
     window.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("mousedown", closeOnOutside);
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("focusin", closeOnOutside);
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, []);
@@ -1135,15 +1143,20 @@ function ProgressMenu({
   return (
     <details className="menu" ref={detailsRef} onToggle={e => {
       if (!e.currentTarget.open) setMessage(null);
+      else e.currentTarget.querySelector(".menu-panel")?.scrollTo(0, 0);
     }}>
       <summary>
         <span>Progress</span>{protection.due && <span className="backup-due"> Backup due</span>}
       </summary>
-      <div className="menu-panel">
+      <div className="menu-panel" role="region" aria-label="Progress and settings">
+        <div className="menu-heading">
+          <h2>Progress &amp; settings</h2>
+          <button type="button" aria-label="Close progress and settings" onClick={closeMenu}><MenuIcon name="close" /></button>
+        </div>
         {protection.due && (
           <p className="menu-message backup-prompt">Save a copy before you switch devices or clear browser data.</p>
         )}
-        <button onClick={download}>Download a backup</button>
+        <button className="menu-download" onClick={download}><MenuIcon name="download" />Download a backup</button>
         {protection.due && (
           <button onClick={() => {
             protection.setEvent(recordBackupEvent("later"));
@@ -1151,7 +1164,7 @@ function ProgressMenu({
           }}>Remind me tomorrow</button>
         )}
         {message && <p className="menu-message" role="status">{message}</p>}
-        <button onClick={() => fileInput.current?.click()}>Restore from a backup</button>
+        <button onClick={() => fileInput.current?.click()}><MenuIcon name="restore" />Restore from a backup</button>
         <input
           ref={fileInput}
           type="file"
@@ -1178,7 +1191,7 @@ function ProgressMenu({
         )}
         <hr className="menu-divider" />
         <div className="menu-section">
-          <span className="menu-label">Display shift</span>
+          <h3>Display shift</h3>
           <div className="theme-toggle" role="group" aria-label="Display theme">
             {THEME_OPTIONS.map((option) => (
               <button
@@ -1188,36 +1201,34 @@ function ProgressMenu({
                 aria-pressed={theme === option.id}
                 onClick={() => chooseTheme(option.id)}
               >
-                {option.label}
+                <MenuIcon name={option.id} />{option.label}
               </button>
             ))}
           </div>
         </div>
-        <hr className="menu-divider" />
         <button
           type="button"
+          className="menu-toggle"
           aria-pressed={rpgPrefs.quietHud}
           onClick={() => {
-            if (detailsRef.current) {
-              detailsRef.current.open = false;
-              detailsRef.current.querySelector("summary")?.focus();
-            }
+            closeMenu();
             onToggleQuietHud();
           }}
         >
-          Focus mode: {rpgPrefs.quietHud ? "On" : "Off"}
+          <MenuIcon name="focus" />Focus mode: {rpgPrefs.quietHud ? "On" : "Off"}
         </button>
-        <p className="menu-message">Hide reward alerts and mute sounds while you code. You still earn XP and rewards.</p>
+        <p className="menu-message">Mute sounds and hide alerts while you code. You still earn XP and rewards.</p>
+        <button type="button" className="menu-toggle" aria-pressed={rpgPrefs.soundEnabled} onClick={onToggleSound}>
+          <MenuIcon name="sound" />Sound effects: {rpgPrefs.soundEnabled ? "On" : "Off"}{rpgPrefs.quietHud && rpgPrefs.soundEnabled && " (muted)"}
+        </button>
         {rpgPrefs.quietHud && (
           <>
             {(["dossier", "depot"] as const).map((panel) => (
-              <button key={panel} onClick={() => {
-                if (detailsRef.current) {
-                  detailsRef.current.open = false;
-                  detailsRef.current.querySelector("summary")?.focus();
-                }
+              <button key={panel} aria-haspopup="dialog" onClick={() => {
+                closeMenu();
                 onRewardPanel(panel);
               }}>
+                <MenuIcon name={panel === "dossier" ? "profile" : "orders"} />
                 {panel === "dossier" ? "Engineer dossier" : "Orders and supply depot"}
               </button>
             ))}
@@ -1226,31 +1237,31 @@ function ProgressMenu({
         <hr className="menu-divider" />
         <button
           onClick={() => {
-            if (detailsRef.current) detailsRef.current.open = false;
+            closeMenu();
             onStartTour();
           }}
         >
-          Replay control room guide
-        </button>
-        <button type="button" onClick={onToggleSound}>
-          Sound effects: {rpgPrefs.soundEnabled ? "On" : "Off"}{rpgPrefs.quietHud && rpgPrefs.soundEnabled && " (muted)"}
+          <MenuIcon name="guide" />Replay control room guide
         </button>
         <button
+          className="menu-toggle"
+          aria-pressed={debugMode}
           onClick={() => {
-            if (detailsRef.current) detailsRef.current.open = false;
+            closeMenu();
             onToggleDebug();
           }}
         >
-          Debug mode: {debugMode ? "On" : "Off"}
+          <MenuIcon name="debug" />Debug mode: {debugMode ? "On" : "Off"}
         </button>
         <button
           onClick={() => {
-            if (detailsRef.current) detailsRef.current.open = false;
+            closeMenu();
             dispatch({ type: "change-profile" });
           }}
         >
-          Change my experience answers
+          <MenuIcon name="profile" />Change my experience answers
         </button>
+        <hr className="menu-divider" />
         <button
           className="danger"
           onClick={() => {
@@ -1261,7 +1272,7 @@ function ProgressMenu({
             }
           }}
         >
-          Erase all progress
+          <MenuIcon name="erase" />Erase all progress
         </button>
       </div>
     </details>

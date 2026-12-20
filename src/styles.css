@@ -1143,7 +1143,8 @@ button.confidence-pill.active {
 }
 
 .node:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .node:focus-visible .lamp {
@@ -1963,19 +1964,6 @@ button.confidence-pill.active {
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
-}
-
-/* A lit lamp next to the summary when something is waiting. */
-.maintenance-queue.has-ready summary::after {
-  content: "";
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-left: 8px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--signal);
-  vertical-align: 0;
 }
 
 .maintenance-body {
@@ -3839,12 +3827,6 @@ button.confidence-pill.active {
   background: var(--signal-dim);
   color: var(--signal-ink);
   border: 1px solid var(--signal);
-}
-
-.depot-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .loot-reveal {

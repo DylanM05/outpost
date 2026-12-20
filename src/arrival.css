@@ -36,7 +36,7 @@
 }
 .ridge-logo, .dispatch h1, .intake h2 { font: 400 54px/.95 "Jersey 10", var(--cond); color: #fff1d1; }
 .ridge-logo { display: flex; align-items: center; gap: 10px; text-shadow: 0 3px #122237; }
-.ridge-logo img { width: 45px; }
+.ridge-logo img { width: 45px; height: auto; }
 .dispatch h1 { font-size: clamp(64px, 7.4vw, 132px); text-shadow: 0 5px #101c2b; }
 .dispatch p { max-width: 445px; font-size: clamp(18px, 1.42vw, 24px); line-height: 1.42; margin: 10px 0 0; color: #e1ebf6; font-weight: 500; }
 .intake {
@@ -97,9 +97,9 @@
 .step-actions .advance:hover:enabled { background: #ffca75; transform: translateY(-2px); }
 .step-actions .advance:active:enabled { transform: translateY(3px); box-shadow: 0 1px #bb6b27; }
 .restore { margin-top: 26px; text-align: center; color: var(--ink-soft); }
-.restore label { font-weight: 600; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.restore label:hover { color: var(--signal); }
-.restore label:focus-within, .paths label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.restore button.link { min-height: 44px; font-weight: 600; color: var(--ink); text-underline-offset: 4px; }
+.restore button.link:hover:not(:disabled) { color: var(--signal); }
+.restore button:focus-visible, .paths label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .intake summary { cursor: pointer; font-weight: 600; }
 .known { padding-block: 12px 18px; }
 .known .field-note { margin-top: 10px; }

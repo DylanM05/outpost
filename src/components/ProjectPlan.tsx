@@ -15,7 +15,7 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
   const boss = bossForRegion(project.region);
   const region = regionMeta(project.region);
   return (
-    <section className="atlas-detail project-plan" aria-labelledby="project-title">
+    <section className="project-plan" aria-labelledby="project-title">
       <header>
         <img src={boss.emblemSrc} alt="" width={64} height={64} />
         <div>
@@ -41,7 +41,14 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
         <ProjectSubmission mission={project} save={options.save} />
       )}
       <h4>Project skills · {proven} of {skills.length} demonstrated or retained</h4>
-      <p className="muted">To demonstrate a skill, write the code for a repair yourself without hints or the reference solution at Standard or Challenge, or solve a terminal mission without hints. Predicting output counts as recognition, except for Reading code, and inspecting a change counts as practice.</p>
+      <progress className="atlas-meter" aria-label="Project skills demonstrated or retained" max={skills.length || 1} value={proven} />
+      <details className="project-guide">
+        <summary>How to demonstrate a skill</summary>
+        <p className="muted">To demonstrate a skill, write the code for a repair yourself without hints or the reference solution at Standard or Challenge, or solve a terminal mission without hints. Predicting output counts as recognition, except for Reading code, and inspecting a change counts as practice.</p>
+      </details>
+      {skills.some(skill => !skill.practice) && (
+        <p className="muted">Practice links appear when you unlock a related repair.</p>
+      )}
       <ul className="project-skills">
         {skills.map(({ id, name, evidence, practice }) => (
           <li key={id}>
@@ -49,9 +56,9 @@ export function ProjectPlan({ onOpen, ...options }: Props) {
               <strong>{name}</strong>
               <span className={`project-evidence ${evidence}`}>{EVIDENCE_LABEL[evidence]}</span>
             </div>
-            {practice ? (
+            {practice && (
               <button className="quiet" onClick={() => onOpen(practice.id)}>Practice · {practice.title}</button>
-            ) : <span className="muted">No earlier repair available</span>}
+            )}
           </li>
         ))}
       </ul>

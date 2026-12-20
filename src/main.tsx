@@ -12,6 +12,7 @@ import { App } from "./App";
 import "./styles.css";
 import "./locker.css";
 import "./arrival.css";
+import "./menus.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

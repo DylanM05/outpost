@@ -66,6 +66,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  const backup = useRef<HTMLInputElement>(null);
   const steps = save.rpg ? ["Path", "Experience"] : ["Path", "Experience", "Engineer"];
   const selected = TRACKS.find((t) => t.id === track)!;
   const changeStep = (next: number) => {
@@ -108,7 +109,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
     <main className="arrival">
       <div className="vista">
         <div className="ridge-logo">
-          <img src="/favicon.svg" alt="" />
+          <img src="/favicon.svg" alt="" width={45} height={45} />
           Outpost
         </div>
         <div className="dispatch">
@@ -153,7 +154,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
                     setUseSuggestion(false);
                   }}
                 />
-                <img src={`/art/paths/${option.id}.svg`} alt="" />
+                <img src={`/art/paths/${option.id}.svg`} alt="" width={32} height={32} />
                 {option.name.split(" &")[0]}
               </label>
             ))}
@@ -293,28 +294,29 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
         {step === 0 && onRestore && (
           <div className="restore">
             Returning engineer?{" "}
-            <label>
+            <button type="button" className="link" onClick={() => backup.current?.click()}>
               Load a backup
-              <input
-                className="sr-only"
-                type="file"
-                accept=".json,application/json"
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  const restored = await file
-                    .text()
-                    .then(parseSave)
-                    .catch(() => null);
-                  if (!restored)
-                    return setProblem("Choose a valid Outpost JSON backup. Your progress is unchanged.");
-                  setProblem("");
-                  if (window.confirm("Replace progress in this browser with the selected backup?"))
-                    onRestore(restored);
-                }}
-              />
-            </label>
+            </button>
+            <input
+              hidden
+              ref={backup}
+              type="file"
+              accept=".json,application/json"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                const restored = await file
+                  .text()
+                  .then(parseSave)
+                  .catch(() => null);
+                if (!restored)
+                  return setProblem("Choose a valid Outpost JSON backup. Your progress is unchanged.");
+                setProblem("");
+                if (window.confirm("Replace progress in this browser with the selected backup?"))
+                  onRestore(restored);
+              }}
+            />
             {problem && <p role="alert">{problem}</p>}
           </div>
         )}

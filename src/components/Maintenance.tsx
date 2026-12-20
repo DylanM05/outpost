@@ -1,3 +1,4 @@
+import { MenuIcon } from "./MenuIcon";
 import { useEffect, useRef, type Dispatch } from "react";
 import { regionOf } from "../content";
 import { regionMeta } from "../content/regions";
@@ -19,7 +20,10 @@ export function Maintenance({ calls, now, dispatch, onOpen }: Props) {
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && panel.current?.open) panel.current.open = false;
+      if (event.key !== "Escape" || !panel.current?.open || !panel.current.contains(event.target as Node)) return;
+      const section = (event.target as Element).closest("details[open]") ?? panel.current;
+      section.removeAttribute("open");
+      section.querySelector("summary")?.focus();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
@@ -36,8 +40,8 @@ export function Maintenance({ calls, now, dispatch, onOpen }: Props) {
           {mission.system}. {due ? (state.active ? "In progress." : "Ready now.") : `Arrives ${dueIn(state.dueAt, now)}.`}
         </span>
       </div>
-      <button
-        disabled={!due}
+      {due && <button
+        className="call-action"
         onClick={() => {
           dispatch({ type: "review-start", skill, missionId: mission.id, state });
           if (panel.current) panel.current.open = false;
@@ -45,13 +49,14 @@ export function Maintenance({ calls, now, dispatch, onOpen }: Props) {
         }}
       >
         {state.active ? "Resume call" : "Open call"}
-      </button>
+      </button>}
     </li>
   );
 
   return (
     <details className={`maintenance-queue${ready.length ? " has-ready" : ""}`} ref={panel}>
       <summary>
+        <MenuIcon name="radio" />
         <span>
           Maintenance calls: {ready.length ? `${ready.length} ready` : "none due"}
         </span>
@@ -62,7 +67,7 @@ export function Maintenance({ calls, now, dispatch, onOpen }: Props) {
         )}
       </summary>
       <div className="maintenance-body">
-        <p>Short return visits that keep earlier skills working. Calls never block your campaign or undo a repair.</p>
+        <p>Practise an earlier skill from memory. Calls never block your campaign or undo a repair.</p>
         {calls.length === 0 ? (
           <p className="note">Your first maintenance call arrives a day after you restore a system that unlocks spaced review.</p>
         ) : (
@@ -86,9 +91,7 @@ export function Maintenance({ calls, now, dispatch, onOpen }: Props) {
             )}
           </>
         )}
-        <p className="note">
-          Start with what you remember. Documentation is welcome, and hints are there when you need them.
-        </p>
+        {ready.length > 0 && <p className="note">You can use documentation and hints on any call.</p>}
       </div>
     </details>
   );
