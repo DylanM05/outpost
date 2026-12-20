@@ -298,7 +298,30 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
     if (window.matchMedia("(max-width: 820px)").matches) window.scrollTo(0, 0);
   }, [mission.id, mobilePane]);
 
+  // The bench survives consecutive code missions. Start the new file at the
+  // top, and give keyboard users a destination when Next mission disappears.
+  const previousMission = useRef(mission.id);
+  useLayoutEffect(() => {
+    if (previousMission.current === mission.id) return;
+    previousMission.current = mission.id;
+    document.querySelector(".deck > .bench")?.scrollTo(0, 0);
+    if (document.activeElement === document.body) {
+      document.getElementById("mission-title")?.focus({ preventScroll: true });
+    }
+  }, [mission.id]);
+
+  // Reveal a new successful submission once its reward receipt has settled.
+  // Opening an old solution or checking examples should leave the editor alone.
+  useLayoutEffect(() => {
+    if (run?.mode !== "submit") return;
+    const result = document.querySelector(".bench .restored-box");
+    if (!result) return;
+    const frame = requestAnimationFrame(() => result.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [run, lastReward]);
+
   const open = (missionId: string) => {
+    setToasts([]);
     setMobilePane("brief");
     setLastRun(null);
     setLastReward(null);
@@ -1033,6 +1056,9 @@ export function Game({ save, profile, dispatch, localSaveAvailable = true, initi
         onClose={() => {
           setTourOpen(false);
           setMobilePane("brief");
+          // Skipping the first step keeps the same pane, so the pane-change
+          // effect alone would leave the tour's scroll offset in place.
+          if (window.matchMedia("(max-width: 820px)").matches) window.scrollTo(0, 0);
         }}
         onFocusPane={setMobilePane}
       />
