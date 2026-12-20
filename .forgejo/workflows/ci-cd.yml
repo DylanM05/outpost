@@ -45,24 +45,29 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
         run: bash .forgejo/scripts/check.sh
-      - name: Build the relay, type-check the game and package nginx
+      - name: Select a verified image or build the full release
         id: package
-        run: |
-          docker build --pull --target test-tools -t "outpost-tests:$GITHUB_RUN_ID" .
-          docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "outpost-ci:$GITHUB_RUN_ID" .
+        run: bash .forgejo/scripts/verified-image.sh package
       - name: Verify the existing deployment target without changing it
-        run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID" --check
+        env:
+          REUSED: ${{ steps.package.outputs.reused }}
+        run: bash .forgejo/scripts/deploy.sh "${{ steps.package.outputs.image }}" --check
       # A target configuration error must still fail the job, but should
       # not hide unrelated image or mission failures.
       - name: Scan and smoke-test the production image
+        id: scan
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        env:
+          REUSED: ${{ steps.package.outputs.reused }}
         run: |
+          id=$(docker image inspect -f '{{.Id}}' "outpost-ci:$GITHUB_RUN_ID")
+          test "$id" = "${{ steps.package.outputs.image }}"
           trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL \
             --ignore-unfixed --exit-code 1 --no-progress "outpost-ci:$GITHUB_RUN_ID"
-          bash .forgejo/scripts/preview-image.sh "outpost-ci:$GITHUB_RUN_ID"
+          bash .forgejo/scripts/preview-image.sh "${{ steps.package.outputs.image }}"
       - name: Test game, browser missions and native downloads
         id: core
-        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.package.outcome == 'success' && steps.package.outputs.reused == 'false' }}
         run: bash .forgejo/scripts/run-suite.sh core 15m
       - name: Test the relay machine
         id: machine
@@ -72,9 +77,14 @@ jobs:
         id: missions
         if: ${{ !cancelled() && steps.machine.outcome == 'success' }}
         run: bash .forgejo/scripts/run-suite.sh missions 60m
+      - name: Retain the tested image for a matching merge
+        if: ${{ success() && steps.scan.outcome == 'success' && steps.missions.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
+        run: bash .forgejo/scripts/verified-image.sh retain "${{ steps.package.outputs.image }}"
       - name: Replace the live service only for current main
-        if: ${{ success() && steps.missions.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        run: bash .forgejo/scripts/deploy.sh "outpost-ci:$GITHUB_RUN_ID"
+        if: ${{ success() && steps.scan.outcome == 'success' && (steps.package.outputs.reused == 'true' || steps.missions.outcome == 'success') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          REUSED: ${{ steps.package.outputs.reused }}
+        run: bash .forgejo/scripts/deploy.sh "${{ steps.package.outputs.image }}"
       - name: Clean up this run
         if: ${{ always() }}
         run: |

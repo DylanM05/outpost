@@ -34,7 +34,7 @@ There’s a working config in [deploy/nginx.conf](deploy/nginx.conf).
 
 ## Automatic updates
 
-Forgejo checks each branch push, including the terminal missions and downloadable programs. After a merge, a passing build of the latest `main` replaces the running Outpost service. Failed health checks trigger rollback. See [verification, deployment and recovery](deploy/README.md).
+Forgejo checks each branch push, including the terminal missions and downloadable programs. After a merge, Forgejo reuses the tested image when the files match exactly. If it cannot verify a match, it rebuilds and tests `main` before deploying. Failed health checks trigger rollback. See [verification, deployment and recovery](deploy/README.md).
 
 ## Whats in it
 

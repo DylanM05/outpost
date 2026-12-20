@@ -5,6 +5,7 @@ for file in .forgejo/scripts/*.sh; do bash -n "$file"; done
 sh -n .forgejo/scripts/smoke.sh
 node --check .forgejo/scripts/relay-progress.mjs
 bash .forgejo/scripts/test-deploy.sh
+bash .forgejo/scripts/test-verified-image.sh
 
 # Include committed files only. A branch's first push has a zero before SHA.
 tree=$(mktemp -d)
