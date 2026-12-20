@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { missions } from "../content";
 import type { Language, MissionKind } from "../content/parse";
 import { REGIONS } from "../content/regions";
@@ -107,6 +107,8 @@ interface Props {
 export function ControlRoomTour({ open, language = "python", kind, quiet, review, onClose, onFocusPane }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(300);
   const [viewport, setViewport] = useState({ width: 1280, height: 800 });
 
   const steps = useMemo(() => tourStepsFor(language, kind, quiet, review), [language, kind, quiet, review]);
@@ -114,7 +116,13 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
   const isLast = stepIndex === steps.length - 1;
 
   useEffect(() => {
-    if (open) setStepIndex(0);
+    if (!open) return;
+    const previous = document.activeElement;
+    setStepIndex(0);
+    card.current?.querySelector<HTMLButtonElement>(".primary")?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
   }, [open]);
 
   useEffect(() => {
@@ -124,6 +132,14 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
 
   useLayoutEffect(() => {
     if (!open) return;
+
+    const panel = card.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    const measureHeight = () => setCardHeight(panel.offsetHeight);
+    measureHeight();
+    const observer = new ResizeObserver(measureHeight);
+    observer.observe(panel);
 
     const measure = () => {
       setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -153,6 +169,7 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
+      observer.disconnect();
       window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
@@ -162,10 +179,13 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         markTourSeen();
         onClose();
+      } else if (!card.current?.contains(event.target as Node)) {
+        return;
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         if (isLast) {
@@ -192,7 +212,7 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
 
   // Position the enamel callout beside or beneath the highlighted region,
   // staying strictly inside the viewport.
-  const cardStyle = computeCardPosition(rect, viewport.width, viewport.height);
+  const cardStyle = computeCardPosition(rect, viewport.width, viewport.height, cardHeight);
 
   return (
     <div className="tour-layer" role="dialog" aria-modal="false" aria-labelledby="tour-step-title">
@@ -211,16 +231,17 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
         <div className="tour-backdrop" aria-hidden="true" />
       )}
 
-      <div className="tour-card" style={cardStyle}>
+      <div className="tour-card" ref={card} style={cardStyle}>
         <div className="tour-head">
-          <span className="act-plate">
-            Step {stepIndex + 1} of {steps.length}
+          <span>Step {stepIndex + 1} of {steps.length}</span>
+          <span className="tour-progress" aria-hidden="true">
+            {steps.map((item, i) => <span key={item.id} className={i <= stepIndex ? "lit" : undefined} />)}
           </span>
           <button type="button" className="link tour-skip" onClick={finish}>
             Skip tour
           </button>
         </div>
-        <h3 id="tour-step-title">{step.title}</h3>
+        <h3 id="tour-step-title" aria-live="polite">{step.title}</h3>
         <p className="tour-body">{step.body}</p>
         <p className="tour-tip">{step.tip}</p>
         <div className="tour-actions">
@@ -248,15 +269,16 @@ export function ControlRoomTour({ open, language = "python", kind, quiet, review
   );
 }
 
-function computeCardPosition(rect: Rect | null, vw: number, vh: number): React.CSSProperties {
-  if (!rect || vw <= 820) {
-    return {};
+function computeCardPosition(rect: Rect | null, vw: number, vh: number, cardHeight: number): React.CSSProperties {
+  if (!rect) return { bottom: 12, right: 12 };
+  if (vw <= 820) {
+    // Keep the highlighted controls visible when they sit near the bottom.
+    return rect.top >= cardHeight + 24 ? { top: 12, bottom: "auto" } : {};
   }
   const cardWidth = Math.min(370, vw - 32);
-  const approxHeight = 250;
   const gap = 14;
   const clampLeft = (x: number) => Math.max(16, Math.min(x, vw - cardWidth - 16));
-  const clampTop = (y: number) => Math.max(16, Math.min(y, vh - approxHeight - 16));
+  const clampTop = (y: number) => Math.max(16, Math.min(y, vh - cardHeight - 16));
 
   // If the target is tall (like the full Briefing or Mimic Board), place card to its side.
   if (rect.height > vh * 0.45) {
@@ -280,7 +302,7 @@ function computeCardPosition(rect: Rect | null, vw: number, vh: number): React.C
 
   // Prefer below the target if there is room; otherwise above.
   const spaceBelow = vh - (rect.top + rect.height);
-  if (spaceBelow >= approxHeight + gap) {
+  if (spaceBelow >= cardHeight + gap) {
     return {
       top: `${rect.top + rect.height + gap}px`,
       left: `${clampLeft(rect.left)}px`,
@@ -288,7 +310,7 @@ function computeCardPosition(rect: Rect | null, vw: number, vh: number): React.C
     };
   }
   return {
-    top: `${clampTop(rect.top - approxHeight - gap)}px`,
+    top: `${clampTop(rect.top - cardHeight - gap)}px`,
     left: `${clampLeft(rect.left)}px`,
     width: `${cardWidth}px`,
   };

@@ -38,88 +38,231 @@
   font-size: 14px;
 }
 .dossier-loadout button { margin-left: auto; }
+/* The depot keeps its tabs and balance in view as the inventory scrolls. */
 .depot-dialog[open] {
+  --depot-gap: clamp(14px, 3vw, 26px);
+  --depot-mint: #6ddac6;
   display: flex;
   flex-direction: column;
-  height: min(88dvh, 650px);
+  width: min(920px, calc(100vw - 28px));
+  max-width: none;
+  height: min(90dvh, 672px);
+  max-height: calc(100dvh - 28px);
   overflow: hidden;
-  background: var(--panel-raised);
-  border-radius: 12px;
 }
-.depot-dialog .dialog-head {
-  position: static;
-  gap: 8px;
-  padding: 18px 24px 12px;
-  border: 0;
-}
-.depot-head-title { gap: 6px 18px; }
-.depot-head-title h2 { font-size: 28px; }
+.depot-dialog .dialog-head { flex-shrink: 0; }
+.depot-head-title { gap: 4px 18px; min-width: 0; }
 .depot-head-title .salvage-pill {
-  border: 0;
   border-radius: 4px;
-  color: #ffce79;
-  background: #263631;
-  font-size: 13px;
-  padding: 6px 10px;
+  color: var(--signal);
+  background: var(--screen-raised);
+  border: 1px solid var(--screen-selection);
+  font: 600 15px/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
 }
-.depot-dialog .depot-tabs {
+.depot-count {
+  min-width: 20px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font: 700 13px/20px var(--sans);
+  border-radius: 4px;
+  padding-inline: 4px;
+}
+.depot-dialog .depot-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: var(--depot-gap);
+  background: var(--panel-raised);
+  overscroll-behavior: contain;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.depot-body > * { flex-shrink: 0; }
+.depot-dialog .depot-section { gap: 18px; }
+.depot-dialog .depot-body h3 { font: 600 25px/1.15 var(--cond); }
+.depot-heading, .finish-buy {
   display: flex;
-  flex-wrap: nowrap;
-  padding: 0 24px;
-  gap: 24px;
-  border-bottom: 1px solid var(--rule);
-}
-.depot-tabs button.filter-pill {
-  min-height: 46px;
-  margin-bottom: -1px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  font: 600 16px var(--sans);
-  color: var(--ink-soft);
-  background: transparent;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
-.depot-tabs button.filter-pill.active { border-color: var(--ok); color: var(--ink); }
-.depot-tabs .filter-count { background: var(--panel-sunken); color: var(--ink); border-radius: 4px; padding: 1px 5px; }
-.depot-dialog .depot-body { padding: 24px; flex: 1; min-height: 0; background: var(--panel); }
-.depot-dialog .depot-body > * { flex-shrink: 0; }
-.depot-dialog .depot-section h3, .locker h3 { font-size: 22px; }
-.depot-dialog .depot-section { gap: 14px; }
-.depot-dialog .dossier-section-head .muted, .locker-note, .tool-rack li p, .finish-heading span, .crate-guarantee {
-  font-size: 14px;
-  line-height: 1.45;
+.depot-heading span { font-size: 14px; color: var(--ink-soft); font-weight: 500; }
+.depot-note, .tool-rack li p, .crate-guarantee, .depot-dialog .muted {
+  margin: 4px 0 0;
+  font: 400 15px/1.4 var(--sans);
   color: var(--ink-soft);
-  margin: 0;
 }
-.depot-dialog .shift-board { background: #18332f; padding: 4px 18px; }
-.shift-board button.primary, .crate-row button.primary { background: #ffc569; color: #1c2824; border-color: transparent; }
-.shift-board button.primary:hover:not(:disabled), .crate-row button.primary:hover:not(:disabled) { background: #ffd595; }
-.depot-dialog .order-meta p, .depot-dialog .depot-item-body p, .depot-dialog .crate-info p { font-size: 14px; }
-.depot-dialog .order-row { padding: 12px 16px; }
-.depot-dialog .crate-row { background: #172b2a; color: #f3f6f4; padding: 14px; }
-.crate-row .muted { color: #c2d7d0; }
-.crate-info strong { display: block; font: 600 20px var(--cond); }
-.crate-info strong::first-letter { text-transform: uppercase; }
-.crate-row.tier-epic { border-left: 5px solid #f8ae47; }
-.crate-row.tier-mythic { border-left: 5px solid #f58064; }
-.crate-row.tier-rare { border-left: 5px solid #79d3f6; }
-.depot-dialog .loot-reveal, .supply-receipt {
-  color: var(--ink);
-  background: var(--panel-raised);
-  border-left: 4px solid var(--ok);
-  margin: 0;
-  padding: 12px;
-  flex-wrap: wrap;
+.depot-body button.primary, .depot-body button.quiet {
+  padding: 8px 14px;
+  font: 600 16px/1.3 var(--sans);
+  min-height: 44px;
 }
-.depot-grid .depot-item-card {
+.depot-body button.primary {
+  background: var(--signal);
+  border: 1px solid #c58125;
+  color: var(--signal-ink);
+}
+.depot-body button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--signal), white 20%); }
+.depot-body button:disabled {
+  opacity: 1;
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-color: var(--rule);
+}
+
+/* Orders are a single ledger with the same alignment for all reward states. */
+.depot-orders {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr);
-  padding: 16px;
+  grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr);
+  gap: var(--depot-gap);
   align-items: start;
 }
-.depot-grid .depot-item-card button { grid-column: 2; justify-self: start; align-self: end; }
+.depot-orders > :only-child { grid-column: 1 / -1; }
+.depot-orders .orders-list { gap: 0; margin-top: 14px; }
+.depot-dialog .order-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--rule);
+  padding: 15px 0;
+  gap: 8px 16px;
+}
+.order-row .order-meta strong, .depot-item-top strong, .finish-buy strong, .tool-rack li strong {
+  font: 600 20px/1.15 var(--cond);
+}
+.order-row .order-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+.order-row .muted { grid-column: 1 / -1; margin: 0 0 3px; }
+.depot-body progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 2px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--track, var(--panel-sunken));
+}
+.depot-body progress::-webkit-progress-bar { background: var(--track, var(--panel-sunken)); }
+.depot-body progress::-webkit-progress-value { background: var(--fill, var(--ok)); }
+.depot-body progress::-moz-progress-bar { background: var(--fill, var(--ok)); }
+.order-progress { display: flex; gap: 9px; align-items: center; color: var(--ink-soft); font-size: 14px; }
+.order-progress progress { width: auto; flex: 1; min-width: 32px; }
+.order-reward { font-size: 14px; font-weight: 600; }
+.order-state { color: var(--ink-soft); font: 500 14px var(--sans); }
+.claimed .order-state, .ready .order-reward { color: var(--ok); }
+.claimed .order-state::before, .equipped-label::before { content: "✓ "; }
+.depot-dialog .shift-board, .crate-empty, .depot-dialog .crate-row {
+  --focus: #9dd3ff;
+  --fill: var(--depot-mint);
+  --track: var(--screen-selection);
+  background: var(--screen);
+  color: var(--screen-ink);
+  padding: 18px 20px;
+  border-radius: 8px;
+}
+.depot-dialog .shift-meter {
+  justify-content: space-between;
+  padding: 0;
+  font: 500 14px/1.4 var(--sans);
+  color: var(--screen-ink);
+}
+.shift-meter strong { font: 600 22px/1.15 var(--cond); }
+.depot-body .shift-meter progress { flex: 1 0 100%; }
+.spree-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.spree-ticks { display: flex; gap: 4px; margin-top: 8px; }
+.spree-ticks span { background: var(--track); border-radius: 2px; flex: 1; height: 6px; }
+.spree-ticks .filled { background: var(--signal); }
+.shift-board .spree-progress { margin: 12px 0; }
+.shift-board .week-summary { color: var(--depot-mint); }
+.depot-dialog .shift-board h3 {
+  font-size: 21px;
+  border-top: 1px solid var(--screen-selection);
+  padding-top: 15px;
+}
+.depot-dialog .shift-board li { align-items: center; padding: 16px 0; }
+.depot-dialog .shift-board li:first-child { border-top: 0; }
+.depot-dialog .shift-board li:last-child { padding-bottom: 0; }
+.depot-dialog .shift-board li div { flex: 1 1 190px; }
+.depot-dialog .shift-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--screen-soft);
+  font: 500 14px/1.35 var(--sans);
+  margin-bottom: 5px;
+}
+.shift-board li strong { font-size: 17px; }
+.shift-board li p { color: #c2d3df; }
+.shift-board button.quiet { color: var(--screen-ink); background: var(--screen-raised); border-color: var(--screen-selection); }
+.shift-board button.quiet:hover:not(:disabled) { background: var(--screen-selection); }
+
+/* A new crate takes priority over the unopened stock. */
+.crate-empty { display: grid; gap: 16px; justify-items: start; }
+.crate-empty strong, .crate-info strong, .loot-reveal strong { font: 600 22px/1.15 var(--cond); }
+.crate-empty .spree-progress { width: min(100%, 360px); }
+.crate-guarantee { margin: 0; }
+.depot-dialog .crate-row { border: 0; gap: 18px; padding: 14px 18px; }
+.depot-dialog .crate-art-frame { border: 0; }
+.crate-row .muted { color: var(--screen-soft); }
+.crate-info strong { display: block; }
+.crate-info strong::first-letter { text-transform: uppercase; }
+.tier-epic .crate-info strong { color: var(--signal); }
+.tier-mythic .crate-info strong { color: #ff9d87; }
+.tier-rare .crate-info strong { color: #92dafa; }
+.depot-dialog .loot-reveal {
+  background: color-mix(in srgb, var(--ok) 9%, var(--panel-raised));
+  border: 1px solid color-mix(in srgb, var(--ok) 36%, var(--panel-raised));
+  padding: 14px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.loot-reveal-body { flex: 1 1 220px; }
+.loot-reveal-body strong { margin-right: 12px; }
+.loot-reveal-body span, .supply-receipt { color: var(--ok); font-weight: 600; }
+.loot-reveal-body p, .supply-receipt { font-size: 15px; }
+
+/* Stock, price and purchase confirmations stay on the same line item. */
+.depot-dialog .depot-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.depot-dialog .depot-item-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 148px;
+  padding: 15px 0;
+  gap: 6px 18px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+}
+.depot-item-card .depot-item-top { justify-content: start; gap: 4px 14px; }
+.depot-item-top .stock-note {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ok);
+  font: 600 14px var(--sans);
+}
+.supply-receipt { grid-column: 2 / -1; }
+.supply-receipt:empty { display: none; }
+
 .locker {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
@@ -151,13 +294,11 @@
 .field-pass strong { font: 600 26px/1.2 var(--cond); max-width: 100%; overflow-wrap: anywhere; text-shadow: 0 1px 4px #102026; }
 .field-pass span { color: var(--trim); font-size: 15px; }
 .field-pass b { position: absolute; top: 14px; right: 14px; background: var(--enamel); color: var(--trim); padding: 3px 8px; border-radius: 4px; font-size: 14px; }
-.finish-heading, .finish-buy { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-.finish-heading { margin: 18px 0 10px; }
+.locker-identity .depot-heading { margin: 18px 0 10px; }
 .finish-buy { margin: 10px 0 4px; min-height: 44px; }
-.equipped-label, .tool-status, .tool-goal { color: var(--ok); font-weight: 600; font-size: 14px; }
-.finish-options { display: flex; gap: 8px; }
+.equipped-label, .tool-status, .tool-rack li b { color: var(--ok); font-weight: 600; font-size: 14px; }
+.finish-options { display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); gap: 6px; }
 .finish-options button {
-  flex: 1;
   min-width: 0;
   height: 46px;
   padding: 3px;
@@ -174,7 +315,7 @@
   color: white;
   height: 100%;
 }
-.tool-rack > p { margin-top: 4px; }
+.tool-rack .tool-status { margin: 8px 0 0; }
 .tool-rack ul { list-style: none; margin: 12px 0; padding: 0; }
 .tool-rack li {
   padding: 16px 0;
@@ -189,36 +330,58 @@
 .tool-rack li.installed img { box-shadow: 0 0 0 2px var(--ok); }
 .tool-rack li div { grid-column: 2 / -1; }
 .tool-rack li:has(button) div { grid-column: 2; }
-.tool-rack li strong { font-size: 17px; }
-.tool-goal { display: block; margin-top: 4px; }
+.tool-goal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--ink-soft);
+  font: 500 14px/1.4 var(--sans);
+}
+.tool-goal svg { flex: none; width: 15px; height: 15px; }
+.tool-rack .locked img { filter: saturate(.55); }
+.tool-rack .installed strong { color: var(--ok); }
+.tool-rack li button { min-width: 86px; }
 @media (prefers-reduced-motion: no-preference) {
   .depot-dialog button, .locker-trigger { transition: background-color .15s, transform .15s; }
-  .depot-dialog button:not(:disabled):active, .locker-trigger:active { transform: translateY(1px); }
-  .finish-options button:hover:not(:disabled) { transform: translateY(-2px); }
-  .field-pass, .loot-reveal { animation: issue-pass .22s ease-out; }
+  .depot-body button:hover:not(:disabled), .locker-trigger:hover:not(:disabled) { transform: translateY(-1px); }
+  .depot-dialog button:not(:disabled):active, .locker-trigger:active:not(:disabled) { transform: translateY(1px); }
+  .field-pass, .loot-reveal, .supply-receipt:not(:empty) { animation: issue-pass .22s ease-out; }
   @keyframes issue-pass { from { opacity: .65; transform: translateY(4px); } }
 }
+@media (max-width: 800px) {
+  .locker, .depot-orders { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .locker-identity { width: min(100%, 440px); justify-self: center; }
+  .depot-dialog[open] { height: calc(100dvh - 16px); max-height: 740px; width: calc(100vw - 16px); }
+  .depot-dialog .dialog-head button { min-height: 44px; }
+}
 @media (max-width: 760px) {
-  .locker { grid-template-columns: minmax(0,1fr); gap: 20px; }
-  .depot-dialog[open] { height: 94dvh; max-height: 94dvh; width: calc(100vw - 16px); }
-  .depot-dialog .depot-tabs { justify-content: space-between; padding: 0 12px; gap: 2px; }
-  .depot-tabs button.filter-pill { font-size: 14px; padding: 0 2px; gap: 3px; }
-  .depot-dialog .dialog-head { padding: 12px 14px 6px; }
-  .depot-head-title h2 { font-size: 22px; }
-  .depot-head-title .salvage-pill { font-size: 12px; padding: 3px 6px; }
-  .depot-dialog .depot-body { padding: 14px; max-height: none; }
-  .depot-dialog button { min-height: 44px; }
-  .depot-dialog .depot-grid { grid-template-columns: 1fr; }
-  .depot-dialog .depot-item-card { padding: 12px; }
-  .depot-dialog .order-row, .depot-dialog .crate-row { display: grid; grid-template-columns: 1fr; }
-  .depot-dialog .crate-row { grid-template-columns: auto 1fr; }
-  .depot-dialog .crate-row button { grid-column: 1/-1; }
-  .order-badge { justify-self: start; }
-  .tool-rack li { grid-template-columns: auto 1fr; }
-  .tool-rack li button { grid-column: 2; justify-self: start; }
-  .tool-rack li img { align-self: start; }
   .dossier-card { grid-template-columns: 1fr; }
   .dossier-card .dossier-portrait-frame { justify-self: start; }
+}
+@media (max-width: 620px) {
+  .depot-head-title .salvage-pill { padding: 2px 5px; font-size: 13px; }
+  .depot-head-title { column-gap: 10px; }
+  .depot-dialog .depot-item-card { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+  .depot-item-card .depot-item-art { align-self: start; }
+  .depot-item-art img { width: 60px; height: 60px; }
+  .depot-item-card button { grid-column: 2; justify-self: start; }
+  .depot-dialog .shift-board, .crate-empty, .depot-dialog .crate-row { padding: 14px; }
+  .depot-dialog .crate-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .crate-row button { grid-column: 1 / -1; }
+  .crate-art-frame img { width: 64px; height: 64px; }
+  .loot-reveal-body { flex-basis: 140px; }
+  .tool-rack li { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+  .tool-rack li button { grid-column: 2; justify-self: start; }
+  .tool-rack li img { align-self: start; }
+}
+@media (max-width: 415px) {
+  .depot-count { min-width: 17px; padding-inline: 3px; font-size: 12px; line-height: 18px; }
+  .depot-head-title .salvage-pill { background: none; border: 0; padding: 0; }
+  .depot-dialog .order-row { column-gap: 10px; }
+  .order-reward { font-size: 13px; }
+  .depot-dialog .shift-board li button, .crate-empty button { width: 100%; }
+  .finish-options { gap: 3px; }
 }
 
 .topbar .brand { align-items: center; }

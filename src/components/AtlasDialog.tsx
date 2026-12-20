@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ProjectPlan } from "./ProjectPlan";
+import { MenuIcon } from "./MenuIcon";
 import { Markdown } from "./Markdown";
 import { bossForRegion } from "../content/bosses";
 import { FrontierMap } from "./FrontierMap";
@@ -12,6 +13,9 @@ import { isRestored, isUnlocked, regionEntry, systemProgress, type SystemState }
 import { downloadFile, type SaveData } from "../game/save";
 
 import "./atlas.css";
+
+const atlasViews = { map: "Map", list: "List", projects: "Projects" };
+type AtlasView = keyof typeof atlasViews;
 
 interface Props {
   open: boolean;
@@ -111,6 +115,8 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
   const searchInput = useRef<HTMLInputElement>(null);
   const [selectedTrack, setSelectedTrack] = useState<TrackId>(() => trackOfRegion(currentRegion));
   const [selectedRegion, setSelectedRegion] = useState(currentRegion);
+  const [viewMode, setViewMode] = useState<AtlasView>("map");
+  const [showDetail, setShowDetail] = useState(false);
   const [notebook, setNotebook] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -120,6 +126,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     if (open) {
       setSelectedTrack(trackOfRegion(currentRegion));
       setSelectedRegion(currentRegion);
+      setShowDetail(false);
       setQuery("");
       setNotebook(false);
       if (!element.open) element.showModal();
@@ -148,6 +155,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
   );
 
   const selectTrack = (track: TrackId) => {
+    setShowDetail(false);
     setSelectedTrack(track);
     const inTrack = regionStats.filter((r) => r.region.track === track);
     const currentInTrack = inTrack.find((r) => r.region.id === currentRegion);
@@ -164,7 +172,8 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
     [trimmed, notebook, missions, save, unlockAll],
   );
 
-  const [viewMode, setViewMode] = useState<"map" | "list" | "projects">("map");
+  const browsing = !trimmed && !notebook;
+  const notebookCount = Object.keys(save.notebook ?? {}).length;
 
   const results = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -172,19 +181,25 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
   }, [trimmed, notebook]);
 
   useEffect(() => {
-    if (!open || trimmed || notebook) return;
+    if (!open || !browsing || showDetail) return;
     const selected = dialog.current?.querySelector(".atlas-region-btn.selected, .frontier-node.selected");
     selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [open, selectedRegion, viewMode, trimmed, notebook]);
+  }, [open, selectedRegion, viewMode, browsing, showDetail]);
 
-  const selectOnMap = (id: string) => {
+  const showRegion = (id: string, jump = false) => {
     setSelectedRegion(id);
-    if (window.matchMedia("(max-width: 960px)").matches) {
-      window.requestAnimationFrame(() => {
-        dialog.current?.querySelector<HTMLElement>(".atlas-detail")?.focus({ preventScroll: true });
-        dialog.current?.querySelector(".atlas-detail")?.scrollIntoView({ block: "start" });
-      });
-    }
+    if (!jump && !window.matchMedia("(max-width: 960px)").matches) return;
+    setShowDetail(true);
+    window.requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLElement>(".atlas-detail")?.focus({ preventScroll: true });
+    });
+  };
+
+  const backToRegions = () => {
+    setShowDetail(false);
+    window.requestAnimationFrame(() => {
+      dialog.current?.querySelector<HTMLElement>(".frontier-node.selected, .atlas-region-btn.selected")?.focus();
+    });
   };
 
   const defeatedRegions = useMemo(() => {
@@ -240,13 +255,27 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
           </p>
         </div>
         <button className="quiet" onClick={onClose}>
-          Close
+          <MenuIcon name="close" />Close
         </button>
       </div>
 
       <div className="atlas-search-bar">
+        <div className="atlas-view-toggle" role="group" aria-label="Atlas view mode">
+          {(Object.keys(atlasViews) as AtlasView[]).map((mode) => (
+            <button key={mode} type="button" aria-pressed={browsing && viewMode === mode}
+              onClick={() => {
+                setQuery("");
+                setNotebook(false);
+                setViewMode(mode);
+                setShowDetail(false);
+              }}>
+              <MenuIcon name={mode} />
+              <span>{atlasViews[mode]}</span>
+            </button>
+          ))}
+        </div>
         <label htmlFor="atlas-search" className="sr-only">
-          Search missions, systems, regions, or skills
+          {notebook ? "Search pins and notes" : "Search missions, systems, regions, skills or notes"}
         </label>
         <div className="atlas-query">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
@@ -257,7 +286,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
             id="atlas-search"
             type="search"
             value={query}
-            placeholder={notebook ? "Search pins and notes…" : "Search missions, regions, skills or notes…"}
+            placeholder={notebook ? "Find a note…" : "Search atlas…"}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && trimmed) {
@@ -272,23 +301,19 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
         </div>
         <button
           type="button"
-          className={`filter-pill${notebook ? " active" : ""}`}
+          className="atlas-notebook"
           aria-pressed={notebook}
           onClick={() => setNotebook(!notebook)}
         >
-          Notebook ({Object.keys(save.notebook ?? {}).length})
+          <MenuIcon name="notebook" />
+          <span>Notebook ({notebookCount})</span>
         </button>
-        {trimmed && (
-          <span className="atlas-search-count" role="status">
-            {!notebook && searchMatches.length === 60 ? "60+ matches" : `${searchMatches.length} ${searchMatches.length === 1 ? "match" : "matches"}`}
-          </span>
-        )}
       </div>
 
-      {!trimmed && !notebook && (
+      {browsing && (
         <div className="atlas-nav-bar">
           <div className="atlas-tracks" role="tablist" aria-label="Learning paths">
-            {TRACKS.map((track) => {
+            {TRACKS.map((track, index) => {
               const stats = regionStats.filter((r) => r.region.track === track.id);
               const doneCount = stats.filter((r) => r.state === "online").length;
               const active = track.id === selectedTrack;
@@ -297,7 +322,23 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                   key={track.id}
                   type="button"
                   role="tab"
+                  id={`atlas-track-${track.id}`}
                   aria-selected={active}
+                  aria-controls="atlas-track-panel"
+                  tabIndex={active ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const count = TRACKS.length;
+                    const next = {
+                      ArrowRight: (index + 1) % count,
+                      ArrowLeft: (index + count - 1) % count,
+                      Home: 0,
+                      End: count - 1,
+                    }[event.key];
+                    if (next === undefined) return;
+                    event.preventDefault();
+                    selectTrack(TRACKS[next].id);
+                    dialog.current?.querySelector<HTMLElement>(`#atlas-track-${TRACKS[next].id}`)?.focus();
+                  }}
                   aria-label={`${track.name} ${doneCount}/${stats.length} ${stats.length === 1 ? "act" : "acts"}`}
                   className={`atlas-track-tab${active ? " active" : ""}`}
                   onClick={() => selectTrack(track.id)}
@@ -311,48 +352,51 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
               );
             })}
           </div>
-          <div className="atlas-view-toggle" role="group" aria-label="Atlas view mode">
-            {(["map", "list", "projects"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`filter-pill${viewMode === mode ? " active" : ""}`}
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-              >
-                {mode === "map" ? "Map" : mode === "list" ? "List" : "Projects"}
-              </button>
-            ))}
-          </div>
         </div>
       )}
 
-      {trimmed || notebook ? (
+      {!browsing ? (
         <div className="atlas-results" ref={results}>
-          <button className="quiet atlas-back" onClick={() => { setQuery(""); setNotebook(false); }}>
-            ‹ Back to atlas
-          </button>
-          {notebook && searchMatches.length > 0 && (
-            <button className="quiet notebook-export" onClick={() => {
-              const entries = searchMatches.map(({ mission }) => {
-                const note = save.notebook?.[mission.id];
-                const meta = regionMeta(mission.region);
-                return [
-                  `${meta.act} · ${meta.name} / ${mission.system}`,
-                  `${note?.pinned ? "[Pinned] " : ""}${mission.title}`,
-                  note?.text,
-                ].filter(Boolean).join("\n");
+          <div className="atlas-results-head">
+            <button className="quiet atlas-back" onClick={() => {
+              setQuery("");
+              setNotebook(false);
+              if (window.matchMedia("(pointer: fine)").matches) searchInput.current?.focus();
+              else window.requestAnimationFrame(() => {
+                dialog.current?.querySelector<HTMLElement>(".atlas-view-toggle [aria-pressed=true]")?.focus();
               });
-              downloadFile(entries.join("\n\n") + "\n", "outpost-notebook.txt");
             }}>
-              {trimmed ? "Download matching entries" : "Download notebook"} (.txt)
+              <MenuIcon name="back" /> Back to atlas
             </button>
-          )}
+            <span className="atlas-search-count" role="status">
+              {!notebook && searchMatches.length === 60 ? "60+ matches" :
+                `${searchMatches.length} ${searchMatches.length === 1 ? "match" : "matches"}`}
+            </span>
+            {notebook && searchMatches.length > 0 && (
+              <button className="quiet notebook-export" onClick={() => {
+                const entries = searchMatches.map(({ mission }) => {
+                  const note = save.notebook?.[mission.id];
+                  const meta = regionMeta(mission.region);
+                  return [
+                    `${meta.act} · ${meta.name} / ${mission.system}`,
+                    `${note?.pinned ? "[Pinned] " : ""}${mission.title}`,
+                    note?.text,
+                  ].filter(Boolean).join("\n");
+                });
+                downloadFile(entries.join("\n\n") + "\n", "outpost-notebook.txt");
+              }}>
+                {trimmed ? "Download matching entries" : "Download notebook"} (.txt)
+              </button>
+            )}
+          </div>
           {searchMatches.length === 0 ? (
-            <p className="atlas-empty">
-              {notebook && !trimmed ? "Pin a repair or write a note in its briefing. It will appear here." :
-                notebook ? "No saved repairs match this search." : `No missions match "${query.trim()}". Try a region name or skill.`}
-            </p>
+            <div className="atlas-empty">
+              <h3>{notebook && !trimmed ? "Your notebook is empty" : "No matches"}</h3>
+              <p>
+                {notebook && !trimmed ? "Pin a repair or write a note in its briefing. It will appear here." :
+                  notebook ? "No saved repairs match this search." : `No missions match "${query.trim()}". Try a region name or skill.`}
+              </p>
+            </div>
           ) : (
             <ul className="atlas-result-list">
               {searchMatches.map(({ mission, unlocked, done }) => {
@@ -367,7 +411,8 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                       disabled={!unlocked}
                       onClick={() => unlocked && jumpTo(mission.id)}
                     >
-                      <span className={`dot ${done ? "online" : unlocked ? "ready" : "locked"}`} aria-hidden="true" />
+                      <MenuIcon name={done ? "done" : unlocked ? "open" : "locked"} />
+                      {done && <span className="sr-only">Completed</span>}
                       <span className="atlas-result-main">
                         <span className="atlas-result-title">{note?.pinned && <span className="tag">Pinned</span>} {mission.title}</span>
                         {note?.text && <span className="atlas-note">{note.text}</span>}
@@ -391,7 +436,12 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
           )}
         </div>
       ) : (
-        <div className={`atlas-grid${viewMode === "map" ? " map-mode" : ""}`}>
+        <div id="atlas-track-panel" role="tabpanel" aria-labelledby={`atlas-track-${selectedTrack}`}
+          className={`atlas-grid ${viewMode}-mode${showDetail ? " show-detail" : ""}`}>
+          <button className="atlas-jump" onClick={() => showRegion(activeEntry.region.id, true)}>
+            <span>{activeEntry.region.act} · {activeEntry.region.name}</span>
+            <strong>{viewMode === "projects" ? "View project" : "View repairs"} <MenuIcon name="next" /></strong>
+          </button>
           {viewMode === "map" ? (
             <div className="atlas-chart">
               <FrontierMap
@@ -400,7 +450,7 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                 selectedRegion={activeEntry.region.id}
                 currentRegion={currentRegion}
                 bossesDefeated={defeatedRegions}
-                onSelectRegion={selectOnMap}
+                onSelectRegion={showRegion}
               />
             </div>
           ) : (
@@ -413,20 +463,20 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
                     key={region.id}
                     className={`atlas-region-btn ${state}${selected ? " selected" : ""}`}
                     aria-pressed={selected}
-                    onClick={() => setSelectedRegion(region.id)}
+                    onClick={() => showRegion(region.id)}
                   >
-                    <span className={`dot ${state}`} aria-hidden="true" />
+                    <MenuIcon name={state === "online" ? "done" : state === "locked" ? "locked" : "open"} />
                     <span className="atlas-region-text">
                       <span className="atlas-region-top">
                         <span className="act-plate">{region.act}</span>
-                        <span className="atlas-region-name">{region.name}</span>
                         <span className="tag route-tag">{isOnRoute(region.id) ? "Main road" : "Side trip"}</span>
                         {isCurrent && <span className="tag current-tag">Here</span>}
                       </span>
+                      <span className="atlas-region-name">{region.name}</span>
                       <span className="atlas-region-sub">{region.summary}</span>
                     </span>
                     <span className="atlas-region-count">
-                      {systemsOnline}/{systemsTotal}
+                      {systemsOnline}/{systemsTotal}<span className="sr-only"> systems online</span>
                     </span>
                   </button>
                 );
@@ -434,110 +484,112 @@ export function AtlasDialog({ open, currentRegion, currentMissionId, missions, s
             </nav>
           )}
 
-          {viewMode === "projects" ? (
-            <ProjectPlan
-              key={activeEntry.region.id}
-              missions={missions}
-              region={activeEntry.region.id}
-              save={save}
-              unlockAll={unlockAll}
-              onOpen={jumpTo}
-            />
-          ) : (
-          <section key={activeEntry.region.id} tabIndex={-1} className="atlas-detail" aria-labelledby="atlas-region-heading">
-            {viewMode === "map" && (
-              <button className="quiet atlas-back-map" onClick={() => {
-                dialog.current?.querySelector<HTMLElement>(".frontier-node.selected")?.focus({ preventScroll: true });
-                dialog.current?.querySelector(".frontier-map")?.scrollIntoView({ block: "start" });
-              }}>‹ Back to map</button>
-            )}
-            <header className="atlas-detail-head">
-              <div>
-                <div className="atlas-detail-title-row">
-                  <span className="act-plate">{activeEntry.region.act}</span>
-                  <h3 id="atlas-region-heading">{activeEntry.region.name}</h3>
-                  <span className="tag route-tag">{isOnRoute(activeEntry.region.id) ? "Main road" : "Side trip"}</span>
-                </div>
-                <p className="atlas-detail-summary">{activeEntry.region.summary}</p>
-                <progress className="atlas-meter" aria-label="Repairs complete" max={activeEntry.missionsTotal || 1} value={activeEntry.missionsDone} />
-                {routeNote && <p className="atlas-detail-summary">{routeNote}</p>}
-                <p className="atlas-detail-progress">
-                  {activeEntry.systemsOnline} of {activeEntry.systemsTotal} systems online, {activeEntry.missionsDone} of{" "}
-                  {activeEntry.missionsTotal} repairs done
-                </p>
-              </div>
-              {activeEntry.entry ? (
-                <button className="primary" onClick={() => jumpTo(activeEntry.entry!.id)}>
-                  {activeEntry.region.id === currentRegion
-                    ? "Resume region"
-                    : activeEntry.missionsDone > 0
-                      ? "Continue region"
-                      : "Open region"}
-                </button>
-              ) : (
-                <p className="atlas-locked-note">
-                  Opens after {previousRegion?.name ?? "the previous region"} is online.
-                </p>
-              )}
-            </header>
-
-            <section className={`station-report ${activeEntry.state}`} aria-label="Station report">
-              <img src={crisis.emblemSrc} alt="" width={48} height={48} />
-              <div>
-                <strong>
-                  {activeEntry.state === "online" ? `Region online · ${activeEntry.region.name}`
-                    : latestRepair ? `Last repair · ${latestRepair.title}` : crisis.title}
-                </strong>
-                {latestRepair ? <Markdown source={latestRepair.restored} /> : <p>{crisis.subtitle}</p>}
-              </div>
-            </section>
-
-            <ol className="atlas-systems">
-              {activeSystems.map((system, idx) => {
-                const progress = systemProgress(missions, system, save, unlockAll);
-                return (
-                  <li key={system.name} className={`atlas-system ${progress.state}`}>
-                    <div className="atlas-system-head">
-                      <span className="atlas-system-num">{idx + 1}</span>
-                      <span className={`dot ${progress.state}`} aria-hidden="true" />
-                      <span className="atlas-system-name">{system.name}</span>
-                      <span className="atlas-system-count">
-                        {progress.done}/{progress.total}
-                      </span>
+          <section key={`${viewMode}-${activeEntry.region.id}`} tabIndex={-1} className="atlas-detail"
+            aria-label={`${activeEntry.region.name} ${viewMode === "projects" ? "project" : "repairs"}`}>
+            <button className="quiet atlas-back-map" onClick={backToRegions}>
+              <MenuIcon name="back" /> Back to {viewMode === "map" ? "map" : "regions"}
+            </button>
+            {viewMode === "projects" ? (
+              <ProjectPlan
+                missions={missions}
+                region={activeEntry.region.id}
+                save={save}
+                unlockAll={unlockAll}
+                onOpen={jumpTo}
+              />
+            ) : (
+              <>
+                <header className="atlas-detail-head">
+                  <div>
+                    <div className="atlas-detail-title-row">
+                      <span className="act-plate">{activeEntry.region.act}</span>
+                      <span className="tag route-tag">{isOnRoute(activeEntry.region.id) ? "Main road" : "Side trip"}</span>
                     </div>
-                    <ol className="atlas-missions">
-                      {system.missions.map((mission) => {
-                        const globalIdx = missions.indexOf(mission);
-                        const done = isRestored(save, mission.id);
-                        const unlocked = isUnlocked(missions, save, globalIdx, unlockAll);
-                        const current = mission.id === currentMissionId;
-                        const badge = kindBadge(mission);
-                        return (
-                          <li key={mission.id} className={`atlas-mission${done ? " done" : unlocked ? " open" : " locked"}${current ? " current" : ""}`}>
-                            {unlocked ? (
-                              <button className="atlas-mission-btn" onClick={() => jumpTo(mission.id)}>
-                                <span className={`pip-dot${done ? " done" : ""}`} aria-hidden="true" />
-                                <span className="atlas-mission-title">{mission.title}</span>
-                                {badge && <span className="tag">{badge}</span>}
-                                {current && <span className="tag current-tag">Here</span>}
-                              </button>
-                            ) : (
-                              <span className="atlas-mission-locked">
-                                <span className="pip-dot locked" aria-hidden="true" />
-                                <span>{mission.title}</span>
-                                {badge && <span className="tag">{badge}</span>}
-                              </span>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </li>
-                );
-              })}
-            </ol>
+                    <h3 id="atlas-region-heading">{activeEntry.region.name}</h3>
+                    <p className="atlas-detail-summary">{activeEntry.region.summary}</p>
+                  </div>
+                  <div className="atlas-progress-block">
+                    <progress className="atlas-meter" aria-label="Repairs complete" max={activeEntry.missionsTotal || 1} value={activeEntry.missionsDone} />
+                    <p className="atlas-detail-progress">
+                      {activeEntry.systemsOnline} of {activeEntry.systemsTotal} systems online, {activeEntry.missionsDone} of{" "}
+                      {activeEntry.missionsTotal} repairs done
+                    </p>
+                  </div>
+                  {activeEntry.entry ? (
+                    <button className="primary" onClick={() => jumpTo(activeEntry.entry!.id)}>
+                      {activeEntry.region.id === currentRegion
+                        ? "Resume region"
+                        : activeEntry.missionsDone > 0
+                          ? "Continue region"
+                          : "Open region"}
+                    </button>
+                  ) : (
+                    <p className="atlas-locked-note">
+                      Opens after {previousRegion?.name ?? "the previous region"} is online.
+                    </p>
+                  )}
+                  {routeNote && <p className="atlas-route-note">{routeNote}</p>}
+                </header>
+
+                <section className={`station-report ${activeEntry.state}`} aria-label="Station report">
+                  <img src={crisis.emblemSrc} alt="" width={48} height={48} />
+                  <div>
+                    <strong>
+                      {activeEntry.state === "online" ? `Region online · ${activeEntry.region.name}`
+                        : latestRepair ? `Last repair · ${latestRepair.title}` : crisis.title}
+                    </strong>
+                    {latestRepair ? <Markdown source={latestRepair.restored} /> : <p>{crisis.subtitle}</p>}
+                  </div>
+                </section>
+
+                <ol className="atlas-systems">
+                  {activeSystems.map((system, idx) => {
+                    const progress = systemProgress(missions, system, save, unlockAll);
+                    return (
+                      <li key={system.name} className={`atlas-system ${progress.state}`}>
+                        <div className="atlas-system-head">
+                          <span className="atlas-system-num">{idx + 1}</span>
+                          <span className="atlas-system-name">{system.name}</span>
+                          <span className="atlas-system-count">
+                            {progress.done}/{progress.total}
+                          </span>
+                        </div>
+                        <ol className="atlas-missions">
+                          {system.missions.map((mission) => {
+                            const globalIdx = missions.indexOf(mission);
+                            const done = isRestored(save, mission.id);
+                            const unlocked = isUnlocked(missions, save, globalIdx, unlockAll);
+                            const current = mission.id === currentMissionId;
+                            const badge = kindBadge(mission);
+                            return (
+                              <li key={mission.id} className={`atlas-mission${done ? " done" : unlocked ? " open" : " locked"}${current ? " current" : ""}`}>
+                                {unlocked ? (
+                                  <button className="atlas-mission-btn" onClick={() => jumpTo(mission.id)}>
+                                    <MenuIcon name={done ? "done" : "open"} />
+                                    {done && <span className="sr-only">Completed</span>}
+                                    <span className="atlas-mission-title">{mission.title}</span>
+                                    {badge && <span className="tag">{badge}</span>}
+                                    {current && <span className="tag current-tag">Here</span>}
+                                  </button>
+                                ) : (
+                                  <span className="atlas-mission-locked">
+                                    <MenuIcon name="locked" />
+                                    <span className="sr-only">Locked</span>
+                                    <span className="atlas-mission-title">{mission.title}</span>
+                                    {badge && <span className="tag">{badge}</span>}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </>
+            )}
           </section>
-          )}
         </div>
       )}
     </dialog>

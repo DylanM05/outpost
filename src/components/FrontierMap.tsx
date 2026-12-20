@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Region, TrackId } from "../content/regions";
 import { isOnRoute } from "../content/route";
 import type { SystemState } from "../game/rules";
@@ -24,39 +24,26 @@ interface NodeCoord {
   y: number;
 }
 
-const COLUMNS = 6;
-
-function layoutNodes(track: TrackId, count: number): NodeCoord[] {
+function layoutNodes(track: TrackId, count: number, columns: number): NodeCoord[] {
   if (count <= 1) return [{ x: 50, y: 48 }];
-  if (count === 3 && (track === "javascript" || track === "sql")) {
-    return [
-      { x: 20, y: 66 },
-      { x: 50, y: 46 },
-      { x: 80, y: 26 },
-    ];
-  }
-  // Short language paths climb one diagonal so the route reads left to right.
+  // Short tracks climb the ridge. Stagger their longer labels on narrow maps.
   if (track !== "python" && count <= 5) {
     return Array.from({ length: count }, (_, i) => {
       const t = i / (count - 1);
-      return { x: Math.round((14 + t * 72) * 10) / 10, y: Math.round((70 - t * 46) * 10) / 10 };
+      return columns < 5 ? { x: 27 + t * 46, y: 86 - t * 72 } : { x: 14 + t * 72, y: 75 - t * 50 };
     });
   }
 
-  const cols = Math.min(COLUMNS, count);
+  const cols = Math.min(columns, count);
   const rows = Math.ceil(count / cols);
   const coords: NodeCoord[] = [];
   for (let i = 0; i < count; i += 1) {
     const row = Math.floor(i / cols);
     const colInRow = i % cols;
     const col = row % 2 === 0 ? colInRow : cols - 1 - colInRow;
-    const xBase = cols === 1 ? 50 : 10 + (col / (cols - 1)) * 80;
-    const yBase = rows === 1 ? 50 : 16 + (row / (rows - 1)) * 68;
-    const wave = col % 2 === 0 ? 1.8 : -1.8;
-    coords.push({
-      x: Math.round(xBase * 10) / 10,
-      y: Math.round((yBase + wave) * 10) / 10,
-    });
+    // Each node sits at the centre of its own cell. Use the exact same
+    // coordinates for the route lines so they stay joined when the map wraps.
+    coords.push({ x: ((col + 0.5) / cols) * 100, y: ((row + 0.5) / rows) * 100 });
   }
   return coords;
 }
@@ -72,7 +59,22 @@ export function FrontierMap({
   const [preview, setPreview] = useState<string | null>(null);
   const station = regions.find(({ region }) => region.id === preview)
     ?? regions.find(({ region }) => region.id === selectedRegion);
-  const coords = layoutNodes(track, regions.length);
+  const map = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(6);
+  useLayoutEffect(() => {
+    const element = map.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width > 0) setColumns(Math.max(3, Math.min(6, Math.floor(contentRect.width / 110))));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  // The active region may move several rows when the container changes width.
+  useLayoutEffect(() => {
+    map.current?.querySelector(".frontier-node.selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [columns]);
+  const coords = layoutNodes(track, regions.length, columns);
   const defeatedSet = new Set(bossesDefeated);
   const online = regions.reduce((sum, entry) => sum + entry.systemsOnline, 0);
   const total = regions.reduce((sum, entry) => sum + entry.systemsTotal, 0);
@@ -80,8 +82,9 @@ export function FrontierMap({
 
   return (
     <div
-      className={`frontier-map track-${track}`}
-      style={{ "--map-rows": Math.ceil(regions.length / COLUMNS) } as CSSProperties}
+      ref={map}
+      className={`frontier-map track-${track}${columns < 5 ? " narrow" : ""}`}
+      style={{ "--map-rows": Math.ceil(regions.length / columns), "--map-cols": columns } as CSSProperties}
       role="region"
       aria-label="Kestrel Ridge visual station map"
     >
@@ -134,6 +137,8 @@ export function FrontierMap({
                 type="button"
                 className={`frontier-node ${state}${selected ? " selected" : ""}${isCurrent ? " current" : ""}${bossCleared ? " boss-cleared" : ""}`}
                 aria-pressed={selected}
+                aria-current={isCurrent ? "location" : undefined}
+                data-road={isOnRoute(region.id) ? "main" : "side"}
                 aria-label={`${region.act} · ${region.name}, ${route}, ${state}, ${systemsOnline} of ${systemsTotal} systems online${bossCleared ? ", crisis contained" : ""}${isCurrent ? ", current region" : ""}`}
                 title={`${region.act} — ${region.name} · ${route}: ${region.summary}`}
                 onPointerEnter={() => setPreview(region.id)}
@@ -146,8 +151,7 @@ export function FrontierMap({
                   <span style={{ width: `${100 * systemsOnline / Math.max(1, systemsTotal)}%` }} />
                 </span>
                 <span className="frontier-node-act">
-                  {region.act.startsWith("Act ") && <span className="frontier-act-prefix">Act </span>}
-                  {region.act.replace(/^Act /, "")}
+                  {region.act}
                 </span>
                 <span className="frontier-node-name">{region.name}</span>
                 <span className="frontier-node-count">
@@ -162,6 +166,7 @@ export function FrontierMap({
       {station && (
         <div className="frontier-readout" aria-hidden="true">
           <strong>{station.region.act} · {station.region.name}</strong>
+          <span>{isOnRoute(station.region.id) ? "Main road" : "Side trip"}</span>
           <span>{station.systemsOnline}/{station.systemsTotal} online</span>
         </div>
       )}

@@ -47,9 +47,14 @@ test.each([false, true])("GitHub stays between station and player controls, incl
   const header = html.split('<header class="topbar">')[1].split("</header>")[0];
   expect(header.match(/class="repo-link"/g)).toHaveLength(1);
   expect(header).toMatch(/class="region-switcher".*<\/div><a class="repo-link".*<\/a><div class="topbar-actions"/);
+  expect(header).toContain("<span>GitHub</span>");
   expect(header).toContain('href="https://github.com/DylanM05/outpost" target="_blank" rel="noopener noreferrer"');
   expect(header).toContain("Outpost source code on GitHub (opens in a new tab)");
-  expect(header).toContain("<span>GitHub</span>");
+  expect(header).toContain('aria-label="Progress and settings"');
+  expect(header).toContain('aria-label="Close progress and settings"');
+  expect(header).toContain("Download a backup");
+  expect(header).toContain("Restore from a backup");
+  expect(header).toContain(`class="menu-toggle" aria-pressed="${quiet}"`);
 });
 
 test("AtlasDialog scopes regions by learning track and exposes track tabs", () => {
@@ -770,6 +775,7 @@ test("setup offers all six paths and backup recovery before creating a profile",
   expect(html.match(/name="track"/g)).toHaveLength(6);
   expect(html).toContain('aria-current="step"');
   expect(html).toContain('accept=".json,application/json"');
+  expect(html).toContain('<button type="button" class="link">Load a backup</button>');
 });
 
 test("Ship it warns that skipping the review earns it no XP", () => {

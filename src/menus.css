@@ -1,0 +1,251 @@
+/* The same lookout as the arrival screen, cropped at the horizon. */
+.game dialog[open] {
+  border: 1px solid #516478;
+  border-radius: 12px;
+  box-shadow: 0 22px 74px #020a17a6;
+}
+.game dialog::backdrop {
+  background: rgb(4 13 26 / 64%);
+  backdrop-filter: blur(3px);
+}
+.game dialog .dialog-head, .menu-heading {
+  background:
+    linear-gradient(90deg, #101c2b 1%, #101c2b4a 52%, #101c2b50) right / min(68%, 520px) 100% no-repeat,
+    url("/art/ridge.png") right 41% / min(68%, 520px) auto no-repeat #101c2b;
+  color: #fff1d1;
+  border-bottom: 2px solid #eba84b;
+  padding: 12px 20px;
+  gap: 12px;
+  z-index: 4;
+}
+.game dialog .dialog-head h2, .menu-heading h2 {
+  color: inherit;
+  font: 600 28px/1.1 var(--cond);
+  letter-spacing: .01em;
+  margin: 0;
+}
+.game dialog .atlas-head .atlas-summary { color: #e1ecf6; text-shadow: 0 1px 3px #101c2b; }
+.game dialog .dialog-head > button.quiet, .game .menu-heading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  gap: 8px;
+  background: #101c2be6;
+  border: 1px solid #92a6ba;
+  color: #f8fafb;
+  font: 600 15px var(--sans);
+  border-radius: 6px;
+}
+.game dialog .dialog-head > button.quiet:hover, .game .menu-heading button:hover {
+  background: #29465b;
+  border-color: #fff1d1;
+}
+.game dialog .dialog-head > button:focus-visible, .game .menu-heading button:focus-visible { outline-color: #6ddac6; }
+
+.station-sections {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding-inline: clamp(14px, 3vw, 26px);
+  gap: 0;
+  background: var(--screen-raised);
+}
+.station-sections button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 4px 0;
+  color: #c4d4df;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font: 600 18px/1.2 var(--cond);
+}
+.station-sections button:hover:not(:disabled) { background: #ffffff10; color: white; }
+.station-sections button[aria-pressed="true"] {
+  color: #fff1d1;
+  box-shadow: inset 0 -3px var(--signal);
+}
+.station-sections button[aria-pressed="true"] svg { color: var(--signal); }
+.station-sections button:focus-visible { outline-color: var(--signal); outline-offset: -4px; }
+@media (max-width: 650px) {
+  .station-sections { padding-inline: 4px; }
+  .station-sections button { gap: 4px; min-height: 46px; padding-inline: 2px; font-size: 17px; }
+  .station-sections button svg { display: none; }
+}
+@media (max-width: 415px) {
+  .depot-dialog .station-sections { grid-template-columns: 1.1fr 1.1fr 1fr .9fr; }
+  .station-sections button { font-size: 16px; gap: 3px; }
+}
+
+.game .topbar .menu[open] summary { background: #29465b; border-color: #96b8d3; }
+.game .menu-panel {
+  width: min(362px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  overscroll-behavior: contain;
+  padding: 0 10px 10px;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 16px 42px #07182c55;
+}
+.menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  margin: 0 -10px 8px;
+  padding: 8px 12px 8px 18px;
+  background-size: 68% 100%, 68% auto;
+}
+.menu-heading h2 { font-size: 22px; }
+.game .menu-heading button { width: 40px; padding: 0; }
+.menu-panel > button, .theme-toggle button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  font: 600 15px/1.25 var(--sans);
+  border-radius: 6px;
+  scroll-margin-top: 68px;
+}
+.menu-panel > button svg { flex-shrink: 0; }
+.menu-panel > button:hover:not(:disabled), .theme-toggle button:not(.active):hover {
+  border-color: transparent;
+  background: var(--panel);
+  color: var(--ink);
+}
+.game .menu-panel .menu-download {
+  background: var(--signal);
+  color: var(--signal-ink);
+  justify-content: center;
+}
+.game .menu-panel .menu-download:hover { background: color-mix(in srgb, var(--signal), white 18%); }
+.menu-panel .menu-message { line-height: 1.4; margin: 0 10px 6px; }
+.menu-panel .menu-message[role=status] { margin-block: 4px; }
+.menu-panel .menu-section { padding: 3px 4px; gap: 8px; }
+.menu-section h3 { font: 600 19px/1.2 var(--cond); margin: 0 5px; }
+.menu-section .theme-toggle button { justify-content: center; gap: 6px; padding-inline: 3px; }
+.menu-section .theme-toggle button.active { color: var(--ink); border-color: var(--ink-soft); }
+.menu-panel .menu-divider { margin: 6px 0; }
+.menu-toggle::after {
+  content: "";
+  margin-left: auto;
+  flex: 0 0 32px;
+  height: 18px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 9px 50%, var(--panel-raised) 5.5px, transparent 6px) var(--ink-soft);
+}
+.menu-toggle[aria-pressed=true]::after {
+  background: radial-gradient(circle at 23px 50%, var(--panel-raised) 5.5px, transparent 6px) var(--ok);
+}
+.menu-panel > button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fault) 10%, transparent);
+  color: var(--fault);
+}
+@media (max-width: 755px) {
+  .game .menu-panel { max-height: calc(100dvh - 130px); }
+  .game dialog .dialog-head { padding: 9px 12px; gap: 8px; }
+  .game dialog .atlas-head, .game dialog.depot-dialog .dialog-head {
+    background-image: linear-gradient(90deg, #101c2b 1%, #101c2bb8 65%, #101c2b60), url("/art/ridge.png");
+  }
+  .game dialog .dialog-head h2 { font-size: 23px; }
+  .game dialog .dialog-head > button.quiet { padding-inline: 10px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game dialog[open], .game .menu[open] .menu-panel {
+    animation: station-open 160ms ease-out;
+  }
+  @keyframes station-open {
+    from { opacity: .2; transform: translateY(5px); }
+  }
+}
+
+/* Mission disclosures retain native keyboard behaviour. */
+:is(.maintenance-queue, .repair-list, .project-plan, .project-checks, .reward-receipt,
+    .sql-schema, .solution-reveal, .explain-it, .known, .placement-check, .project-submission) summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  line-height: 1.3;
+  font-size: 15px;
+  cursor: pointer;
+
+  &::-webkit-details-marker { display: none; }
+  &::after {
+    content: "";
+    flex: 0 0 8px;
+    height: 8px;
+    margin: 0 5px 0 auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  &:is(details[open] > summary)::after { transform: rotate(225deg) translate(-1px, -1px); }
+}
+.game .maintenance-queue { padding-block: 0; }
+.game .maintenance-queue > summary { flex-wrap: nowrap; }
+.game .maintenance-queue > summary svg { color: var(--ink-soft); flex-shrink: 0; }
+.game .maintenance-queue.has-ready > summary svg { color: var(--ok); }
+.game .maintenance-queue.has-ready > summary > span:first-of-type { color: var(--ok); }
+.game .maintenance-queue[open] > summary { border-bottom: 1px solid var(--rule); }
+.game .maintenance-body { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+.maintenance-body > p { color: var(--ink-soft); line-height: 1.45; }
+.maintenance-body > p.note { font-size: 15px; }
+.maintenance-body .call-action { background: var(--signal); color: var(--signal-ink); border: 0; min-height: 42px; }
+.game .maintenance-body li > div { flex: 1 1 160px; }
+.game .maintenance-body ul { max-height: none; }
+.game .maintenance-body :is(ul, .maintenance-later) { overflow: visible; }
+.game .maintenance-title-row { flex-wrap: wrap; }
+.game .repair-list .repair {
+  min-height: 40px;
+  padding-inline: 10px;
+  border-radius: 5px;
+}
+.game .repair-list .repair.current { background: var(--panel); }
+.game .repair-list .repair.current::before { border: 3px solid var(--ok); width: 11px; height: 11px; }
+.game .repair-list .repair button { flex: 1; text-align: left; min-height: 40px; }
+.game .repair-list .repair:has(button:hover) { background: var(--panel); }
+.game .repair-list .repair .tag { margin-left: auto; }
+.game .reward-receipt li + li { border-top: 1px solid var(--rule); }
+
+.tour-layer .tour-card {
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 14px;
+  gap: 12px;
+  border: 1px solid #526474;
+  border-radius: 10px;
+  box-shadow: 0 12px 48px #04101e66;
+}
+.tour-card .tour-head {
+  background: #101c2b;
+  color: #fff1d1;
+  padding: 3px 16px;
+  margin-inline: -18px;
+  font: 600 17px var(--cond);
+}
+.tour-head .tour-skip { color: #e1ecf6; min-height: 38px; font: 500 14px var(--sans); }
+.tour-head .tour-skip:hover:not(:disabled) { color: white; }
+.tour-progress { flex: 1; max-width: 112px; display: flex; gap: 4px; }
+.tour-progress span { flex: 1; height: 5px; background: #40586b; border-radius: 1px; }
+.tour-progress .lit { background: #ffb54f; }
+.tour-layer .tour-card h3 { font: 600 24px/1.15 var(--cond); margin: 2px 0 0; text-wrap: balance; }
+.tour-layer .tour-tip { font-size: 14px; border-left: 3px solid var(--ok); color: var(--ink); }
+.tour-layer .tour-actions button { min-height: 42px; min-width: 82px; }
+@media (max-width: 620px) {
+  .game .maintenance-queue { padding-inline: 12px; }
+  .maintenance-queue .maintenance-upcoming-note { margin-left: auto; }
+  .game .maintenance-queue > summary { font-size: 14px; gap: 6px; }
+  .game .maintenance-queue .maintenance-upcoming-note { font-size: 12px; }
+}

@@ -83,7 +83,7 @@
   .game .topbar .depot-trigger .rpg-stat, .game .topbar .locker-trigger img { display: none; }
   .game .topbar .repo-link { min-height: 44px; }
 }
-@media (min-width: 756px) and (max-width: 900px) {
+@media (max-width: 900px) {
   .game .topbar .topbar-lvl { display: none; }
   .game .topbar .topbar-actions > button.quiet { padding-inline: 7px; }
 }
@@ -122,14 +122,6 @@
   transform: translateY(-2px) rotate(45deg);
 }
 .game .menu[open] summary::after { transform: translateY(2px) rotate(225deg); }
-.game .menu-panel {
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  width: min(320px, 94vw);
-  max-height: 73dvh;
-  box-shadow: 0 14px 40px #07182c38;
-}
 .game .menu-panel :focus-visible { outline-color: var(--ink); }
 .game .menu-panel button { min-height: 44px; }
 
@@ -309,7 +301,7 @@
 @media (min-width: 1241px) {
   .game:not(.focus-mode) .deck { grid-template-columns: clamp(340px, 29vw, 470px) minmax(0, 1fr) clamp(325px, 26vw, 430px); }
 }
-@media (max-width: 1150px) {
+@media (max-width: 1240px) {
   .learning-bar .track-full { display: none; }
   .learning-bar .track-short { display: inline; }
   .game .topbar .region-switcher :is(kbd, .region-switcher-count) { display: none; }
@@ -328,8 +320,6 @@
   }
   .game .learning-bar { padding-block: 4px; }
   .game .learning-bar select, .game .learning-bar > button { min-height: 44px; }
-  .learning-bar .track-switcher select { display: block; width: 100%; }
-  .learning-bar .track-switcher button { display: none; }
   .game .mobile-tabs:not(.tablet-tabs) {
     position: sticky;
     top: 0;
@@ -346,11 +336,34 @@
   }
   .game .learning-bar .topbar-badge { display: none; }
   .game .learning-bar > button { padding-inline: 7px; }
-  .game .learning-bar .support-picker span { position: absolute; clip-path: inset(50%); }
+}
+/* Reserve a readable path selector even with both timer options present. */
+.game .learning-bar .support-picker { white-space: nowrap; }
+@media (max-width: 1040px) {
+  .game .learning-bar .support-picker > span { position: absolute; clip-path: inset(50%); }
+  .game .learning-bar .track-switcher select { display: block; width: 100%; min-width: 0; }
+  .game .learning-bar .track-switcher button { display: none; }
+}
+@media (max-width: 720px) {
+  .game .learning-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 8px;
+  }
+  .game .learning-bar .track-switcher { margin: 0; }
+  .game .learning-bar .skills-trigger { grid-area: 1 / 3; }
+  .game .learning-bar .support-picker { gap: 5px; min-height: 44px; }
+  .game .learning-bar .support-picker select { width: 100%; min-width: 0; }
+  .game .learning-bar .guide-trigger { grid-area: 2 / 3; }
+  /* The guide is also available in Progress when the timer takes this slot. */
+  .game .learning-bar:has(.timer-toggle) .guide-trigger { display: none; }
+  .game .learning-bar:has(.timer-toggle) .support-picker { font-size: 13px; gap: 3px; }
+  .game .learning-bar:has(.timer-toggle) { column-gap: 4px; }
 }
 @media (max-width: 755px) {
   .game .topbar .brand { display: contents; }
   .game .topbar .region-switcher { grid-area: 1 / 3; justify-self: end; padding-inline: 12px; }
+  .game .topbar .topbar-lvl { display: inline; }
   .game .topbar .topbar-actions {
     grid-column: 1 / -1;
     margin: 0;
@@ -407,6 +420,7 @@
   color: var(--ink-soft);
   font-size: 15px;
 }
+.panel-links button:focus-visible { outline-offset: -3px; }
 .panel-links button[aria-pressed="true"] {
   color: var(--ink);
   box-shadow: inset 0 -3px var(--signal);

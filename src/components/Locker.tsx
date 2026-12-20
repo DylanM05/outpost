@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { MenuIcon } from "./MenuIcon";
 import { avatarById } from "../content/avatars";
 import { FINISHES, lockerOf, toolPayout, TOOLS, type FinishId, type LockerAction } from "../game/locker";
 import { activeTitleFor, levelFromXp, type RpgState } from "../game/rpg";
@@ -15,7 +16,6 @@ export function Locker({ rpg, initialFinish, onChange }: {
 }) {
   const locker = lockerOf(rpg);
   const [preview, setPreview] = useState(initialFinish ?? locker.finish);
-  const [notice, setNotice] = useState("");
   const finish = FINISHES.find((f) => f.id === preview) ?? FINISHES[0];
   const owned = locker.owned.includes(preview);
   const equipped = preview === locker.finish;
@@ -45,55 +45,58 @@ export function Locker({ rpg, initialFinish, onChange }: {
           <span>{activeTitleFor(rpg)}</span>
           <b>Lv {level}</b>
         </div>
-        <div className="finish-heading">
+        <div className="depot-heading">
           <h3>Portrait finish</h3><span>{locker.owned.length} of {FINISHES.length} owned</span>
         </div>
         <div className="finish-options" role="group" aria-label="Preview a portrait finish">
           {FINISHES.map((f) => (
             <button key={f.id} type="button" style={finishStyle(rpg, f.id)}
-              title={f.name} aria-label={f.name} aria-pressed={preview === f.id}
-              onClick={() => { setPreview(f.id); setNotice(""); }}>
-              <span>{locker.finish === f.id ? "✓" : ""}</span>
+              title={f.name} aria-label={`${f.name}, ${locker.finish === f.id ? "equipped" : locker.owned.includes(f.id) ? "owned" : `${f.cost} salvage`}`}
+              aria-pressed={preview === f.id} onClick={() => setPreview(f.id)}>
+              <span aria-hidden="true">
+                {locker.finish === f.id ? <MenuIcon name="done" /> : !locker.owned.includes(f.id) && <MenuIcon name="locked" />}
+              </span>
             </button>
           ))}
         </div>
         <div className="finish-buy">
-          <strong>{finish.name}</strong>
+          <strong role="status">{finish.name}{equipped && <span className="sr-only"> equipped.</span>}</strong>
           {equipped ? <span className="equipped-label">Equipped</span> : (
             <button className="primary" disabled={!owned && shortfall > 0} onClick={() => {
               onChange({ type: owned ? "equip-finish" : "buy-finish", finish: preview });
-              setNotice(`${finish.name} equipped.`);
             }}>{owned ? "Equip" : `Buy & equip · ◆ ${finish.cost}`}</button>
           )}
         </div>
-        <p className="locker-note">{!owned && shortfall > 0 ? `Earn ${shortfall} more salvage or open an Epic or Mythic crate.`
+        <p className="depot-note">{!owned && shortfall > 0 ? `Earn ${shortfall} more salvage or open an Epic or Mythic crate.`
           : "Your finish appears on your portrait and dossier. It has no effect on scores."}</p>
       </div>
       <div className="tool-rack">
-        <h3>Field tools</h3>
-        <p className="locker-note">Equip one at a time. Switch for free between missions.</p>
+        <div className="depot-heading">
+          <h3>Field tools</h3>
+          <span>{TOOLS.filter((item) => rpg.badges[item.badge]).length} of {TOOLS.length} unlocked</span>
+        </div>
+        <p className="depot-note">Equip one at a time. Switch for free between missions.</p>
+        <p className="tool-status" role="status">{tool ? `${tool.name} equipped.` : "No tool equipped."}</p>
         <ul>
           {TOOLS.map((item) => {
             const unlocked = Boolean(rpg.badges[item.badge]);
             const active = tool === item;
             return (
-              <li key={item.id} className={active ? "installed" : undefined}>
+              <li key={item.id} className={active ? "installed" : !unlocked ? "locked" : undefined}>
                 <img src={`/art/tools/${item.id}.svg`} alt="" width={60} height={60} />
                 <div>
                   <strong>{item.name}</strong>
-                  <p>{toolPayout(item)} {item.condition}</p>
-                  {!unlocked && <span className="tool-goal">{item.goal} to unlock.</span>}
+                  <p><b>{toolPayout(item)}</b> {item.condition}</p>
+                  {!unlocked && <span className="tool-goal"><MenuIcon name="locked" /> {item.goal} to unlock.</span>}
                 </div>
                 {unlocked && <button className="quiet" type="button" aria-label={`${active ? "Remove" : "Equip"} ${item.name}`}
                   onClick={() => {
                     onChange({ type: "equip-tool", tool: active ? null : item.id });
-                    setNotice(`${item.name} ${active ? "removed" : "equipped"}.`);
                   }}>{active ? "Remove" : "Equip"}</button>}
               </li>
             );
           })}
         </ul>
-        <p className="tool-status" role="status">{notice || (tool ? `${tool.name} equipped.` : "No tool equipped.")}</p>
       </div>
     </section>
   );
