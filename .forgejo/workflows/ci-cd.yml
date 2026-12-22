@@ -48,6 +48,16 @@ jobs:
       - name: Select a verified image or build the full release
         id: package
         run: bash .forgejo/scripts/verified-image.sh package
+      # The host's scheduled cleanup removes images no container uses. Keep a
+      # running container on each of this run's images until cleanup, and
+      # let it remove itself when the job's 120-minute limit has passed.
+      - name: Hold this run's images until cleanup
+        run: |
+          for image in outpost-ci outpost-tests; do
+            docker image inspect "$image:$GITHUB_RUN_ID" >/dev/null 2>&1 || continue
+            docker run -d --rm --network none --name "outpost-hold-$image-$GITHUB_RUN_ID" \
+              --entrypoint sleep "$image:$GITHUB_RUN_ID" 7200
+          done
       - name: Verify the existing deployment target without changing it
         env:
           REUSED: ${{ steps.package.outputs.reused }}
@@ -88,5 +98,6 @@ jobs:
       - name: Clean up this run
         if: ${{ always() }}
         run: |
-          docker rm -f "outpost-browser-$GITHUB_RUN_ID" "outpost-tests-$GITHUB_RUN_ID" "outpost-preview-$GITHUB_RUN_ID" 2>/dev/null || true
+          docker rm -f "outpost-browser-$GITHUB_RUN_ID" "outpost-tests-$GITHUB_RUN_ID" "outpost-preview-$GITHUB_RUN_ID" \
+            "outpost-hold-outpost-ci-$GITHUB_RUN_ID" "outpost-hold-outpost-tests-$GITHUB_RUN_ID" 2>/dev/null || true
           docker image rm "outpost-tests:$GITHUB_RUN_ID" "outpost-ci:$GITHUB_RUN_ID" 2>/dev/null || true
