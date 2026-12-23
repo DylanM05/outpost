@@ -108,6 +108,9 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
     if (experience && support) {
       const profile: Profile = { experience, background, support };
       if (Object.keys(trackSupport).length) profile.trackSupport = trackSupport;
+      // Its regions build on each other, so Continue stays on the path. The
+      // route switch is still there for anyone who wants the job-ready road.
+      if (track === "agents") profile.route = "off";
       const startMission = resumeTrack(missions, track, { ...save, profile }) ?? missions[0];
       onStart(profile, startMission.id, save.rpg ? undefined : { callsign, avatarId });
     }

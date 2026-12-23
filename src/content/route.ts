@@ -47,3 +47,46 @@ export const INSERTED_CHECKPOINTS: Partial<Record<string, readonly string[]>> = 
   "fix-the-outage": ["diagnose-the-outage"],
   "ship-the-change-request": ["prove-quiet-hours"],
 };
+
+// Practice added in the middle of an act. Someone who already passed the act's
+// assessment keeps the act complete, without any new skill evidence.
+export const ADDED_TO_FINISHED_ACTS: Partial<Record<string, readonly string[]>> = {
+  "bring-the-line-online": ["file-the-repair-note", "clear-the-scratch-files"],
+  "recover-the-archive": ["answer-the-review"],
+  "extend-the-fleet": ["read-only-gauge", "flight-records", "launch-list", "a-separate-toolbox"],
+  "fix-the-outage": ["write-the-ci-workflow"],
+};
+
+// The save format's idea of which missions exist. Raise it when missions move
+// or are inserted, and describe the older unlocks below.
+export const CATALOG_VERSION = 2;
+
+// Before catalog 2, finishing any one of these missions opened the mission on
+// the left. Older saves keep that access. New saves follow the current order.
+export const OPENED_BEFORE_CATALOG_2: Readonly<Record<string, readonly string[]>> = {
+  "restart-outpost": ["inspect-the-tally", "cold-snap"],
+  "run-the-diagnostics": ["search-every-log"],
+  "logbook-field-report": ["logbook-preview"],
+  "ship-the-feature": ["build-on-a-branch"],
+  "restore-one-file": ["resolve-a-merge-conflict"],
+  "stash-unfinished-work": ["abort-a-bad-merge"],
+  "add-a-worktree": ["stash-unfinished-work"],
+  "revert-a-shared-commit": ["add-a-worktree"],
+  "cherry-pick-a-fix": ["revert-a-shared-commit"],
+  "one-button": ["refuse-bad-orders"],
+  "start-the-fleet": ["line-them-up"],
+  "import-a-part": ["morning-report"],
+  "run-the-tests": ["a-folder-of-parts"],
+  "extend-the-fleet": ["follow-the-failing-test"],
+  "wind-styles": ["skiff-ice-drift", "extend-the-fleet"],
+  "run-the-post": ["wind-monitor", "skiff-ice-drift", "extend-the-fleet"],
+  "functions-as-values": ["add-since", "wind-monitor", "skiff-ice-drift", "extend-the-fleet"],
+  "repair-the-planner": ["tour-the-beacons"],
+  "sync-the-settlements": ["place-an-order"],
+  "schema-migrations": ["run-ci-pipeline"],
+  "sql-audit-query-vault": ["sql-multi-join-rollup"],
+};
+
+// Wind used to open after Act V and now follows Act VI. Finishing it early on
+// an older save must not open what comes after Act VI.
+export const MOVED_SIDE_PROJECTS: readonly string[] = ["act46"];

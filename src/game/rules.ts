@@ -1,4 +1,4 @@
-import { INSERTED_CHECKPOINTS, isOnRoute } from "../content/route";
+import { INSERTED_CHECKPOINTS, MOVED_SIDE_PROJECTS, isOnRoute } from "../content/route";
 import type { Mission, SupportLevel, System } from "../content/parse";
 import { regionMeta, trackOfRegion, type TrackId } from "../content/regions";
 import { SKILLS, type SkillId } from "../content/skills";
@@ -36,30 +36,39 @@ export function isRestored(save: SaveData, missionId: string): boolean {
 // unlocked from day one so players can start on either language path or jump
 // back and forth freely.
 export function isUnlocked(missions: Mission[], save: SaveData, index: number, unlockAll = false): boolean {
+  // Kept access opens that one mission. It says nothing about the ones after it.
+  return Boolean(save.keptOpen?.includes(missions[index]?.id)) || followsUnlocked(missions, save, index, unlockAll);
+}
+
+function followsUnlocked(missions: Mission[], save: SaveData, index: number, unlockAll: boolean): boolean {
   if (unlockAll || index <= 0 || canSkipAhead(save.profile)) return true;
   const mission = missions[index];
   const previousMission = missions[index - 1];
   if (trackOfRegion(mission.region) !== trackOfRegion(previousMission.region)) return true;
-  if (isRestored(save, mission.id) || isRestored(save, previousMission.id)) return true;
+  const leavesMovedProject = mission.region !== previousMission.region && MOVED_SIDE_PROJECTS.includes(previousMission.region);
+  if (isRestored(save, mission.id) || (isRestored(save, previousMission.id) && !leavesMovedProject)) return true;
   // An existing assessment draft keeps its original prerequisite.
   const checkpoints = INSERTED_CHECKPOINTS[mission.id];
   if (checkpoints && Object.hasOwn(save.drafts, mission.id)) {
     const first = index - checkpoints.length;
     if (first >= 0 && checkpoints.every((id, offset) => missions[first + offset].id === id)) {
-      return isUnlocked(missions, save, first, unlockAll);
+      return followsUnlocked(missions, save, first, unlockAll);
     }
   }
   // A new test mission is required for new players, but must not block a
   // draft that was already reachable before the mission was inserted.
   const resumingDraft = previousMission.setup.trim() === "python-tests" && Object.hasOwn(save.drafts, mission.id);
   if (previousMission.inspection || resumingDraft) {
-    return isUnlocked(missions, save, index - 1, unlockAll);
+    return followsUnlocked(missions, save, index - 1, unlockAll);
   }
   const previous = previousMission.region;
   if (mission.region === previous || !regionMeta(previous).sideProject) return false;
   // An interleaved project shares the next region’s prerequisite. Inserting a
   // lab must never take an existing route away from returning players.
-  return isUnlocked(missions, save, missions.findIndex(m => m.region === previous), unlockAll);
+  const entry = missions.findIndex(m => m.region === previous);
+  // Older saves may have finished a moved project before its new prerequisite.
+  if (MOVED_SIDE_PROJECTS.includes(previous)) return isRestored(save, missions[entry - 1].id);
+  return followsUnlocked(missions, save, entry, unlockAll);
 }
 
 export type SystemState = "online" | "underway" | "ready" | "locked";

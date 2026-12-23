@@ -168,7 +168,9 @@ test("skipping ahead keeps earlier route gaps visible and leaves track order ava
   const survey = missions.filter(m => m.region === "act6");
   const save = player("experienced", [survey[0].id]);
   expect(routeProgress(missions, save).missionsDone).toBe(1);
-  expect(campaignContinuation(missions, save, survey[0])).toBe(missions[0]);
+  expect(routeProgress(missions, save).next).toBe(missions[0]);
+  // Continue goes forward first. Earlier gaps come up again at the end of the road.
+  expect(campaignContinuation(missions, save, survey[0])).toBe(survey[1]);
   expect(campaignContinuation(missions, reducer(save, { type: "set-route", route: "off" }), survey[0])).toBe(survey[1]);
 });
 
