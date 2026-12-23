@@ -146,9 +146,9 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
           {["Choose your path", "How much have you coded?", "Meet your engineer"][step]}
         </h2>
         <div hidden={step !== 0}>
-          <p className="intro">Pick a language to start. Switch anytime without losing progress.</p>
+          <p className="intro">Pick where to start. Switch anytime without losing progress.</p>
           <fieldset className="paths">
-            <legend className="sr-only">Starting language</legend>
+            <legend className="sr-only">Starting path</legend>
             {TRACKS.map((option) => (
               <label key={option.id}>
                 <input
