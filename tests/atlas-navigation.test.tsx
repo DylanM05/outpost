@@ -8,7 +8,7 @@ import { projectPlan } from "../src/game/projects";
 import { emptySave } from "../src/game/save";
 
 test("the current path owns the Atlas panel and is the only path in the tab order", () => {
-  const current = missions.find(m => m.language === "sql")!;
+  const current = missions.find(m => m.region === "act28")!;
   const html = renderToStaticMarkup(
     <AtlasDialog open currentRegion={current.region} currentMissionId={current.id} missions={missions}
       save={emptySave()} onClose={() => {}} onOpen={() => {}} />,
@@ -28,7 +28,7 @@ test("the current path owns the Atlas panel and is the only path in the tab orde
 test("notebook results keep pins first and search only saved entries across paths", () => {
   const save = emptySave();
   const [note, unsaved] = missions;
-  const pin = missions.find(m => m.language === "sql")!;
+  const pin = missions.find(m => m.region === "act28")!;
   save.notebook = {
     [note.id]: { pinned: false, text: "Try this again" },
     [pin.id]: { pinned: true, text: "Review next week" },

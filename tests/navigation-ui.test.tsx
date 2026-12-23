@@ -723,7 +723,7 @@ test("Atlas ranks the exact freight project title ahead of partial region matche
   expect(results[0].mission.id).toBe("ts-freight-ledger");
 });
 
-test("the atlas labels main road and side trips and recommends SQL", () => {
+test("the atlas labels main road, including SQL I, and recommends side trips", () => {
   const atlas = (region: string) => renderToStaticMarkup(
     <AtlasDialog open currentRegion={region} currentMissionId={missions.find(m => m.region === region)!.id}
       missions={missions} save={emptySave()} onClose={() => {}} onOpen={() => {}} />,
@@ -732,7 +732,8 @@ test("the atlas labels main road and side trips and recommends SQL", () => {
   expect(python).toContain("Main road");
   expect(python).toContain("Side trip");
   expect(python).toContain(JOB_READY_ROUTE[0].why);
-  expect(atlas("act28")).toContain("Recommended side trip");
+  expect(atlas("act28")).toContain(JOB_READY_ROUTE.find(stop => stop.region === "act28")!.why);
+  expect(atlas("act55")).toContain("Recommended after Job I");
 });
 
 test("the route meter follows the first unfinished stop and hides counts when off", () => {
@@ -768,11 +769,11 @@ test("Atlas finds missions by ID and language across tracks", () => {
   expect(track.map(result => result.mission.id)).toContain("ts-freight-ledger");
 });
 
-test("setup offers all six paths and backup recovery before creating a profile", () => {
+test("setup offers every path and backup recovery before creating a profile", () => {
   const html = renderToStaticMarkup(
     <Onboarding missions={missions} save={emptySave()} onStart={() => {}} onRestore={() => {}} />,
   );
-  expect(html.match(/name="track"/g)).toHaveLength(6);
+  expect(html.match(/name="track"/g)).toHaveLength(TRACKS.length);
   expect(html).toContain('aria-current="step"');
   expect(html).toContain('accept=".json,application/json"');
   expect(html).toContain('<button type="button" class="link">Load a backup</button>');

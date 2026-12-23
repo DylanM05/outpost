@@ -8,7 +8,8 @@ It reads a brief with these headings and edits the Git repository you're in:
   # Limits     "Only change `a.py`" or "Do not change `b.py`"
   # Done when  a command in `backticks` that proves the work
 
-It also reads AGENTS.md if the repository has one, and obeys
+It also reads AGENTS.md if the repository has one, and runs the test command
+in it when the brief has none. It obeys
 .agent/permissions.json: {"deny_read": [...], "deny_write": [...]}.
 
   agent run BRIEF [--feedback FILE]
@@ -56,6 +57,39 @@ def paths_in(text):
     return [item.rstrip("/") for item in ticked(text) if not COMMAND.match(item) or "/" in item and " " not in item]
 
 
+def limits_in(text):
+    """The paths a brief allows, and the paths it rules out."""
+    only, never, listed = [], [], None
+    # A sentence can end inside a file name's dot, so split on lines and ". ".
+    for rule in re.split(r"\n|\.\s", text):
+        exception = re.search(r"\b(except|but|other than|apart from)\b", rule, re.I)
+        ruled_out = re.search(r"\b(not|don.t|never|leave|without|unchanged|as (it|they) (is|are))\b", rule, re.I)
+        # "Change nothing except `a.py`" allows a.py. "Change anything except `a.py`" rules it out.
+        if re.search(r"\bonly\b", rule, re.I) or exception and (ruled_out or re.search(r"\b(no|nothing)\b", rule, re.I)):
+            kind = only
+        elif ruled_out or exception:
+            kind = never
+        elif re.match(r"\s*[-*] ", rule):
+            kind = listed
+        else:
+            kind = None
+        # "Only change:" applies to the list under it.
+        if rule.strip() and not re.match(r"\s*[-*] ", rule):
+            listed = kind if rule.rstrip().endswith(":") else None
+        if kind is not None:
+            kind += paths_in(rule)
+    return only, never
+
+
+def test_command(notes):
+    """The test command in the project notes, in backticks or on its own line."""
+    found = []
+    for line in notes.splitlines():
+        if re.search(r"pytest|\b(tests?|checks?)\b", line, re.I):
+            found += [item for item in ticked(line) or [line.strip()] if COMMAND.match(item)]
+    return [item for item in found if "test" in item][:1] or found[:1]
+
+
 def covers(patterns, path):
     return any(path == p or path.startswith(p + "/") or fnmatch.fnmatch(path, p) for p in patterns)
 
@@ -66,16 +100,14 @@ class Run:
         self.goal = parts.get("goal", "").strip()
         self.commands = [c for c in ticked(parts.get("done when", "")) if COMMAND.match(c)]
         self.context = paths_in(parts.get("context", ""))
-        self.only, self.never = [], []
-        # A sentence can end inside a file name's dot, so split on lines and ". ".
-        for rule in re.split(r"\n|\.\s", parts.get("limits", "")):
-            if re.search(r"\bonly\b", rule, re.I):
-                self.only += paths_in(rule)
-            elif re.search(r"\b(not|don.t|never|leave|without)\b", rule, re.I):
-                self.never += paths_in(rule)
+        self.only, self.never = limits_in(parts.get("limits", ""))
         self.permissions = json.loads(read(".agent/permissions.json") or "{}")
         self.notes = read("AGENTS.md") or ""
+        self.commands = self.commands or test_command(self.notes)
+        self.was_read = []
         self.sources = {"brief": brief, "notes": self.notes, "feedback": feedback, "context": self.read_context()}
+        self.sources["any"] = "\n".join(self.sources.values())
+        self.attempts = 0
         self.before = {}
         self.changed = []
 
@@ -93,6 +125,8 @@ class Run:
             text = read(path) if self.may("read", path) else None
             self.say(f"read {path}" if text is not None else f"could not read {path}")
             texts.append(text or "")
+            if text is not None:
+                self.was_read.append(path)
         return "\n".join(texts)
 
     def allowed(self, path):
@@ -172,6 +206,7 @@ class Run:
         # With no command to run there's nothing to learn from, so it stops at one try.
         for number, attempt in enumerate(attempts if self.commands else attempts[:1], 1):
             print(f"Attempt {number}: {attempt['say']}")
+            self.attempts = number
             self.undo()
             self.apply(attempt["edits"])
             if number == 1 or not task.get("extras_once"):
@@ -208,7 +243,8 @@ def main(argv):
     run = Run(texts[0], texts[1] if len(texts) > 1 else "")
     result = run.work(json.loads(read(TASKS) or "[]"))
     entry = {"brief": os.path.relpath(brief_path), "text": texts[0], "feedback": texts[1] if len(texts) > 1 else "",
-             "changed": run.changed, "commands": run.commands, "result": result}
+             "changed": run.changed, "commands": run.commands, "result": result,
+             "read": run.was_read, "limits": run.only + run.never, "attempts": run.attempts}
     with open(log_path(), "a") as file:
         file.write(json.dumps(entry) + "\n")
     return 1 if result in ("stopped", "unclear") else 0

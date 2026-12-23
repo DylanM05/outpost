@@ -14,11 +14,11 @@ Boot.dev's Backend path is 17 courses and 8 projects, about 540 hours in their c
 
 - **Loops and lists get the most room.** Boot.dev spends 38 lessons on them (14 on loops, 24 on lists), introducing `range` first, then indexing and length, updating by position, neighbors ("Find the Increase"), and slicing. Kestrel Ridge gives them five systems and 17 missions in the same order, then adds nested loops and grids, which the survey office relies on.
 
-- **The relay line** covers the shell, files, programs, pipes and permissions on an emulated Linux machine. Its 32 missions include building and installing `logscan`. The 11 optional Tools I missions add file management, links, process control and ownership recovery.
+- **The relay line** covers the shell, files, programs, pipes and permissions on an emulated Linux machine. Its 34 missions include building and installing `logscan`. The 11 optional Tools I missions add file management, links, process control and ownership recovery.
 
-- **The archive** covers Git setup, commits, branches, remotes, merge conflicts, ignored files and recovery in 37 missions. The valley and ridge share bare repositories in `/srv/archive`. Learners clone, push, pull, handle a refused push and ship a feature. The 20 optional Tools II missions cover Git internals, configuration, rebasing, hard resets, worktrees, history recovery and release tags.
+- **The archive** covers Git setup, commits, branches, remotes, merge conflicts, ignored files and recovery in 41 missions. The valley and ridge share bare repositories in `/srv/archive`. Learners clone, push, pull, handle a refused push, answer a review and ship a feature. The 18 optional Tools II missions cover Git internals, configuration, rebasing, hard resets, worktrees, history recovery and release tags.
 
-- **The workshop follows Learn OOP's order**: clean code, classes, encapsulation, abstraction, inheritance, and polymorphism (47 lessons in six chapters), in 27 editor missions across nine systems, including the gaps Act I left: default and keyword arguments, `raise`, and objects as references. Learn OOP stays in the browser, and so do these chapters. Modules, packages, and pytest aren't in Learn OOP; Boot.dev meets them in its guided projects on the learner's own machine. Here they're three systems on the relay terminal, ending with an independent mission that extends fleet control and its tests.
+- **The workshop follows Learn OOP's order**: clean code, classes, encapsulation, abstraction, inheritance, and polymorphism (47 lessons in six chapters), in 30 editor missions across nine systems, including the gaps Act I left: default and keyword arguments, `raise`, and objects as references. Learn OOP stays in the browser, and so do these chapters. Modules, packages, and pytest aren't in Learn OOP; Boot.dev meets them in its guided projects on the learner's own machine. Here they're three systems on the relay terminal, ending with an independent mission that extends fleet control and its tests.
 
 - **The deep survey follows Learn Functional Programming's practical tools and Learn Data Structures & Algorithms (parts I & II)**: first-class functions, `lambda`, comprehensions, pure functions, closures, and memoization decorators; then stacks, queues, linked lists, in-place quicksort with middle-pivot partitioning, binary search trees (insert, search, range queries, delete), prefix tries, binary min-heaps and `heapq`, adjacency-list graphs and DFS, Dijkstra's weighted shortest paths (including a guided fuel-aware grid planner), top-down and bottom-up dynamic programming, and P vs NP / TSP heuristics — 35 missions across twelve systems in the browser, ending with an independent optimization mission.
 
@@ -76,6 +76,9 @@ Each act is a region of the world, with a guided build in the middle and an inde
 | JS II | The module bay *(JS path)* | `URL`/`URLSearchParams`, resilient `fetch` wrapper, Express-style routing & `405`, Koa async middleware, Zod-style schema validator, Web Crypto HS256 JWTs, reactive stores, computed signals, XSS-safe VDOM rendering, SPA router, LRU+TTL `QueryCache` | Store bay & render rail | Build an end-to-end full-stack JavaScript mini framework *(built: 12 missions)* |
 | JS III | The runtime deck *(JS path)* | `ArrayBuffer`/`DataView` binary framing, `EventEmitter`, async channels & stream pipelines, `describe`/`it` test runner, spies & mocks, circular-safe CommonJS loader, dependency bundler, `Proxy` schema guards, priority task scheduler | Test harness & module loader | Build an end-to-end `OutpostRuntime` engine *(built: 12 missions)* |
 | JS IV | The chart room *(JS path)* | Generator pausing, lazy `filter`/`take` that stop on time, async generators with `for await`, regex `lastIndex` state, anchored patterns with named groups, escaped dots, undo/redo stacks, merging keystrokes into one step | Lazy belt, parse room & undo desk | Replay a survey route log with UNDO and REDO *(built: 8 missions)* |
+| Agents I | The briefing room *(Agentic work path)* | The agent loop, choosing what to hand over, briefs with runnable checks and limits, context and project notes |
+| Agents II | The proving ground *(Agentic work path)* | Testing claims, reading diffs, weakened tests, useful feedback, starting over |
+| Agents III | The control room *(Agentic work path)* | Splitting work, worktrees, handoffs, permissions, untrusted text, measuring a workflow |
 | SQL I | The query vault *(SQL path)* | Native SQLite `SELECT`/`WHERE`/`ORDER BY`, `CASE`/`COALESCE`, `NULL`-aware `GROUP BY`/`HAVING`, `INNER`/`LEFT`/self/anti-joins, correlated `EXISTS` subqueries, `UNION`/`INTERSECT`/`EXCEPT`, conditional rollups | Join bridge & subquery loom | Build a multi-table supply & fleet readiness audit *(built: 12 missions)* |
 | SQL II | The ledger schema *(SQL path)* | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals & `LAG`, multi-stage & `WITH RECURSIVE` CTEs, DDL constraints & `ON DELETE CASCADE`, views & triggers, `ON CONFLICT` upserts, `EXPLAIN QUERY PLAN` covering indexes, `json_extract`/`json_each` | Window tower & schema forge | Build an end-to-end relational ledger engine with triggers, covering indexes & views *(built: 12 missions)* |
 | SQL III | The transaction hall *(SQL path)* | `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`COMMIT`, `RETURNING`, `FTS5` search & trigger sync, moving averages, Gaps & Islands, temporal overlaps, `STRICT` & `GENERATED` columns, table-rebuild migrations, `FILTER` pivots & SQL cohort retention | Time ledger & migration bay | Build a `STRICT` SQLite warehouse with `FTS5`, savepoints & KPI pivots *(built: 12 missions)* |
@@ -92,21 +95,29 @@ Learners still need to work on their own computers eventually. A later chapter c
 
 ## Job-ready route
 
-The 307-mission main road follows Acts I–IX, with Lab I after Act III and Job I after Act V. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The Atlas marks every other region as a side trip.
+The 354-mission main road follows Acts I–IX, with Lab I after Act III, Job I after Act V, and SQL I and Job II after Act VII. The open field opens alongside Act X. Its terminal missions cover choosing a brief, planning a small tool, building it, testing it, reviewing a teammate's change and shipping a tagged release. The hiring desk follows it with a project write-up, mixed screens and a take-home exercise. The Atlas marks every other region as a side trip.
 
 ## Field jobs
 
 - **Job I, The weather post** is available after Act V. Across four terminal missions, learners run an unfamiliar Python project, trace a missing warning, fix it with a regression test and add a date filter.
-- **Job II, The supply desk** is planned after Act VII. Learners will track down a missing record in a paginated SQLite API and add a filtered endpoint.
+- **Job II, The supply desk** follows SQL I. Learners run an unfamiliar web service, find why one record never appears in its paged list, fix it with a regression test and add a filtered endpoint.
 - **Job III, The night shift** is planned after Act IX. Learners will use `git bisect` to find a regression, make a backward-compatible change and review a teammate's branch.
 
-The next two jobs depend on the timed playthrough of Job I. Split any mission that takes over 30 minutes before starting Job II.
+Time a playthrough of Jobs I and II before starting Job III, and split any mission that takes over 30 minutes.
 
 ## Learning loop now implemented
 
-Outpost has **919 campaign missions across 52 regions** in six independent tracks. Python & Systems has 663 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. All six tracks start unlocked. The 337 maintenance calls cover 111 skills, including five practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **982 campaign missions across 57 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 30. All seven tracks start unlocked. The 370 maintenance calls cover 122 skills, including 11 practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
+
+## Findings left open by the December 2026 review
+
+1. **JavaScript has no beginner start.** JS I assumes variables, functions and loops, so setup now points newcomers to Python. A 10 to 12 mission bridge would fix it properly. The path also lacks the DOM, `import`/`export` and npm tooling.
+2. **The Go runner is looser than Go.** It accepts unused imports and variables, and rejects newer features such as `range` over a number. No Go mission has the learner write a test.
+3. **Specialist capstones retype earlier work.** Acts XVIII to XXII and XXIV, and JS II and III, should supply earlier helpers under `## Provided` and show one check per part.
+4. **C never leaves single functions.** A program with a header, a second file and a compiler or sanitizer error to read would close that.
+5. **Agentic work has no maintenance calls.**
 
 ## Next steps
 

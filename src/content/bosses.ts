@@ -245,6 +245,31 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "The Cascade",
     subtitle: "One overloaded line could bring down the entire yard. Isolate every fault before the next train arrives.",
   },
+  act53: {
+    title: "Reorder desk rush",
+    threatName: "Empty Shelves",
+    subtitle: "Stores are running low and nobody can list what to reorder. Extend a service you didn't write.",
+  },
+  act54: {
+    title: "The take-home exercise",
+    threatName: "Unstated Assumption",
+    subtitle: "The spec leaves one question open. Decide, write down why and hand in work you can explain.",
+  },
+  act55: {
+    title: "First assignment",
+    threatName: "Vague Request",
+    subtitle: "A crew member wants a small change. Turn a loose request into a brief an agent can finish and you can check.",
+  },
+  act56: {
+    title: "Final inspection",
+    threatName: "Confident Claim",
+    subtitle: "The agent says its branch is ready. Find what the summary leaves out before anything reaches main.",
+  },
+  act57: {
+    title: "Night watch",
+    threatName: "Unattended Backlog",
+    subtitle: "Four jobs, two agents and nobody else on shift. Decide what to hand over and answer for what gets merged.",
+  },
   act37: {
     title: "Signal works outage",
     threatName: "Echo Storm",
