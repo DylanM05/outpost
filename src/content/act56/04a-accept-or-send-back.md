@@ -39,6 +39,8 @@ A review in five steps:
 
 The three dots show what the branch changed since it left `main`.
 
+On a team, the same review comes before you ask anyone else for theirs. Open a pull request only for code you've read yourself. Keep it small enough to read in one sitting, correct the description if an agent wrote it, and say what you ran and saw. A change to the tests, or to the checks that run on the server, needs a reason in writing.
+
 The practice agent fixes only the problems your review describes. Read its diff as carefully as the first one.
 
 ## Hints

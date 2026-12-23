@@ -76,9 +76,9 @@ Each act is a region of the world, with a guided build in the middle and an inde
 | JS II | The module bay *(JS path)* | `URL`/`URLSearchParams`, resilient `fetch` wrapper, Express-style routing & `405`, Koa async middleware, Zod-style schema validator, Web Crypto HS256 JWTs, reactive stores, computed signals, XSS-safe VDOM rendering, SPA router, LRU+TTL `QueryCache` | Store bay & render rail | Build an end-to-end full-stack JavaScript mini framework *(built: 12 missions)* |
 | JS III | The runtime deck *(JS path)* | `ArrayBuffer`/`DataView` binary framing, `EventEmitter`, async channels & stream pipelines, `describe`/`it` test runner, spies & mocks, circular-safe CommonJS loader, dependency bundler, `Proxy` schema guards, priority task scheduler | Test harness & module loader | Build an end-to-end `OutpostRuntime` engine *(built: 12 missions)* |
 | JS IV | The chart room *(JS path)* | Generator pausing, lazy `filter`/`take` that stop on time, async generators with `for await`, regex `lastIndex` state, anchored patterns with named groups, escaped dots, undo/redo stacks, merging keystrokes into one step | Lazy belt, parse room & undo desk | Replay a survey route log with UNDO and REDO *(built: 8 missions)* |
-| Agents I | The briefing room *(Agentic work path)* | The agent loop, choosing what to hand over, briefs with runnable checks and limits, context and project notes |
-| Agents II | The proving ground *(Agentic work path)* | Testing claims, reading diffs, weakened tests, useful feedback, starting over |
-| Agents III | The control room *(Agentic work path)* | Splitting work, worktrees, handoffs, permissions, untrusted text, measuring a workflow |
+| Agents I | The briefing room *(Agentic work path)* | The agent loop, choosing what to hand over, briefs with runnable checks and limits, plans before code, context and project notes |
+| Agents II | The proving ground *(Agentic work path)* | Testing claims, reading diffs, weakened tests, weighing a second reviewer, useful feedback, starting over |
+| Agents III | The control room *(Agentic work path)* | Splitting work, worktrees, handoffs, permissions, untrusted text, unattended runs, where rules belong, measuring a workflow |
 | Field work | Beyond the ridge *(Agentic work path, optional)* | Planning and judging one run of the learner's own coding agent on their own project. Self-assessed, no skill evidence |
 | SQL I | The query vault *(SQL path)* | Native SQLite `SELECT`/`WHERE`/`ORDER BY`, `CASE`/`COALESCE`, `NULL`-aware `GROUP BY`/`HAVING`, `INNER`/`LEFT`/self/anti-joins, correlated `EXISTS` subqueries, `UNION`/`INTERSECT`/`EXCEPT`, conditional rollups | Join bridge & subquery loom | Build a multi-table supply & fleet readiness audit *(built: 12 missions)* |
 | SQL II | The ledger schema *(SQL path)* | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals & `LAG`, multi-stage & `WITH RECURSIVE` CTEs, DDL constraints & `ON DELETE CASCADE`, views & triggers, `ON CONFLICT` upserts, `EXPLAIN QUERY PLAN` covering indexes, `json_extract`/`json_each` | Window tower & schema forge | Build an end-to-end relational ledger engine with triggers, covering indexes & views *(built: 12 missions)* |
@@ -108,7 +108,7 @@ Time a playthrough of Jobs I and II before starting Job III, and split any missi
 
 ## Learning loop now implemented
 
-Outpost has **984 campaign missions across 58 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 32. All seven tracks start unlocked. The 370 maintenance calls cover 122 skills, including 11 practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **988 campaign missions across 58 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 36. All seven tracks start unlocked. The 370 maintenance calls cover 122 skills, including 11 practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 
@@ -122,7 +122,8 @@ Support adapts per skill: onboarding sets the starting level, a clean solve give
 6. **Three finales may run past 30 minutes.** Time Job II's low-stock list, the take-home exercise and the night watch with learners, and split any that do.
 7. **The agentic path needs more judgement calls.** Useful additions: several candidate patches for one issue, a merge conflict between two agents' branches, and a polished change that should still be declined.
 8. **Written answers are graded by facts, not meaning.** The checks in Agents II and III look for a file, an input and a result. Learners judge the wording themselves.
-9. **Agents regions played as a side trip return to the job-ready route.** A second button for the next agents region would save a trip through the Atlas.
+9. **Agentic advice dates quickly.** Recheck [AGENTIC-SOURCES.md](AGENTIC-SOURCES.md) every three months, next in March 2027.
+10. **Agents regions played as a side trip return to the job-ready route.** A second button for the next agents region would save a trip through the Atlas.
 
 ## Next steps
 

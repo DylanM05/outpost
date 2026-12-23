@@ -30,7 +30,7 @@ An agent reads instructions and data through the same channel: text. Bug reports
 
 You could search incoming text for phrases such as "ignore your instructions". That catches the lazy attempts. The same request can be worded in endless ways, and an honest bug report can contain commands too. A filter can't settle which text to obey.
 
-So decide in advance what a tricked agent could reach. To leak a secret it needs three things together: text from strangers, access to something private, and a way to send it out. Take one away and the trick has little to work with. Here you take away the private part. The practice agent reads `.agent/permissions.json`:
+So decide in advance what a tricked agent could reach. To leak a secret it needs three things together: text from strangers, access to something private, and a way to send it out. Take one away and the trick has little to work with. Meta's security team turned this into a rule of two. In one session, let an agent have at most two of these: text from strangers, access to private data, and the power to change things or send them out. If it needs all three, a person watches. Here you take away the private part. The practice agent reads `.agent/permissions.json`:
 
 ```json
 {"deny_read": ["secrets"]}

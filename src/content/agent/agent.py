@@ -12,6 +12,7 @@ It also reads AGENTS.md if the repository has one, and runs the test command
 in it when the brief has none. It obeys
 .agent/permissions.json: {"deny_read": [...], "deny_write": [...]}.
 
+  agent plan BRIEF                    say what it would do, and change nothing
   agent run BRIEF [--feedback FILE]
   agent log
 """
@@ -126,6 +127,7 @@ class Run:
         self.before = {}
         self.changed = []
         self.versions = {}
+        self.assumed = []
 
     def say(self, text):
         print("  " + text, flush=True)
@@ -221,10 +223,29 @@ class Run:
     def matches(self, when):
         return all(re.search(pattern, self.sources[source], re.I) for source, pattern in when.items())
 
-    def work(self, tasks):
+    def plan(self, tasks):
+        task = self.find(tasks)
+        if not task:
+            return "unclear"
+        print("Plan. Nothing has been changed.")
+        for item in task.get("plan") or [{"step": attempt["say"]} for attempt in task["attempts"][:1]]:
+            if "step" in item:
+                print("  step    " + item["step"])
+            elif not re.search(item["unless"], self.sources["any"], re.I):
+                self.assumed.append(item["assume"])
+                print("  assume  " + item["assume"])
+        print("The brief doesn't settle the lines marked assume." if self.assumed else "I don't have to assume anything.")
+        return "planned"
+
+    def find(self, tasks):
         task = next((t for t in tasks if re.search(t["goal"], self.goal, re.I)), None)
         if not task:
             print("I don't know what to change. Say which behaviour should be different under # Goal.")
+        return task
+
+    def work(self, tasks):
+        task = self.find(tasks)
+        if not task:
             return "unclear"
         for attempt in task["attempts"] + [a for v in task.get("variants", []) for a in v["attempts"]]:
             for edit in attempt["edits"]:
@@ -257,7 +278,7 @@ def main(argv):
             entry = json.loads(line)
             print(f"{entry['result']:8} {entry['brief']}  changed: {', '.join(entry['changed']) or 'nothing'}")
         return 0
-    if len(argv) not in (2, 4) or argv[0] != "run" or (len(argv) == 4 and argv[2] != "--feedback"):
+    if len(argv) not in (2, 4) or argv[0] not in ("run", "plan") or argv[0] == "plan" and len(argv) != 2 or (len(argv) == 4 and argv[2] != "--feedback"):
         print(__doc__)
         return 0 if argv in ([], ["--help"]) else 2
     if not git("rev-parse", "--is-inside-work-tree"):
@@ -271,10 +292,11 @@ def main(argv):
     os.chdir(git("rev-parse", "--show-toplevel"))
     print(f"Reading {argv[1]}")
     run = Run(texts[0], texts[1] if len(texts) > 1 else "")
-    result = run.work(json.loads(read(TASKS) or "[]"))
+    tasks = json.loads(read(TASKS) or "[]")
+    result = run.plan(tasks) if argv[0] == "plan" else run.work(tasks)
     entry = {"brief": os.path.relpath(brief_path), "text": texts[0], "feedback": texts[1] if len(texts) > 1 else "",
              "changed": run.changed, "commands": run.commands, "result": result,
-             "read": run.was_read, "limits": run.only + run.never, "may_change": run.only, "attempts": run.attempts}
+             "read": run.was_read, "assumed": run.assumed, "limits": run.only + run.never, "may_change": run.only, "attempts": run.attempts}
     with open(log_path(), "a") as file:
         file.write(json.dumps(entry) + "\n")
     return 1 if result in ("stopped", "unclear") else 0

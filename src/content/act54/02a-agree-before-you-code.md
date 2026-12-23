@@ -38,6 +38,8 @@ When a task is short on detail, try this before you code:
 
 This takes a few minutes, and you can check the finished code against the same examples.
 
+Ask about AI tools as well. Some interviews forbid them, some allow them and some hand you an agent and watch how you use it. If you're not told, ask before you start. When an agent is allowed, the same four steps are your brief, and people notice whether you check what it gives you. You'll still be asked to explain every line.
+
 ## Setup
 
 ```text

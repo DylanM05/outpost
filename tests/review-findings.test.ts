@@ -37,6 +37,13 @@ test.each<[string, string, [string, string][]]>([
   ["compare-agent-trials", "subtracts rates", [
     ["100 * (sum(new) * len(old) - sum(old) * len(new))", "sum(new) / len(new) - sum(old) / len(old)"], ["35 * len(old) * len(new)", "0.35"]]],
   ["sql-atomic-transfer-savepoint", "moves the credits again on a replay", [["INSERT INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'", "INSERT OR IGNORE INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'"]]],
+  ["weigh-a-second-review", "treats 0 as no input", [['finding["input"] is None or', 'not finding["input"] or']]],
+  ["weigh-a-second-review", "drops a finding when the code crashes", [["right = False", "right = True"]]],
+  ["leave-it-running", "counts an error that comes and goes", [["len(errors) >= 3 and errors[-1] == errors[-2] == errors[-3]", 'errors.count(turn["error"]) >= 3']]],
+  ["leave-it-running", "lets one turn go over the budget", [["spent >= max_cost", "spent > max_cost"]]],
+  ["leave-it-running", "checks the limits before the result", [['        if turn["passed"]:\n            return ("done", number)\n', ""], ['            return ("turns", number)', '            return ("done" if turn["passed"] else "turns", number)\n        if turn["passed"]:\n            return ("done", number)']]],
+  ["put-the-rule-where-it-holds", "enforces what no program can check", [['"enforce" if rule["checkable"] else "person"', '"enforce"']]],
+  ["put-the-rule-where-it-holds", "enforces a preference", [['if rule["must_hold"]:', 'if rule["must_hold"] or rule["checkable"]:']]],
 ])("%s rejects an answer that %s", (id, _, pairs) => {
   expect(passedAll(grade(id, byId(id).solution))).toBe(true);
   const result = grade(id, swap(id, ...pairs));

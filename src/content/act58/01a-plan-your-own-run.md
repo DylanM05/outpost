@@ -33,10 +33,10 @@ Most coding agents send your brief and the files they read to the company that r
 
 - Use a project that's yours, or one whose owner has said yes. At work, follow your employer's rules.
 - Look for passwords, keys and other people's data. Move them somewhere the agent can't read.
-- Check what the agent is allowed to do without asking, and what a run may cost.
+- Check what the agent is allowed to do without asking, and what a run may cost. If it has a sandbox, turn it on.
 - Commit your work and make a new branch, so that `git diff` shows only what the agent did.
 
-Pick a job you could do yourself in half an hour, or you won't be able to tell a good result from a bad one. Good first jobs are a small bug you can reproduce, a missing test or a new option on a command.
+Pick a job you could do yourself in half an hour, or you won't be able to tell a good result from a bad one. Ask for a plan first, and correct what it assumes. Good first jobs are a small bug you can reproduce, a missing test or a new option on a command.
 
 If you don't have an agent, or can't use one on your code, stop here. You haven't missed anything the path needs.
 

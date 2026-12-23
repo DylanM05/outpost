@@ -32,9 +32,16 @@ Many coding agents let you choose what they may do without you, what needs your 
 - **Deny wins.** You can allow `git` in general and still deny `git push`.
 - **Unknown means ask.** You can't list every dangerous command. `sudo rm`, `/bin/rm` and a script that calls `rm` all look different from `rm`. If anything unlisted has to ask, you only need to list what you trust.
 
-Give an agent the least it needs for the job. This is called **least privilege**. Reading files and running tests cover a lot of work. If you're asked about the same safe command ten times a day, allow it, or you'll start saying yes without reading.
+Give an agent the least it needs for the job. This is called **least privilege**. Reading files and running tests cover a lot of work.
 
-This gate shows the idea and isn't strong enough to rely on. An allowed command can do harm too: `pytest` runs whatever code is in the tests. Real setups add walls outside the agent, such as a container with no access to your keys.
+Asking has a weakness: you. In a test Anthropic published in 2026, 1,053 paid testers each had one clearly dangerous command slipped in among their permission prompts. About 14% caught it. People who are asked all day stop reading. So save the questions for what can't be undone, and let other layers do the rest:
+
+- **Deny rules** for what must never happen. Write them with care: an allow rule for `git push` also lets `git push --force` through.
+- **An automatic reviewer.** Some tools have a second model judge each command. It blocked 89% in the same test, which is much better than people and still not all of them. The company that ran the test sells the tool.
+- **A sandbox**: walls around the agent, set up by the operating system, a container or a separate machine. It limits what a command can reach, whatever the command says.
+- **Rules on the server**, so nothing reaches `main` without the checks and a person.
+
+This gate is only the first layer. An allowed command can do harm too: `pytest` runs whatever code is in the tests. That's why the sandbox matters, with no real keys inside it.
 
 ## Hints
 

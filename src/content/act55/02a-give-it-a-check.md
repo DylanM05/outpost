@@ -26,6 +26,10 @@ A check the agent can run is often the most useful line in a brief. With one, th
 
 A good check is a command with a clear yes or no: a test suite, a type checker, a build, or a script that compares output with a saved example. "Make sure it works" gives the agent nothing to run.
 
+Ask for evidence as well: the command it ran and what the command printed. "All tests pass" is a sentence. The output shows how many tests there were.
+
+Tests can all pass while the program won't start, so include a check that uses the program the way a person would. For a web page that might be a screenshot, and for a command, its real output.
+
 The practice agent looks for a command in backticks under `# Done when`. Real agents read plain sentences too, but an exact command still leaves less to guess.
 
 ## Hints

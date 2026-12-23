@@ -46,6 +46,8 @@ A real run is messier than practice. The agent may ask you something, stop halfw
 - What did you see for yourself, and what did you only read in its message?
 - Did it save you time once you count the brief, the review and the rework?
 
+Try explaining the change aloud, line by line. Where you get stuck, ask the agent why it did that, and check the answer against the code. You can also give the diff and your plan to a second, fresh session and ask what's wrong. Treat what it says as claims too.
+
 If the check fails, your own case fails or files changed outside the limits, don't accept the change yet. Send it back with the evidence, fix it yourself or throw it away. If you put things right, record how it stands afterwards.
 
 One run doesn't tell you whether agents suit your work. Keep the record, try a few similar jobs and compare them. The same brief can go differently tomorrow.

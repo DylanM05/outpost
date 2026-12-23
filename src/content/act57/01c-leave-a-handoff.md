@@ -36,6 +36,8 @@ Failed attempts are the part people leave out. They aren't in the code, because 
 
 You could keep the old session going instead. That's often fine for a short job. But an agent works from everything in its session, including wrong turns, old versions of files and output that no longer matters. As that pile grows, the useful part is harder to pick out, and an agent can drift back to an idea you already rejected. A fresh session with a short, correct note often does better.
 
+Many tools shorten a long session by themselves: they replace the older part with a summary and carry on. This is called **compaction**. It keeps the session going, but you don't choose what the summary leaves out. A limit you mentioned in passing may be gone. Put anything that has to survive in a file.
+
 You can ask the agent to draft the note before you close its session. Check it against the code first: a wrong note misleads the next agent from its first step.
 
 The practice agent only looks for the untried idea under `# Next`. A real one reads all of it, and may still need steering.

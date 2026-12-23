@@ -59,6 +59,13 @@ record is complete and agrees with itself. It earns no skill evidence, and nothi
 
 Tools and product features change quickly. Missions teach practices that hold across tools, and name a product only as an example.
 
+## Keeping it current
+
+The lessons were checked against published guidance on 23 December 2026. [AGENTIC-SOURCES.md](../AGENTIC-SOURCES.md) lists each source, what the
+lessons take from it and which claims carry a date. That check added four missions: a plan before code (`agree-the-plan`), a second reviewer
+(`weigh-a-second-review`), unattended runs (`leave-it-running`) and where a rule belongs (`put-the-rule-where-it-holds`). The practice agent
+gained `agent plan`.
+
 ## Older saves
 
 Inserting missions between existing ones locked work that returning learners could already open. `CATALOG_VERSION` in

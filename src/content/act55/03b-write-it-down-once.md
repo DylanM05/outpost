@@ -27,9 +27,11 @@ Leave `~/brief-cap.md` and `~/brief-align.md` as they are.
 
 Project notes are a file that a coding agent reads at the start of every run. They hold what's true for every job here. The brief holds what's true for this one.
 
-Tools look for different file names. Several read `AGENTS.md`, and Claude Code has used `CLAUDE.md`. Check your tool's documentation for the name it reads. If you use two tools, keep the facts in one file and have the other point to it.
+Tools look for different file names. Many read `AGENTS.md`. As of December 2026, Claude Code looks for `CLAUDE.md` first and reads `AGENTS.md` if there isn't one. Check your tool's documentation, because these details change. If you use two tools, keep the facts in one file and have the other point to it.
 
 Good notes hold what an agent can't easily work out from the code: the exact test command, a rule the team follows, where a decision is written down. Leave out what the code already shows. The notes are read on every run, so each extra line competes with the ones that matter.
+
+Don't expect too much of the file. In a 2026 study from ETH Zurich, notes made runs about a fifth more expensive and didn't clearly raise the number of jobs solved. Notes that people wrote did better than notes an agent generated, and a tour of the project didn't help agents find the right files sooner. So write a few lines yourself, about things nobody could guess.
 
 Like a limit in a brief, a note is a request. A real agent can miss it.
 

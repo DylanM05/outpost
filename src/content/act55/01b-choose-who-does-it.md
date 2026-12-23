@@ -34,6 +34,8 @@ Three questions help you decide what to hand over. Do I know what I want? Can I 
 
 The answer can change. Write a test, and a job that wasn't checkable becomes one you can hand over.
 
+There's one more question while you're learning: do I want to be able to do this myself? In a 2026 study by Anthropic, 52 engineers learned a new Python library. Those who worked with an AI assistant scored 50% on a quiz straight afterwards, and those who coded by hand scored 67%. Within the first group, people who asked for explanations tended to do better than people who only took the code. It's a small study, but the habit is cheap: ask why, and don't merge a change you couldn't explain to someone else.
+
 ## Hints
 
 1. Test the questions in the order the Objective gives them. The first one that applies decides.

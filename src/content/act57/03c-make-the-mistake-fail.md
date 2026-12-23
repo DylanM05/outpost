@@ -38,7 +38,7 @@ if grep -n "TODO" docs/*.md; then
 fi
 ```
 
-A brief can forget the check. Git can run it before every commit if you put a script in `.git/hooks/pre-commit` and make it executable. Each clone needs its own copy, and `git commit --no-verify` skips it, so shared projects also run their checks on the server.
+A brief can forget the check. Many agents have **hooks**: commands the tool runs by itself, for example whenever the agent tries to finish, sending it back to work if the check fails. Git has its own. It can run the check before every commit if you put a script in `.git/hooks/pre-commit` and make it executable. Each clone needs its own copy, and `git commit --no-verify` skips it, so shared projects also run their checks on the server.
 
 An agent can edit a check as easily as any other file. If a diff touches one, read that part first. And keep notes for judgement: no script can tell you whether a name is clear.
 
