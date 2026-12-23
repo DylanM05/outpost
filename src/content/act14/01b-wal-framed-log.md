@@ -10,7 +10,7 @@ skills: storage-engines
 
 ## Briefing
 
-When power fails mid-disk-write, the last record in a WAL file can be **half-written ("torn")** or contain flipped bytes. Every real storage engine (SQLite, PostgreSQL, RocksDB) wraps each WAL record with a **length prefix** and a **CRC32 checksum** so crash recovery detects torn tails and stops cleanly right before the corruption!
+When power fails mid-disk-write, the last record in a WAL file can be **half-written ("torn")** or contain flipped bytes. Storage engines store a **checksum** with what they log. PostgreSQL and RocksDB use a CRC, and SQLite uses its own checksum. Here each record gets a **length prefix** and a **CRC32 checksum**, so crash recovery detects torn tails and stops cleanly right before the corruption!
 
 ## Objective
 
@@ -30,7 +30,9 @@ Write two functions:
 
 ## Concept
 
-Notice why `recover_wal` stops at the first bad frame and returns `valid_bytes`: once the WAL tail is torn by a crash, the engine truncates the file at `valid_bytes` and resumes appending fresh records from a clean boundary — preserving 100% of every valid record written before the outage!
+Notice why `recover_wal` stops at the first bad frame and returns `valid_bytes`: once the WAL tail is torn by a crash, the engine truncates the file at `valid_bytes` and resumes appending fresh records from a clean boundary — keeping every record before the first bad frame.
+
+A checksum finds damage, but it can't make a write reach the disk. The operating system may hold written data in memory for a while. A real engine calls `os.fsync(file.fileno())` after appending the commit record and only then tells the client that the commit succeeded.
 
 ## Hints
 

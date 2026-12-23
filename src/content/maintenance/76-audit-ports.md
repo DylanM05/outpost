@@ -30,10 +30,9 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Split each port string on `":"`:
-   - 2 parts (`host:container`) -> exposed, host port is `int(parts[0])`.
-   - 3 parts (`bind_ip:host:container`) -> exposed only if `parts[0] in ("0.0.0.0", "")`, host port is `int(parts[1])`.
-2. Return `sorted(found)`.
+1. Count the parts after splitting each port string on `":"`.
+2. Two parts mean `host:container`, which is always exposed. Three parts mean `bind_ip:host:container`, which is exposed only when the bind IP is `0.0.0.0`.
+3. The host port is the second part from the end in both forms. Convert it with `int()` and sort the pairs.
 
 ## Starter
 

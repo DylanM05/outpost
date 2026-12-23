@@ -37,6 +37,8 @@ else:
     lines = open(args.logfile)
 ```
 
+There's no `with` here, because standard input shouldn't be closed the same way. The file closes when the program ends, which is fine for a short command.
+
 Use `cp source destination` to copy a file under a new name while keeping the original.
 
 Installing a program means putting an executable copy of it in a folder on the `PATH`. Its name doesn't need an extension: the shebang line tells the system what runs it, which is why `ls` isn't called `ls.exe`. Keep editing `logscan/logscan.py`, and copy it to `~/bin/logscan` again whenever you change it.

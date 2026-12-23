@@ -25,7 +25,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Wire type occupies the lowest 3 bits (`tag & 0x07`), and `field_number` sits above it (`tag >> 3`).
+1. Three low bits hold the wire type. Shifting left by three makes room for them.
+2. Wire type occupies the lowest 3 bits (`tag & 0x07`), and `field_number` sits above it (`tag >> 3`).
 
 ## Starter
 

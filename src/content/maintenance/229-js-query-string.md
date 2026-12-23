@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Parse with `const u = new URL(urlStr);`, mutate `u.searchParams`, and return `u.toString()`.
+1. Parse the URL instead of editing the text. Its `searchParams` can set and delete one parameter at a time.
+2. Parse with `const u = new URL(urlStr);`, mutate `u.searchParams`, and return `u.toString()`.
 
 ## Starter
 

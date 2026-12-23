@@ -42,7 +42,7 @@ for ch in word:
     current = current[ch]
 ```
 
-The only difference is the final line: `starts_with` returns `True` as soon as the prefix path exists (as long as the trie isn't empty for `""`), while `exists` returns `self.end_symbol in current`.
+The only difference is the final line: `starts_with` returns `True` once the prefix path exists, while `exists` returns `self.end_symbol in current`. The empty prefix `""` matches any word, so it returns `True` only when the trie holds at least one.
 
 ## Hints
 

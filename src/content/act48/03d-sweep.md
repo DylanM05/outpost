@@ -140,6 +140,21 @@ expect("Remove a page at its deadline",len(c.entries),0)
 c.Sweep(100)
 expect("Repeat empty sweep",len(c.entries),0)
 expect("Lock released",c.mu.TryLock(),true)
+
+{
+    held := &Cache{}
+    held.mu.Lock()
+    done := make(chan bool, 1)
+    go func() { held.Sweep(0); done <- true }()
+    for i := 0; i < 50; i++ {
+        turn := make(chan bool)
+        go func() { turn <- true }()
+        <-turn
+    }
+    expect("Sweep waits while the lock is held", len(done), 0)
+    held.mu.Unlock()
+    <-done
+}
 ```
 
 ## Solution

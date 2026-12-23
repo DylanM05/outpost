@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Validate `len(mask_key) == 4` first, then XOR each byte `i` with `mask_key[i % 4]`.
+1. The four key bytes repeat along the payload. Which key byte goes with byte 5?
+2. Validate `len(mask_key) == 4` first, then XOR each byte `i` with `mask_key[i % 4]`.
 
 ## Starter
 

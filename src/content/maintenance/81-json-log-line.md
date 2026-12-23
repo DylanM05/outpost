@@ -22,7 +22,7 @@ Write `format_log(level, event, request_id, **fields)`:
   - `"level"`: `level.upper()`
   - `"event"`: `event`
   - `"request_id"`: `request_id`
-- The core keys (`level`, `event`, `request_id`) must never be overwritten if also present in `fields`, and the output must contain no unescaped newline characters.
+- The output must contain no unescaped newline characters.
 
 ```python
 format_log("warn", "retry", "req-9", attempt=2)

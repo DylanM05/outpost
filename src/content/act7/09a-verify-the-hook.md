@@ -24,7 +24,7 @@ Tables already exist in `conn`:
 
 Behavior:
 
-1. Read `X-Signature` (case-insensitive) from `request["headers"]`. Compute the expected HMAC-SHA256 hex digest of `request["body"].encode("utf-8")` with `secret.encode("utf-8")`. If missing or `not hmac.compare_digest(sig, expected)`, return `(401, {"error": "invalid signature"})`.
+1. Read `X-Signature` (case-insensitive) from `request["headers"]`. Compute the expected HMAC-SHA256 hex digest of `request["body"].encode("utf-8")` with `secret.encode("utf-8")`. If the header is missing, contains non-ASCII text (`compare_digest` raises `TypeError` for it) or doesn't match with `hmac.compare_digest(sig, expected)`, return `(401, {"error": "invalid signature"})`.
 2. Parse `request["body"]` as JSON: expects `{"event_id": str, "sku": str, "delta": int}` (`delta > 0`). If invalid JSON or missing/bad fields, return `(400, {"error": "invalid payload"})`.
 3. Check if `event_id` is already in `processed_events`:
    - If already processed, **do not modify `inventory`**, and return `(200, {"status": "duplicate"})`.
@@ -106,6 +106,22 @@ ev_new = _signed({"event_id": "evt-3", "sku": "ROPE", "delta": 4})
 expect("webhook creates new SKU via upsert", lambda: (get("handle_webhook")(conn, ev_new, SECRET), conn.execute("SELECT quantity FROM inventory WHERE sku='ROPE'").fetchone()[0]), ((200, {"status": "applied"}), 4))
 expect("bad delta <= 0 rejected with 400", lambda: get("handle_webhook")(conn, _signed({"event_id": "evt-4", "sku": "FUEL", "delta": 0}), SECRET)[0], 400)
 expect("missing signature rejected with 401", lambda: get("handle_webhook")(conn, {"headers": {}, "body": '{"event_id":"e","sku":"FUEL","delta":1}'}, SECRET)[0], 401)
+expect("both writes are committed", lambda: conn.in_transaction, False, "Call conn.commit() after both writes.")
+
+def _crash(event, action):
+    # Fail one of the two writes, then drop whatever was not committed.
+    conn.execute(f"CREATE TEMP TRIGGER crash BEFORE {event} BEGIN SELECT RAISE(ABORT, 'crash'); END")
+    safe(action)
+    conn.rollback()
+    conn.execute("DROP TRIGGER IF EXISTS crash")
+
+def _survives(event):
+    _crash(event, lambda: get("handle_webhook")(conn, _signed({"event_id": event, "sku": "FUEL", "delta": 7}), SECRET))
+    recorded = conn.execute("SELECT COUNT(*) FROM processed_events WHERE event_id = ?", (event,)).fetchone()[0]
+    return conn.execute("SELECT quantity FROM inventory WHERE sku='FUEL'").fetchone()[0] - 7 * recorded
+expect("a crash between the writes keeps the receipt and the stock in step", lambda: _survives("UPDATE ON inventory"), 15, "Commit once, after both writes.")
+start = conn.execute("SELECT quantity FROM inventory WHERE sku='FUEL'").fetchone()[0]
+expect("the same holds when the receipt fails", lambda: _survives("INSERT ON processed_events"), start, "Commit once, after both writes.")
 ```
 
 ## Solution
@@ -121,7 +137,7 @@ def handle_webhook(conn, request, secret):
     sig = headers.get("x-signature", "")
     raw_body = request.get("body", "")
     expected = hmac.new(secret.encode("utf-8"), raw_body.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
+    if not sig.isascii() or not hmac.compare_digest(sig, expected):
         return (401, {"error": "invalid signature"})
 
     try:

@@ -15,6 +15,8 @@ Fetching 50 posts and then resolving each post's `author` individually fires **5
 
 If callers request IDs A, B and A, one batch can fetch two distinct IDs. The callers must still receive three results in their requested order.
 
+In the JavaScript library, `load` returns a promise and waits briefly so that separate calls can share a batch. This version runs at once, so only keys passed together to `load_many` are batched. Calling `load` in a loop still makes one query per new key.
+
 ## Objective
 
 Implement `DataLoader(batch_fn)` with `load`, `load_many`, `prime`, and `clear`.
@@ -31,16 +33,9 @@ Implement `DataLoader(batch_fn)` with `load`, `load_many`, `prime`, and `clear`.
 
 ## Hints
 
-1. Deduplicating `missing` while preserving order is just:
-   ```python
-   missing = []
-   seen = set()
-   for k in keys:
-       if k not in self.cache and k not in seen:
-           seen.add(k)
-           missing.append(k)
-   ```
-2. If all requested keys are already cached, do NOT invoke `batch_fn([])` at all!
+1. Build a `missing` list in the order keys arrive. A `seen` set tells you whether you already added a key.
+2. Skip `batch_fn` when `missing` is empty. Otherwise check the length of its result before you store anything.
+3. Build the returned list from `self.cache` by walking the caller’s original `keys`, duplicates included.
 
 ## Starter: guided
 

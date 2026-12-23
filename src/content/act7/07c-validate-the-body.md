@@ -22,7 +22,7 @@ Write `parse_json_body(request, schema)`.
   2. Parse `request.get("body", "")` with `json.loads`. If invalid JSON or not a JSON object (`dict`), return `(400, {"error": "invalid json object"})`.
   3. For each `field, expected_type` in `schema.items()`:
      - If `field` is missing from the object, return `(400, {"error": f"missing field: {field}"})`.
-     - Check the type: reject `bool` when `expected_type is int` (and reject `int` when `expected_type is bool`). If wrong type, return `(400, {"error": f"invalid field: {field}"})`.
+     - Check the type: reject `bool` when `expected_type is int` (and reject `int` when `expected_type is bool`). If wrong type, return `(400, {"error": f"invalid field: {field}"})`. JSON `3` decodes to an `int`, so a `float` field needs `3.0`.
   4. If everything passes, return `(200, data)`.
 
 ```python
@@ -121,6 +121,8 @@ expect(
     lambda: get("parse_json_body")(req('[1, 2, 3]'), {})[0],
     400,
 )
+expect("the error names the missing field", lambda: get("parse_json_body")(req('{"sku": "FUEL"}'), {"sku": str, "qty": int})[1], {"error": "missing field: qty"})
+expect("the error names the invalid field", lambda: get("parse_json_body")(req('{"qty": "three"}'), {"qty": int})[1], {"error": "invalid field: qty"})
 ```
 
 ## Solution

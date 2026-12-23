@@ -140,12 +140,12 @@ function createGuardedState(initial, validators = {}, { readOnly = false } = {})
       },
       set(obj, prop, value, receiver) {
         if (readOnly) {
-          throw new TypeError("Cannot mutate read-only guarded state");
+          throw new TypeError("State is read-only");
         }
         const fullPath = prefix ? `${prefix}.${String(prop)}` : String(prop);
         const validator = validators[fullPath] ?? validators[prop];
         if (typeof validator !== "function" || validator(value) !== true) {
-          throw new TypeError(`Validation failed for "${fullPath}"`);
+          throw new TypeError(`Invalid value for ${fullPath}`);
         }
         const oldValue = obj[prop];
         const ok = Reflect.set(obj, prop, value, receiver);
@@ -154,7 +154,7 @@ function createGuardedState(initial, validators = {}, { readOnly = false } = {})
       },
       deleteProperty(obj, prop) {
         if (readOnly) {
-          throw new TypeError("Cannot delete from read-only guarded state");
+          throw new TypeError("State is read-only");
         }
         return Reflect.deleteProperty(obj, prop);
       },

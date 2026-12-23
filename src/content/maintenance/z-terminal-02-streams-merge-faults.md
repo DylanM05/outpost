@@ -16,7 +16,7 @@ The east and west relays keep separate logs, and their operators don't agree on 
 
 ## Objective
 
-Write every fault line from `~/logs/east.log` and `~/logs/west.log` into `~/reports/faults.txt`, earliest first. Each line should appear exactly as it is in the log, with no file names added.
+Write every fault line from `~/logs/east.log` and `~/logs/west.log` into `~/reports/faults.txt`, earliest first. Each line should appear exactly as it is in the log, with no file names added. Build the list with a pipeline that uses `sort`.
 
 ## Concept
 

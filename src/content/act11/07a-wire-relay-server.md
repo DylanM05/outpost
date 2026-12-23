@@ -78,6 +78,9 @@ def _serialize(status_code, body=b"", headers=None):
         if k.lower() != "content-length":
             clean[k] = v
     clean["Content-Length"] = str(len(raw_body))
+    if status_code == 204:
+        raw_body = b""
+        del clean["Content-Length"]
     lines = [f"HTTP/1.1 {status_code} {reason}"]
     for k in sorted(clean, key=lambda s: s.lower()):
         lines.append(f"{k}: {clean[k]}")
@@ -132,7 +135,7 @@ def _decode_chunked_at(raw, start):
         if crlf == -1:
             raise _Incomplete()
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)

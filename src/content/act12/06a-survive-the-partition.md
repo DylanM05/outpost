@@ -128,6 +128,30 @@ def test_node_failure_recovery_and_consistent_routing():
     return (st, r1 == r2 and r1 is not None)
 
 expect("heals pods after node failure and routes deterministically", test_node_failure_recovery_and_consistent_routing, ({"old": 0, "new": 3}, True))
+def test_cordoned_only_node():
+    cl = RC()
+    cl.add_node("n1", cpu=1000, mem=1024)
+    cl.cordon_node("n1")
+    cl.set_deployment("prod", "api", "api:1", replicas=1, cpu=100, mem=100, labels={"svc": "api"})
+    return cl.reconcile_step("prod", "api")
+expect("a cordoned node receives no new pods", test_cordoned_only_node, {"old": 0, "new": 0})
+
+def test_live_lease_blocks_rival():
+    cl = RC(lease_ttl=10)
+    return cl.elect_leader("a", now=0), cl.elect_leader("b", now=5), cl.elect_leader("a", now=6), cl.elect_leader("b", now=15), cl.elect_leader("b", now=16)
+expect("a live lease blocks a rival and renews for its holder", test_live_lease_blocks_rival, (1, None, 1, None, 2))
+
+def test_refund():
+    cl = RC()
+    cl.add_node("n1", cpu=1000, mem=1024)
+    cl.set_deployment("prod", "api", "api:1", replicas=2, cpu=500, mem=512, labels={"svc": "api"})
+    for _ in range(3):
+        cl.reconcile_step("prod", "api")
+    cl.set_deployment("prod", "api", "api:2", replicas=2, cpu=500, mem=512, labels={"svc": "api"})
+    for _ in range(6):
+        st = cl.reconcile_step("prod", "api", max_surge=0, max_unavailable=1)
+    return st
+expect("an in-place upgrade reuses the capacity of terminated pods", test_refund, {"old": 0, "new": 2})
 ```
 
 ## Solution

@@ -26,7 +26,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `n.to_bytes(2, "big")` and `int.from_bytes(raw[i : i + 2], "big")`.
+1. Integers have a method that turns them into a fixed number of bytes, and `int` has one that reads them back.
+2. Use `n.to_bytes(2, "big")` and `int.from_bytes(raw[i : i + 2], "big")`.
 
 ## Starter
 

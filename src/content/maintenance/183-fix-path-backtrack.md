@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Track a `seen` set while walking `cur = came_from[cur]` so any cycle returns `None`, verify `cur == start`, and call `path.reverse()` before returning!
+1. Print the starter's path for the first example. Then ask what happens when the walk ends somewhere other than `start`.
+2. Track a `seen` set while walking `cur = came_from[cur]` so any cycle returns `None`, verify `cur == start`, and call `path.reverse()` before returning!
 
 ## Starter
 

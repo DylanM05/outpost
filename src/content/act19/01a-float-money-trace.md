@@ -10,7 +10,7 @@ skills: financial-ledgers, reading-code
 
 ## Briefing
 
-Binary floating-point numbers cannot represent `0.1` or `0.2` exactly — summing ten dimes in `float` drifts off by a tiny fraction and breaks exact equality checks! Real ledgers store integer **minor units** (cents) instead.
+Binary floating-point numbers cannot represent `0.1` or `0.2` exactly — summing ten dimes in `float` drifts off by a tiny fraction and breaks exact equality checks! Ledgers use an exact representation instead, often integer **minor units** such as cents.
 
 ## Objective
 
@@ -19,6 +19,8 @@ Trace the float vs. integer-cent comparison below and predict **every line it pr
 ## Concept
 
 A decimal fraction such as 0.1 has a repeating binary expansion. Storing it in a float rounds it to a nearby representable number. Each addition can round again. Integer cents represent whole cents exactly.
+
+Python’s `decimal.Decimal` and SQL’s `NUMERIC` type are other common exact choices. Build a `Decimal` from text, as in `Decimal("0.10")`. `Decimal(0.10)` copies the float’s error. Some currencies have no minor unit and others have three decimal places, so keep the currency beside the amount.
 
 ## Hints
 
@@ -49,4 +51,4 @@ $1.05
 
 ## Restored
 
-You see firsthand why production payment ledgers compute exclusively in integer minor units.
+You can explain why payment ledgers avoid binary floats and store exact amounts.

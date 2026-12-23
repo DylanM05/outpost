@@ -140,6 +140,16 @@ invalid := func(req *http.Request) (*http.Response,error) {
 }
 _, invalidErr := fetch(invalid,"https://bad%xx","W","3")
 expect("Construction error",!called && invalidErr != nil,true)
+
+cutBody, cutSource := io.Pipe()
+go func() {
+    cutSource.Write([]byte(valid))
+    cutSource.CloseWithError(opFmt.Errorf("link lost"))
+}()
+cut, cutErr := fetch(func(req *http.Request) (*http.Response,error) {
+    return &http.Response{StatusCode:200,Body:cutBody},nil
+},"https://bay.example","A","1")
+expect("Read failure after a complete object",cut == 0 && cutErr != nil,true)
 ```
 
 ## Solution

@@ -112,6 +112,13 @@ def _expired_self_write():
     except PermissionError:
         return b.release_lock(999) is False
 expect("rejects writes after lock TTL even before another client acquires", _expired_self_write, True)
+def _bad_ttl():
+    try:
+        get("StateBackend")().acquire_lock("a", now=0, ttl=0)
+    except ValueError:
+        return True
+    return False
+check("a lock needs a positive ttl", _bad_ttl)
 ```
 
 ## Solution

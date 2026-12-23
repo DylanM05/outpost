@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use optional chaining `?.` paired with nullish coalescing `??` on every field.
+1. `||` replaces every falsy value. Which operator replaces only `null` and `undefined`?
+2. Use optional chaining `?.` paired with nullish coalescing `??` on every field.
 
 ## Starter
 

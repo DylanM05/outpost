@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Join `depots d INNER JOIN shipments s ON s.depot_id = d.id`, `GROUP BY d.id, d.name`, `HAVING SUM(s.quantity) >= ?`, and `ORDER BY total DESC, d.name ASC`.
+1. You need one total per depot, and the limit applies to that total. Which clause filters after grouping?
+2. Join `depots d INNER JOIN shipments s ON s.depot_id = d.id`, `GROUP BY d.id, d.name`, `HAVING SUM(s.quantity) >= ?`, and `ORDER BY total DESC, d.name ASC`.
 
 ## Starter
 

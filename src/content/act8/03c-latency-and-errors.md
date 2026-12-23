@@ -37,9 +37,9 @@ Use the nearest-rank percentile formula on the sorted durations `s` of length `n
 
 The **RED metrics** (Rate, Errors, Duration) are the foundation of service monitoring:
 
-- **Rate**: how many requests are arriving (`total`).
+- **Rate**: how many requests arrive in a period, such as each second. Here you count the `total` in one batch of logs.
 - **Errors**: `5xx` server failures (separate from `4xx` user typos!).
-- **Duration**: `p50` (typical experience) and `p95` (tail latency experienced by the slowest 5% of requests).
+- **Duration**: `p50` (typical experience) and `p95` (95% of requests took this long or less, so the slowest 5% took at least about this long).
 
 Grouping durations by `path` immediately points you to which endpoint is dragging down the service.
 

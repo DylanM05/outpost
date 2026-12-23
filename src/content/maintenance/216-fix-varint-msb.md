@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Mask the payload bits with `(b & 0x7F) << shift` instead of `b << shift`!
+1. Seven bits of each byte are data. What does the eighth bit add to the value if you leave it in?
+2. Mask the payload bits with `(b & 0x7F) << shift` instead of `b << shift`!
 
 ## Starter
 

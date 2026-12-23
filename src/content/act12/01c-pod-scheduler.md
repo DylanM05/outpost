@@ -102,6 +102,13 @@ nodes = [
 ]
 expect("tie-breaks equal resources by node name ascending", lambda: get("schedule_pod")(nodes, {"cpu": 500, "mem": 512}), "a")
 expect("returns None when no node has enough memory", lambda: get("schedule_pod")(nodes, {"cpu": 100, "mem": 4096}), None)
+busy = [
+    {"name": "a", "ready": True, "free_cpu": 100, "free_mem": 8192, "labels": {}, "taints": []},
+    {"name": "b", "ready": True, "free_cpu": 900, "free_mem": 1024, "labels": {}, "taints": []},
+    {"name": "c", "ready": True, "free_cpu": 900, "free_mem": 2048, "labels": {}, "taints": []},
+]
+expect("equal CPU goes to the node with more free memory", lambda: get("schedule_pod")(busy, {"cpu": 500, "mem": 512}), "c")
+expect("returns None when no node has enough CPU", lambda: get("schedule_pod")(busy, {"cpu": 1000, "mem": 512}), None)
 ```
 
 ## Solution

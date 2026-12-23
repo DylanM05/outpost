@@ -26,7 +26,7 @@ Each step uses the result of the previous step.
 ## Hints
 
 1. Append exactly once per input, including zero.
-2. Run the visible examples again after your change.
+2. `history[0] = total` writes to the same slot every time. `push` adds a new entry.
 
 ## Starter
 

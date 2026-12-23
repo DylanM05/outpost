@@ -15,6 +15,16 @@ When producers push telemetry events at irregular intervals while consumers proc
 
 ## Concept
 
+A function written with `function*` is a **generator**. Each `yield` hands one value to the reader and pauses until the reader asks for the next. An `async function*` can also `await` between values, and `for await...of` reads from it:
+
+```javascript
+async function* double(items) {
+  for await (const n of items) yield n * 2;
+}
+```
+
+A class becomes readable by `for await` when it has a generator method named `[Symbol.asyncIterator]`.
+
 If a value arrives first, buffer it. If the reader arrives first, keep its resolver until a value is available. Closing the channel must also release readers waiting for a value.
 
 ## Objective

@@ -25,9 +25,9 @@ Match each mode with its multiplier and display label. Check the order of the ke
 
 ## Hints
 
-1. `MODES.boost` is `1.5`, so `scalePower(100, "boost")` prints `150`.
-2. `Object.keys(MODES).join(",")` prints `"eco,normal,boost"`.
-3. `labels.eco` is `"Low"`, and `scalePower(40, "eco")` is `20`.
+1. `Object.keys` lists these keys in the order they were written.
+2. `MODES` holds multipliers and `LABELS` holds text. Which one does `scalePower` read?
+3. Work out each `${...}` part of the last line separately, then put the colon between them.
 
 ## Program
 

@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Split on `","`, strip each piece, and if `"="` is in the token split once (`k, v = tok.split("=", 1)`), converting `v` with `int(v)` when `v.isdigit()`.
+1. Handle one comma-separated piece at a time. Some pieces have an `=` and some do not.
+2. Split on `","`, strip each piece, and if `"="` is in the token split once (`k, v = tok.split("=", 1)`), converting `v` with `int(v)` when `v.isdigit()`.
 
 ## Starter
 

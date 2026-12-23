@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `if old_attrs == new_attrs: return "no-op"`, then test if any key `k` where `old_attrs.get(k, sentinel) != new_attrs.get(k, sentinel)` is in `immutable_keys`.
+1. A key can be changed, added or removed. Collect every key from both dictionaries before comparing.
+2. Check `if old_attrs == new_attrs: return "no-op"`, then test if any key `k` where `old_attrs.get(k, sentinel) != new_attrs.get(k, sentinel)` is in `immutable_keys`.
 
 ## Starter
 

@@ -81,6 +81,12 @@ def undef():
         return True
 check("undefined variable raises NameError", undef)
 expect("floor division 7 / 2 == 3", lambda: get("eval_ast")(("bin", "/", ("num", 7), ("num", 2)), {}), 3)
+def compare(op):
+    return [get("eval_ast")(("bin", op, ("num", a), ("num", 5)), {}) for a in (4, 5, 6)]
+for op, want in [("==", [False, True, False]), ("!=", [True, False, True]), ("<", [True, False, False]),
+                 ("<=", [True, True, False]), (">", [False, False, True]), (">=", [False, True, True])]:
+    expect(f"4, 5 and 6 {op} 5", lambda: compare(op), want)
+expect("subtraction keeps operand order", lambda: get("eval_ast")(("bin", "-", ("num", 7), ("num", 2)), {}), 5)
 ```
 
 ## Solution

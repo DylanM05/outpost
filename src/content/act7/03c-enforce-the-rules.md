@@ -27,19 +27,16 @@ add_supply(conn, "BAD-1", "Broken", "fuel", -3)         # (False, "integrity err
 
 ## Concept
 
-When you execute an `INSERT`, SQLite's cursor gives you `cursor.lastrowid` — the auto-generated `id` of the row you just inserted:
+When you execute an `INSERT`, SQLite's cursor gives you `cursor.lastrowid` — the auto-generated `id` of the row you just inserted. This example adds a row to a different table:
 
 ```python
 try:
-    cur = conn.execute(
-        "INSERT INTO supplies (sku, name, category, quantity) VALUES (?, ?, ?, ?)",
-        (sku, name, category, quantity),
-    )
+    cur = conn.execute("INSERT INTO depots (name) VALUES (?)", (name,))
     conn.commit()
-    return (True, cur.lastrowid)
+    print("new depot", cur.lastrowid)
 except sqlite3.IntegrityError as exc:
     conn.rollback()
-    return (False, str(exc))
+    print("refused:", exc)
 ```
 
 Notice the `?` placeholders: the values are passed separately as a tuple, never glued into the SQL string with `+` or f-strings.

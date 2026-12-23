@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Subtract `set(ignore_keys)` from `set(recorded) | set(live)` and use a sentinel for missing keys.
+1. Remove the ignored keys first. Then check how the starter treats a key that is missing on one side and `None` on the other.
+2. Subtract `set(ignore_keys)` from `set(recorded) | set(live)` and use a sentinel for missing keys.
 
 ## Starter
 

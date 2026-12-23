@@ -80,9 +80,10 @@ What was the beacon's power in the last commit?
 check("You looked at the changes with git diff", lambda: git_calls("diff"), "Run git diff in ~/tools.")
 expect(
     "You reported the power before the change",
-    answer().rstrip("%"),
+    answer(),
     "40",
     "Read the line starting with - next to POWER.",
+    accept=lambda value: re.fullmatch(r"-?\s*(POWER\s*=\s*)?40\s*%?", value, re.I) is not None,
     reveal=False,
 )
 ```

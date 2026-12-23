@@ -59,7 +59,7 @@ expect("Deadline", lambda: get("stale")(40,43,3), True)
 ```python
 expect("Zero grace period", lambda: get("stale")(8,8,0), True)
 expect("Expired", lambda: get("stale")(4,100,5), True)
-check("No clock or console access", lambda: not uses("time","datetime","print","input"))
+check("No clock or console access", lambda: not uses("import","print","input"), "Work from the three arguments. Nothing needs importing or printing.")
 ```
 
 ## Solution

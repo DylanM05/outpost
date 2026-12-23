@@ -35,7 +35,7 @@ Any unknown route returns `404`.
 Notice how every layer we built snaps together cleanly:
 
 - **HTTP status codes tell the story:** `201 Created` on new resources, `400 Bad Request` on bad input, `401 Unauthorized` on bad/missing auth, `409 Conflict` on duplicate unique keys, `404 Not Found` on unknown paths.
-- **Passing `now_fn`** (defaulting to a clock function) makes token expiration 100% testable without sleeping!
+- **Passing `now_fn`** lets a test choose the time, so you can check token expiry without waiting. The default here is always `1000`. A real server would pass `time.time`.
 
 ## Hints
 

@@ -24,13 +24,13 @@ Implement `ProtocolGateway(user_batch_fn, posts_data)`.
 - `user_batch_fn(ids)`: takes a list of unique author IDs and returns a matching list of user dicts `{"id": int, "name": str}` (aligned 1-to-1).
 - **1. WebSocket Upgrade & Frame Relay:**
   - `ws_upgrade(headers)` -> validates RFC 6455 upgrade headers (`Upgrade: websocket`, `Connection` contains `upgrade`, `Sec-WebSocket-Version: 13`, non-empty `Sec-WebSocket-Key`) and returns `(101, {"Upgrade": "websocket", "Connection": "Upgrade", "Sec-WebSocket-Accept": accept})` or `(400, {})`.
-  - `ws_handle_frame(frame_bytes)` -> decodes one (possibly masked) RFC 6455 frame:
+  - `ws_handle_frame(frame_bytes)` -> decodes one RFC 6455 frame, masked or not. (A real server closes the connection on an unmasked client frame.)
     - If `opcode == 9` (PING): returns an unmasked PONG frame (`opcode = 10`) echoing the exact same payload!
     - If `opcode == 1` (TEXT): records the UTF-8 decoded message in `self.ws_messages` and returns an unmasked TEXT frame (`opcode = 1`) with payload `b"ACK:" + payload`!
 - **2. Protobuf-over-gRPC Telemetry Ingest:**
   - `grpc_ingest(grpc_stream_bytes)` -> decodes every 5-byte length-prefixed gRPC frame (supporting flag `0` raw and flag `1` gzip), decodes each frame's Protobuf payload using schema `{1: "varint", 2: "str"}` (ignoring unknown future fields!), stores `{"sensor_id": msg[1], "status": msg[2]}` into `self.telemetry`, and returns the count of ingested messages.
 - **3. Batched GraphQL Query Endpoint:**
-  - `graphql(query_str, max_depth=4)` -> parses `query_str` (same syntax as `parse_gql_query`), enforces `max_depth`, and executes against a fresh per-request `DataLoader(user_batch_fn)` supporting root field `posts` returning each post with `"id"`, `"title"`, and nested `"author"` resolved in a **single batched `user_batch_fn` call** for all posts in the query!
+  - `graphql(query_str, max_depth=4)` -> parses `query_str` (same syntax as `parse_gql_query`, with `ValueError` for a malformed query), enforces `max_depth`, and executes against a fresh per-request `DataLoader(user_batch_fn)` supporting root field `posts` returning each post with `"id"`, `"title"`, and nested `"author"` resolved in a **single batched `user_batch_fn` call** for all posts in the query!
   - Returns `{"data": ..., "errors": [...]}`.
 
 ## Hints
@@ -187,6 +187,12 @@ expect("rejects bad WebSocket upgrades and overly deep GraphQL queries", _depth_
     400,
     {"data": None, "errors": ["query depth exceeded"]},
 ))
+def _two_messages():
+    gw = get("ProtocolGateway")(lambda ids: [], [])
+    first, second = b"\x08\x01\x12\x02ok", b"\x08\x02\x12\x03low"
+    data = b"".join(_struct.pack("!BI", 0, len(m)) + m for m in (first, second))
+    return gw.grpc_ingest(data), gw.telemetry
+expect("ingests every raw message in the stream", _two_messages, (2, [{"sensor_id": 1, "status": "ok"}, {"sensor_id": 2, "status": "low"}]))
 ```
 
 ## Solution
@@ -276,19 +282,20 @@ def _parse_gql(src):
 
     def eat(kind, val=None):
         nonlocal pos
-        tk, tv = tokens[pos]
+        tk, tv = peek()
         if tk != kind or (val is not None and tv != val):
             raise ValueError(f"expected {val or kind}")
         pos += 1
         return tv
 
     def parse_args():
+        nonlocal pos
         eat("PUNCT", "(")
         args = {}
         while True:
             k = eat("IDENT")
             eat("PUNCT", ":")
-            tk, tv = tokens[pos]
+            tk, tv = peek()
             pos += 1
             if tk in ("INT", "STR"):
                 args[k] = tv
@@ -313,11 +320,16 @@ def _parse_gql(src):
             sub = parse_set() if peek() == ("PUNCT", "{") else None
             fields.append({"name": name, "args": args, "fields": sub})
         eat("PUNCT", "}")
+        if not fields:
+            raise ValueError("empty selection set")
         return fields
 
     if peek() == ("IDENT", "query"):
         pos += 1
-    return parse_set()
+    ast = parse_set()
+    if pos != len(tokens):
+        raise ValueError("unexpected trailing tokens")
+    return ast
 
 
 def _ast_depth(fields):
@@ -358,8 +370,12 @@ class ProtocolGateway:
         n = len(grpc_stream_bytes)
         count = 0
         while pos < n:
+            if pos + 5 > n:
+                raise ValueError("truncated gRPC header")
             flag, length = struct.unpack("!BI", grpc_stream_bytes[pos : pos + 5])
             pos += 5
+            if pos + length > n:
+                raise ValueError("truncated gRPC body")
             body = grpc_stream_bytes[pos : pos + length]
             pos += length
             if flag == 1:

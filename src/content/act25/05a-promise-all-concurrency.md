@@ -10,7 +10,7 @@ skills: js-async
 
 ## Briefing
 
-Calling `Promise.all(urls.map(fetch))` on 1,000 URLs opens 1,000 simultaneous connections and trips every rate limiter! A **concurrency-limited `mapWithLimit(items, limit, workerFn)`** runs at most `limit` promises at once while returning results in the **exact original input order**.
+Calling `Promise.all(urls.map(fetch))` on 1,000 URLs starts all 1,000 requests at once, which can overload a server or trip its rate limiter. A **concurrency-limited `mapWithLimit(items, limit, workerFn)`** runs at most `limit` promises at once while returning results in the **exact original input order**.
 
 ## Concept
 

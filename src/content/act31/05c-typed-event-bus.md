@@ -19,7 +19,7 @@ Implement `class TypedBus<Events extends Record<string, unknown>>`:
 - `on<K extends keyof Events>(event: K, listener: (payload: Events[K]) => void): () => void`
   - Registers `listener` for `event` and returns an unsubscribe function `() => void`.
 - `emit<K extends keyof Events>(event: K, payload: Events[K]): number`
-  - Invokes all current listeners for `event` in registration order (snapshot-safe if a listener unsubscribes during `emit`) and returns the number of listeners called.
+  - Takes a snapshot of the current listeners for `event`, calls them in registration order and returns how many it called. A listener added during `emit` waits for the next `emit`.
 - `listenerCount<K extends keyof Events>(event: K): number`
   - Returns the number of active listeners for `event`.
 
@@ -32,7 +32,7 @@ Implement `class TypedBus<Events extends Record<string, unknown>>`:
 ## Hints
 
 1. Declare `private listeners = new Map<keyof Events, Set<(payload: any) => void>>();`.
-2. In `emit`, snapshot with `[...set]` before iterating so unsubscribing inside a callback never skips the next listener.
+2. A loop over a `Set` also visits items added while it runs. Copy the set with `[...set]` before calling anyone.
 
 ## Starter: guided
 
@@ -113,6 +113,21 @@ expect("delivers payloads in order, supports unsubscribe, and returns invoked co
 ## Hidden checks
 
 ```javascript
+expect("a listener added during emit waits for the next emit", () => {
+  const bus = new (get("TypedBus"))();
+  const log = [];
+  let added = false;
+  bus.on("ping", () => {
+    log.push("first");
+    if (!added) {
+      added = true;
+      bus.on("ping", () => log.push("late"));
+    }
+  });
+  const counts = [bus.emit("ping", null), bus.emit("ping", null)];
+  return { log, counts };
+}, { log: ["first", "first", "late"], counts: [1, 2] });
+
 expect("unsubscribing during emit does not skip remaining listeners", () => {
   const bus = new (get("TypedBus"))();
   const log = [];

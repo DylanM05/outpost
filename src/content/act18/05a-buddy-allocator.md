@@ -109,6 +109,15 @@ def _oom_and_bad():
         double_free_caught = True
     return (a, oom, double_free_caught)
 expect("returns None when out of memory and rejects double free", _oom_and_bad, (0, None, True))
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+for size in [0, 12]:
+    check(f"an arena of size {size} raises ValueError", lambda: _raises(ValueError, lambda: get("BuddyAllocator")(size)))
+check("a request for zero units raises ValueError", lambda: _raises(ValueError, lambda: get("BuddyAllocator")(16).alloc(0)))
 ```
 
 ## Solution

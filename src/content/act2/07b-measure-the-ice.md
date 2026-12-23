@@ -128,6 +128,15 @@ pond = tracked_grid([
     "~~#~~~~",
 ])
 expect_grid("patch_size(5 by 7 map, 0, 0)", lambda: get("patch_size")(pond, 0, 0), 8, pond, budget=5 * 35)
+sheet = tracked_grid(["~" * 50 for _ in range(50)])
+expect_grid(
+    "patch_size(50 by 50 sheet, 0, 0)",
+    lambda: get("patch_size")(sheet, 0, 0),
+    2500,
+    sheet,
+    budget=5 * 2500,
+    hint="Use a list of squares to explore instead of recursion.",
+)
 ```
 
 ## Hidden checks

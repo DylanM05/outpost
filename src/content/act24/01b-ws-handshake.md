@@ -15,6 +15,10 @@ Every WebSocket connection begins as a standard HTTP/1.1 `GET` request asking to
 
 The client sends a text key. Using its decoded bytes instead of the original header text changes the handshake result. Keep the boundary between text and bytes explicit.
 
+This exercise answers every bad request with 400. For an unsupported version, RFC 6455 suggests 426 and requires a `Sec-WebSocket-Version` header naming the versions the server accepts.
+
+Browsers let any site open a WebSocket to your server and may send your cookies with it. A real server checks the `Origin` header before accepting the upgrade.
+
 ## Objective
 
 Implement `websocket_accept(sec_key)` and `handle_ws_upgrade(headers)`.

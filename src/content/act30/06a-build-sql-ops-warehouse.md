@@ -154,6 +154,44 @@ check(
     lambda: all(sql_uses(k) for k in ("STRICT", "GENERATED", "SAVEPOINT", "fts5", "FILTER")),
     "Use STRICT, GENERATED ALWAYS, SAVEPOINT, fts5, and FILTER (WHERE ...) in your warehouse script.",
 )
+
+check(
+    "require non-null values for every work_orders column except the key and total_cost",
+    lambda: {"sector", "status", "day", "hours", "rate", "notes"}
+    <= {row[1] for row in query("PRAGMA table_info(work_orders)") if row[3]},
+    "Use NOT NULL on each required column.",
+)
+
+expect("total_cost is a stored generated column",
+       lambda: [r[6] for r in query("PRAGMA table_xinfo(work_orders)") if r[1] == "total_cost"], [3])
+
+def _reject_unknown_status():
+    try:
+        conn.execute("""INSERT INTO work_orders (order_id, sector, status, day, hours, rate, notes)
+                        VALUES (20, 'west', 'lost', 1, 1, 1, 'unknown status')""")
+    except sqlite3.IntegrityError:
+        return True
+    return False
+
+check("reject a status other than open or done", _reject_unknown_status, "Add CHECK (status IN ('open', 'done')).")
+
+def _load_in_transaction():
+    # Rebuild from nothing and note whether each order was inserted inside a transaction.
+    for sql in ("DROP VIEW sector_kpi_pivot", "DROP TRIGGER trg_orders_ai", "DROP TABLE orders_fts", "DROP TABLE work_orders"):
+        conn.execute(sql)
+    loads = []
+    def watch(statement):
+        text = statement.upper()
+        if "INSERT" in text and "WORK_ORDERS" in text and "CREATE" not in text:
+            loads.append(conn.in_transaction)
+    conn.set_trace_callback(watch)
+    try:
+        run_user_sql()
+    finally:
+        conn.set_trace_callback(None)
+    return bool(loads) and all(loads)
+
+check("load every order inside the transaction", _load_in_transaction, "Put BEGIN before the first INSERT into work_orders.")
 ```
 
 ## Solution

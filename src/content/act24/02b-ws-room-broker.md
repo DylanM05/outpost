@@ -121,6 +121,23 @@ def _include_and_leave():
     b.leave("u1", "chat")
     return (recips, b.room_members("chat"), b.reap_stale(10))  # 10 - 0 == 10 (not > 10)
 expect("supports include_sender, leave, and exact heartbeat boundary", _include_and_leave, (["u1"], [], []))
+def _all_rooms():
+    b = get("RoomBroker")(10)
+    b.connect("gone", 0)
+    b.connect("here", 20)
+    for room in ["a", "b", "c"]:
+        b.join("gone", room)
+        b.join("here", room)
+    reaped = b.reap_stale(20)
+    return reaped, [b.room_members(room) for room in ["a", "b", "c"]], b.broadcast("c", "here", "hi")
+expect("a stale client leaves every room", _all_rooms, (["gone"], [["here"]] * 3, []))
+def _join_unknown():
+    try:
+        get("RoomBroker")(10).join("ghost", "a")
+    except KeyError:
+        return True
+    return False
+check("joining without a connection raises KeyError", _join_unknown)
 ```
 
 ## Solution

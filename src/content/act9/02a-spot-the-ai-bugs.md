@@ -1,7 +1,7 @@
 ---
 id: spot-the-ai-bugs
 kind: predict
-title: Spot the ai bugs
+title: Spot the AI bugs
 system: Review bench
 symbol: controller
 scene: console

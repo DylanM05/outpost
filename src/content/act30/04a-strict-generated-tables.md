@@ -105,6 +105,22 @@ expect(
     _test_constraints,
     [True, True],
 )
+
+check(
+    "require non-null sector, kwh and rate_cents",
+    lambda: {"sector", "kwh", "rate_cents"} <= {row[1] for row in query("PRAGMA table_info(power_bills)") if row[3]},
+    "Use NOT NULL on each required column.",
+)
+
+def _test_limits():
+    conn.execute("INSERT INTO power_bills (bill_id, sector, kwh, rate_cents) VALUES (5, 'west', 0, 10)")
+    try:
+        conn.execute("INSERT INTO power_bills (bill_id, sector, kwh, rate_cents) VALUES (6, 'west', 5, 0)")
+    except sqlite3.IntegrityError:
+        return True
+    return False
+
+check("accept zero kwh but reject a zero rate", _test_limits, "kwh may be 0. rate_cents must be greater than 0.")
 ```
 
 ## Solution

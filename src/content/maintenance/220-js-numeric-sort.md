@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Copy with `[...nums]` and pass `(a, b) => a - b` to `.sort()`.
+1. There are two faults. One changes the caller's array, and the other compares numbers as text.
+2. Copy with `[...nums]` and pass `(a, b) => a - b` to `.sort()`.
 
 ## Starter
 

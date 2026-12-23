@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. A clean `for (const step of asyncSteps) { acc = await step(acc); }` loop is clearer and easier to debug than `reduce` with Promises!
+1. Each step needs the previous result, so they cannot all start at once.
+2. A clean `for (const step of asyncSteps) { acc = await step(acc); }` loop is clearer and easier to debug than `reduce` with Promises!
 
 ## Starter
 

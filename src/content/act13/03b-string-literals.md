@@ -25,11 +25,11 @@ Write `parse_string_literal(source)` where `source` begins with `'"'` and ends w
   - `source` does not start with `'"'`
   - An unknown escape like `\q` appears
   - A trailing lone `\` or missing closing `'"'` occurs (unterminated string)
-  - Non-whitespace characters follow the closing quote (or any characters follow it!)
+  - Any character follows the closing quote, including a space
 
 ```python
 parse_string_literal(r'"hello \"ridge\"\n"')  # 'hello "ridge"\n'
-parse_string_literal(r'"path\\"' )             # 'path\\'
+parse_string_literal(r'"path\\"')              # 'path\\'
 ```
 
 ## Concept

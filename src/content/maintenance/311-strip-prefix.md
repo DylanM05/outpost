@@ -26,7 +26,7 @@ Only the initial prefix has special meaning.
 ## Hints
 
 1. Keep every character after the first six.
-2. Run the visible examples again after your change.
+2. `"radio.north.1".split(".")` has three parts, so taking one part loses the rest. `s.slice(6)` keeps everything after the prefix.
 
 ## Starter
 

@@ -81,6 +81,12 @@ free(v);
 ## Hidden checks
 
 ```c
+Value *used = malloc(sizeof *used);
+memset(used, 255, sizeof *used);
+free(used);
+Value *t = make_number(3);
+check("Tag on reused memory", op_size(t) >= sizeof *t && t->kind == NUMBER && t->as.number == 3, "malloc does not clear memory. Set the tag yourself.");
+free(t);
 Value *a = make_number(-5), *b = make_number(0);
 check("Independent tickets", op_live == 2 && op_size(a) >= sizeof *a && op_size(b) >= sizeof *b && a != b && a->kind == NUMBER && b->kind == NUMBER && a->as.number == -5 && b->as.number == 0, "Create one object per ticket.");
 if (a != b) free(b);

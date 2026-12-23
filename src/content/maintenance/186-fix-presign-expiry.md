@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `if now > expires: return False` (not `if now < expires:`)!
+1. Try the starter with `now = 900` and `expires = 1000`. Should that link still work?
+2. Check `if now > expires: return False` (not `if now < expires:`)!
 
 ## Starter
 

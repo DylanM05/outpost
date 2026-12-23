@@ -83,6 +83,7 @@ check("Already aligned", aligned_take(&b, 3, 4) == data + 8 && b.used == 11, "Do
 _Alignas(16) unsigned char data[16];
 Arena a = {data, 12, 9};
 check("No room for padding", !aligned_take(&a, 1, 8) && a.used == 9, "Keep the cursor on failure.");
+check("Padding uses up the space", !aligned_take(&a, 3, 2) && a.used == 9, "One byte of padding leaves room for only two more.");
 check("Invalid requests", !aligned_take(&a, 0, 1) && !aligned_take(&a, 2, 0) && !aligned_take(&a, (size_t)-1, 2) && a.used == 9, "Check before rounding or adding.");
 check("Exact fit", aligned_take(&a, 2, 2) == data + 10 && a.used == 12 && !op_calls, "Allow a tight fit.");
 ```

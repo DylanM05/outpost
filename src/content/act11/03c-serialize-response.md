@@ -22,7 +22,8 @@ Write `build_response(status_code, body=b"", headers=None)`:
 - Start with `f"HTTP/1.1 {status_code} {reason}\r\n"`.
 - Copy any user-supplied `headers` (a `dict` or `None`).
   - **Reject** any header name or value containing `"\r"` or `"\n"` with `ValueError` (**HTTP header injection / response splitting defense**!).
-  - Always set `"Content-Length"` to `str(len(raw_body))` (replacing any caller-supplied `Content-Length` regardless of casing so it can never disagree with the true byte count!).
+  - Set `"Content-Length"` to `str(len(raw_body))` (replacing any caller-supplied `Content-Length` regardless of casing so it can never disagree with the true byte count!).
+  - A `204` response is the exception. Send no body and leave `Content-Length` out, because HTTP forbids it there.
   - Emit headers sorted by header name (case-insensitively) as `f"{name}: {value}\r\n"`.
 - Finish with `b"\r\n" + raw_body` and return `bytes`.
 
@@ -35,7 +36,7 @@ Two real-world wire bugs this function prevents:
 ## Hints
 
 1. Encode `raw_body = body.encode("utf-8") if isinstance(body, str) else body` first.
-2. Build a clean dict skipping any existing `"content-length"` key (checked case-insensitively), then set `clean["Content-Length"] = str(len(raw_body))`.
+2. Build a clean dict skipping any existing `"content-length"` key (checked case-insensitively), then set `clean["Content-Length"] = str(len(raw_body))`. For `204`, drop the header and the body.
 3. Check `if "\r" in str(k) or "\n" in str(k) or "\r" in str(v) or "\n" in str(v): raise ValueError(...)`.
 
 ## Starter: guided
@@ -84,9 +85,9 @@ check("rejects CRLF header injection", blocks_crlf_injection)
 
 ```python
 expect(
-    "204 No Content with empty body",
+    "204 No Content has no body and no Content-Length",
     lambda: get("build_response")(204),
-    b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n",
+    b"HTTP/1.1 204 No Content\r\n\r\n",
 )
 def blocks_crlf_name():
     try:
@@ -124,6 +125,9 @@ def build_response(status_code, body=b"", headers=None):
         if k.lower() != "content-length":
             clean[k] = v
     clean["Content-Length"] = str(len(raw_body))
+    if status_code == 204:
+        raw_body = b""
+        del clean["Content-Length"]
     lines = [f"HTTP/1.1 {status_code} {reason}"]
     for k in sorted(clean, key=lambda s: s.lower()):
         lines.append(f"{k}: {clean[k]}")

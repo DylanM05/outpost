@@ -21,6 +21,8 @@ For local practice, create `field.txt` in your project folder with two lines of 
 
 ## Concept
 
+A file stores bytes, which are numbers. An **encoding** is the rule for turning them into characters, and UTF-8 is the most common one. Name it so accented letters read the same on every computer.
+
 Use `with open(path, encoding="utf-8") as stream:` to close a file even when an operation fails. Calling `stream.read()` reads the remaining text. Calling `stream.readline()` stops after one line. `print(text, end="")` avoids adding a second line ending when the file already has one.
 
 ## Setup
@@ -33,6 +35,7 @@ python-cli
 
 1. The file path comes from `sys.argv[1]`.
 2. Use the operation that consumes all remaining characters.
+3. Inside the `with` block, `text = stream.read()`. Then `print(text, end="")`.
 
 ## Starter: guided
 

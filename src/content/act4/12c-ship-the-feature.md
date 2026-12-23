@@ -36,6 +36,8 @@ git branch -d total-line
 
 Pull first, so you merge into the latest `main`, and the push goes through. Ines's commit means `main` has moved on since `total-line` started, so the merge makes a merge commit: save the message in `nano` when it opens, or use `--no-edit`.
 
+If Ines had asked for a change instead, you'd have switched back to `total-line`, committed the fix and run `git push` again. The branch in the archive moves to your new commit, and on a code hosting site the open pull request shows it. You don't open a second one. There, the merge often happens with a button on the pull request's page, and you run `git pull` on `main` afterwards.
+
 When a team ships a release, it can mark the current commit with an annotated tag such as `git tag -a v1.0 -m "First release"`. Check the tag with `git show v1.0`. You will use this in The open field. Today you only need to ship the branch.
 
 The archive still has its copy of `total-line`. `git push origin --delete total-line` removes that too, once nobody needs it.

@@ -33,7 +33,7 @@ Ship CR-41 against the acceptance criteria below.
 - `POST /subscriptions` and `GET /subscriptions` both return `"quiet_start"` and `"quiet_end"` for each subscription.
 - The current hour is `(now_fn() // 3600) % 24`. A window covers its start hour and stops before its end hour: `9` to `17` is quiet from 09:00 up to 17:00, and `22` to `6` runs past midnight until 06:00. A window whose start equals its end is never quiet.
 - `POST /publish` accepts an optional `"priority"` of `"normal"` (the default) or `"emergency"`. Any other value gets `400`.
-- During a subscription's quiet hours, a normal event isn't sent to its target. An emergency event is always sent.
+- During a subscription's quiet hours, a normal event isn't sent to its target. Record it as suppressed. It isn't queued to send later. An emergency event is always sent.
 - `POST /publish` returns `{"delivered", "failed", "skipped", "suppressed"}`. Publishing the same event again counts a suppressed subscription as `skipped`, as it does for a delivered one.
 
 **Dead-letter replay**
@@ -272,10 +272,12 @@ conn.commit()
 
 fail_target = [True]
 delivered_log = []
+sent_events = []
 def _deliver(target, ev):
     if target == "flaky" and fail_target[0]:
         raise RuntimeError("down")
     delivered_log.append((target, ev["id"]))
+    sent_events.append(ev)
 
 # Hour 23 (23 * 3600 = 82800) — inside midnight-wrapping quiet hours 22..6!
 clock = [23 * 3600]
@@ -344,6 +346,20 @@ expect("Retry the retained letter after recovery",
        (200, {"replayed": 1, "remaining": 0}))
 expect("Delivery reached the recovered target once", lambda: delivered_log.count(("flaky", "s2")), 1)
 
+# Two letters: the latest error is kept, and a replay sends the oldest first.
+fail_target[0] = True
+for event_id in ("s3", "s4"):
+    _call("POST", "/publish", {"event_id": event_id, "topic": "supply.low", "payload": {"sku": event_id}}, token=mara)
+conn.execute("UPDATE dead_letters SET error = 'an older error'")
+conn.commit()
+_call("POST", "/dead-letters/replay", {}, token=admin)
+expect("A failed replay stores the latest error", lambda: [r[0] for r in conn.execute("SELECT error FROM dead_letters ORDER BY id")], ["down", "down"])
+fail_target[0] = False
+sent_events.clear()
+_call("POST", "/dead-letters/replay", {}, token=admin)
+expect("Replay sends the oldest letter first, in the shape publish uses", lambda: sent_events,
+       [{"id": "s3", "topic": "supply.low", "payload": {"sku": "s3"}}, {"id": "s4", "topic": "supply.low", "payload": {"sku": "s4"}}])
+
 # Outside quiet hours (hour 10): night-pager receives normal events
 clock[0] = 10 * 3600
 expect(
@@ -356,7 +372,8 @@ expect(
 expect("invalid priority returns 400", lambda: _call("POST", "/publish", {"event_id": "e4", "topic": "weather.a", "payload": {}, "priority": "urgent"}, token=mara)[0], 400)
 expect("invalid quiet_start=25 returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 25, "quiet_end": 6}, token=mara)[0], 400)
 expect("half-specified quiet hours returns 400", lambda: _call("POST", "/subscriptions", {"pattern": "a.*", "target": "t", "quiet_start": 22}, token=mara)[0], 400)
-expect("subscribe for quiet hours 09 to 17", lambda: _call("POST", "/subscriptions", {"pattern": "day.*", "target": "desk", "quiet_start": 9, "quiet_end": 17}, token=mara)[0], 201)
+day_status, day_sub = _call("POST", "/subscriptions", {"pattern": "day.*", "target": "desk", "quiet_start": 9, "quiet_end": 17}, token=mara)
+expect("subscribing returns the quiet hours 09 to 17", lambda: (day_status, day_sub.get("quiet_start"), day_sub.get("quiet_end")), (201, 9, 17))
 expect("equal boundaries turn quiet hours off", lambda: _call("POST", "/subscriptions", {"pattern": "always.*", "target": "desk", "quiet_start": 9, "quiet_end": 9}, token=mara)[0], 201)
 expect("normal events arrive when quiet hours are disabled", lambda: _call("POST", "/publish", {"event_id": "always-1", "topic": "always.alert", "payload": {}}, token=mara),
        (200, {"delivered": 1, "failed": 0, "skipped": 0, "suppressed": 0}))

@@ -69,6 +69,12 @@ expect("reverses A -> B -> C", lambda: _vals(get("reverse_chain")(_build(["A", "
 ```python
 expect("empty chain returns None", lambda: get("reverse_chain")(None), None)
 expect("single node unchanged", lambda: _vals(get("reverse_chain")(_build([9]))), [9])
+def _rewired():
+    head = _build(["A", "B", "C"])
+    a, b, c = head, head.next, head.next.next
+    new = get("reverse_chain")(head)
+    return new is c and c.next is b and b.next is a and a.next is None
+check("reuses the original nodes", _rewired, "Change each node's .next. Don't build new nodes or move the values.")
 ```
 
 ## Solution

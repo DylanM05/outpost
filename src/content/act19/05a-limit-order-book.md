@@ -96,6 +96,20 @@ def _no_cross():
     ob.submit("b1", "buy", 99, 5)
     return ob.submit("s1", "sell", 100, 5)
 expect("non-crossing bid and ask produce no trades", _no_cross, [])
+def _bid_priority():
+    ob = get("OrderBook")()
+    for order_id, price in [("low", 98), ("first", 100), ("second", 100)]:
+        ob.submit(order_id, "buy", price, 5)
+    return [(t["buy_id"], t["price"], t["qty"]) for t in ob.submit("s", "sell", 98, 12)]
+expect("an incoming sell takes the highest bid, then the earliest", _bid_priority, [("first", 100, 5), ("second", 100, 5), ("low", 98, 2)])
+def _invalid(args):
+    try:
+        get("OrderBook")().submit("x", *args)
+    except ValueError:
+        return True
+    return False
+for args in [("hold", 10, 1), ("buy", 0, 1), ("sell", 10, 0)]:
+    check(f"invalid order {args} raises ValueError", lambda: _invalid(args))
 ```
 
 ## Solution

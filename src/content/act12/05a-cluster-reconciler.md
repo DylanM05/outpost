@@ -111,6 +111,25 @@ def test_insufficient_capacity():
     return c.reconcile()
 
 expect("schedules only as many pods as cluster capacity allows", test_insufficient_capacity, {"big": 1})
+def test_scale_down_refunds():
+    c = CC([{"name": "n", "cpu": 1000, "mem": 1024}])
+    c.deploy("a", replicas=2, cpu=500, mem=512, labels={"app": "a"})
+    c.reconcile()
+    c.deploy("a", replicas=0, cpu=500, mem=512, labels={"app": "a"})
+    c.reconcile()
+    c.deploy("b", replicas=2, cpu=500, mem=512, labels={"app": "b"})
+    return c.reconcile()
+expect("scale-down returns capacity to the host", test_scale_down_refunds, {"a": 0, "b": 2})
+def test_oldest_survives():
+    c = CC([{"name": "n", "cpu": 1000, "mem": 1024}])
+    c.deploy("a", replicas=1, cpu=100, mem=100, labels={"app": "a"})
+    c.reconcile()
+    oldest = c.service_pods({"app": "a"})
+    for replicas in (3, 1):
+        c.deploy("a", replicas=replicas, cpu=100, mem=100, labels={"app": "a"})
+        c.reconcile()
+    return c.service_pods({"app": "a"}) == oldest
+check("scale-down removes the newest pods first", test_oldest_survives)
 ```
 
 ## Solution

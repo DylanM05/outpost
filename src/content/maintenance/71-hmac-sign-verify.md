@@ -49,6 +49,8 @@ expect("tampered payload verifies False", lambda: get("verify_payload")("ridge-s
 sig = get("sign_payload")("secret-a", "hello")
 expect("wrong secret verifies False", lambda: get("verify_payload")("secret-b", "hello", sig), False)
 expect("None signature verifies False", lambda: get("verify_payload")("secret-a", "hello", None), False)
+import hashlib as _hashlib, hmac as _hmac
+expect("matches the standard HMAC-SHA256 digest", lambda: get("sign_payload")("secret-a", "café"), _hmac.new(b"secret-a", "café".encode("utf-8"), _hashlib.sha256).hexdigest(), "Use hmac.new with the secret as the key, not a plain hash.")
 ```
 
 ## Solution

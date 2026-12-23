@@ -39,6 +39,8 @@ import os
 station = os.environ.get("STATION", "unknown")
 ```
 
+`import os` loads Python's `os` module, and `os.environ` is a name inside it. `.get()` looks up a key like square brackets do, but gives back its second value, here `"unknown"`, when the key is missing.
+
 ## Hints
 
 1. Look at the program first with `cat scripts/beacon.py`. It reads `BEACON_POWER` and falls back to `low`.

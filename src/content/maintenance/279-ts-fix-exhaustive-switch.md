@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Add `case "sleep": return \`sleep:\${a.minutes}m\`;` before `default: return assertNever(a);`.
+1. The compiler error names the variant that reaches `assertNever`.
+2. Add ``case "sleep": return `sleep:${a.minutes}m`;`` before `default: return assertNever(a);`.
 
 ## Starter
 

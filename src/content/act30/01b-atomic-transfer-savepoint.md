@@ -109,6 +109,24 @@ check(
     lambda: not conn.in_transaction,
     "Make sure your transaction ends with COMMIT;.",
 )
+
+def _failed_transfer():
+    # xfer-1 already exists, so running the script again fails partway through.
+    before = query("SELECT account_id, credits FROM accounts ORDER BY account_id")
+    try:
+        run_user_sql()
+    except sqlite3.IntegrityError:
+        if not conn.in_transaction:
+            return False
+        conn.rollback()
+        return query("SELECT account_id, credits FROM accounts ORDER BY account_id") == before
+    return True
+
+check(
+    "a transfer that fails partway can be rolled back completely",
+    _failed_transfer,
+    "Put BEGIN before the first balance update and COMMIT after the savepoint is released.",
+)
 ```
 
 ## Solution

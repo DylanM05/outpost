@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Wrap `resolvers[name]()` in a `try / except Exception as err:` inside the `for name in field_names:` loop!
+1. One field's failure should stay with that field. Where does the `try` have to go?
+2. Wrap `resolvers[name]()` in a `try / except Exception as err:` inside the `for name in field_names:` loop!
 
 ## Starter
 

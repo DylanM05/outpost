@@ -25,6 +25,8 @@ For a shared CDN edge cache:
 - Else if `age < ttl + swr`: `"STALE"` (serve stale while refreshing in background).
 - Else: `"MISS"` (expired; must revalidate with origin).
 
+This evaluator leaves out `no-cache`. Despite its name, `no-cache` lets a cache store the response but requires a check with the origin before each reuse. Use `no-store` to forbid storage.
+
 ## Hints
 
 1. The first response specifies `s-maxage=120`. The shared cache uses that value instead of 60.

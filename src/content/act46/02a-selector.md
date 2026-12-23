@@ -19,7 +19,11 @@ Write `select(registry, name, default)`. Return the function stored under name, 
 
 ## Concept
 
-A dictionary can hold functions, just as it holds strings. Returning `functions[key]` gives the caller a value it can invoke later. Adding parentheses would invoke it immediately. Use the second argument to `dict.get` to supply the fallback value.
+A dictionary can hold functions, just as it holds strings. Returning `functions[key]` gives the caller a value it can invoke later. Adding parentheses would invoke it immediately.
+
+A **lambda** is a small function written as one expression, without a name of its own. `lambda x: x * 2` takes `x` and returns `x * 2`, just like a `def` with one `return` line. You will see them throughout the wind farm.
+
+Use the second argument to `dict.get` to supply the fallback value.
 
 ## Hints
 

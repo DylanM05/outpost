@@ -15,6 +15,8 @@ Across separate microservices (reserve inventory -> charge card -> dispatch dron
 
 Imagine reserving a room, booking a vehicle and then failing to issue a pass. Unwind the completed bookings in reverse order. There is no issued pass to cancel.
 
+An undo can fail too, and a crash can leave a saga half finished. Production orchestrators save each step and retry, so every undo must be safe to run twice. This exercise assumes undo actions succeed.
+
 ## Objective
 
 Write `run_saga(steps, initial_ctx=None)` implementing the compensating Saga orchestrator below.
@@ -111,6 +113,11 @@ def _skip_none_undo():
     ])
     return (res["compensated"], res["ctx"])
 expect("skips steps whose undo_fn is None", _skip_none_undo, (["lock"], {}))
+def _own_context():
+    start = {"order": 1}
+    res = get("run_saga")([("a", lambda c: c.__setitem__("x", 1), None)], start)
+    return start, res["ctx"]
+expect("works on a copy of the caller's context", _own_context, ({"order": 1}, {"order": 1, "x": 1}))
 ```
 
 ## Solution

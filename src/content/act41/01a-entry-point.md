@@ -27,6 +27,7 @@ Python executes top-level statements in order. Defining a function stores it for
 
 1. The first print inside the function waits for a call.
 2. The guard succeeds when this file runs as a script.
+3. Follow the unindented lines only: a print, then the guard, which calls `main`, then the last print.
 
 ## Program
 

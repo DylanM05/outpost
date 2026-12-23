@@ -34,7 +34,7 @@ Notice the `+ 1` inside `ln(1 + …)`: classic Lucene BM25 guarantees `idf(q) > 
 
 ## Hints
 
-1. Precompute `doc_tokens = {doc_id: _terms(text) for doc_id, text in docs.items()}` and `counts = {doc_id: Counter(toks) for doc_id, toks in doc_tokens.items()}`.
+1. `ln` is the natural logarithm, `math.log(x)`. Precompute `doc_tokens = {doc_id: _terms(text) for doc_id, text in docs.items()}` and `counts = {doc_id: Counter(toks) for doc_id, toks in doc_tokens.items()}`.
 2. Sort matching `(doc_id, round(score, 6))` with `key=lambda item: (-item[1], item[0])`.
 
 ## Starter: guided
@@ -82,6 +82,7 @@ check("scores are strictly descending positive floats", lambda: all(ranked[i][1]
 docs = {"a": "wind", "b": "solar"}
 expect("no matching docs returns []", lambda: get("rank_bm25")(docs, "battery"), [])
 expect("tie scores break alphabetically by doc_id", lambda: [d for d, _ in get("rank_bm25")({"b": "wind", "a": "wind"}, "wind")], ["a", "b"])
+expect("scores follow the BM25 formula, rounded to 6 places", lambda: get("rank_bm25")({"a": "wind wind solar", "b": "wind"}, "wind"), [("b", 0.235254), ("a", 0.224396)])
 ```
 
 ## Solution

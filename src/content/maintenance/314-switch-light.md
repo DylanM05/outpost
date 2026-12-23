@@ -26,7 +26,7 @@ Tuple tags can distinguish operations with different lengths.
 ## Hints
 
 1. A false setting is meaningful.
-2. Run the visible examples again after your change.
+2. After the toggle case, TypeScript knows `op` is the `["set", boolean]` tuple. Its setting is `op[1]`.
 
 ## Starter
 

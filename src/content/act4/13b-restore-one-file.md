@@ -37,6 +37,8 @@ commit 4e1f0c2...
 
 Once you know the commit, `HASH~1` names its parent: the last version before the damage. `git restore --source HASH~1 relay.conf` puts just that file back in your working folder. Every other file stays as it is, so the later commits keep their work. Check with `git diff` before you stage it.
 
+When everything in a shared commit was wrong, `git revert HASH` is the usual answer: it makes a new commit that undoes the whole of that one. Here only part of the commit was bad.
+
 An annotated tag records a name, who made it and why: `git tag -a v1.0.1 -m "Restore the relay frequency"`. With no commit given it tags `HEAD`. `git show v1.0.1` prints the tag and the commit it points at. You'll tag a real release the same way when you ship.
 
 ## Hints

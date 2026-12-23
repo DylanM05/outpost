@@ -97,6 +97,18 @@ def _fragmented():
     # 4 free blocks total, but max contiguous run is 2!
     return (bm.free_count(), bm.alloc(3), bm.alloc(2))
 expect("rejects extent larger than largest contiguous hole", _fragmented, (4, None, 0))
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+def _bad_extents():
+    bm = get("BlockBitmap")(4)
+    bm.alloc(3)
+    bad = [_raises(ValueError, lambda: bm.free(*args)) for args in [(-1, 1), (3, 2), (0, 0), (2, 2)]]
+    return bad, bm.free_count(), _raises(ValueError, lambda: bm.alloc(0)), _raises(ValueError, lambda: get("BlockBitmap")(0))
+expect("bad extents raise ValueError and change nothing", _bad_extents, ([True] * 4, 1, True, True))
 ```
 
 ## Solution

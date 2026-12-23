@@ -1,6 +1,6 @@
 ---
 id: review-the-pr
-title: Review the pr
+title: Review the PR
 system: Review bench
 symbol: controller
 scene: tests
@@ -14,7 +14,7 @@ A rushed contributor pasted four AI-generated functions into a pull request for 
 1. `find_orders(conn, username)`: builds SQL with an f-string (**SQL injection**!).
 2. `build_adders(offsets)`: captures the loop variable by late binding instead of freezing each offset.
 3. `record_alert(msg, log=[])`: shares a mutable default list across callers.
-4. `sum_readings(lines)`: uses a bare `except: pass` that swallows bad inputs silently instead of raising `ValueError` on invalid numbers (while ignoring blank lines).
+4. `sum_readings(lines)`: uses `except Exception: pass`, which swallows bad inputs silently instead of raising `ValueError` on invalid numbers (while ignoring blank lines).
 
 Review the PR carefully and fix all four defects.
 
@@ -33,7 +33,7 @@ Using AI tools responsibly means treating generated code as an untrusted draft:
 
 - **Security:** inspect every SQL query, auth check, and file path for injection or bypasses.
 - **Python semantics:** check default arguments (`=None`) and closures inside loops (`offset=offset`).
-- **Error handling:** reject silent `except: pass` blocks — hidden failures corrupt totals quietly in production!
+- **Error handling:** reject blocks that catch every error and `pass` — hidden failures corrupt totals quietly in production!
 
 ## Hints
 

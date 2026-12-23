@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `type GridPoint = readonly [number, number];` so tuple element mutation fails with `TS2540`.
+1. A tuple type lists the type of each position. One keyword in front makes it read-only.
+2. Use `type GridPoint = readonly [number, number];` so tuple element mutation fails with `TS2540`.
 
 ## Starter
 

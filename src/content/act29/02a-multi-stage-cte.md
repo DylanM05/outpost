@@ -113,6 +113,14 @@ check(
 ## Hidden checks
 
 ```python
+def _test_day_tie():
+    conn.execute("INSERT INTO substation_loads (log_id, substation_id, day_date, load_mw) VALUES (11, 'SUB-C', '2026-11-05', 90), (12, 'SUB-C', '2026-11-04', 90)")
+    result = [row[1:] for row in run_user_sql() if row[0] == 'SUB-C']
+    conn.execute("DELETE FROM substation_loads WHERE substation_id = 'SUB-C'")
+    return result
+
+expect("ranks the earlier day first when daily totals tie", _test_day_tie, [["2026-11-04", 90, 1], ["2026-11-05", 90, 2]])
+
 def _test_new_peak():
     conn.execute(
         "INSERT INTO substation_loads (log_id, substation_id, day_date, load_mw) VALUES (10, 'SUB-A', '2026-11-01', 100)"

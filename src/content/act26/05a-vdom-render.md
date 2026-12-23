@@ -14,7 +14,7 @@ Server-Side Rendering (SSR) in React, Preact, and Vue turns lightweight virtual 
 
 ## Concept
 
-A render function walks a tree. Escape text and attribute values at the point where they enter the HTML string. This exercise assumes trusted tag and attribute names.
+A render function walks a tree. Escape text and attribute values at the point where they enter the HTML string. This exercise assumes trusted tag and attribute names. Escaping also can't make a bad URL safe: a link whose `href` starts with `javascript:` still runs code when clicked, so check URLs separately.
 
 ## Objective
 
@@ -26,6 +26,7 @@ Implement `h(tag, props, ...children)` and `renderToString(node)`.
    - Escape helper for `&` (`&amp;`), `<` (`&lt;`), `>` (`&gt;`), `"` (`&quot;`), `'` (`&#39;`).
    - If `node === null || node === undefined || typeof node === "boolean"`: return `""` (React-style conditional rendering `{show && h(...)}`!).
    - If `typeof node === "string" || typeof node === "number"`: return `escapeHtml(String(node))`.
+   - If `node` is an array: render each item and join the results with nothing between them.
    - If `typeof node.tag === "function"` (function component!): invoke `node.tag({ ...node.props, children: node.children })` and render its returned VNode!
    - Otherwise render an HTML element:
      - Sort `Object.keys(node.props)` alphabetically for deterministic output:
@@ -81,6 +82,7 @@ expect("renders nested elements, arrays, components, and escapes XSS", () => {
 ## Hidden checks
 
 ```javascript
+expect("escapes ampersands and single quotes", () => get("renderToString")("Tom & Ann's"), "Tom &amp; Ann&#39;s");
 expect("renders mapped child arrays and numbers cleanly", () => {
   const h = get("h");
   return get("renderToString")(h("ul", null, [1, 2].map((n) => h("li", null, n))));

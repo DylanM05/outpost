@@ -11,7 +11,7 @@ skills: sql-dates
 
 ## Briefing
 
-The payroll query subtracts the hour on the clock-out time from the hour on the clock-in time. Day shifts look fine. A shift from 22:00 to 06:00 comes out as minus sixteen hours.
+The payroll query subtracts the clock-in hour from the clock-out hour. Day shifts look fine. A shift from 22:00 to 06:00 comes out as minus sixteen hours.
 
 ## Objective
 
@@ -92,6 +92,12 @@ expect("Measure a shift longer than a day", _long, [
     ["Ada", "2026-03-02 09:15", 4.5],
     ["Rui", "2026-03-03 20:00", 36.3],
 ])
+
+def _late_entry():
+    conn.execute("INSERT INTO shifts VALUES ('Mara', '2026-02-28 07:00', '2026-02-28 09:00')")
+    return run_user_sql()[0]
+
+expect("Sort a shift that was entered late", _late_entry, ["Mara", "2026-02-28 07:00", 2.0])
 ```
 
 ## Solution

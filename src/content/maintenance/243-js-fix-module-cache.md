@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Move `cache.set(id, mod);` to the line immediately before `files[id](mod, mod.exports, require);`.
+1. When `b.js` asks for `a.js`, `a.js` has not finished. What must already be in the cache?
+2. Move `cache.set(id, mod);` to the line immediately before `files[id](mod, mod.exports, require);`.
 
 ## Starter
 

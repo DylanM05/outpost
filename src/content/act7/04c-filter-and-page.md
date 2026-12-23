@@ -121,6 +121,9 @@ expect(
 expect("page beyond end returns []", lambda: get("search_supplies")(conn, page=5, page_size=2), [])
 expect("tie-break by sku ASC when quantities equal", lambda: get("search_supplies")(conn, min_qty=8, page=1, page_size=4), [("F-1", "Winter fuel", 20), ("G-2", "Climbing rope", 15), ("F-2", "Lamp fuel", 8), ("G-1", "Ice rope", 8)])
 expect("combined category + query + min_qty", lambda: get("search_supplies")(conn, category="fuel", query="fuel", min_qty=10), [("F-1", "Winter fuel", 20)])
+trick = "x' OR '1'='1"
+expect("SQL typed into the search box is only text", lambda: get("search_supplies")(conn, query="' OR '1'='1"), [], "Pass query through params with a ? placeholder.")
+expect("SQL typed as a category is only text", lambda: get("search_supplies")(conn, category=trick), [], "Pass category through params with a ? placeholder.")
 ```
 
 ## Solution
@@ -149,4 +152,4 @@ def search_supplies(conn, category=None, query=None, min_qty=0, page=1, page_siz
 
 ## Restored
 
-Search, category filters, and pagination now run inside SQLite in a single indexed pass.
+Search, category filters, and pagination now run inside SQLite, so Python only receives the page it asked for.

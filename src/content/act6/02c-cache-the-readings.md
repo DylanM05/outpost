@@ -36,17 +36,17 @@ A **decorator** is a function that takes a function and returns an enhanced vers
 foo = memoize(foo)
 ```
 
-Inside `memoize(fn)`, a closure holds a private `cache = {}` dictionary. Positional arguments passed via `*args` arrive as a **tuple**, which is immutable and can be used directly as a dictionary key!
+This decorator announces every call before passing it on:
 
 ```python
-def memoize(fn):
-    cache = {}
+def announce(fn):
     def wrapped(*args):
-        if args not in cache:
-            cache[args] = fn(*args)
-        return cache[args]
+        print("calling with", args)
+        return fn(*args)
     return wrapped
 ```
+
+`*args` collects the positional arguments into a **tuple**, and `fn(*args)` spreads them back out. A tuple of hashable values, such as numbers and strings, can be a dictionary key. Your `memoize` needs one dictionary per decorated function, kept in the closure.
 
 Notice why purity matters here: caching only gives right answers when `fn` always returns the same output for the same arguments. Also check `if args not in cache:` rather than checking if the value is truthy, so a cached `0`, `False`, or `None` is still reused!
 

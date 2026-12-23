@@ -10,11 +10,13 @@ skills: cpu-scheduling, virtual-memory, os-filesystems
 
 ## Briefing
 
-Bring the entire iron room online by assembling `MiniKernel` — combining a Multi-Level Feedback Queue scheduler, Copy-on-Write per-process virtual memory, and a Unix-style reference-counted inode filesystem into one working microkernel!
+Bring the entire iron room online by assembling `MiniKernel` — combining a Multi-Level Feedback Queue scheduler, Copy-on-Write per-process virtual memory, and a Unix-style reference-counted inode filesystem into one working kernel!
 
 ## Concept
 
 Follow one parent and one child through a fork. They have distinct scheduling entries, initially share frames and can access the same named files. A write to memory and a write through a file link have different effects on sharing.
+
+All three parts live in one class, much as they share one address space in Linux. That design is called a monolithic kernel. A microkernel moves services such as the filesystem into separate processes.
 
 ## Objective
 
@@ -210,6 +212,30 @@ def _both_write():
     k.write_page("p", 0, "parent")
     return k.cow_copies, k.read_page("p", 0), k.read_page("c", 0)
 expect("parent owns the original after the child copies", _both_write, (1, "parent", "child"))
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+def _two_forks():
+    k = get("MiniKernel")()
+    k.spawn("p", 1)
+    k.alloc_page("p", 0, "original")
+    k.fork("p", "a", 1)
+    k.fork("p", "b", 1)
+    k.write_page("a", 0, "A")
+    k.write_page("b", 0, "B")
+    return k.cow_copies, k.read_page("p", 0), k.read_page("a", 0), k.read_page("b", 0)
+expect("two children leave the parent's page alone", _two_forks, (2, "original", "A", "B"))
+def _file_errors():
+    k = get("MiniKernel")()
+    k.create_file("a")
+    k.create_file("b")
+    exists = [lambda: k.create_file("a"), lambda: k.link_file("a", "b")]
+    missing = [lambda: k.link_file("x", "y"), lambda: k.read_file("x"), lambda: k.write_file("x", ""), lambda: k.unlink_file("x"), lambda: k.stat_file("x")]
+    return [_raises(FileExistsError, fn) for fn in exists], [_raises(FileNotFoundError, fn) for fn in missing]
+expect("file operations raise the standard errors", _file_errors, ([True] * 2, [True] * 5))
 ```
 
 ## Solution

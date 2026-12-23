@@ -19,7 +19,7 @@ Write `closing(events)`. Return True if any Pygame event has type QUIT or is a K
 
 ## Concept
 
-A desktop game polls `pygame.event.get()` once per frame. An event has a type and additional fields specific to that type. Use a short-circuiting `and` to test the type before reading the key field. `any` can search an iterable until it finds a matching event.
+A desktop game polls `pygame.event.get()` once per frame. An event has a type and additional fields specific to that type. Use a short-circuiting `and` to test the type before reading the key field. A loop that returns True at the first match works well. `any` writes the same search in one expression. For example, `any(n > 5 for n in numbers)` is True if at least one number is above 5.
 
 ## Setup
 

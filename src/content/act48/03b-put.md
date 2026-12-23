@@ -120,6 +120,21 @@ expect("Replace",c.entries[4].Page.Site,"New")
 expect("Refresh lifetime",c.entries[4].Until,int64(191))
 expect("Separate cache",len(other.entries),0)
 expect("Lock released",c.mu.TryLock(),true)
+
+{
+    held := &Cache{}
+    held.mu.Lock()
+    done := make(chan bool, 1)
+    go func() { held.Put(1, Page{Site:"Bay"}, 0); done <- true }()
+    for i := 0; i < 50; i++ {
+        turn := make(chan bool)
+        go func() { turn <- true }()
+        <-turn
+    }
+    expect("Put waits while the lock is held", len(done), 0)
+    held.mu.Unlock()
+    <-done
+}
 ```
 
 ## Solution

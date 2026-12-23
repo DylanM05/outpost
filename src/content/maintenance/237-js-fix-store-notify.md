@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `Object.keys(patch).some((k) => !Object.is(state[k], patch[k]))` before creating `state = { ...state, ...patch }` and firing listeners!
+1. Check whether anything really changed before you build the new state or call a listener.
+2. Check `Object.keys(patch).some((k) => !Object.is(state[k], patch[k]))` before creating `state = { ...state, ...patch }` and firing listeners!
 
 ## Starter
 

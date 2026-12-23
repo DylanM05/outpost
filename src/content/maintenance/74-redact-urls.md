@@ -28,8 +28,9 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `urllib.parse.urlsplit(dsn)` and check `parts.password is not None`.
-2. Rebuild `netloc` as `f"{parts.username}:***@{parts.hostname}"` (plus `f":{parts.port}"` if `parts.port is not None`), then `urllib.parse.urlunsplit(...)`.
+1. Parse the URL and check whether it has a password before changing anything.
+2. The part between `//` and the path is `parts.netloc`. The last `@` in it separates the login from the host.
+3. `login, _, host = parts.netloc.rpartition("@")`. Keep the text before the first `:` in `login`, then rebuild the URL with `urllib.parse.urlunsplit(...)`.
 
 ## Starter
 
@@ -76,10 +77,8 @@ def redact_dsn(dsn):
     parts = urlsplit(dsn)
     if parts.password is None:
         return dsn
-    host = parts.hostname or ""
-    if parts.port is not None:
-        host = f"{host}:{parts.port}"
-    user = parts.username or ""
+    login, _, host = parts.netloc.rpartition("@")
+    user = login.split(":", 1)[0]
     netloc = f"{user}:***@{host}"
     return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
 ```

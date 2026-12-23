@@ -15,7 +15,7 @@ Battery packs come in fixed capacities (for example `[1, 3, 4]`), with unlimited
 
 ## Objective
 
-Write `min_packs(sizes, target)` returning the smallest number of packs from `sizes` that sum to `target`, or `-1` if no combination reaches `target` (`0` when `target == 0`).
+Write `min_packs(sizes, target)` returning the smallest number of packs from `sizes` that sum to `target`. Each size can be used any number of times. Return `-1` if no combination reaches `target` (`0` when `target == 0`).
 
 ```python
 min_packs([1, 3, 4], 6)  # 2 (3 + 3)

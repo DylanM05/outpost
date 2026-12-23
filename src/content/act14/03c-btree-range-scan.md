@@ -22,9 +22,9 @@ Write `btree_range(root, low, high)`:
 
 ## Concept
 
-Look at the exact pruning rule at separator `k = node["keys"][i]`:
-- Descend into `children[i]` **only if** `i == 0 or node["keys"][i - 1] <= high` AND `k >= low` (Wait: even simpler! Every key in `children[i]` lies in `(keys[i-1], keys[i])`, so `children[i]` can overlap `[low, high]` **only if** `(i == 0 or keys[i-1] < high)` and `low < keys[i]` — or conservatively `<=` / `>=`!)
-- Notice for the rightmost child `children[-1]`: every key in it is `> keys[-1]`, so descend into `children[-1]` **only if** `keys[-1] <= high`!
+Every key in `children[i]` lies between `keys[i - 1]` and `keys[i]`. That gives two pruning rules:
+- Descend into `children[i]` only if `keys[i] >= low` and either `i == 0` or `keys[i - 1] <= high`.
+- Every key in the rightmost child `children[-1]` is greater than `keys[-1]`, so descend into it only if `keys[-1] <= high`.
 
 ## Hints
 

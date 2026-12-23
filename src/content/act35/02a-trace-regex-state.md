@@ -19,6 +19,8 @@ Track `lastIndex` across the three tests. Then check the type of the captured vo
 
 ## Concept
 
+A regular expression describes text. `\d` matches one digit, `[A-Z]` matches one capital letter, and `+` means one or more of the thing before it. `^` and `$` stand for the start and end of the text. `exec()` returns the match, or `null` if there is none.
+
 A regular expression with the `g` or `y` flag remembers where its last match ended in `lastIndex`. `test()` and `exec()` start searching from there. A failed search resets `lastIndex` to 0. Reusing one global pattern across separate strings therefore gives different answers for identical input.
 
 Named groups such as `(?<station>...)` put each captured part on `match.groups`.

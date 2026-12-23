@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Track `allowed = False`, return `False` immediately on a matching `"Deny"`, and only return `allowed` after scanning ALL statements!
+1. What does the starter do when an Allow comes before a matching Deny? It must not decide too early.
+2. Track `allowed = False`, return `False` immediately on a matching `"Deny"`, and only return `allowed` after scanning ALL statements!
 
 ## Starter
 

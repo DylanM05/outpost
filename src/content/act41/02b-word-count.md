@@ -25,6 +25,7 @@ Calling `text.split()` with no separator treats any run of whitespace as one bou
 
 1. Try a file containing just two spaces.
 2. Use the whitespace behavior built into split.
+3. Return `len(text.split())`, with nothing inside the parentheses of `split`.
 
 ## Starter: guided
 

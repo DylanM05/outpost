@@ -19,6 +19,8 @@ Before executing a query or checking its nesting depth, the server parses the se
 
 A nested selection belongs to the field immediately before its opening brace. Returning from a nested parse should resume the parent selection at the next field.
 
+This parser covers a small part of GraphQL. Real queries also use variables, aliases and fragments. Send user input as variables. Never paste it into the query string.
+
 ## Objective
 
 Implement `parse_gql_query(query_str)` returning the top-level list of field AST dicts.

@@ -182,6 +182,13 @@ expect("validates unknown commands, applies immutable transitions, rejects inval
 ## Hidden checks
 
 ```javascript
+expect("copy the initial alerts", () => {
+  const alerts = ["ice"];
+  const engine = new (get("CommandEngine"))({ alerts });
+  alerts.push("wind");
+  return engine.getState().alerts;
+}, ["ice"]);
+
 expect("allow a change to exactly zero and notify listeners", () => {
   const engine = new (get("CommandEngine"))({ online: true, kw: 5 });
   const changes = [];

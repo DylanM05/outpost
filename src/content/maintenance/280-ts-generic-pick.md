@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Initialize `const out = {} as Pick<T, K>;`, loop `for (const k of keys) out[k] = obj[k];`, and return `out`.
+1. The type signature does most of the work. At runtime you copy one key at a time.
+2. Initialize `const out = {} as Pick<T, K>;`, loop `for (const k of keys) out[k] = obj[k];`, and return `out`.
 
 ## Starter
 

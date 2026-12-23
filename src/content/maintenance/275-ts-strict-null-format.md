@@ -16,7 +16,7 @@ Format a `CrewMember` (`{ readonly id: string; callsign?: string | null }`) into
 
 ## Objective
 
-Define `interface CrewMember { readonly id: string; callsign?: string | null; }` and implement `formatBadge(member: CrewMember): string`.
+Define `interface CrewMember { readonly id: string; callsign?: string | null; }` and implement `formatBadge(member: CrewMember): string`. Return `"<id> (<callsign>)"`, such as `"C-1 (Kestrel)"`, when the callsign is a non-empty string. Otherwise return just the id.
 
 ## Concept
 

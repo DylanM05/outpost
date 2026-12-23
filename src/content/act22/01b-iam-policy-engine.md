@@ -15,6 +15,8 @@ Real cloud IAM policies check three dimensions at once: **action** patterns (`"s
 
 One rule may allow a request while another denies it. Changing the order of those rules should leave the same decision. Try both orders when testing precedence.
 
+Real AWS action names ignore case, so `s3:getobject` matches `s3:GetObject`. This exercise uses case-sensitive matching for both actions and resources.
+
 ## Objective
 
 Implement `evaluate_iam(policies, action, resource, context=None)` returning `"ALLOW"` or `"DENY"`.

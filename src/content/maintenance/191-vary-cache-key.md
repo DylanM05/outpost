@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Lowercase all keys of `request_headers` into a temporary lookup dict first, then build `tuple((h, lower_req.get(h, "")) for h in sorted({v.lower() for v in vary_headers}))`.
+1. Two requests that differ only in header capitals must share a key. Normalize the names before looking anything up.
+2. Lowercase all keys of `request_headers` into a temporary lookup dict first, then build `tuple((h, lower_req.get(h, "")) for h in sorted({v.lower() for v in vary_headers}))`.
 
 ## Starter
 

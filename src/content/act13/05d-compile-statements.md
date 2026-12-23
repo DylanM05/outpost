@@ -42,7 +42,7 @@ Supported statement nodes:
 
 ## Concept
 
-Single-pass jump backpatching is how real bytecode compilers (including CPython's compiler and Lua's compiler) turn arbitrarily nested `if`/`else`/`while` trees into flat linear jump offsets in `O(N)` time!
+Lua's compiler uses single-pass backpatching to turn nested `if`/`else`/`while` code into flat jumps in `O(N)` time. CPython takes another route: it builds a graph of code blocks first, then fills in the jump offsets when it assembles the bytecode.
 
 ## Hints
 

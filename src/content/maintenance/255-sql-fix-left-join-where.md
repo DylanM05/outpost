@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change the join to `LEFT JOIN tickets tk ON t.tech_id = tk.tech_id AND tk.priority = 'urgent'` and remove the `WHERE` clause.
+1. `WHERE` runs after the join and removes the rows whose ticket columns are `NULL`. Where could the condition go so those rows stay?
+2. Change the join to `LEFT JOIN tickets tk ON t.tech_id = tk.tech_id AND tk.priority = 'urgent'` and remove the `WHERE` clause.
 
 ## Setup
 

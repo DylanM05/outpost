@@ -9,11 +9,15 @@ skills: applied-statistics
 
 ## Briefing
 
-Variant B converted 135/1000 visitors while Variant A converted 100/1000. Is that +3.5% lift real, or just coin-flip noise? A **two-proportion Z-test** uses Python's exact `math.erfc` normal tail probability to compute the two-sided **p-value** and decide statistical significance at `alpha = 0.05`.
+Variant B converted 135/1000 visitors while Variant A converted 100/1000. Is that lift of 3.5 percentage points real, or just coin-flip noise? A **two-proportion Z-test** gives a two-sided **p-value**, which you compare with a threshold such as `alpha = 0.05`.
 
 ## Concept
 
 Two groups can have the same conversion rate difference and very different sample sizes. The standard error accounts for how much evidence supports that difference.
+
+The p-value answers one question. If the variants really converted equally, how often would chance alone produce a gap at least this large? It is not the probability that B is better. A large p-value does not prove the variants are equal either.
+
+Choose the sample size before you start. Checking every day and stopping at the first p-value below 0.05 produces far more false wins than 5%. The test also relies on a normal approximation, so avoid it when a group has only a handful of wins or losses.
 
 ## Objective
 
@@ -24,13 +28,13 @@ Given control `(wins_a, n_a)` and treatment `(wins_b, n_b)` (require `n_a > 0`, 
 - Pooled proportion under `H_0`: `pooled = (wins_a + wins_b) / (n_a + n_b)`.
 - Pooled standard error: `se = sqrt(pooled × (1 - pooled) × (1/n_a + 1/n_b))`.
 - If `se == 0`: `z = 0.0`, `p_value = 1.0`.
-- Else: `z = (p_b - p_a) / se`, and exact two-sided normal p-value is `p_value = math.erfc(abs(z) / math.sqrt(2.0))`!
+- Else: `z = (p_b - p_a) / se`, and the two-sided p-value is `p_value = math.erfc(abs(z) / math.sqrt(2.0))`!
 - Return:
   `{"rate_a": round(p_a, 4), "rate_b": round(p_b, 4), "lift": round(lift, 4), "z": round(z, 4), "p_value": round(p_value, 6), "significant": p_value < alpha}`.
 
 ## Hints
 
-1. Python's standard library `math.erfc(abs(z) / math.sqrt(2.0))` gives the exact two-tailed standard normal p-value with zero external libraries!
+1. Python's standard library `math.erfc(abs(z) / math.sqrt(2.0))` gives the two-tailed p-value for a standard normal curve, with no external libraries.
 
 ## Starter: guided
 
@@ -122,4 +126,4 @@ def ab_proportion_test(wins_a, n_a, wins_b, n_b, alpha=0.05):
 
 ## Restored
 
-The experiment bay now separates real product improvements from random noise with exact Z-tests.
+The experiment bay now reports how surprising each difference would be if the variants were equal.

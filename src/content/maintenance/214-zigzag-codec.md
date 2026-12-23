@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. `to_zigzag(n) = 2 * n if n >= 0 else -2 * n - 1`, and `from_zigzag(u) = (u >> 1) ^ -(u & 1)`.
+1. Non-negative numbers land on the even slots and negative numbers on the odd slots.
+2. `to_zigzag(n) = 2 * n if n >= 0 else -2 * n - 1`, and `from_zigzag(u) = (u >> 1) ^ -(u & 1)`.
 
 ## Starter
 

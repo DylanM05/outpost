@@ -25,7 +25,7 @@ In `~/tools`:
 
 ## Concept
 
-When an interruption hits mid-task, `git stash` tucks your tracked uncommitted edits onto a stack and resets your working tree to a clean `HEAD`:
+When an interruption hits mid-task, `git stash` tucks your tracked uncommitted edits onto a stack and resets your working tree to a clean `HEAD`. Here `hotfix` has its own version of `diag.py`, so Git refuses to switch while your draft is in the way:
 
 ```bash
 git stash
@@ -61,7 +61,11 @@ def battery_ok(volts):
 EOF
 git add .
 commit_as "Ines Varga" "2026-11-18 08:00" "Add status and diagnostics scripts"
-git branch hotfix
+git switch -q -c hotfix
+sed -i 's/11.5/11.25/' diag.py
+git add diag.py
+commit_as "Tomas Reid" "2026-11-18 08:40" "Lower the battery limit"
+git switch -q main
 cat > diag.py <<'EOF'
 def battery_ok(volts):
     # WIP: adding low-temp compensation

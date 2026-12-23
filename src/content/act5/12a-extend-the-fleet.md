@@ -19,7 +19,7 @@ This is an independent mission. There's no step-by-step lesson, and hints unlock
 
 In `~/fleet-control`:
 
-1. Add a class `RescueDrone` to `fleetctl/drones.py`. A rescue drone is a drone that flies at 60 km/h unless told otherwise, and its name plate ends with ` [rescue]`:
+1. Add a class `RescueDrone` to `fleetctl/drones.py`. A rescue drone is a drone that flies at 60 km/h unless told otherwise. It takes `name`, `speed` and `battery` in the same order as `Drone`, so `RescueDrone("Swift", 60, 30)` starts with 30 minutes. Its name plate ends with ` [rescue]`:
 
    ```text
    Lark (60 km/h, 90 min) [rescue]
@@ -27,7 +27,7 @@ In `~/fleet-control`:
 
 2. Make `Fleet.dispatch` never send a rescue drone, whatever its range.
 3. Add `Fleet.rescue(distance)`, which works like `dispatch` but only ever sends rescue drones: the one with the longest range that can make the round trip. It returns the drone it sent, or `None`.
-4. In a new file, `test_rescue.py`, write a test named `test_dispatch_skips_rescue_drones`. Set up a fleet where a rescue drone has the longest range, and check that `dispatch` sends something else.
+4. In a new file, `test_rescue.py`, write a test named `test_dispatch_skips_rescue_drones`. Set up a fleet where a rescue drone has the longest range, and check that `dispatch` sends something else. Write it as a plain function with no parameters. The checker calls it directly, so pytest fixtures won't work here.
 
 Every test in `~/fleet-control` must pass, including the ones already there.
 

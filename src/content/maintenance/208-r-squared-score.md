@@ -15,7 +15,7 @@ Comparing a forecasting model against simply predicting the historical average `
 
 ## Objective
 
-Write `r2_score(actual, predicted)` requiring non-empty equal-length lists (else raise `ValueError`). If `ss_tot == 0`, return `1.0` when `ss_res == 0` else `0.0`; otherwise return `round(1.0 - ss_res / ss_tot, 4)`.
+Write `r2_score(actual, predicted)` requiring non-empty equal-length lists (else raise `ValueError`). `ss_res` is the sum of `(actual - predicted) ** 2` over each pair, and `ss_tot` is the sum of `(actual - mean) ** 2`, where `mean` is the average of `actual`. If `ss_tot == 0`, return `1.0` when `ss_res == 0` else `0.0`; otherwise return `round(1.0 - ss_res / ss_tot, 4)`.
 
 ## Concept
 
@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Compute `mean_y = sum(actual) / len(actual)`, `ss_res = sum((a - p) ** 2 for a, p in zip(actual, predicted))`, and `ss_tot = sum((a - mean_y) ** 2 for a in actual)`.
+1. Compute the two sums separately, and deal with a zero `ss_tot` before dividing.
+2. Compute `mean_y = sum(actual) / len(actual)`, `ss_res = sum((a - p) ** 2 for a, p in zip(actual, predicted))`, and `ss_tot = sum((a - mean_y) ** 2 for a in actual)`.
 
 ## Starter
 

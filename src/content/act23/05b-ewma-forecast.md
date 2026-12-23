@@ -9,11 +9,13 @@ skills: forecasting-cohorts
 
 ## Briefing
 
-Simple moving averages treat a reading from 10 minutes ago the same as a reading from 1 second ago and require storing the full window. **Exponentially Weighted Moving Averages (EWMA)** react smoothly to recent shifts in `O(1)` state — and **Holt's linear trend** adds a slope term for trending series!
+Simple moving averages treat a reading from 10 minutes ago the same as a reading from 1 second ago and require storing the full window. **Exponentially Weighted Moving Averages (EWMA)** react smoothly to recent shifts and keep only one number of state.
 
 ## Concept
 
 The smoothing factor controls how much of the latest observation enters the next estimate. At one extreme the estimate follows the newest reading immediately. Smaller factors keep more history.
+
+The first estimate is the first reading. In pandas, `ewm(alpha=..., adjust=False).mean()` uses this rule. The default, `adjust=True`, weights the early readings differently.
 
 ## Objective
 

@@ -16,6 +16,8 @@ Because JavaScript functions capture their enclosing lexical scope, **closures**
 
 Functions created during one factory call share the same local variables. A second call creates a separate set. For memoization, check whether the key exists because a cached answer can itself be undefined.
 
+`JSON.stringify` is a simple key for plain data. It writes `undefined`, `NaN` and `null` the same way inside an array, so calls that differ only in those values would share one cached answer.
+
 ## Objective
 
 Implement two closure factories:
@@ -108,6 +110,13 @@ expect("memoize caches results including falsy 0 and exposes size()", () => {
 ## Hidden checks
 
 ```javascript
+expect("memoize caches an undefined result", () => {
+  let calls = 0;
+  const f = get("memoize")(() => { calls++; });
+  f(1);
+  f(1);
+  return calls;
+}, 1);
 expect("counter hides internal state from direct property access", () => {
   const c = get("createCounter")(1, 2);
   return c.count === undefined;

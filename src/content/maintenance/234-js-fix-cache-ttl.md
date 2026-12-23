@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. An entry is fresh while `now - entry.ts < ttlMs`, and expired when `now - entry.ts >= ttlMs`!
+1. An entry stored at 100 with a 50 ms lifetime is read at 140. Is it fresh? What does the starter do with it?
+2. An entry is fresh while `now - entry.ts < ttlMs`, and expired when `now - entry.ts >= ttlMs`!
 
 ## Starter
 

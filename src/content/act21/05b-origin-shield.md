@@ -19,8 +19,7 @@ If three clients ask for the same missing object at once, a single origin reques
 
 Implement `OriginShield(fetcher, ttl)` with `fetch_batch(requests, now)` and `origin_calls`.
 
-Model an asynchronous-style batch of incoming requests arriving at a CDN shield:
-Implement `OriginShield(fetcher, ttl)` where `fetcher(key)` returns the payload from origin (and may be expensive):
+Each batch stands for requests that arrive at the shield together. `fetcher(key)` returns the payload from origin (and may be expensive):
 - `fetch_batch(requests, now)`:
   - `requests` is a list of `(req_id, key)` tuples arriving simultaneously at timestamp `now`.
   - If `key` is already fresh in the shield cache (`now - stored_at < ttl`), serve from cache without calling `fetcher` (`source = "CACHE"`).

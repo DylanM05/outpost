@@ -1,6 +1,6 @@
 ---
 id: crud-operations
-title: Crud operations
+title: CRUD operations
 system: Query desk
 symbol: equipment
 scene: tests
@@ -128,6 +128,11 @@ expect("set_quantity rejects negative value cleanly", lambda: (get("set_quantity
 expect("adjust_quantity can hit exact 0", lambda: (get("adjust_quantity")(conn2, "ROPE-1", -4), get("get_by_sku")(conn2, "ROPE-1")["quantity"]), (True, 0))
 expect("delete_by_sku missing returns False", lambda: get("delete_by_sku")(conn2, "NOPE"), False)
 expect("delete_by_sku leaves other rows intact", lambda: get("get_by_sku")(conn2, "FUEL-1")["quantity"], 10)
+conn3 = _db()
+def _open_after(name, *args):
+    get(name)(conn3, *args)
+    return conn3.in_transaction
+expect("each change is committed", lambda: (_open_after("set_quantity", "FUEL-1", 7), _open_after("adjust_quantity", "FUEL-1", 1), _open_after("delete_by_sku", "ROPE-1")), (False, False, False), "Call conn.commit() after each change.")
 ```
 
 ## Solution

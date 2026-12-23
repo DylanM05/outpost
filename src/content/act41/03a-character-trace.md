@@ -25,6 +25,7 @@ Iterating over a Python string visits one character at a time. The lowercased te
 
 1. The two R characters become the same key.
 2. The second line uses a default for an absent letter.
+3. The first `print` shows two counts separated by a space: one for `r`, then one for `!`.
 
 ## Program
 

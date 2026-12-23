@@ -130,6 +130,12 @@ expect(
         ["R-10", "north", 2, -62],
     ],
 )
+
+def _test_id_tie():
+    conn.execute("INSERT INTO relays (relay_id, sector, priority, signal_dbm, status) VALUES ('R-08', 'north', 1, -55, 'active')")
+    return [row[0] for row in run_user_sql() if row[3] == -55]
+
+expect("breaks a tie on priority and signal with relay_id ASC", _test_id_tie, ["R-08", "R-11", "R-15"])
 ```
 
 ## Solution

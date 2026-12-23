@@ -19,7 +19,7 @@ Match each sample to a case. How does the display handle a measured speed of zer
 
 ## Concept
 
-A sum type describes alternatives. A sample is a Reading with a speed, an Offline marker or a Rejected record with a reason. A union annotation documents these choices. Python does not enforce it at runtime. The `match` statement checks cases in order. A class pattern such as `Reading(speed)` binds a field so its value is available inside that case. The frozen dataclasses here prevent accidental field reassignment.
+A sum type describes alternatives. A sample is a Reading with a speed, an Offline marker or a Rejected record with a reason. A union annotation documents these choices. Python does not enforce it at runtime. The `match` statement checks cases in order. A class pattern such as `Reading(speed)` binds a field so its value is available inside that case. `@dataclass` above a class writes the constructor for the listed fields, and makes two objects equal when their class and fields match. `frozen=True` prevents accidental field reassignment.
 
 ## Hints
 

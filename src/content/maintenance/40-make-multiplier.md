@@ -29,7 +29,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Define an inner function `def convert(x): return x * scale + offset` and return `convert` (without calling it).
+1. The returned function has to remember `scale` and `offset` after `make_linear` has finished. Which kind of function can do that?
+2. Define an inner function `def convert(x): return x * scale + offset` and return `convert` (without calling it).
 
 ## Starter
 

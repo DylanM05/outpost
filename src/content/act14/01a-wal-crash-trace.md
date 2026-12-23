@@ -19,15 +19,17 @@ Trace the WAL replay below and predict **every line it prints**.
 ## Concept
 
 **Atomicity** ("all or nothing") comes straight from the WAL:
-- Transaction `1` logged `BEGIN`, `PUT a=10`, `PUT b=20`, and `COMMIT` -> **replayed!**
-- Transaction `2` logged `BEGIN`, `PUT a=999`, and then power failed before `COMMIT` -> **discarded!**
-- Transaction `3` logged `BEGIN`, `PUT c=5`, `ABORT` -> **discarded!**
+- A transaction with a `COMMIT` record is replayed in full.
+- A transaction that ended with `ABORT` is discarded.
+- A transaction with neither was cut off by the crash, so it is discarded too.
+
+The first pass finds which transactions committed. The second applies only their writes.
 
 ## Hints
 
 1. Look for which transaction IDs appear in a `("COMMIT", tx)` record.
-2. Only `tx=1` committed (`a=10`, `b=20`); `tx=2` had no `COMMIT`, and `tx=3` aborted!
-3. Print `sorted(committed)` and `sorted(db.items())`.
+2. For each `PUT`, check whether its transaction ID is in `committed` before you write it down.
+3. `sorted(committed)` prints a list. `sorted(db.items())` prints a list of `(key, value)` tuples.
 
 ## Program
 

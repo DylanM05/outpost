@@ -29,7 +29,7 @@ Implement `MediaCDN` with `upload`, `presign_get`, `fetch`, `purge_tag`, `origin
 - **`presign_get(key, expires)`:**
   - Signs `f"GET\n/{key.lstrip('/')}\n{int(expires)}"` with HMAC-SHA256 using `secret`, returning `f"/{key.lstrip('/')}?expires={int(expires)}&sig={sig}"`.
 - **`fetch(signed_path, now, range_header=None)`:**
-  - Verifies the presigned URL for `"GET"` at timestamp `now` (using `hmac.compare_digest` and `now <= expires`). If invalid or expired -> return `(403, {"X-Cache": "BYPASS"}, b"")`.
+  - Verifies the presigned URL for `"GET"` at timestamp `now` (using `hmac.compare_digest` on encoded bytes and `now <= expires`). If invalid or expired -> return `(403, {"X-Cache": "BYPASS"}, b"")`.
   - Extracts `key = path.lstrip("/")`.
   - Checks the edge cache for `key`: if present and `now - cached_at < edge_ttl`, uses cached `(data, mime, etag)` with `x_cache = "HIT"`; else loads from origin storage (`404` -> `(404, {"X-Cache": "MISS"}, b"")`), increments `self.origin_fetches += 1`, populates edge cache with `tags`, and sets `x_cache = "MISS"`.
   - Applies HTTP `Range` slicing on `data`:
@@ -172,6 +172,18 @@ def _security_and_416():
     s404, _, _ = cdn.fetch(missing_url, now=10)
     return (rejected_html, s416, h416["Content-Range"], s403, s404)
 expect("blocks disguised MIME uploads, tampered signatures, missing objects, and bad ranges", _security_and_416, (True, 416, "bytes */12", 403, 404))
+def _fresh_edge():
+    png = b"\x89PNG\r\n\x1a\n"
+    cdn = get("MediaCDN")("k", {"image/png"}, edge_ttl=30)
+    cdn.upload("a.png", png + b"old")
+    url = cdn.presign_get("a.png", 500)
+    cdn.fetch(url, now=0)
+    cdn.upload("a.png", png + b"new")
+    replaced = cdn.fetch(url, now=1)
+    cached = cdn.fetch(url, now=30)
+    expired = cdn.fetch(url, now=31)
+    return replaced[2][-3:], [r[1]["X-Cache"] for r in (replaced, cached, expired)], cdn.origin_fetches, cdn.unique_blobs
+expect("overwrites and expired entries go back to the origin", _fresh_edge, (b"new", ["MISS", "HIT", "MISS"], 3, 1))
 ```
 
 ## Solution
@@ -292,7 +304,7 @@ class MediaCDN:
         if now > expires:
             return None
         expected = self._sign(parts.path, expires)
-        if not hmac.compare_digest(qs["sig"][0], expected):
+        if not hmac.compare_digest(qs["sig"][0].encode("utf-8"), expected.encode("utf-8")):
             return None
         return parts.path.lstrip("/")
 

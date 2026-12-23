@@ -15,7 +15,7 @@ A pickup counts only when a visitor checked in first. Reports arrive out of orde
 
 ## Objective
 
-Write `funnel(frame)`. Rows contain user, action and minute. Return (number of distinct users with a checkin, number of those users with a pickup strictly later than any of their checkins). Count each user once. Ignore other actions.
+Write `funnel(frame)`. Rows contain user, action and minute. Return (number of distinct users with a checkin, number of those users with a pickup strictly later than at least one of their checkins). Count each user once. Ignore other actions.
 
 ## Concept
 

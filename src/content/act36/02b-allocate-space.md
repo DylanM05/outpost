@@ -19,7 +19,7 @@ Write `func allocate(waiting, seats int) (int, int)`. Return the number boarding
 
 ## Concept
 
-A pair lets the caller keep two related numbers together. Decide how many can board first. Subtract that number from the original group to account for everybody. Go can also name results, but explicit return expressions make the order easy to read.
+A pair lets the caller keep two related numbers together. Decide how many can board first. Subtract that number from the original group to account for everybody. Go 1.21 and later have a built-in `min`, but Outpost's runner doesn't, so use an `if` here. Go can also name results, but explicit return expressions make the order easy to read.
 
 ## Hints
 

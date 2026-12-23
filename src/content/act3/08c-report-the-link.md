@@ -45,7 +45,7 @@ The program stops right there, with that exit code.
 
 1. Run `python3 scripts/linkcheck.py`, then `echo $?`. The link is down right now, and the code is still `0`.
 2. In nano, `import sys` at the top, and call `sys.exit(1)` after the program prints `link down`.
-3. Check it: run it again and `echo $?`. You can make the link "up" with `echo up > relay/link.state` to test the other case.
+3. Check it: run it again and `echo $?`. To test the other case, change `down` to `up` in `relay/link.state` with nano, then run it once more.
 
 ## Setup
 

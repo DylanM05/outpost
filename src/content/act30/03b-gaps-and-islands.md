@@ -32,7 +32,7 @@ Order results by `relay_id ASC, start_day ASC`.
 
 ## Hints
 
-1. In a CTE `numbered`, compute `day_num - ROW_NUMBER() OVER (PARTITION BY relay_id ORDER BY day_num ASC) AS grp`.
+1. Within a streak, the day number and the row number both go up by one. Compute their difference in a CTE.
 2. In the outer query, `SELECT relay_id, MIN(day_num) AS start_day, MAX(day_num) AS end_day, COUNT(*) AS streak_len FROM numbered GROUP BY relay_id, grp ORDER BY relay_id ASC, start_day ASC;`.
 
 ## Setup

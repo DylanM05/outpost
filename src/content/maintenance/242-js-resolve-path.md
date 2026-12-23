@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Combine `const raw = specifier.startsWith("/") ? specifier : \`\${fromDir}/\${specifier}\``, split on `"/"`, process `"."` and `".."` with a stack, prefix `"/"`, and ensure it ends with `".js"`.
+1. Join a relative path to `fromDir` first. Then treat `..` as going back one folder.
+2. Combine ``const raw = specifier.startsWith("/") ? specifier : `${fromDir}/${specifier}` ``, split on `"/"`, process `"."` and `".."` with a stack, prefix `"/"`, and ensure it ends with `".js"`.
 
 ## Starter
 

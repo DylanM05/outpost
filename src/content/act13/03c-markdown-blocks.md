@@ -25,6 +25,8 @@ Write `markdown_to_html(text)` converting a subset of Markdown into HTML (joinin
    - `` `code` `` -> `<code>code</code>`
    - `**bold**` -> `<strong>bold</strong>`
 
+   This small version also converts `**` inside a code span. Full Markdown leaves code spans alone.
+
 ```python
 markdown_to_html("# Ridge\n\nCheck **power** & `status`.")
 # "<h1>Ridge</h1>\n<p>Check <strong>power</strong> &amp; <code>status</code>.</p>"
@@ -89,6 +91,7 @@ expect(
 ```python
 expect("h2 and h3 headings", lambda: get("markdown_to_html")("## Two\n\n### Three"), "<h2>Two</h2>\n<h3>Three</h3>")
 expect("empty markdown returns empty string", lambda: get("markdown_to_html")("   \n\n  "), "")
+expect("joins the lines of a paragraph with one space", lambda: get("markdown_to_html")("north\nridge"), "<p>north ridge</p>")
 ```
 
 ## Solution

@@ -16,7 +16,7 @@ The weekly route review starts in ten minutes. The clerk has a CSV of visits, in
 
 ## Objective
 
-Finish `report(path)` in the supplied program. Run it locally with `python main.py visits.csv` in a Python environment with Pandas installed.
+Finish `report(path)` in the supplied program. To run it locally, save the full program as `main.py` and run `python main.py visits.csv` in a Python environment with Pandas installed.
 
 1. The UTF-8 CSV always has a header with user and week, in either order. Ignore extra columns. Trim surrounding spaces from user IDs. Keep case, leading zeros and literal NA. Ignore blank IDs and missing, negative or nonnumeric weeks. Numeric week values are integers.
 2. Count a person only once per week. Their cohort is their earliest valid week. Count them as returned only if they appear in the very next week. Include cohorts with zero returns.

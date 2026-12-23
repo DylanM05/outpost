@@ -57,7 +57,7 @@ expect(
 )
 check(
     "You added the line as yourself",
-    lambda: any(">>" in line and "shift-notes" in line and "sudo" not in line for line in history()) or ran("nano"),
+    lambda: any(">>" in part and "shift-notes" in part and "sudo" not in part for line in history() for part in re.split(r"&&|;", line)) or ran("nano"),
     "Once the file is yours, you don't need sudo to change it.",
 )
 ```

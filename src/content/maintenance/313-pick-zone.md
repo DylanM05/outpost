@@ -26,7 +26,7 @@ The first delimiter separates the outer zone from its entire path.
 ## Hints
 
 1. Check what happens when there is no colon.
-2. Run the visible examples again after your change.
+2. `split(":")` always returns at least one part. The outer zone is the first, and `pop()` takes the last.
 
 ## Starter
 

@@ -87,6 +87,14 @@ def _empty():
     es = get("EventStore")()
     return (es.version("missing"), es.read("missing"))
 expect("unseen stream has version 0 and empty read", _empty, (0, []))
+def _payload():
+    es = get("EventStore")()
+    es.append("s", 0, [{"type": "Deposited", "data": {"cents": 5}}, {"type": "Closed"}])
+    return es.read("s")
+expect("stores each event's data and defaults it to an empty dict", _payload, [
+    {"version": 1, "type": "Deposited", "data": {"cents": 5}},
+    {"version": 2, "type": "Closed", "data": {}},
+])
 ```
 
 ## Solution

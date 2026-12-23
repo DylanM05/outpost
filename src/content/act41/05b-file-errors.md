@@ -31,6 +31,7 @@ python-cli
 
 1. Use the path from sys.argv in the error message.
 2. The printer must receive no output on failure.
+3. Put the `with open(...)` block inside `try:`. In `except (OSError, UnicodeError):`, print to `sys.stderr` and call `sys.exit(1)`.
 
 ## Starter: guided
 

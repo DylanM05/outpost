@@ -272,6 +272,22 @@ expect("booleans are not quantities", lambda: _call("POST", "/orders", {"sku": "
 expect("only the successful order was recorded", lambda: conn.execute("SELECT user, sku, quantity FROM orders").fetchall(), [("mara", "FUEL-1", 7)])
 expect("rejected orders preserve stock", lambda: conn.execute("SELECT quantity FROM catalog WHERE sku = 'ROPE-1'").fetchone()[0], 4)
 expect("unknown routes", lambda: _call("GET", "/missing")[0], 404)
+def _crash(event, action):
+    # Fail one of the two writes, then drop whatever was not committed.
+    conn.execute(f"CREATE TEMP TRIGGER crash BEFORE {event} BEGIN SELECT RAISE(ABORT, 'crash'); END")
+    safe(action)
+    conn.rollback()
+    conn.execute("DROP TRIGGER IF EXISTS crash")
+
+def _units():
+    # Stock on the shelf plus stock in orders never changes.
+    shelf = conn.execute("SELECT quantity FROM catalog WHERE sku = 'ROPE-1'").fetchone()[0]
+    return shelf + conn.execute("SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE sku = 'ROPE-1'").fetchone()[0]
+
+def _crash_order(event):
+    _crash(event, lambda: _call("POST", "/orders", {"sku": "ROPE-1", "quantity": 1}, {"Authorization": f"Bearer {tok}"}))
+    return _units()
+expect("a crash while ordering loses no stock", lambda: (_crash_order("INSERT ON orders"), _crash_order("UPDATE ON catalog")), (4, 4), "Commit once, after both writes.")
 ```
 
 ## Solution

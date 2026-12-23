@@ -15,7 +15,7 @@ Each survey page describes one site and its visible specimens. A site with no si
 
 ## Objective
 
-Implement `decode(data []byte) (Page, error)`. Decode a JSON object into Page. Return an error for malformed data, an empty site name or a missing or null finds list. An explicit empty array is valid. Preserve specimen order and detail text. On success return the page and nil.
+Implement `decode(data []byte) (Page, error)`. Decode a JSON object into Page. Return an error for malformed data, a field of the wrong type, an empty site name or a missing or null finds list. An explicit empty array is valid. Preserve specimen order and detail text. On success return the page and nil.
 
 ## Concept
 
@@ -100,6 +100,9 @@ _, nullList := decode([]byte(`{"site":"A","finds":null}`))
 expect("Invalid records",invalid != nil && absent != nil && nullList != nil,true)
 p, err := decode([]byte(`{"site":"Pier","finds":[{"id":"z"},{"id":"a"}]}`))
 expect("Keep survey order",err == nil && p.Finds[0].ID == "z" && p.Finds[1].ID == "a",true)
+
+_, wrongType := decode([]byte(`{"site":"Pier","finds":[{"id":7}]}`))
+expect("A numeric specimen ID is an error",wrongType != nil,true)
 ```
 
 ## Solution

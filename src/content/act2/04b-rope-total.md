@@ -82,7 +82,7 @@ def rope_total(segments):
 ```python
 check(
     "Uses recursion, not a loop",
-    lambda: not uses("for", "while", "sum"),
+    lambda: not uses("for", "while"),
     "Call rope_total on the rest of the list instead of looping.",
 )
 expect_recursive("rope_total([4, 2, 7])", "rope_total", ([4, 2, 7],), 13)

@@ -168,6 +168,28 @@ expect("POST /orders without token returns 401", lambda: _call("POST", "/orders"
 _call("POST", "/orders", {"sku": "FUEL", "quantity": 3}, token=mara_t)
 expect("Admin can cancel Mara's order (204) and stock restores to 10", lambda: (_call("DELETE", "/orders/2", token=admin_t), conn.execute("SELECT quantity FROM listings WHERE sku='FUEL'").fetchone()[0]), ((204, None), 10))
 expect("Deleting missing order returns 404", lambda: _call("DELETE", "/orders/999", token=admin_t)[0], 404)
+def _crash(event, action):
+    # Fail one of the two writes, then drop whatever was not committed.
+    conn.execute(f"CREATE TEMP TRIGGER crash BEFORE {event} BEGIN SELECT RAISE(ABORT, 'crash'); END")
+    safe(action)
+    conn.rollback()
+    conn.execute("DROP TRIGGER IF EXISTS crash")
+
+def _units():
+    # Stock on the shelf plus stock in orders never changes.
+    shelf = conn.execute("SELECT quantity FROM listings WHERE sku = 'FUEL'").fetchone()[0]
+    return shelf + conn.execute("SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE sku = 'FUEL'").fetchone()[0]
+
+def _crash_order(event):
+    _crash(event, lambda: _call("POST", "/orders", {"sku": "FUEL", "quantity": 2}, token=mara_t))
+    return _units()
+expect("a crash while ordering loses no stock", lambda: (_crash_order("INSERT ON orders"), _crash_order("UPDATE ON listings")), (10, 10), "Commit once, after both writes.")
+
+def _crash_cancel(event):
+    order = _call("POST", "/orders", {"sku": "FUEL", "quantity": 2}, token=mara_t)[1]["id"]
+    _crash(event, lambda: _call("DELETE", f"/orders/{order}", token=mara_t))
+    return _units()
+expect("a crash while cancelling loses no stock", lambda: (_crash_cancel("UPDATE ON listings"), _crash_cancel("DELETE ON orders")), (10, 10), "Commit once, after both writes.")
 ```
 
 ## Solution

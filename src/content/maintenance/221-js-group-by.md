@@ -16,7 +16,7 @@ Partitioning records by category or status is one of the most common array `redu
 
 ## Objective
 
-Write `groupBy(items, keyFn)` returning a plain object mapping each `keyFn(item)` string to an array of matching items in their original order.
+Write `groupBy(items, keyFn)` returning a plain object mapping each `keyFn(item)` string to an array of matching items in their original order. A key can be any text, including names that objects already inherit such as `constructor` and `__proto__`. `Object.create(null)` makes an object with no inherited keys, and `{ ...groups }` copies it into a plain object.
 
 ## Concept
 

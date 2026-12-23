@@ -34,6 +34,8 @@ Unlike a normal `git merge`:
 - `--squash` combines every change from `sensor-filter` and stages it in your index, **without** creating a merge commit or recording `sensor-filter` as a second parent.
 - You then run `git commit -m "..."` once to record a single, clean, single-parent commit on `main`.
 
+Git doesn't count a squashed branch as merged, so `git branch -d sensor-filter` refuses afterwards. Check that `main` has the work, then delete the branch with `-D`.
+
 (You can also squash commits inside a branch before merging with interactive rebase, `git rebase -i`, marking follow-up commits as `squash` or `fixup`.)
 
 ## Hints

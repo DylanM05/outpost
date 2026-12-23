@@ -50,16 +50,12 @@ Resolving a conflict always takes the same three steps:
 
 `git status` always shows which files are still `both modified` and reminds you of the next command.
 
+If you get lost before the merge commit, `git merge --abort` cancels the merge and puts the branch back as it was. Then you can start again.
+
 ## Hints
 
 1. Run `git merge winter-power` while on `main`. It will print `CONFLICT (content): Merge conflict in beacon.conf`.
-2. Open `beacon.conf` (or overwrite it cleanly) so it has these exact four lines and no `<<<<<<<` / `=======` / `>>>>>>>` markers:
-   ```text
-   CALLSIGN=KR-RIDGE
-   FREQUENCY=147.330
-   POWER=100
-   HEATER=on
-   ```
+2. Open `beacon.conf` (or overwrite it cleanly) so it has exactly four lines, `CALLSIGN=KR-RIDGE`, `FREQUENCY=147.330`, `POWER=100` and `HEATER=on`, and no `<<<<<<<` / `=======` / `>>>>>>>` markers.
 3. Run `git add beacon.conf`, then `git commit --no-edit`.
 
 ## Setup

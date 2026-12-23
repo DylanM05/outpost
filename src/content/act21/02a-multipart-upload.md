@@ -125,6 +125,30 @@ def _interleaved():
     m.complete_upload(b, [(1, b1)])
     return m.get_object("a"), m.get_object("b")
 expect("concurrent uploads keep independent parts", _interleaved, (b"one", b"two"))
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+def _final_etag():
+    import hashlib
+    m = get("MultipartManager")()
+    uid = m.create_upload("k")
+    parts = [(n, m.upload_part(uid, n, data)) for n, data in [(1, b"ab"), (2, b"cd")]]
+    return m.complete_upload(uid, parts)["etag"] == hashlib.sha256(b"abcd").hexdigest()
+check("the final etag covers the assembled bytes", _final_etag)
+def _upload_errors():
+    m = get("MultipartManager")()
+    uid = m.create_upload("k")
+    return [
+        _raises(KeyError, lambda: m.upload_part("lost", 1, b"x")),
+        _raises(ValueError, lambda: m.upload_part(uid, 0, b"x")),
+        _raises(TypeError, lambda: m.upload_part(uid, 1, "x")),
+        _raises(ValueError, lambda: m.complete_upload(uid, [])),
+        _raises(ValueError, lambda: m.complete_upload(uid, [(1, "never sent")])),
+    ]
+expect("bad parts and manifests raise the stated errors", _upload_errors, [True] * 5)
 ```
 
 ## Solution

@@ -11,7 +11,9 @@ skills: js-fundamentals, reading-code
 
 ## Briefing
 
-Welcome to **JavaScript**! Coming from Python, two things surprise engineers first: loose equality (`==`) silently coerces types (so always prefer `===`), and logical OR (`||`) treats `0` and `""` as falsy whereas nullish coalescing (`??`) only falls back on `null` or `undefined`.
+The script annex runs on **JavaScript**. Its console bench mixes text and numbers, and JavaScript sometimes converts one to the other without telling you. Learn where that happens before you trust a reading.
+
+This path moves quickly and assumes you already know variables, functions, conditions and loops from some language. If this is your first time programming, start with Kestrel Ridge on the Python path. You can switch paths at any time and keep your progress.
 
 ## Objective
 
@@ -19,9 +21,11 @@ Trace the JavaScript snippet below and predict **every line it prints**.
 
 ## Concept
 
-When one operand is a string, `+` joins the operands as text. Subtraction converts strings to numbers. Loose equality may convert values before comparing them, while strict equality requires matching types.
+`console.log(a, b)` prints its values on one line with a space between them. Text prints without its quotes.
 
-Logical OR falls back for any falsy value. Nullish coalescing falls back only for `null` and `undefined`.
+When one operand is a string, `+` joins the operands as text. Subtraction converts strings to numbers. Loose equality may convert values before comparing them, while strict equality requires matching types. Use `===` unless you want the conversion.
+
+`a || b` gives `b` when `a` is falsy. The falsy values include `0`, `""`, `false`, `null`, `undefined` and `NaN`. `a ?? b` gives `b` only when `a` is `null` or `undefined`.
 
 ## Hints
 

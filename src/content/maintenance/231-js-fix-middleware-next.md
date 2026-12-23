@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Call `await next();` between `log.push("before")` and `log.push("after")`!
+1. Something has to run between the two log entries, and the second entry has to wait for it.
+2. Call `await next();` between `log.push("before")` and `log.push("after")`!
 
 ## Starter
 

@@ -1,6 +1,6 @@
 ---
 id: audit-the-dockerfile
-title: Audit the dockerfile
+title: Audit the Dockerfile
 system: Container bay
 symbol: equipment
 scene: tests
@@ -34,7 +34,7 @@ Every one of these five rules prevents a real production incident:
 - **Dependency-first `COPY`**: keeps builds fast by reusing the package-install layer.
 - **No secrets in `ENV`/`ARG`**: anything in an image layer can be extracted by anyone with `docker history` or `docker inspect`! Inject secrets at runtime instead.
 - **Non-root `USER`**: if an attacker exploits your app, running as an unprivileged user limits the blast radius.
-- **`HEALTHCHECK`**: tells the container runtime when a wedged process needs restarting.
+- **`HEALTHCHECK`**: lets Docker mark a stuck container as `unhealthy`. Docker alone doesn't restart it. That takes an orchestrator, and Kubernetes uses its own probes instead.
 
 ## Hints
 
@@ -87,7 +87,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 USER appuser
-HEALTHCHECK CMD curl -f http://localhost:8080/healthz || exit 1
+HEALTHCHECK CMD wget -qO- http://localhost:8080/healthz || exit 1
 CMD ["python", "app.py"]
 """
 expect("Installing before copying the source keeps the cache", lambda: get("audit_dockerfile")(good), [],

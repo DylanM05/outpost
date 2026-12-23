@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Emit a copy `{**row, right_col: right_by_key.get(row[key_col])}` for every row instead of `if k in right_by_key:`!
+1. The starter only appends when it finds a match. What should a row without one look like?
+2. Emit a copy `{**row, right_col: right_by_key.get(row[key_col])}` for every row instead of `if k in right_by_key:`!
 
 ## Starter
 

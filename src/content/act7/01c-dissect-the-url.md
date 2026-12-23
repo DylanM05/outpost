@@ -1,6 +1,6 @@
 ---
 id: dissect-the-url
-title: Dissect the url
+title: Dissect the URL
 system: Packet wire
 symbol: instrument
 scene: tests
@@ -47,10 +47,10 @@ https://valley.local:8443/api/items?category=fuel&page=2
 scheme      host     port   path           query
 ```
 
-`urllib.parse` handles every edge case (percent-encoding, `+` spaces, missing ports):
+`urllib.parse` handles percent-encoding, `+` for spaces and missing ports:
 
 - `parsed = urlparse(url)` gives `.scheme`, `.hostname`, `.port`, `.path`, and `.query`.
-- `parse_qs(parsed.query)` returns `{key: [values...]}` (decoded!), because a query string can repeat a key.
+- `parse_qs(parsed.query)` returns `{key: [values...]}` (decoded!), because a query string can repeat a key. It drops keys with an empty value, such as `q` in `?q=&page=2`, unless you pass `keep_blank_values=True`. Either choice is fine here.
 - `urlencode(pairs)` encodes spaces and special characters safely into a query string.
 
 ## Hints

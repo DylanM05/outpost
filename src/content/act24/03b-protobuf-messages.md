@@ -15,6 +15,10 @@ Protocol Buffers achieves forward and backward schema compatibility without send
 
 The wire type tells a decoder how much data to consume. Even when the schema has no name for a field, the next field must still start at the correct byte.
 
+Real messages also use wire type `1` for 8-byte values and `5` for 4-byte values, such as `double` and `float`. A real decoder skips those by size. This one supports only types `0` and `2`.
+
+Old data keeps its field numbers forever. Never give a deleted field’s number to a new field. Mark it `reserved` in the `.proto` file.
+
 ## Objective
 
 Implement `encode_proto(fields)` and `decode_proto(data, schema)`.
@@ -42,7 +46,7 @@ Support the two core Protobuf wire types:
 
 ## Hints
 
-1. Because every wire type is self-delimiting (`0` stops on MSB=0; `2` starts with its exact byte length), a decoder can skip any unknown `field_num` safely without knowing its schema!
+1. Read the value before you look at the schema. A varint ends at its first byte with a clear top bit, and a `LEN` field starts with its byte length. That lets you move past an unknown field.
 
 ## Starter: guided
 
@@ -99,6 +103,16 @@ def _wire_mismatch():
 expect("raises ValueError when wire type mismatches schema", _wire_mismatch, True)
 
 expect("skips None fields during encoding", lambda: get("encode_proto")({1: None, 2: 5}), b"\x10\x05")
+def _bad_wire(data, schema):
+    try:
+        get("decode_proto")(data, schema)
+    except ValueError:
+        return True
+    return False
+check("a field shorter than its length raises ValueError", lambda: _bad_wire(b"\x12\x05abc", {2: "bytes"}))
+check("a truncated unknown field raises ValueError", lambda: _bad_wire(b"\x12\x05abc", {}))
+check("a varint cannot fill a text field", lambda: _bad_wire(b"\x08\x01", {1: "str"}))
+check("an unsupported wire type raises ValueError", lambda: _bad_wire(b"\x0d\x00\x00\x00\x00", {}))
 ```
 
 ## Solution

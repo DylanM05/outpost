@@ -34,9 +34,9 @@ Define and implement:
 
 ## Hints
 
-1. Declare `interface Beacon { readonly id: string; sector: string; kw: number; note?: string; }` and `type Coord = readonly [number, number];`.
-2. Destructure `const [x, y] = pos;` and build `const base = \`[\${beacon.id}@\${beacon.sector} (\${x},\${y})] \${beacon.kw}kW\`;`.
-3. Return `beacon.note ? \`\${base} - \${beacon.note}\` : base;`.
+1. Put `readonly` in front of a property name, and in front of the whole tuple type.
+2. Build the part that every beacon shares first. Then decide whether to add the note.
+3. An empty string and `undefined` are both falsy, so one condition covers both cases without a suffix.
 
 ## Starter: guided
 

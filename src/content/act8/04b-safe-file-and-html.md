@@ -1,6 +1,6 @@
 ---
 id: safe-file-and-html
-title: Safe file and html
+title: Safe file and HTML
 system: Shield wall
 symbol: controller
 scene: tests

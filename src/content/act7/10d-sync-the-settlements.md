@@ -23,6 +23,8 @@ Complete `SettlementBridge.sync_from_valley(self)` in the supplied class. Start 
 
 A retry repeats a request for one page. A database transaction groups the writes for the whole download. Fetching every page before writing keeps a late network failure from leaving half a snapshot in the connection.
 
+Valley owns the stock figures in this exercise, so its quantity replaces the local one. If the bridge also sells stock, a production version must report those orders to Valley. Otherwise the next sync puts the sold units back.
+
 ## Hints
 
 1. Put the three-attempt loop inside the page loop and advance only after a successful response.

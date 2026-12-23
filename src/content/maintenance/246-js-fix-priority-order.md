@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Since `dequeue()` uses `items.shift()`, sort with `(a, b) => b.priority - a.priority || a.seq - b.seq`.
+1. Work out which way round each part of the comparison should be: priority first, then sequence number.
+2. Since `dequeue()` uses `items.shift()`, sort with `(a, b) => b.priority - a.priority || a.seq - b.seq`.
 
 ## Starter
 

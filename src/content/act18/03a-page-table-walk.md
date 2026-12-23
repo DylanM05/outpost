@@ -103,6 +103,13 @@ def _not_present():
     except LookupError:
         return True
 expect("non-present entry raises LookupError", _not_present, True)
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+check("an address outside 16 bits raises ValueError", lambda: _raises(ValueError, lambda: get("translate_address")({2: {10: {"frame": 7, "present": True, "writable": True, "user": True}}}, 0x12A34)))
 ```
 
 ## Solution

@@ -25,7 +25,7 @@ Notice the global invariant: at ALL times, `sum(self.balances.values()) == 0`!
 
 Implement `DoubleEntryLedger` with:
 - `open_account(self, name, no_overdraft=False)` — creates account at balance `0` (raising `ValueError` if already exists).
-- `post(self, tx_id, legs)` — validates accounts exist, `tx_id` unique, balanced zero-sum, non-zero integer deltas, and no overdrafts on `no_overdraft` accounts; commits atomically.
+- `post(self, tx_id, legs)` — raises `ValueError` for an unknown account, a repeated `tx_id`, an unbalanced entry, a zero or non-integer delta, or an overdraft on a `no_overdraft` account. A rejected entry changes nothing, so its `tx_id` can be used again.
 - `balance(self, name)` — returns integer balance (raising `KeyError` if unknown).
 - `trial_balance(self)` — returns `sum(self.balances.values())` (always `0`!).
 
@@ -116,6 +116,20 @@ def _bool_zero():
             pass
     return True
 expect("rejects empty, zero-delta, and bool-delta legs", _bool_zero, True)
+def _net_and_retry():
+    lg = get("DoubleEntryLedger")()
+    lg.open_account("bank")
+    lg.open_account("a", no_overdraft=True)
+    lg.post("fund", [("bank", -100), ("a", 100)])
+    for legs in [[("a", -500), ("bank", 500)], [("a", -5), ("ghost", 5)]]:
+        try:
+            lg.post("t", legs)
+            return "accepted a bad entry"
+        except ValueError:
+            pass
+    lg.post("t", [("a", -150), ("a", 100), ("bank", 50)])
+    return lg.balance("a"), lg.trial_balance()
+expect("judges the net change and lets a rejected tx_id be reused", _net_and_retry, (50, 0))
 ```
 
 ## Solution

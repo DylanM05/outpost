@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change `for (const fn of list)` in `emit` to `for (const fn of [...list])`.
+1. Removing an item from an array while looping over it moves the later items. Which array should the loop use?
+2. Change `for (const fn of list)` in `emit` to `for (const fn of [...list])`.
 
 ## Starter
 

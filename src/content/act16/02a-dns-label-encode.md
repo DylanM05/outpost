@@ -82,6 +82,13 @@ def _bad():
             pass
     return True
 expect("rejects malformed DNS labels and truncated wire frames", _bad, True)
+def _no_terminator():
+    try:
+        get("decode_qname")(b"\x01a")
+        return False
+    except ValueError:
+        return True
+check("a name without its root terminator is an error", _no_terminator)
 ```
 
 ## Solution

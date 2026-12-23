@@ -24,11 +24,13 @@ Write three functions:
 
 ## Concept
 
-**Never** compute `(g ** private) % p` with `**`! For a 256-bit exponent, `g ** private` has more digits than atoms in the observable universe and will hang Python immediately.
+**Never** compute `(g ** private) % p` with `**`! For a 256-bit exponent, `g ** private` has far more digits than any computer could store, so Python would never finish.
 
 Python's built-in 3-argument `pow(base, exp, mod)` uses **modular exponentiation by squaring**, reducing modulo `p` at every step — taking only ~256 multiplications and finishing in microseconds!
 
-Hashing gives the shared integer a fixed 32-byte representation for this exercise. It cannot add entropy. A small group still offers few possible secrets, even when every digest is 256 bits long.
+Hashing gives the shared integer a fixed 32-byte representation for this exercise. It cannot add entropy. A small group still offers few possible secrets, even when every digest is 256 bits long. Real systems use a prime of at least 2048 bits or an elliptic curve such as X25519.
+
+This exchange only stops someone who listens. An attacker who can change messages can swap in their own public values and agree a separate key with each station. Real protocols such as TLS sign the exchange so each side knows who sent it.
 
 ## Hints
 

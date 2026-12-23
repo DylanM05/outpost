@@ -44,7 +44,7 @@ print(f"Each person gets {per_person} rations")
 
 ```python
 charge = 840  # kilowatt-hours left in the batteries
-draw = 35     # kilowatts the outpost uses each hour
+draw = 35     # kilowatt-hours the outpost uses each hour
 
 # The reserve is correct, but the display below still shows the raw reading.
 hours_left = charge / draw
@@ -57,7 +57,7 @@ print(f"Reserve: {charge} hours")
 
 ```python
 charge = 840  # kilowatt-hours left in the batteries
-draw = 35     # kilowatts the outpost uses each hour
+draw = 35     # kilowatt-hours the outpost uses each hour
 
 # Store charge divided by draw in hours_left, then print:
 # Reserve: <hours_left> hours

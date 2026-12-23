@@ -30,7 +30,7 @@ came_from[(nr, nc)] = (r, c)
 
 When the search reaches the goal, follow `came_from` backwards: from the goal to the square it was found from, then to the square **that** was found from, and so on until you reach the start. That's the route, back to front. `path.reverse()` turns a list around in place.
 
-The start has no square it came from, so either stop the walk when you reach it, or record `came_from[start] = None` and stop at `None`.
+The start has no square it came from, so either stop the walk when you reach it, or record `came_from[start] = None` and stop at `None`. Test for it with `is`: `square is None`, or `square is not None` to keep going.
 
 `came_from` also does the job the distance dictionary did: a square is in it exactly when it's been found.
 

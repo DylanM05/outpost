@@ -19,7 +19,9 @@ Write `drift_step(objects, dt)`. Call advance(dt) exactly once for each object. 
 
 ## Concept
 
-A method can both update a value and return a decision. Calling it twice repeats the update. A list comprehension with one conditional call lets each object report its new state during a single pass.
+A method can both update a value and return a decision. Calling it twice repeats the update. Call it once per object, and append the object to a new list if the call returned True.
+
+A **list comprehension** writes that loop in one line. `[n for n in numbers if n > 5]` builds a new list from every `n` in `numbers` that passes the condition.
 
 ## Setup
 

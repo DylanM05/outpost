@@ -26,12 +26,12 @@ Given equal-length numeric lists `xs` and `ys` with `n >= 2` (raise `ValueError`
 - Predictions `predicted_i = m × x_i + b`:
   - `SS_res = sum((y_i - predicted_i)²)`
   - `SS_tot = sum((y_i - mean_y)²)`
-  - `R² = 1.0` if `SS_tot == 0` (constant `y`, zero residual) else `1.0 - SS_res / SS_tot`.
+  - `R² = 1.0` if every `y` is the same else `1.0 - SS_res / SS_tot`.
 - Return `{"slope": round(m, 6), "intercept": round(b, 6), "r2": round(r2, 6)}`.
 
 ## Hints
 
-1. Check `ssx = sum((x - mx) ** 2 for x in xs)` — if `ssx == 0`, no unique slope exists so raise `ValueError`.
+1. If every `x` is the same, no unique slope exists. Test `min(xs) == max(xs)`. Rounding in the mean can leave the sum of squares slightly above zero.
 
 ## Starter: guided
 
@@ -96,14 +96,14 @@ def fit_linear_regression(xs, ys):
     mx = sum(xs) / len(xs)
     my = sum(ys) / len(ys)
     ssx = sum((x - mx) ** 2 for x in xs)
-    if ssx == 0:
+    if min(xs) == max(xs):
         raise ValueError("x values cannot all be identical")
     sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
     slope = sxy / ssx
     intercept = my - slope * mx
     ss_res = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
     ss_tot = sum((y - my) ** 2 for y in ys)
-    r2 = 1.0 if ss_tot == 0 else 1.0 - (ss_res / ss_tot)
+    r2 = 1.0 if min(ys) == max(ys) else 1.0 - (ss_res / ss_tot)
     return {
         "slope": round(slope, 6),
         "intercept": round(intercept, 6),

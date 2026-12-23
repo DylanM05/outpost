@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Wrap `nums.map(async (n) => (await loader(n)) * 2)` in `return await Promise.all(...)`!
+1. Log what the starter returns. Is it numbers, or an array of promises?
+2. Wrap `nums.map(async (n) => (await loader(n)) * 2)` in `return await Promise.all(...)`!
 
 ## Starter
 

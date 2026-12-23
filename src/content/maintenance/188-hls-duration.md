@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. For each stripped line starting with `"#EXTINF:"`, slice after `":"`, split on `","`, and add `float(parts[0])`.
+1. Only lines with one particular prefix matter. The number sits between the `:` and the first comma.
+2. For each stripped line starting with `"#EXTINF:"`, slice after `":"`, split on `","`, and add `float(parts[0])`.
 
 ## Starter
 

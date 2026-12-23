@@ -26,7 +26,7 @@ Write `run_vm(code, initial_env=None, max_steps=10000)`:
     - `("STORE", name)` -> `env[name] = stack.pop()`
     - `("PRINT",)` -> `output.append(stack.pop())`
     - `("NEG",)` -> `stack.append(-stack.pop())`
-    - `("ADD"|"SUB"|"MUL"|"DIV"|"EQ"|"NEQ"|"LT"|"LE"|"GT"|"GE",)` -> pop `b`, then pop `a`, push `a op b` (`DIV` uses `//`; comparisons push `1` for `True` and `0` for `False` — or `bool`! Specifically push `int(bool_result)` i.e. `1` or `0`? Actually let's accept Python `bool` OR `1`/`0`: wait — to make checks unambiguous, push `1 if cond else 0` or `bool`? Let's specify **push `1` if true else `0`** for comparisons, matching classic integer VMs like WebAssembly!)
+    - `("ADD"|"SUB"|"MUL"|"DIV"|"EQ"|"NEQ"|"LT"|"LE"|"GT"|"GE",)` -> pop `b`, then pop `a`, push `a op b` (`DIV` uses `//`; comparisons push the integer `1` for true and `0` for false, as WebAssembly does)
     - `("JMP", target)` -> `ip = target`
     - `("JMP_IF_FALSE", target)` -> pop `cond`; if `not cond`, set `ip = target`
     - `("HALT",)` -> break immediately
@@ -102,6 +102,15 @@ expect(
     lambda: get("run_vm")([("PUSH", 5), ("NEG",), ("PUSH", -5), ("EQ",), ("PRINT",)]),
     {"env": {}, "output": [1], "stack": []},
 )
+expect("SUB and DIV keep operand order", lambda: get("run_vm")([("PUSH", 9), ("PUSH", 2), ("SUB",), ("PUSH", 2), ("DIV",)])["stack"], [3])
+expect("HALT stops before the next instruction", lambda: get("run_vm")([("PUSH", 1), ("HALT",), ("PUSH", 2)])["stack"], [1])
+def undefined_name():
+    try:
+        get("run_vm")([("LOAD", "ghost")])
+        return False
+    except NameError:
+        return True
+check("loading an undefined variable raises NameError", undefined_name)
 ```
 
 ## Solution

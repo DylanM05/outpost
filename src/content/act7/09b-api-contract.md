@@ -1,6 +1,6 @@
 ---
 id: api-contract
-title: Api contract
+title: API contract
 system: Webhook relay
 symbol: instrument
 scene: tests

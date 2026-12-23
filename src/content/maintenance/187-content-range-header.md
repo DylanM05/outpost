@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Validate `total > 0` and `0 <= start <= end < total` (and reject booleans if needed).
+1. Python can check a whole chain of comparisons at once. Which of `start`, `end` and `total` must be strictly smaller?
+2. Validate `total > 0` and `0 <= start <= end < total` (and reject booleans if needed).
 
 ## Starter
 

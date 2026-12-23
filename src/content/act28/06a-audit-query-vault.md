@@ -33,11 +33,11 @@ Write a single `SELECT` query that produces a supply readiness report for **acti
 
 - Filter active depots in `WHERE d.active = 1`.
 - Join `LEFT JOIN shipments sh ON d.depot_id = sh.depot_id` and `LEFT JOIN parts p ON sh.part_id = p.part_id`.
-- Use conditional aggregation inside `SUM(CASE WHEN sh.status = 'delivered' THEN sh.qty ELSE 0 END)` and `SUM(CASE WHEN sh.status = 'delivered' THEN sh.qty * p.unit_cost ELSE 0 END)` so non-delivered shipments don't inflate delivered totals while still being counted by `HAVING COUNT(sh.shipment_id) >= 1`.
+- Put the status test in a `CASE` inside each `SUM`. A shipment that wasn't delivered then adds 0 to the totals but still counts toward `HAVING`.
 
 ## Hints
 
-1. Filter `WHERE d.active = 1`, group by `d.depot_id, d.name, d.region, d.target_value`, and filter groups with `HAVING COUNT(sh.shipment_id) >= 1`.
+1. One clause removes inactive depots before grouping. Another removes depots without shipments after grouping. Which is which?
 2. Compute `delivered_value` with `SUM(CASE WHEN sh.status = 'delivered' THEN sh.qty * p.unit_cost ELSE 0 END)`.
 3. Build `readiness` with a `CASE` expression comparing the `delivered_value` sum against `d.target_value` (`>= d.target_value` -> `'READY'`, `> 0` -> `'LOW'`, `ELSE 'EMPTY'`).
 

@@ -117,6 +117,12 @@ expect(
     _test_nested_window,
     [["BAY-A", 1, 7, 1]],
 )
+
+def _test_bay_order():
+    conn.execute("INSERT INTO bay_windows (res_id, bay_id, start_hr, end_hr) VALUES (8, 'BAY-A', 20, 23), (9, 'BAY-A', 21, 22)")
+    return [r[0] for r in run_user_sql()]
+
+expect("lists every BAY-A conflict before BAY-B", _test_bay_order, ["BAY-A"] * 4 + ["BAY-B"] * 2)
 ```
 
 ## Solution

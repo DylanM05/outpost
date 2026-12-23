@@ -37,6 +37,8 @@ Why reject conflicting duplicate `Content-Length` headers instead of picking the
 
 Because if Proxy A picks the *first* `Content-Length` and Server B picks the *last* `Content-Length`, an attacker can smuggle a second hidden HTTP request inside the body of the first! Rejecting ambiguous framing with `400 Bad Request` (`ValueError` here) is mandatory in RFC 9112.
 
+Joining is the simple rule for this exercise. A real server must also answer `400` when a request has two `Host` lines, because two servers could each trust a different one.
+
 ## Hints
 
 1. Call the supplied `_parse_line` helper for every line in `lines`.

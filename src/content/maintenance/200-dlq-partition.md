@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Any message with `m["receives"] >= max_receives` goes into `"dlq"`; all others stay in `"active"`.
+1. Which list does a message with exactly `max_receives` belong in?
+2. Any message with `m["receives"] >= max_receives` goes into `"dlq"`; all others stay in `"active"`.
 
 ## Starter
 

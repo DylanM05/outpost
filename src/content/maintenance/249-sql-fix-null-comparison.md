@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Replace `WHERE calibrated_on = NULL` with `WHERE calibrated_on IS NULL`.
+1. A comparison with `NULL` is never true, not even `NULL = NULL`. SQL has a separate test for it.
+2. Replace `WHERE calibrated_on = NULL` with `WHERE calibrated_on IS NULL`.
 
 ## Setup
 

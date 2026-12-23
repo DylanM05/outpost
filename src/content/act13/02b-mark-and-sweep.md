@@ -10,7 +10,7 @@ skills: memory-management
 
 ## Briefing
 
-**Mark-and-sweep** (invented by John McCarthy in 1960 for Lisp, and still at the heart of Go, JavaScript, and Python's cycle GC!) solves reference cycles completely by asking one simple graph question:
+**Mark-and-sweep** (invented by John McCarthy in 1960 for Lisp, and still at the heart of Go and JavaScript engines) solves reference cycles completely by asking one simple graph question:
 
 > *"Starting from the **roots** (stack variables and globals), which objects are **reachable**?"*
 
@@ -29,6 +29,8 @@ Write `mark_and_sweep(heap, roots)`:
 ## Concept
 
 Notice the connection to Act II & VI graph search: a garbage collector's Mark phase is literally **DFS/BFS reachability** from the root set! Because unreachable cycles (`A -> B -> A`) have no path from `roots`, `marked` never visits them and the Sweep phase reclaims both in one pass.
+
+CPython's cycle collector reaches the same answer differently. It subtracts the references that objects in a group hold to each other. Anything still counted is referenced from outside, so it and everything it reaches stay alive.
 
 ## Hints
 
