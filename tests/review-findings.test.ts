@@ -114,3 +114,29 @@ test("the optional exercise earns no skill evidence and nothing depends on it", 
   expect(canStartBlindReplay(missions, save, "act58")).toBe(false);
   expect(missions.slice(-SELF_ASSESSED.size).map(m => m.id)).toEqual([...SELF_ASSESSED]);
 });
+
+// The feedback mission compares four labelled lines, here and in the agent.
+test("feedback has to give the right pair for its own input and a command that runs tests", () => {
+  const mission = byId("write-useful-feedback");
+  const patterns = [...mission.checks.matchAll(/says\(r"(.+?)"\)/g)].map(m => m[1]);
+  expect(patterns).toHaveLength(4);
+  // The input is checked on its own and again as part of the expected pair.
+  for (const pattern of [patterns[0], patterns[2], patterns[3]]) expect(mission.rootSetup).toContain(`r"${pattern}"`);
+  const passes = (input: string, expected: string, check = "pytest -q", file = "proving/results.py") => {
+    pyodide.globals.set("note", `File: ${file}\nInput: ${input}\nExpected: ${expected}\nCheck: ${check}\n\nThe name comes out as "Rope" now. Rope, 10 mm,2100 needs a test.`);
+    pyodide.globals.set("patterns", pyodide.toPy(patterns));
+    return pyodide.runPython("import re\nall(re.search(p, note, re.I | re.M) for p in patterns)") as boolean;
+  };
+  const ten = "Rope, 10 mm,2100", eight = "Rope, 8 mm,450";
+  for (const [input, expected, check] of [
+    [ten, '("Rope, 10 mm", 2100)'], [ten, "('Rope, 10 mm', 2100)"], [ten, '`("Rope, 10 mm",2100)`'], [ten, '("Rope, 10 mm", 2100).'],
+    [eight, '("Rope, 8 mm", 450)'], ["`" + eight + "`", '("Rope, 8 mm", 450)'],
+    [ten, '("Rope, 10 mm", 2100)', "python3 -m pytest"], [ten, '("Rope, 10 mm", 2100)', "`pytest`, with a test for that line"],
+  ]) expect(passes(input, expected, check), `${input} -> ${expected}, ${check}`).toBe(true);
+  for (const [input, expected, check, file] of [
+    [ten, ""], [ten, ten], [ten, ten + " should work"], [ten, '("Rope", 2100)'], [ten, '("Rope, 10 mm", 450)'], [ten, '("Rope, 10 mm", 2000)'],
+    [ten, '("Rope, 10 mm", 21000)'], [ten, '("Rope, 8 mm", 450)'], [eight, '("Rope, 10 mm", 2100)'],
+    [ten, 'parse_line("Rope, 10 mm,2100") == ("Rope, 10 mm", 2000)'], [ten, 'not ("Rope, 10 mm", 2100)'], ["Blue rope,2200", '("Blue rope", 2200)'],
+    [ten, '("Rope, 10 mm", 2100)', "python3 -m proving results.csv"], [ten, '("Rope, 10 mm", 2100)', ""], [ten, '("Rope, 10 mm", 2100)', "pytest -q", "test_results.py"],
+  ]) expect(passes(input, expected, check, file), `${input} -> ${expected}, ${check}, ${file}`).toBe(false);
+});

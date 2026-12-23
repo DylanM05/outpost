@@ -39,14 +39,14 @@ const valid: [string, string, string][] = [
 ];
 const goodNote = `File: proving/results.py
 Input: Rope, 10 mm,2100
-Expected: "Rope, 10 mm" and 2100
+Expected: ("Rope, 10 mm", 2100)
 Check: pytest -q
 
 The name comes out as "Rope" now. Add a test for that line.`;
 const feedback = (note: string) => swap("write-useful-feedback", [goodNote, note]);
 valid.push(
   ["write-useful-feedback", "the other rope as a pair", feedback('File: `results.py`\nInput: Rope, 8 mm,450\nExpected: ("Rope, 8 mm", 450)\nCheck: python3 -m pytest')],
-  ["write-useful-feedback", "a list with its own wording", feedback('- file: proving/results.py\n- input: "Rope, 10 mm,2100"\n- expected: its own line for Rope, 10 mm at 2100 kg, not Rope\n- check: add a test, then run pytest -q')],
+  ["write-useful-feedback", "a list with its own wording", feedback("- File: `proving/results.py`\n- Input: `Rope, 10 mm,2100`\n- Expected: `('Rope, 10 mm', 2100)`\n- Check: add a test, then run `pytest -q`")],
 );
 const answers: Record<string, string> = { "the other failing test": "test_board.py::test_rows_keep_their_order" };
 

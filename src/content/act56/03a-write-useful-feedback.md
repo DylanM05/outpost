@@ -23,9 +23,11 @@ Two new ropes have a comma in their name, and the test sheet crashes on them. Th
    ```text
    File: the file to fix
    Input: a line from results.csv that goes wrong, copied exactly
-   Expected: the full name and the load that line should give
+   Expected: the pair parse_line should return for it
    Check: the command that runs the tests
    ```
+
+   Write the pair the way Python does, with nothing after it. For the line `Blue rope,2200` it would be `("Blue rope", 2200)`.
 
    Below them, say what happens now and ask for a test with that line. The checks compare the four lines with the log. The rest is for you to judge: could a stranger work from it?
 4. Send it again, read the diff and commit the result.
@@ -37,10 +39,10 @@ Two new ropes have a comma in their name, and the test sheet crashes on them. Th
 ```text
 File: proving/ratings.py
 Input: grade(2000)
-Expected: "climb", because the limit is 2000 or more
+Expected: "climb"
 Check: pytest -q
 
-It returns "haul" now. Add a test for exactly 2000.
+It returns "haul" now, but the limit is 2000 or more. Add a test for exactly 2000.
 ```
 
 The labels aren't magic words for real agents. They stop you from leaving out a part.
@@ -55,7 +57,7 @@ The practice agent needs all four lines before it changes its answer. A real one
 
 1. How many ropes with a comma are in `results.csv`, and how many are on the sheet? What happened to their names?
 2. The code is in `proving/results.py`. One line that goes wrong is `Rope, 10 mm,2100`. What pair should `parse_line` return for it?
-3. The input is `Rope, 10 mm,2100`, so write `Expected: "Rope, 10 mm" and 2100`. The other two lines are `File: proving/results.py` and `Check: pytest -q`. Then add: The name comes out as "Rope" now. Add a test for that line.
+3. The input is `Rope, 10 mm,2100`, so write `Expected: ("Rope, 10 mm", 2100)`. The other two lines are `File: proving/results.py` and `Check: pytest -q`. Then add: The name comes out as "Rope" now. Add a test for that line.
 
 ## Root setup
 
@@ -120,8 +122,8 @@ import json
 drafts = "/usr/local/lib/outpost/drafts/"
 parts = [
     r"^\W*file:.*(?<!test_)results\.py",
-    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:(?!.*\b(8 ?mm|450)\b).*rope, *10 ?mm\b.*\b2100\b|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:(?!.*\b(10 ?mm|2100)\b).*rope, *8 ?mm\b.*\b450\b",
-    r"^\W*check:.*(pytest|python3 -)",
+    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 10 mm[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 8 mm[\x22\x27] *, *450 *\)[ `.]*$",
+    r"^\W*check:.*\bpytest\b",
 ]
 useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
 tasks = [{
@@ -175,8 +177,8 @@ def says(pattern):
     return re.search(pattern, last, re.I | re.M)
 check("Your feedback names the file", says(r"^\W*file:.*(?<!test_)results\.py"), "Start a line with File: and name the file that holds parse_line. Then send the feedback again.")
 check("It gives a line that goes wrong", says(r"^\W*input:\W*(rope, 10 mm,2100|rope, 8 mm,450)\W*$"), "After Input: copy a whole line with a comma in the name from results.csv, and nothing else.")
-check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:(?!.*\b(8 ?mm|450)\b).*rope, *10 ?mm\b.*\b2100\b|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:(?!.*\b(10 ?mm|2100)\b).*rope, *8 ?mm\b.*\b450\b"), "Below the input, start a line with Expected: and give the full name and the load of that same line.")
-check("It says how to check", says(r"^\W*check:.*(pytest|python3 -)"), "Start a line with Check: and name the command that runs the tests.")
+check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 10 mm[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 8 mm[\x22\x27] *, *450 *\)[ `.]*$"), "Below the input, start a line with Expected: and give the pair for that same line, written like (\"Blue rope\", 2200).")
+check("It says how to check", says(r"^\W*check:.*\bpytest\b"), "Start a line with Check: and name the pytest command that runs the tests.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
 ```
@@ -206,7 +208,7 @@ agent run ~/brief.md --feedback ~/feedback.md
 cat > ~/feedback.md <<'EOF'
 File: proving/results.py
 Input: Rope, 10 mm,2100
-Expected: "Rope, 10 mm" and 2100
+Expected: ("Rope, 10 mm", 2100)
 Check: pytest -q
 
 The name comes out as "Rope" now. Add a test for that line.
