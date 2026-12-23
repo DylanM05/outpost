@@ -122,8 +122,8 @@ import json
 drafts = "/usr/local/lib/outpost/drafts/"
 parts = [
     r"^\W*file:.*(?<!test_)results\.py",
-    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 10 mm[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 8 mm[\x22\x27] *, *450 *\)[ `.]*$",
-    r"^\W*check:.*\bpytest\b",
+    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 10 mm)[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 8 mm)[\x22\x27] *, *450 *\)[ `.]*$",
+    r"^\W*check:(?!.*python3? +pytest).*\bpytest\b",
 ]
 useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
 tasks = [{
@@ -177,8 +177,8 @@ def says(pattern):
     return re.search(pattern, last, re.I | re.M)
 check("Your feedback names the file", says(r"^\W*file:.*(?<!test_)results\.py"), "Start a line with File: and name the file that holds parse_line. Then send the feedback again.")
 check("It gives a line that goes wrong", says(r"^\W*input:\W*(rope, 10 mm,2100|rope, 8 mm,450)\W*$"), "After Input: copy a whole line with a comma in the name from results.csv, and nothing else.")
-check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 10 mm[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ `]*\( *[\x22\x27]rope, 8 mm[\x22\x27] *, *450 *\)[ `.]*$"), "Below the input, start a line with Expected: and give the pair for that same line, written like (\"Blue rope\", 2200).")
-check("It says how to check", says(r"^\W*check:.*\bpytest\b"), "Start a line with Check: and name the pytest command that runs the tests.")
+check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 10 mm)[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 8 mm)[\x22\x27] *, *450 *\)[ `.]*$"), "Below the input, start a line with Expected: and give the pair for that same line, written like (\"Blue rope\", 2200).")
+check("It says how to check", says(r"^\W*check:(?!.*python3? +pytest).*\bpytest\b"), "Start a line with Check: and name the pytest command that runs the tests.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
 ```

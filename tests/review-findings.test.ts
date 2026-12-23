@@ -132,11 +132,13 @@ test("feedback has to give the right pair for its own input and a command that r
     [ten, '("Rope, 10 mm", 2100)'], [ten, "('Rope, 10 mm', 2100)"], [ten, '`("Rope, 10 mm",2100)`'], [ten, '("Rope, 10 mm", 2100).'],
     [eight, '("Rope, 8 mm", 450)'], ["`" + eight + "`", '("Rope, 8 mm", 450)'],
     [ten, '("Rope, 10 mm", 2100)', "python3 -m pytest"], [ten, '("Rope, 10 mm", 2100)', "`pytest`, with a test for that line"],
+    [ten, '\t("Rope, 10 mm", 2100)'], [ten, '** ("Rope, 10 mm", 2100)'],
   ]) expect(passes(input, expected, check), `${input} -> ${expected}, ${check}`).toBe(true);
   for (const [input, expected, check, file] of [
     [ten, ""], [ten, ten], [ten, ten + " should work"], [ten, '("Rope", 2100)'], [ten, '("Rope, 10 mm", 450)'], [ten, '("Rope, 10 mm", 2000)'],
     [ten, '("Rope, 10 mm", 21000)'], [ten, '("Rope, 8 mm", 450)'], [eight, '("Rope, 10 mm", 2100)'],
     [ten, 'parse_line("Rope, 10 mm,2100") == ("Rope, 10 mm", 2000)'], [ten, 'not ("Rope, 10 mm", 2100)'], ["Blue rope,2200", '("Blue rope", 2200)'],
+    [ten, '("rope, 10 mm", 2100)'], [ten, '("Rope, 10 mm", 2100)', "python3 pytest -q"],
     [ten, '("Rope, 10 mm", 2100)', "python3 -m proving results.csv"], [ten, '("Rope, 10 mm", 2100)', ""], [ten, '("Rope, 10 mm", 2100)', "pytest -q", "test_results.py"],
   ]) expect(passes(input, expected, check, file), `${input} -> ${expected}, ${check}, ${file}`).toBe(false);
 });
