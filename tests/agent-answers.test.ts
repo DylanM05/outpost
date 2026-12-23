@@ -93,7 +93,14 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
     if (mission.rootSetup.trim()) await runSetup(machine, mission.rootSetup, true);
     await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
     // Wrong answers may stop partway, so commands run without "exit on error".
-    await runSetup(machine, mission.setup + "\ncd ~\n" + heredoc("/tmp/answer.sh", script.replaceAll("'EOF'", "'END'").replace(/^EOF$/gm, "END")) + "bash /tmp/answer.sh > /tmp/answer.log 2>&1 || true\n");
+    await runSetup(machine, mission.setup + "\ncd ~\n" + heredoc("/tmp/answer.sh", script.replaceAll("'EOF'", "'END'").replace(/^EOF$/gm, "END")) +
+      // Setup stops after a minute, and a long answer needs more on a busy computer.
+      "rm -f /tmp/answer.done\n(setsid bash -c 'bash /tmp/answer.sh > /tmp/answer.log 2>&1; touch /tmp/answer.done' > /dev/null 2>&1 < /dev/null &)\n");
+    const giveUp = Date.now() + 420_000;
+    while (!(await machine.call<boolean>("import os; result = os.path.exists('/tmp/answer.done')"))) {
+      if (Date.now() > giveUp) throw new Error("The answer didn't finish within 7 minutes.");
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
     const reply = await machine.call<CheckReply>(checkCode(mission.checks, mission.hiddenChecks, answer, mission.scene), false, 120_000);
     expect(reply.error).toBeNull();
     return reply.checks.filter(c => !c.passed).map(c => c.label);
@@ -101,8 +108,8 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
 
   test.each(valid)("%s accepts %s", async (id, label, script) => {
     expect(await play(id, script, answers[label])).toEqual([]);
-  }, 300_000);
+  }, 600_000);
   test.each(wrong)("%s rejects %s", async (id, _, script, label) => {
     expect(await play(id, script)).toContain(label);
-  }, 300_000);
+  }, 600_000);
 });
