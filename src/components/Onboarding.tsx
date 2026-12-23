@@ -66,7 +66,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
   const [background, setBackground] = useState<Background[]>([]);
   const support = experience ? SUPPORT_FOR_EXPERIENCE[experience] : null;
   const returning = Object.keys(save.completions).length > 0 || Object.keys(save.drafts).length > 0;
-  const agentsFirst = track === "agents" && !returning;
+  const agentsFirst = track === "agents" && !returning && save.routeChoice !== "job-ready";
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);

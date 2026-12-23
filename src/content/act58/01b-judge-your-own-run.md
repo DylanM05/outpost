@@ -34,7 +34,7 @@ Any of the three decisions is a good result if it fits what you found. Outpost c
 List the changes with two commands, using the starting hash from your plan:
 
 ```bash
-git diff --stat 4f2a91c
+git diff --name-only 4f2a91c
 git status --short -uall
 ```
 

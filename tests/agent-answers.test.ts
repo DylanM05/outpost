@@ -41,6 +41,15 @@ const valid: [string, string, string][] = [
 ];
 valid.push(["write-useful-feedback", "feedback without the word should", swap("write-useful-feedback",
   ['the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.', 'Rope, 8 mm,450 gives Rope. Return ("Rope, 8 mm", 450).'])]);
+const goodNote = `In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".
+It should give "Rope, 10 mm" and 2100.
+Add a test for that line and run pytest -q.`;
+const feedback = (note: string) => swap("write-useful-feedback", [goodNote, note]);
+valid.push(["write-useful-feedback", "a result described on the sheet", feedback(`proving/results.py reads this line wrong: Rope, 10 mm,2100
+The sheet groups it under Rope at 450 kg, scrap. It should appear separately at 2100 kg, climb.
+Add a test for it and run pytest -q.`)]);
+valid.push(["write-useful-feedback", "a result written with spaces", feedback(`In proving/results.py, Rope, 10 mm,2100 should give Rope, 10 mm, 2100.
+Add a test for that line and run pytest -q.`)]);
 const answers: Record<string, string> = { "the other failing test": "test_board.py::test_rows_keep_their_order" };
 
 const wrong: [string, string, string, string][] = [
@@ -55,6 +64,8 @@ const wrong: [string, string, string, string][] = [
     ['git commit -qam "Measure watches that cross midnight"', `sed -i 's/^    return f"{minutes.*/    return "8h 00m"/' watchdesk/times.py\ngit commit -qam "Measure watches that cross midnight"`]), "Watches of other lengths are right too"],
   ["write-useful-feedback", "keywords without a result", swap("write-useful-feedback",
     ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should pytest"]), "It says what should happen"],
+  ["write-useful-feedback", "the same line twice and no result", feedback(`proving/results.py goes wrong on Rope, 10 mm,2100
+Look at Rope, 10 mm,2100 again and run pytest -q.`), "It says what should happen"],
   ["write-useful-feedback", "the wrong result for that rope", swap("write-useful-feedback",
     ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should climb python3"]), "It says what should happen"],
   ["make-the-mistake-fail", "a check that only knows DEBUG in __init__.py", swap("make-the-mistake-fail",

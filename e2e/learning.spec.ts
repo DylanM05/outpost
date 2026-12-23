@@ -121,4 +121,17 @@ test("starting with Agentic work keeps Continue on that path", async ({ page }) 
     const save = JSON.parse(localStorage.getItem("outpost.save") ?? "{}");
     return [save.currentMission, save.profile?.route];
   })).toEqual(["follow-one-run", "off"]);
+
+  // Someone who then turns the route on keeps it when they redo setup.
+  await page.evaluate(() => {
+    const { profile: _, ...save } = JSON.parse(localStorage.getItem("outpost.save")!);
+    localStorage.setItem("outpost.save", JSON.stringify({ ...save, profile: null, routeChoice: "job-ready" }));
+  });
+  await page.reload();
+  await page.locator('input[name="track"][value="agents"]').check({ force: true });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator('input[name="experience"][value="small-programs"]').check({ force: true });
+  // Their engineer exists already, so experience is the last step.
+  await page.locator("form.intake button[type=submit]").click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("outpost.save")!).profile?.route)).toBe("job-ready");
 });

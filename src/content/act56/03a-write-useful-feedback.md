@@ -112,8 +112,8 @@ import json
 drafts = "/usr/local/lib/outpost/drafts/"
 parts = [
     r"(?<!test_)results\.py",
-    r"rope,\s*10\s*mm\s*,\s*2100|rope,\s*8\s*mm\s*,\s*450",
-    r"rope,\s*(?P<size>10|8)\s*mm[\s\S]*rope,\s*(?P=size)\s*mm|(full|whole|entire|complete) name|last comma",
+    r"rope,\s*10\s*mm,2100|rope,\s*8\s*mm,450",
+    r"rope,\s*(10|8)\s*mm(?!,\d)|(full|whole|entire|complete) name|last comma|separate|\bown (line|row|item|entry)",
     r"pytest|python3 -",
 ]
 useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
@@ -167,8 +167,8 @@ last = sent[-1] if sent else ""
 def says(pattern):
     return re.search(pattern, last, re.I)
 check("Your feedback names the file", says(r"(?<!test_)results\.py"), "Which file holds parse_line? Name it, then send the feedback again.")
-check("It gives a line that goes wrong", says(r"rope,\s*10\s*mm\s*,\s*2100|rope,\s*8\s*mm\s*,\s*450"), "Copy a whole line with a comma in the name from results.csv, load included.")
-check("It says what should happen", says(r"rope,\s*(?P<size>10|8)\s*mm[\s\S]*rope,\s*(?P=size)\s*mm|(full|whole|entire|complete) name|last comma"), "Besides the line from the file, give the full name and load it should turn into.")
+check("It gives a line that goes wrong", says(r"rope,\s*10\s*mm,2100|rope,\s*8\s*mm,450"), "Copy a whole line with a comma in the name from results.csv, load included.")
+check("It says what should happen", says(r"rope,\s*(10|8)\s*mm(?!,\d)|(full|whole|entire|complete) name|last comma|separate|\bown (line|row|item|entry)"), "Besides the line from the file, give the full name and load it should turn into.")
 check("It says how to check", says(r"pytest|python3 -"), "Ask for a test with that line, and name the command that runs it.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
