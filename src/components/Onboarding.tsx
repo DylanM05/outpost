@@ -66,6 +66,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
   const [background, setBackground] = useState<Background[]>([]);
   const support = experience ? SUPPORT_FOR_EXPERIENCE[experience] : null;
   const returning = Object.keys(save.completions).length > 0 || Object.keys(save.drafts).length > 0;
+  const agentsFirst = track === "agents" && !returning;
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -108,9 +109,9 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
     if (experience && support) {
       const profile: Profile = { experience, background, support };
       if (Object.keys(trackSupport).length) profile.trackSupport = trackSupport;
-      // Its regions build on each other, so Continue stays on the path. The
-      // route switch is still there for anyone who wants the job-ready road.
-      if (track === "agents") profile.route = "off";
+      // Its regions build on each other, so Continue stays on the path. For a
+      // returning player it's a side trip, and the route setting stays as it is.
+      if (agentsFirst) profile.route = "off";
       const startMission = resumeTrack(missions, track, { ...save, profile }) ?? missions[0];
       onStart(profile, startMission.id, save.rpg ? undefined : { callsign, avatarId });
     }
@@ -249,7 +250,11 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
         </div>
         <div hidden={step !== 2}>
           <p className="intro">Add a callsign or keep the default.</p>
-          <p className="field-note">Not sure where to go? Follow the job-ready route. Everything else is an optional side trip.</p>
+          <p className="field-note">
+            {agentsFirst
+              ? "Continue will take you through Agentic work. You can switch to the job-ready route at any time."
+              : "Not sure where to go? Follow the job-ready route. Everything else is an optional side trip."}
+          </p>
           {!save.rpg && (
             <fieldset className="engineer-setup">
               <legend className="sr-only">Your engineer</legend>

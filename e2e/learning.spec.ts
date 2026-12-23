@@ -108,3 +108,17 @@ test("a returning beginner unlocks the Survey office and can restore that progre
   await page.reload();
   await expect(title).toBeVisible();
 });
+
+test("starting with Agentic work keeps Continue on that path", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[name="track"][value="agents"]').check({ force: true });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator('input[name="experience"][value="small-programs"]').check({ force: true });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Continue will take you through Agentic work")).toBeVisible();
+  await page.locator("form.intake button[type=submit]").click();
+  await expect.poll(() => page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("outpost.save") ?? "{}");
+    return [save.currentMission, save.profile?.route];
+  })).toEqual(["follow-one-run", "off"]);
+});
