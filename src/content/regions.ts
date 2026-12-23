@@ -1,7 +1,7 @@
 // Tracks group regions into independent learning paths. The first region of
 // every track is open from day one, so players can start on either path or
 // jump back and forth freely without losing their place.
-export type TrackId = "python" | "javascript" | "typescript" | "sql" | "go" | "c";
+export type TrackId = "python" | "javascript" | "typescript" | "sql" | "go" | "c" | "agents";
 
 export interface Track {
   id: TrackId;
@@ -47,6 +47,12 @@ export const TRACKS: readonly Track[] = [
     shortName: "C",
     summary: "Compile C programs and manage arrays, pointers, records and memory.",
   },
+  {
+    id: "agents",
+    name: "Agentic work",
+    shortName: "Agents",
+    summary: "Brief coding agents, check their work and run several at once. Needs Python functions, the terminal, Git and pytest.",
+  },
 ];
 
 // Regions in play order within their track. Each region's missions live in
@@ -71,16 +77,18 @@ export const REGIONS: readonly Region[] = [
   { id: "act52", track: "python", act: "Tools II", name: "The collaboration desk", sideProject: true, summary: "Advanced Git collaboration, recovery and release workflows" },
   { id: "act5", track: "python", act: "Act V", name: "The workshop", summary: "Object-oriented design and pytest" },
   { id: "act44", track: "python", act: "Arcade", name: "The ice channel", sideProject: true, summary: "Program and play a Pygame rescue game with steering, collisions and scoring" },
-  { id: "act46", track: "python", act: "Wind", name: "The wind farm", sideProject: true, summary: "Compose functions, transform readings and route failures with Python sum types" },
   { id: "act50", track: "python", act: "Job I", name: "The weather post", sideProject: true, summary: "Read an unfamiliar project, fix a bug and add a feature" },
   { id: "act6", track: "python", act: "Act VI", name: "The deep survey", summary: "Functional tools, data structures, and DP" },
+  { id: "act46", track: "python", act: "Wind", name: "The wind farm", sideProject: true, summary: "Compose functions, transform readings and route failures with Python sum types" },
   { id: "act42", track: "python", act: "Lab II", name: "The ice tunnels", sideProject: true, summary: "Draw, generate and solve a maze with Python and Tkinter" },
   { id: "act43", track: "python", act: "Lab III", name: "The field press", sideProject: true, summary: "Publish a tree of Markdown notes as a static site with Python" },
   { id: "act45", track: "python", act: "Lab IV", name: "The dispatch desk", sideProject: true, summary: "Clean shipment records, reconcile manifests and measure return visits with Pandas and Polars" },
   { id: "act7", track: "python", act: "Act VII", name: "The exchange", summary: "HTTP clients, SQLite, and web APIs" },
+  { id: "act53", track: "python", act: "Job II", name: "The supply desk", sideProject: true, summary: "Trace a missing record through a web service you didn't write, then extend it" },
   { id: "act8", track: "python", act: "Act VIII", name: "The grid", summary: "Containers, CI/CD, and web security" },
   { id: "act9", track: "python", act: "Act IX", name: "Your own outpost", summary: "Pub/sub architecture and capstone" },
   { id: "act49", track: "python", act: "Finale", name: "The open field", sideProject: true, summary: "Plan, build, test, review and ship a project of your own" },
+  { id: "act54", track: "python", act: "Interview", name: "The hiring desk", sideProject: true, summary: "Present your project, practise mixed screens and explain your decisions" },
   { id: "act10", track: "python", act: "Act X", name: "The cipher room", summary: "Cryptography and authenticated channels" },
   { id: "act11", track: "python", act: "Act XI", name: "The wire room", summary: "HTTP/1.1 protocol, concurrency, and crawling" },
   { id: "act12", track: "python", act: "Act XII", name: "The cluster", summary: "Orchestration and distributed systems" },
@@ -115,6 +123,9 @@ export const REGIONS: readonly Region[] = [
   { id: "act38", track: "c", act: "C I", name: "The switchyard", summary: "C functions, arrays, pointers, structs, strings and bit flags" },
   { id: "act39", track: "c", act: "C II", name: "The train recorder", summary: "Tagged unions, stack lifetimes, heap ownership and resizing" },
   { id: "act40", track: "c", act: "C III", name: "The memory exchange", summary: "Runtime objects, arenas, reference counting and tracing collection" },
+  { id: "act55", track: "agents", act: "Agents I", name: "The briefing room", summary: "Your role, clear briefs, runnable checks and the right context" },
+  { id: "act56", track: "agents", act: "Agents II", name: "The proving ground", summary: "Test an agent's claims, review its diffs and give useful feedback" },
+  { id: "act57", track: "agents", act: "Agents III", name: "The control room", summary: "Split work, isolate agents, set permissions and measure what helps" },
 ];
 
 export function regionMeta(id: string): Region {

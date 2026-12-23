@@ -12,9 +12,9 @@ assessment: true
 
 The deep survey core already works — on tiny test cases. Every one of its three planning routines returns the right answer on small data and grinds to a halt on the full winter map:
 
-1. `dispatch_queue(events)` re-sorts the whole ticket list on every dispatch instead of using a priority queue.
-2. `cheapest_leg(network, start, goal)` explores every simple path with DFS instead of running Dijkstra's algorithm.
-3. `max_payload_value(capacity, items)` solves 0/1 knapsack with unmemoized recursion, recomputing the same subproblems exponentially many times.
+1. `dispatch_queue(events)` decides which repair ticket goes out next.
+2. `cheapest_leg(network, start, goal)` finds the least fuel needed to get from one station to another.
+3. `max_payload_value(capacity, items)` picks the most valuable load a drone can lift.
 
 Make all three fast enough for the full ridge without changing a single answer.
 
@@ -24,9 +24,9 @@ This is an independent mission. Hints unlock after your second submission. Use w
 
 Speed up all three functions while keeping their exact behavior:
 
-1. `dispatch_queue(events)`: processes `("add", urgency, name)` and `("next",)` events and returns the list of dispatched `name`s (smallest `urgency` first, alphabetical `name` on ties; ignore `"next"` when empty). Must handle 900 events within 12,000 comparisons.
-2. `cheapest_leg(network, start, goal)`: `network` maps each station to a list of `(neighbor, fuel_cost)` pairs (positive costs). Return the minimum total fuel cost from `start` to `goal`, or `-1` if unreachable. Must handle a 200-station weighted network without exponential path search.
-3. `max_payload_value(capacity, items)`: `items` is a list of `(weight, value)` pairs of positive integers; each item can be taken at most once. Return the maximum total value whose total weight is `<= capacity`. Must avoid exponential recursion (use a DP table or memoization) and handle 60 items with capacity 150 within the read budget.
+1. `dispatch_queue(events)` processes `("add", urgency, name)` and `("next",)` events and returns the list of dispatched `name`s (smallest `urgency` first, alphabetical `name` on ties; ignore `"next"` when empty). It must handle 900 events within 12,000 comparisons of urgency.
+2. `cheapest_leg(network, start, goal)`: `network` maps each station to a list of `(neighbor, fuel_cost)` pairs (positive costs). Return the minimum total fuel cost from `start` to `goal`, or `-1` if unreachable. It must handle a network of 200 stations. On a 34-station network it may look up stations in `network` at most 100 times.
+3. `max_payload_value(capacity, items)`: `items` is a list of `(weight, value)` pairs of positive integers; each item can be taken at most once. Return the maximum total value whose total weight is `<= capacity`. It may read `items` at most 300 times for 12 items with capacity 15, 400 times for 14 items with capacity 18, and 10,000 times for 60 items with capacity 150.
 
 ```python
 dispatch_queue([("add", 5, "b"), ("add", 1, "a"), ("next",)])  # ["a"]
@@ -36,25 +36,15 @@ max_payload_value(5, [(2, 3), (3, 4), (4, 6)])  # 7  (items (2, 3) and (3, 4))
 
 ## Concept
 
-Each bottleneck maps to a structure or technique from the deep survey:
+Nobody will tell you which method fits. For each routine, say in one sentence what it does over and over. Then compare that with the limit in the Objective. You've met everything you need in the deep survey.
 
-| Routine | Why it's slow | Reach for |
-|---|---|---|
-| `dispatch_queue` | Sorting the backlog on every `"next"` (`O(n² log n)`) | `heapq` (`heappush` / `heappop`) |
-| `cheapest_leg` | Trying every simple path (factorial growth on dense graphs) | Dijkstra's algorithm with `heapq` |
-| `max_payload_value` | Unmemoized recursion (`O(2ⁿ)`) | Bottom-up 0/1 knapsack DP table (or memoization reading `items` once) |
-
-For 0/1 knapsack in bottom-up DP: keep `dp = [0] * (capacity + 1)` and for each `(w, val)` in `items`, loop `cap` **downwards** from `capacity` to `w` so each item is only used once:
-
-```python
-dp[cap] = max(dp[cap], dp[cap - w] + val)
-```
+Speed up one routine at a time and press Run after each. The small examples should keep passing.
 
 ## Hints
 
-1. In `dispatch_queue`: replace `backlog.sort(); backlog.pop(0)` with `heapq.heappush(heap, (urgency, name))` and `heapq.heappop(heap)`.
-2. In `cheapest_leg`: run Dijkstra with `best = {start: 0}` and `heap = [(0, start)]`, skipping popped entries where `cost > best[node]`.
-3. In `max_payload_value`: build `dp = [0] * (capacity + 1)`. For each `weight, value` in `items`, update `for c in range(capacity, weight - 1, -1): dp[c] = max(dp[c], dp[c - weight] + value)`. Return `dp[capacity]`.
+1. Look for the repeated work in each routine. What gets put in order again after every dispatch? How many routes pass through the same station? How often does the payload routine ask about the same item with the same capacity left?
+2. For `dispatch_queue`, try a heap from `heapq`. For `cheapest_leg`, try Dijkstra's algorithm, which also uses a heap. For `max_payload_value`, try a dynamic programming table or memoization.
+3. Push `(urgency, name)` onto the ticket heap. In the route search, keep `best = {start: 0}` and `heap = [(0, start)]`, and skip an entry when `cost > best[node]`. For the payload, start with `dp = [0] * (capacity + 1)`. For each item, count `c` down from `capacity` to `weight` and set `dp[c] = max(dp[c], dp[c - weight] + value)`.
 
 ## Starter
 
@@ -137,7 +127,7 @@ expect_within(
     27,
     small_items,
     300,
-    "Use a dynamic programming table or memoization instead of unmemoized exponential recursion.",
+    "Which questions does this routine answer more than once?",
 )
 ```
 
@@ -177,7 +167,7 @@ expect_comparisons(
     _ref_dispatch(plain_ev),
     len(comp_ev),
     12000,
-    "Use heapq instead of re-sorting on every 'next' event.",
+    "What gets put in order again on every 'next' event?",
 )
 
 # 2. cheapest_leg on a diamond ladder (fast check that catches exponential DFS cleanly)
@@ -208,9 +198,9 @@ cg = _CountedGraph(ladder)
 out_ladder = safe(lambda: get("cheapest_leg")(cg, "a0", "a11"))
 expect("cheapest_leg on 11-stage diamond network", lambda: out_ladder.value if out_ladder.error is None else (_ for _ in ()).throw(RuntimeError(out_ladder.error)), 33)
 dijkstra_fast = check(
-    "cheapest_leg avoids exponential path exploration (<= 100 lookups on 34-node ladder)",
+    "cheapest_leg looks up stations at most 100 times on a 34-station network",
     lambda: out_ladder.error is None and cg.lookups <= 100,
-    f"Made {cg.lookups:,} graph lookups on 34 nodes. Use Dijkstra's algorithm with heapq.",
+    f"It looked up stations {cg.lookups:,} times. How often does it work out the rest of the route from the same station?",
 )
 emit("work", label="cheapest_leg(34-node diamond ladder)", size=34, looks=cg.lookups, budget=100, unit="node lookups", passed=dijkstra_fast and out_ladder.value == 33, error=out_ladder.error)
 
@@ -254,7 +244,7 @@ dp_fast = expect_within(
     32,
     gate_items,
     400,
-    "Use a dynamic programming table or memoization instead of exponential recursion.",
+    "Which questions does this routine answer more than once?",
 )
 if dp_fast:
     big_plain = [(1 + (i * 7) % 19, 3 + (i * 13) % 31) for i in range(60)]
@@ -270,7 +260,7 @@ if dp_fast:
         dp_ref[150],
         big_items,
         10000,
-        "Use a dynamic programming table or memoize subproblems.",
+        "Which questions does this routine answer more than once?",
     )
     expect("max_payload_value with 0 capacity", lambda: get("max_payload_value")(0, [(1, 10)]), 0)
     expect("max_payload_value with empty items", lambda: get("max_payload_value")(50, []), 0)

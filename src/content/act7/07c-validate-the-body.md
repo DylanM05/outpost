@@ -41,6 +41,16 @@ Consistent error handling is what separates a trustworthy API from a frustrating
 - **`400 Bad Request`**: the syntax is broken JSON, or required fields are missing or have the wrong type.
 - Every error returns a predictable JSON envelope `{"error": "..."}` so clients never have to guess how to read failures.
 
+**In a real project** you'd describe the body once and let a library check it. FastAPI uses Pydantic models:
+
+```python
+class Order(BaseModel):
+    sku: str
+    qty: int
+```
+
+A handler that takes an `order: Order` only runs if the body fits. If a field is missing or has the wrong type, FastAPI answers `422 Unprocessable Content` where this mission answers `400`. Both mean the client has to fix the request. In Flask, `request.get_json()` parses the body, and checking the fields is up to you or another library.
+
 ## Hints
 
 1. Normalize headers with `{k.lower(): v for k, v in request.get("headers", {}).items()}`. Check `"application/json" in headers.get("content-type", "").lower()`.

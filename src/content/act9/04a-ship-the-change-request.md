@@ -39,9 +39,13 @@ Ship CR-41 against the acceptance criteria below.
 **Dead-letter replay**
 
 - `POST /dead-letters/replay` returns `401` without a valid token and `403` unless the token's `role` is `"admin"`.
-- Replay retries every dead letter, oldest first. It sends `{"id", "topic", "payload"}` to the subscription's target, the same shape `/publish` sends.
+- Replay goes through the dead letters, oldest first. A dead letter gets no special treatment: replay follows the same rules as `/publish`.
+  - If the subscription already has this event, delivered or suppressed, remove the letter without sending it. It doesn't count as replayed.
+  - Otherwise, a normal letter whose subscription is in its quiet hours stays in the queue. Don't send it or change its error.
+  - Send every other letter. An emergency is always sent, so a dead letter has to remember its event's priority. Letters stored by v1 count as normal.
+- Replay sends `{"id", "topic", "payload"}` to the subscription's target, the same shape `/publish` sends.
 - A letter that now succeeds leaves the queue and counts as delivered once. A letter that fails again stays in the queue with its latest error.
-- It returns `200` with `{"replayed": int, "remaining": int}`.
+- It returns `200` with `{"replayed": int, "remaining": int}`: letters sent successfully this time, and letters still in the queue.
 
 **Stats**
 
@@ -61,7 +65,7 @@ Choose your own order. One way is to make the v1 database open cleanly first, th
 
 1. `PRAGMA table_info(table_name)` lists a table's current columns, so `__init__` can add only the columns that are missing.
 2. Write the quiet-hours test as a small helper that takes the hour, start and end. Handle the window that doesn't cross midnight, the one that does, and the case where either end is `None`.
-3. For replay, read each dead letter together with its subscription's target. Only after a successful send should you remove the letter and record the delivery.
+3. For replay, read each dead letter together with its subscription's target and quiet hours. Check for an existing delivery inside the loop, because an earlier letter may have just delivered the same event. Only after a successful send should you remove the letter and record the delivery.
 
 ## Starter
 
@@ -360,6 +364,57 @@ _call("POST", "/dead-letters/replay", {}, token=admin)
 expect("Replay sends the oldest letter first, in the shape publish uses", lambda: sent_events,
        [{"id": "s3", "topic": "supply.low", "payload": {"sku": "s3"}}, {"id": "s4", "topic": "supply.low", "payload": {"sku": "s4"}}])
 
+# Two letters for one event, then a publish that gets through: nothing is left to send.
+for _ in range(2):
+    fail_target[0] = True
+    _call("POST", "/publish", {"event_id": "s5", "topic": "supply.low", "payload": {}}, token=mara)
+fail_target[0] = False
+_call("POST", "/publish", {"event_id": "s5", "topic": "supply.low", "payload": {}}, token=mara)
+expect("Replay removes letters whose event was delivered since", lambda: _call("POST", "/dead-letters/replay", {}, token=admin),
+       (200, {"replayed": 0, "remaining": 0}))
+expect("An event delivered by a later publish isn't sent again", lambda: delivered_log.count(("flaky", "s5")), 1)
+fail_target[0] = True
+for _ in range(2):
+    _call("POST", "/publish", {"event_id": "s6", "topic": "supply.low", "payload": {}}, token=mara)
+fail_target[0] = False
+expect("Two letters for one event are one replay", lambda: _call("POST", "/dead-letters/replay", {}, token=admin),
+       (200, {"replayed": 1, "remaining": 0}))
+expect("Two letters for one event reach the target once", lambda: delivered_log.count(("flaky", "s6")), 1)
+
+# Quiet hours apply to a replay too, and emergencies still get through.
+_quiet = _sq.connect(":memory:")
+for _table in ("subscriptions", "deliveries", "dead_letters"):
+    _quiet.execute({
+        "subscriptions": "CREATE TABLE subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, pattern TEXT NOT NULL, target TEXT NOT NULL, UNIQUE(owner, pattern, target))",
+        "deliveries": "CREATE TABLE deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, event_id TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL, UNIQUE(sub_id, event_id))",
+        "dead_letters": "CREATE TABLE dead_letters (id INTEGER PRIMARY KEY AUTOINCREMENT, sub_id INTEGER NOT NULL, event_id TEXT NOT NULL, topic TEXT NOT NULL, payload_json TEXT NOT NULL, error TEXT NOT NULL)",
+    }[_table])
+_quiet.execute("INSERT INTO subscriptions (owner, pattern, target) VALUES ('mara', 'legacy.*', 'old-desk')")
+_quiet.execute("INSERT INTO dead_letters (sub_id, event_id, topic, payload_json, error) VALUES (1, 'v1-1', 'legacy.note', '{}', 'v1 error')")
+_quiet.commit()
+_hour = [12 * 3600]
+_down = [True]
+_sent = []
+def _deliver_quiet(target, ev):
+    if _down[0]:
+        raise RuntimeError("no answer")
+    _sent.append(ev["id"])
+_night = get("OutpostBroker")(_quiet, SECRET, _deliver_quiet, now_fn=lambda: _hour[0])
+def _ask(path, body, token):
+    r = _night.handle({"method": "POST", "path": path, "headers": {"Authorization": f"Bearer {token}"}, "body": _json.dumps(body)})
+    return r["status"], _json.loads(r["body"])
+_ask("/subscriptions", {"pattern": "night.*", "target": "pager", "quiet_start": 22, "quiet_end": 6}, mara)
+_ask("/publish", {"event_id": "n1", "topic": "night.snow", "payload": {}}, mara)
+_ask("/publish", {"event_id": "n2", "topic": "night.storm", "payload": {}, "priority": "emergency"}, mara)
+_down[0] = False
+_hour[0] = 23 * 3600
+expect("Replay at 23:00 sends the v1 letter and the emergency, and keeps the normal letter", lambda: (_ask("/dead-letters/replay", {}, admin), list(_sent)),
+       ((200, {"replayed": 2, "remaining": 1}), ["v1-1", "n2"]))
+expect("A letter held for quiet hours keeps its error", lambda: [tuple(r) for r in _quiet.execute("SELECT event_id, error FROM dead_letters")], [("n1", "no answer")])
+_hour[0] = 6 * 3600
+expect("The held letter is sent once quiet hours end", lambda: (_ask("/dead-letters/replay", {}, admin), list(_sent)),
+       ((200, {"replayed": 1, "remaining": 0}), ["v1-1", "n2", "n1"]))
+
 # Outside quiet hours (hour 10): night-pager receives normal events
 clock[0] = 10 * 3600
 expect(
@@ -462,6 +517,9 @@ class OutpostBroker:
         del_cols = {r[1] for r in self.conn.execute("PRAGMA table_info(deliveries)").fetchall()}
         if "priority" not in del_cols:
             self.conn.execute("ALTER TABLE deliveries ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'")
+        letter_cols = {r[1] for r in self.conn.execute("PRAGMA table_info(dead_letters)").fetchall()}
+        if "priority" not in letter_cols:
+            self.conn.execute("ALTER TABLE dead_letters ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'")
         self.conn.commit()
 
     def _resp(self, status, data):
@@ -616,8 +674,8 @@ class OutpostBroker:
                     delivered += 1
                 except Exception as exc:
                     self.conn.execute(
-                        "INSERT INTO dead_letters (sub_id, event_id, topic, payload_json, error) VALUES (?, ?, ?, ?, ?)",
-                        (sub_id, event_id, topic, json.dumps(payload), str(exc)),
+                        "INSERT INTO dead_letters (sub_id, event_id, topic, payload_json, error, priority) VALUES (?, ?, ?, ?, ?, ?)",
+                        (sub_id, event_id, topic, json.dumps(payload), str(exc), priority),
                     )
                     failed += 1
             self.conn.commit()
@@ -631,21 +689,32 @@ class OutpostBroker:
                 return self._resp(403, {"error": "forbidden"})
             rows = self.conn.execute(
                 """
-                SELECT d.id, d.sub_id, d.event_id, d.topic, d.payload_json, s.target
+                SELECT d.id, d.sub_id, d.event_id, d.topic, d.payload_json, d.priority,
+                       s.target, s.quiet_start, s.quiet_end
                 FROM dead_letters d
                 INNER JOIN subscriptions s ON s.id = d.sub_id
                 ORDER BY d.id ASC
                 """
             ).fetchall()
+            hour = (self.now_fn() // 3600) % 24
             replayed = 0
             remaining = 0
-            for dl_id, sub_id, event_id, topic, payload_json, target in rows:
+            for dl_id, sub_id, event_id, topic, payload_json, priority, target, qs, qe in rows:
+                if self.conn.execute(
+                    "SELECT 1 FROM deliveries WHERE sub_id = ? AND event_id = ?",
+                    (sub_id, event_id),
+                ).fetchone() is not None:
+                    self.conn.execute("DELETE FROM dead_letters WHERE id = ?", (dl_id,))
+                    continue
+                if priority != "emergency" and _in_quiet_hours(hour, qs, qe):
+                    remaining += 1
+                    continue
                 event = {"id": event_id, "topic": topic, "payload": json.loads(payload_json)}
                 try:
                     self.deliver_fn(target, event)
                     self.conn.execute(
-                        "INSERT OR IGNORE INTO deliveries (sub_id, event_id, topic, status, priority) VALUES (?, ?, ?, 'delivered', 'normal')",
-                        (sub_id, event_id, topic),
+                        "INSERT INTO deliveries (sub_id, event_id, topic, status, priority) VALUES (?, ?, ?, 'delivered', ?)",
+                        (sub_id, event_id, topic, priority),
                     )
                     self.conn.execute("DELETE FROM dead_letters WHERE id = ?", (dl_id,))
                     replayed += 1

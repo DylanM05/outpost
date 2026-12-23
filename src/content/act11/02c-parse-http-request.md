@@ -30,7 +30,7 @@ Write `parse_request(raw)` accepting `raw: bytes`:
 - Split head lines on `b"\r\n"`:
   - First line: parse strictly as an HTTP/1.1 request line (`method`, `target`, `version`).
   - Remaining lines: parse strictly as HTTP headers (`dict[str, str]` with lowercased keys).
-- Enforce HTTP/1.1 mandatory `host` header (raise `ValueError` if `"host"` is absent or empty).
+- Enforce HTTP/1.1 mandatory `host` header (raise `ValueError` if `"host"` is absent or empty, or if there is more than one `Host` line).
 - Determine body length from `"content-length"` (default `0` if absent):
   - Must be pure ASCII digits (`>= 0`); otherwise raise `ValueError`.
   - If `len(rest) < content_length`, raise `ValueError` (truncated body!).
@@ -83,6 +83,8 @@ def _parse_headers(lines):
         key = name.lower()
         val = value.strip(" \t")
         if key in headers:
+            if key == "host":
+                raise ValueError("more than one Host header")
             if key == "content-length":
                 if headers[key] != val:
                     raise ValueError("conflicting Content-Length")
@@ -156,6 +158,8 @@ def rejects(bad):
         return False
     except ValueError:
         return True
+check("two Host lines raise ValueError", lambda: rejects(b"GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n"))
+check("two matching Host lines raise ValueError", lambda: rejects(b"GET / HTTP/1.1\r\nHost: a\r\nhost: a\r\n\r\n"))
 check("negative Content-Length raises ValueError", lambda: rejects(b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: -1\r\n\r\n"))
 ```
 

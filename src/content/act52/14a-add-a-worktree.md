@@ -2,7 +2,7 @@
 id: add-a-worktree
 kind: terminal
 title: Check out a second worktree
-system: Holding shelf
+system: Branch bench
 symbol: equipment
 scene: repo
 repo: ~/tools
@@ -11,7 +11,7 @@ skills: branches
 
 ## Briefing
 
-Sometimes stashing isn't even ideal — maybe a long check or local server is already running inside `~/tools` on `main`, and you don't want to disturb that directory at all while you patch another branch.
+In the archive, you stashed unfinished work to fix another branch. Sometimes a stash isn't enough. A long check may be running inside `~/tools` on `main`, and you don't want to disturb that folder at all while you fix another branch.
 
 Git lets one repository have **multiple working directories** checked out at the same time, on different branches, sharing the same `.git` history.
 

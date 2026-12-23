@@ -11,7 +11,11 @@ skills: sql-queries, reading-code
 
 ## Briefing
 
-The outpost's telemetry archive has been migrated from flat files into a relational SQL database inside the query vault. Before writing queries against live hardware tables, trace how a `SELECT` query filters rows with `WHERE`, renames projected columns with `AS`, sorts with `ORDER BY`, and caps results with `LIMIT`.
+Welcome to the query vault, where the outpost keeps its records in a SQL database. You'll read and write the queries themselves here, with no Python around them.
+
+If you've come from the exchange, you've met `SELECT`, `WHERE` and `GROUP BY` already. The first few missions go over them quickly, and then the queries get longer than the ones you wrote there. If SQL is new to you, this is a fine place to start. A **table** holds rows, like a sheet with named columns, and a **query** asks a question about them. Each clause is explained when you first need it.
+
+Start by reading one query and working out its answer by hand. It keeps some rows with `WHERE`, names its columns with `AS`, sorts with `ORDER BY` and stops after a few rows with `LIMIT`.
 
 ## Objective
 

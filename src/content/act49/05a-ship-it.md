@@ -139,13 +139,15 @@ git tag -a v1.0 -m "First release"
 
 ## Restored
 
-Your project ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it. This is the last stop on the job-ready route.
+Your project ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it.
 
 Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag.
 
 To show it to someone, put it online. Unzip the download, create an empty repository on a code hosting site and open a terminal in the project folder. Run `git remote add origin` followed by the repository’s address, then `git push -u origin main` and `git push origin v1.0`. A branch push leaves the tag behind, so the tag needs its own.
 
-Check the Station Atlas for any main road stops you skipped. For more practice with databases, try SQL I.
+The last stop on the job-ready route is The hiring desk. You’ll practise presenting a project and explaining one of its decisions, then try some interview exercises. The same README sections will suit the tool you just shipped.
+
+Check the Station Atlas for any main road stops you skipped.
 
 ## Explain
 

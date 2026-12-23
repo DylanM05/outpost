@@ -10,18 +10,32 @@ assessment: true
 
 ## Briefing
 
-Triage traced the first failure to `r-2` on `/orders` and found two logs with exposed credentials. The team also reports unsafe file exports and unthrottled logins. The starter includes the completed diagnosis and the deployed service.
+Triage traced the first failure to `r-2` on `/orders` and found two logs with exposed credentials. The night crew has written down everything else that looked wrong. The starter includes the completed diagnosis and the service as it runs now. Nothing in the code marks the faults, so match each report to the lines that cause it.
 
 This is an independent mission. Hints unlock after your second submission.
 
 ## Objective
 
-Repair `ProductionService(env, conn, files, now_fn=lambda: 1000)`. Leave the supplied `diagnose_incident` function intact. Run after each group of repairs to check the healthy endpoints still work.
+Repair `ProductionService(env, conn, files, now_fn=lambda: 1000)`. Leave the supplied `diagnose_incident` function intact. Here's what the crew saw, and how the repaired service must behave.
 
-- **Startup config & secret redaction:** require `API_SECRET` in `env` to be at least 16 chars (raise `ValueError` if missing/short — never fall back to `"dev-secret"`!), and never log raw `API_SECRET` or `Authorization` values (always store `"[REDACTED]"` in `self.logs`).
-- **Migrations & readiness:** run idempotent schema creation (`orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL)`) inside `start()`, and make `GET /readyz` return `503` (not `200`!) if `orders` does not exist yet or `self.shutting_down` is `True`.
-- **Path traversal on `GET /exports/<name>`:** reject any path that escapes `/srv/exports/` (`..`, leading `/`, sibling prefix) with `400` instead of reading arbitrary files from `self.files`.
-- **Rate limiting, crash containment, and security headers:** rate-limit `POST /login` to **3 requests per 60 seconds** per `client_id` (returning `429` with `"Retry-After"`), catch unexpected handler errors returning `500` with `{"error": "internal error"}` (never leaking raw exception text), and attach `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` to every response.
+**Startup**
+
+- "One machine had no `API_SECRET` set, and it started anyway." Raise `ValueError` when the secret is missing or shorter than 16 characters.
+- "I can read the real secret in the startup log." Lines in `self.logs` must never hold the raw `API_SECRET` or an `Authorization` value. Write `"[REDACTED]"` in its place.
+
+**Orders**
+
+- "On a fresh database, every order fails." After `start()`, `POST /orders` must work. The table is `orders (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL)`. Calling `start()` twice must be safe and keep existing orders.
+- "The router sent us traffic before we could take it, and again while we were closing." `GET /readyz` must answer `503` while the `orders` table doesn't exist or `self.shutting_down` is `True`, and `200` otherwise.
+
+**Requests**
+
+- "Someone downloaded a file that isn't an export." `GET /exports/<name>` may only serve files inside `/srv/exports/`. Answer `400` when the name leads anywhere else. A missing file inside the folder is still a `404`.
+- "One client tried thousands of passwords in a minute." Allow each `client_id` 3 `POST /login` requests in any 60 seconds. Answer the next one with `429` and a `Retry-After` header holding a whole number of seconds above 0. An attempt stops counting once 60 seconds have passed. Read the time from `self.now_fn()`.
+- "A crash page showed our database password." When a handler raises an unexpected error, answer `500` with the JSON body `{"error": "internal error"}` and nothing about the cause. `GET /crash` raises one on purpose, so you can test this. Leave that route in place.
+- "The security scan failed on every page." Every response, errors included, needs the headers `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`.
+
+Repair one report at a time and press Run after each. `/healthz` and the other working answers must stay as they are.
 
 ## Concept
 
@@ -29,10 +43,9 @@ A service can be alive before it is ready for orders. Restore the schema, verify
 
 ## Hints
 
-1. Create the orders table with `IF NOT EXISTS` in `start()`. Check the schema and shutdown flag in the readiness handler.
-2. In `ProductionService.__init__`: validate `len(env.get("API_SECRET", "").strip()) >= 16` (raising `ValueError` otherwise), and log startup with `api_secret="[REDACTED]"`.
-3. In `GET /exports/<name>`: normalize `/srv/exports` + relative path and require `not rel.startswith(("/", "\\"))` and `target.startswith("/srv/exports/")`, returning `400` if invalid and `404` if not in `self.files`.
-4. Add a sliding-window `deque` rate limiter (`limit=3, window=60`) on `POST /login`, wrap dispatch in `try/except` returning `500 {"error": "internal error"}`, and attach `X-Content-Type-Options` and `X-Frame-Options` on every response.
+1. Take the reports in order. For each one, find the line that answers that request, and ask what it does when the input is missing, hostile or too frequent. Two reports are about every response, so look for one place that every response passes through.
+2. Check the secret at the top of `__init__`. Create the table in `start()` with `CREATE TABLE IF NOT EXISTS`, and have `/readyz` look for it in `sqlite_master`. For exports, normalize the full path and require it to start with `/srv/exports/`, including the final slash.
+3. Keep a `deque` of login times per `client_id`, as in the rate limiter you built. Rename `handle` to `_dispatch`. Write a new `handle` that calls it inside `try`, turns any exception into the safe `500`, and adds both security headers to whatever comes back.
 
 ## Provided
 
@@ -72,7 +85,6 @@ def diagnose_incident(log_lines):
 ```python
 class ProductionService:
     def __init__(self, env, conn, files, now_fn=lambda: 1000):
-        # BUG 1: silently falls back to weak hardcoded secret and logs it in plaintext!
         self.secret = env.get("API_SECRET", "dev-secret")
         self.conn = conn
         self.files = files
@@ -82,7 +94,6 @@ class ProductionService:
         self.logs.append(json.dumps({"event": "startup", "api_secret": self.secret}))
 
     def start(self):
-        # BUG 2: doesn't create the orders table!
         pass
 
     def handle(self, request):
@@ -93,11 +104,9 @@ class ProductionService:
             return {"status": 200, "headers": {"Content-Type": "application/json"}, "body": '{"status":"alive"}'}
 
         if method == "GET" and path == "/readyz":
-            # BUG 2: always says 200 even before start() migrates the DB or during shutdown!
             return {"status": 200, "headers": {"Content-Type": "application/json"}, "body": '{"status":"ready"}'}
 
         if method == "POST" and path == "/login":
-            # BUG 4: no rate limiting!
             return {"status": 200, "headers": {"Content-Type": "application/json"}, "body": '{"ok":true}'}
 
         if method == "POST" and path == "/orders":
@@ -107,7 +116,6 @@ class ProductionService:
             return {"status": 201, "headers": {"Content-Type": "application/json"}, "body": json.dumps({"sku": body["sku"]})}
 
         if method == "GET" and path.startswith("/exports/"):
-            # BUG 3: path traversal!
             filename = path[len("/exports/"):]
             full = os.path.normpath(os.path.join("/srv/exports", filename))
             if full not in self.files:
@@ -115,7 +123,6 @@ class ProductionService:
             return {"status": 200, "headers": {"Content-Type": "text/plain"}, "body": self.files[full]}
 
         if method == "GET" and path == "/crash":
-            # BUG 4: uncaught exception leaks raw internals!
             raise RuntimeError("db_password=supersecret crash")
 
         return {"status": 404, "headers": {"Content-Type": "application/json"}, "body": '{"error":"not found"}'}

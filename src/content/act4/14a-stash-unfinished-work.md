@@ -2,8 +2,8 @@
 id: stash-unfinished-work
 kind: terminal
 title: Stash unfinished work
-system: Holding shelf
-symbol: equipment
+system: Repair practice
+symbol: controller
 scene: repo
 repo: ~/tools
 skills: branches, undoing
@@ -11,39 +11,45 @@ skills: branches, undoing
 
 ## Briefing
 
-You are halfway through rewriting `diag.py` on `main` — it's not ready to commit yet. Just now, the valley radioed an urgent one-line fix needed on the `hotfix` branch: `status.py` still prints `"STANDBY"` instead of `"ONLINE"`.
+You're halfway through rewriting `diag.py` on `main`, and it's not ready to commit. Now the valley radios with something urgent. On the `hotfix` branch, `status.py` prints `"STANDBY"` when it should print `"ONLINE"`.
 
-You need to shelve your unfinished work on `diag.py`, switch to `hotfix`, commit the fix there, switch back to `main`, and pull your unfinished `diag.py` changes right back out.
+Put your unfinished work aside, make the fix on `hotfix`, then come back and pick up where you left off.
 
 ## Objective
 
 In `~/tools`:
 
-1. Save your uncommitted changes to `diag.py` on the stash (`git stash`).
+1. Save your uncommitted changes to `diag.py` with `git stash`.
 2. Switch to `hotfix`, change `"STANDBY"` to `"ONLINE"` in `status.py`, and commit that change on `hotfix`.
-3. Switch back to `main` and restore your stashed `diag.py` edits (`git stash pop`). Leave `diag.py` uncommitted on `main` so you can keep working on it, and leave the stash empty.
+3. Switch back to `main` and bring back your `diag.py` changes with `git stash pop`. Leave them uncommitted, so you can keep working on them, and leave the stash empty.
 
 ## Concept
 
-When an interruption hits mid-task, `git stash` tucks your tracked uncommitted edits onto a stack and resets your working tree to a clean `HEAD`. Here `hotfix` has its own version of `diag.py`, so Git refuses to switch while your draft is in the way:
+Here `hotfix` has its own version of `diag.py`, so Git refuses to switch while your draft is in the way. You could commit the half-finished work, but there's a better place for it.
+
+`git stash` saves your uncommitted changes on a shelf called the **stash**, and puts your files back as they were in the last commit. Then you can switch:
 
 ```bash
 git stash
 git switch hotfix
-# make the fix and commit it...
+# make the fix and commit it
 git switch main
 git stash pop
 ```
 
-- `git stash` (short for `git stash push`) saves tracked modifications and cleans the working tree. (Pass `-u` if you also want to stash untracked files.)
-- `git stash list` shows what's sitting on the shelf (`stash@{0}`, `stash@{1}`, ...).
-- `git stash pop` reapplies the top entry and removes it from the stash list. (`git stash apply` reapplies it while keeping a copy on the shelf.)
+- `git stash` saves changes to files Git already tracks. Add `-u` to save new, untracked files too.
+- `git stash list` shows what's on the shelf. The newest is `stash@{0}`.
+- `git stash pop` puts the newest changes back in your files, and takes them off the shelf. `git stash apply` puts them back and keeps a copy on the shelf.
+
+Go back to the branch you started from before you pop. The stash doesn't belong to a branch, so `pop` puts the changes wherever you are.
+
+A stash is for a short interruption. It's easy to forget, and an ordinary push doesn't send it. For anything longer, commit to a branch.
 
 ## Hints
 
-1. Inside `~/tools`, run `git stash` to shelve `diag.py`.
-2. Run `git switch hotfix`, update `status.py` so it prints `"ONLINE"`, then `git add status.py` and `git commit -m "Switch status to ONLINE"`.
-3. Run `git switch main`, then `git stash pop`. Verify `git diff diag.py` shows your draft again and `git stash list` is empty.
+1. Run `git status` first to see your unfinished change. It has to be put aside before you switch.
+2. Run `git stash`, then `git switch hotfix`. Edit `status.py`, stage it and commit it there.
+3. Run `git switch main`, then `git stash pop`. `git diff diag.py` should show your draft again, and `git stash list` should print nothing.
 
 ## Setup
 
@@ -88,7 +94,7 @@ check(
     "Commit the status fix on hotfix, not on main.",
 )
 check(
-    "Your WIP edits to diag.py are back in the working tree",
+    "Your unfinished changes to diag.py are back",
     lambda: "low-temp compensation" in (read("~/tools/diag.py") or "") and "11.8" in (read("~/tools/diag.py") or ""),
     "Run git stash pop after switching back to main.",
 )
@@ -128,4 +134,4 @@ git stash pop
 
 ## Restored
 
-The urgent hotfix shipped on its own branch, and your half-finished diagnostics rewrite is right back where you left it.
+The fix is on `hotfix`, ready for the valley. Your half-finished `diag.py` is back on `main`, just as you left it.

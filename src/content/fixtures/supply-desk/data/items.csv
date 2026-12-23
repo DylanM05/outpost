@@ -1,0 +1,42 @@
+sku,name,category,quantity
+AXE-01,Axe,tools,6
+BAND-01,Bandages,medical,48
+BATT-09,Battery 9V,power,30
+BATT-AA,Battery AA,power,120
+BEAN-01,Beans,food,64
+BLAN-01,Blanket,shelter,22
+BOLT-08,Bolts M8,repair,200
+BOOT-42,Boots size 42,clothing,4
+CABL-05,Cable 5 m,power,17
+CAND-01,Candles,shelter,75
+CLMP-02,Clamp,repair,9
+COFF-01,Coffee,food,3
+COMP-01,Compass,navigation,8
+CORD-30,Cord 30 m,rope,11
+DRIL-02,Drill bits,tools,14
+FILT-01,Filter paper,kitchen,90
+FLAR-06,Flares,signal,24
+FUEL-05,Fuel can 5 L,fuel,19
+FUSE-10,Fuse 10 A,power,2
+GLOV-01,Gloves,clothing,26
+GOGG-01,Goggles,clothing,7
+HAMR-01,Hammer,tools,5
+HOOK-04,Hooks,repair,33
+LAMP-01,Lamp,shelter,12
+LENS-02,Lens cloth,optics,40
+MAPS-07,Map sheet 7,navigation,15
+MATC-01,Matches,shelter,88
+NAIL-50,Nails 50 mm,repair,350
+OATS-01,Oats,food,28
+PUMP-01,Pump seal,repair,1
+RADO-02,Radio handset,signal,6
+RICE-01,Rice,food,45
+ROPE-10,Rope 10 m,rope,13
+SALT-01,Salt,food,20
+SOAP-01,Soap,medical,36
+SOCK-01,Socks,clothing,31
+STOV-01,Stove,kitchen,3
+TARP-03,Tarp 3 m,shelter,10
+TAPE-02,Tape,repair,27
+TENT-02,Tent,shelter,5
+WATR-01,Water filter,kitchen,16

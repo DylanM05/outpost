@@ -2,8 +2,8 @@
 id: throw-away-commits
 kind: terminal
 title: Throw away commits
-system: Local history
-symbol: instrument
+system: Straight lines
+symbol: controller
 scene: repo
 repo: ~/tools
 skills: undoing

@@ -43,6 +43,16 @@ headers = {
 }
 ```
 
+**In a real project** you'd usually reach for `requests`, a package you install with `pip`. One call sends the request, and the response object holds the parts you read here:
+
+```python
+response = requests.get(url, headers=headers, timeout=10)
+response.status_code  # 200
+response.json()       # the parsed body
+```
+
+Always pass `timeout`. Without it, `requests` can wait forever for a server that has gone quiet. The loop over the pages is still yours to write.
+
 ## Hints
 
 1. Start with `page = 1` and `collected = []`. Loop `while page is not None:`.

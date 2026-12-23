@@ -2,8 +2,8 @@
 id: tag-a-release
 kind: terminal
 title: Tag a release
-system: Release rack
-symbol: equipment
+system: Records room
+symbol: instrument
 scene: repo
 repo: ~/logscan
 skills: commits, remotes

@@ -2,7 +2,7 @@
 id: rescue-with-reflog
 kind: terminal
 title: Rescue lost commits with reflog
-system: Forensic bench
+system: Records room
 symbol: instrument
 scene: repo
 repo: ~/tools

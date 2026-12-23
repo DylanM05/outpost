@@ -11,7 +11,7 @@ skills: branches, remotes
 
 ## Briefing
 
-Ines has read `total-line`, and it's good. She's also pushed a change of her own to `main` in the meantime, explaining `logscan`'s exit codes in the README. The total can go in.
+Ines has read your new commit on `total-line`, and it's good. She's also pushed a change of her own to `main` in the meantime, explaining `logscan`'s exit codes in the README. The total can go in.
 
 ## Objective
 
@@ -36,7 +36,7 @@ git branch -d total-line
 
 Pull first, so you merge into the latest `main`, and the push goes through. Ines's commit means `main` has moved on since `total-line` started, so the merge makes a merge commit: save the message in `nano` when it opens, or use `--no-edit`.
 
-If Ines had asked for a change instead, you'd have switched back to `total-line`, committed the fix and run `git push` again. The branch in the archive moves to your new commit, and on a code hosting site the open pull request shows it. You don't open a second one. There, the merge often happens with a button on the pull request's page, and you run `git pull` on `main` afterwards.
+On a code hosting site, the merge often happens with a button on the pull request's page. You run `git pull` on `main` afterwards to get it.
 
 When a team ships a release, it can mark the current commit with an annotated tag such as `git tag -a v1.0 -m "First release"`. Check the tag with `git show v1.0`. You will use this in The open field. Today you only need to ship the branch.
 
@@ -121,6 +121,10 @@ git switch -q -c total-line
 sed -i 's/^        print(level, count)$/        print(level, count)\n    print("TOTAL", sum(counts.values()))/' logscan.py
 git add logscan.py
 commit_as Ranger "2026-11-17 14:00" "Print a total line"
+sed -i 's/^    print("TOTAL", sum(counts.values()))$/    print("TOTAL", sum(counts.values()))\n    if sum(counts.values()) == 0:\n        print("logscan: no lines to count", file=sys.stderr)/' logscan.py
+sed -i 's/at each level\.$/at each level, and in total./' README.md
+git add logscan.py README.md
+commit_as Ranger "2026-11-17 14:50" "Act on the review"
 git push -q -u origin main total-line
 cd
 git clone -q /srv/archive/logscan.git /tmp/valley

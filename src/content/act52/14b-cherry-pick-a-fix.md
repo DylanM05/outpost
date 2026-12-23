@@ -2,8 +2,8 @@
 id: cherry-pick-a-fix
 kind: terminal
 title: Cherry-pick one fix
-system: Safe undos
-symbol: controller
+system: Branch bench
+symbol: equipment
 scene: repo
 repo: ~/tools
 skills: branches

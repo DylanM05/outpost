@@ -43,6 +43,16 @@ def _segments(path):
 
 With `_segments`, `"/"` is `[]` (length 0), while `"/health"` is `["health"]` (length 1).
 
+**In a real project** the framework brings the router, and you register a handler with a decorator. In FastAPI it looks like this:
+
+```python
+@app.get("/supplies/{sku}")
+def show_supply(sku: str):
+    return {"sku": sku}
+```
+
+Flask writes the same path as `/supplies/<sku>`. Both do what your `Router` does: match the path, pass in the parameters, and answer `404` or `405` when nothing fits.
+
 ## Hints
 
 1. Use `_segments(path)` returning `[]` for `"/"` and `path.strip("/").split("/")` otherwise.

@@ -2,7 +2,7 @@
 id: revert-a-shared-commit
 kind: terminal
 title: Revert a shared commit
-system: Safe undos
+system: Repair practice
 symbol: controller
 scene: repo
 repo: ~/relay
@@ -11,39 +11,43 @@ skills: undoing, remotes
 
 ## Briefing
 
-Earlier today, someone committed and pushed `"Lower heartbeat timeout to 1 second"` to the shared archive `/srv/archive/relay.git`. Since then, Mara pushed `"Add antenna heating schedule"` on top of it.
+This morning Pell pushed a commit called `Lower heartbeat timeout to 1 second` to the archive. It was a mistake: stations now give up on each other far too soon. Since then, Mara has pushed `Add antenna heating schedule` on top of it, and her commit is good.
 
-Because other stations have already pulled from the archive, you must **not** rewrite history with `git reset`. Instead, record a new commit that cleanly reverses only the bad commit, keeping Mara's later commit intact.
+Other stations have already pulled both commits, so you can't take the bad one out of the history. You can add a new commit that undoes it.
 
 ## Objective
 
 In `~/relay`:
 
-1. Find the commit whose message is `"Lower heartbeat timeout to 1 second"`.
-2. Reverse it safely with `git revert` (creating a new commit on `main`).
-3. Push `main` to `origin`.
+1. Find the commit `Lower heartbeat timeout to 1 second`.
+2. Undo it with `git revert`, which makes a new commit on `main`. Keep `revert` in its message, as Git writes it.
+3. Push `main` to the archive.
 
 ## Concept
 
-`git reset` rewrites history — safe on a private branch, dangerous once commits are pushed to a shared archive.
+`git reset` takes commits off a branch. That's fine for commits only you have. Once a commit is shared, other people's copies still have it, and your history no longer matches theirs.
 
-`git revert <commit>` is the safe alternative for shared branches: it computes the exact inverse of `<commit>` and applies it as a **brand-new commit** on top of `HEAD`:
+`git revert` is the safe way to undo a shared commit. It works out the opposite of what that commit did, and commits it on top:
 
 ```bash
 git log --oneline
-git revert --no-edit <hash>
+git revert HASH
 git push
 ```
 
-- The bad commit stays in history so nobody's clone diverges.
-- Every commit made *after* the bad commit stays intact.
-- Anyone who runs `git pull` gets the fix cleanly with no force-pushing.
+Replace `HASH` with the hash of the commit to undo. Git opens `nano` with a message already written, such as `Revert "Lower heartbeat timeout to 1 second"`. Save and exit to keep it, or add `--no-edit` to skip that step.
+
+- The bad commit stays in the history, followed by the commit that undoes it.
+- Commits made after the bad one keep their changes.
+- Everyone else gets the fix with an ordinary `git pull`.
+
+`git revert` undoes one commit, not everything since it. If a later commit changed the same lines, you may get a conflict, which you resolve like any other. Then `git add` the file and run `git revert --continue`.
 
 ## Hints
 
-1. Run `git log --oneline` in `~/relay` to find the hash for `"Lower heartbeat timeout to 1 second"`.
-2. Run `git revert --no-edit <hash>` (or `git revert <hash>` and save/exit `nano`).
-3. Run `git push` to send the revert commit to `/srv/archive/relay.git`.
+1. Run `git log --oneline` in `~/relay`. The commit you need isn't the newest one.
+2. Give `git revert` the hash of the bad commit itself, not the one before it.
+3. Run `git revert --no-edit HASH` with that hash, then `git push`.
 
 ## Root setup
 
@@ -93,7 +97,7 @@ expect(
     "HEAT_AT=-15\n",
 )
 check(
-    "History was preserved (both prior commits remain ancestors of main)",
+    "The archive keeps every commit it had",
     lambda: bool(bad) and bool(mara) and len(all_commits()) >= 4,
     "Use git revert to add a new commit instead of resetting history.",
 )
@@ -122,4 +126,4 @@ git push
 
 ## Restored
 
-The 1-second timeout is reversed by a clean new commit on top of `main`. Every station can pull the fix without a single rewritten hash.
+The timeout is back to 30 seconds, and Mara's heating schedule is still there. Every station gets the fix with its next pull.

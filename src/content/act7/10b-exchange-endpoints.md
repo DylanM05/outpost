@@ -37,6 +37,8 @@ Notice how every layer we built snaps together cleanly:
 - **HTTP status codes tell the story:** `201 Created` on new resources, `400 Bad Request` on bad input, `401 Unauthorized` on bad/missing auth, `409 Conflict` on duplicate unique keys, `404 Not Found` on unknown paths.
 - **Passing `now_fn`** lets a test choose the time, so you can check token expiry without waiting. The default here is always `1000`. A real server would pass `time.time`.
 
+**In a real project** each of these endpoints would be its own small function under a Flask or FastAPI decorator, such as `@app.post("/listings")`. The framework turns your data into JSON and builds the response. The decisions stay yours: which status to send, who may call it, and what to do about a duplicate. Both frameworks also have a test client that sends requests to the app without opening a network port, much like the checks here call `handle`.
+
 ## Hints
 
 1. Write small helpers on `ExchangeApp`: `_json_resp(status, data)`, `_read_json(request)` (returns dict or `None`), and `_current_user(request)` (reads `Authorization: Bearer ...` and calls `verify_token(..., self.secret, self.now_fn())`).

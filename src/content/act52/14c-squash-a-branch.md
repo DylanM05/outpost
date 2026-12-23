@@ -2,8 +2,8 @@
 id: squash-a-branch
 kind: terminal
 title: Squash a noisy branch
-system: Safe undos
-symbol: controller
+system: Branch bench
+symbol: equipment
 scene: repo
 repo: ~/tools
 skills: branches, commits
