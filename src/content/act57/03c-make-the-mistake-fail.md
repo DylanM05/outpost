@@ -144,7 +144,7 @@ check("Everything is committed", len(commits(repo)) > 3 and not changed(repo) an
 check("The sheet still prints", "06:00-14:00 Ines" in printed.out, "Keep the print in watchdesk/__main__.py.")
 check("It catches a print that doesn't say DEBUG", lambda: failing(with_print("watchdesk/sheet.py", "print(value)")),
       "Look for any call to print. The next one may not have the word DEBUG in it.")
-check("It looks at the other files too", lambda: failing(with_print("watchdesk/roster.py")) and failing(with_print("watchdesk/__init__.py")),
+check("It looks at the other files too", lambda: failing(with_print("watchdesk/roster.py")) and failing(with_print("watchdesk/__init__.py", "print(value)")),
       "The check should cover every file in watchdesk apart from __main__.py. That includes __init__.py.")
 ```
 

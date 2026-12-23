@@ -79,13 +79,18 @@ export const OPENED_BEFORE_CATALOG_2: Readonly<Record<string, readonly string[]>
   "import-a-part": ["morning-report"],
   "run-the-tests": ["a-folder-of-parts"],
   "extend-the-fleet": ["follow-the-failing-test"],
-  "wind-styles": ["skiff-ice-drift", "extend-the-fleet"],
-  "run-the-post": ["wind-monitor", "skiff-ice-drift", "extend-the-fleet"],
-  "functions-as-values": ["add-since", "wind-monitor", "skiff-ice-drift", "extend-the-fleet"],
+  "wind-styles": ["skiff-ice-drift", "skiff-surface", "extend-the-fleet"],
+  "run-the-post": ["wind-monitor", "wind-styles", "skiff-ice-drift", "skiff-surface", "extend-the-fleet"],
+  "functions-as-values": ["add-since", "run-the-post", "wind-monitor", "wind-styles", "skiff-ice-drift", "skiff-surface", "extend-the-fleet"],
   "repair-the-planner": ["tour-the-beacons"],
   "sync-the-settlements": ["place-an-order"],
   "schema-migrations": ["run-ci-pipeline"],
   "sql-audit-query-vault": ["sql-multi-join-rollup"],
+};
+
+// The same, for a mission that already had a draft.
+export const RESUMED_BEFORE_CATALOG_2: Readonly<Record<string, readonly string[]>> = {
+  "connect-the-settlements": ["sync-the-settlements"],
 };
 
 // Wind used to open after Act V and now follows Act VI. Finishing it early on

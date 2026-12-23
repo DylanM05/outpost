@@ -1,4 +1,4 @@
-import { ADDED_TO_FINISHED_ACTS, CATALOG_VERSION, INSERTED_CHECKPOINTS, OPENED_BEFORE_CATALOG_2 } from "../content/route";
+import { ADDED_TO_FINISHED_ACTS, CATALOG_VERSION, INSERTED_CHECKPOINTS, OPENED_BEFORE_CATALOG_2, RESUMED_BEFORE_CATALOG_2 } from "../content/route";
 import { blindPassed, isRestored, solvedCleanly } from "./rules";
 import { isExplainRecord, type ExplainRecord } from "./explain";
 import { changeLocker, type LockerAction } from "./locker";
@@ -96,6 +96,8 @@ export interface SaveData {
   catalog?: number;
   // Missions an older arrangement had already opened for this learner.
   keptOpen?: string[];
+  // The route choice, held while the player redoes setup.
+  routeChoice?: Profile["route"];
   profile: Profile | null;
   currentMission: string | null;
   lastMissionByTrack?: Partial<Record<TrackId, string>>;
@@ -172,6 +174,10 @@ export function emptySave(): SaveData {
     solutionsViewed: {},
     confidenceLog: [],
   };
+}
+
+function withRouteChoice({ routeChoice, ...save }: SaveData, profile: Profile, missionId: string): SaveData {
+  return { ...save, profile: routeChoice && !profile.route ? { ...profile, route: routeChoice } : profile, currentMission: missionId };
 }
 
 function withoutHelped(save: SaveData, missionId: string): SaveData {
@@ -253,7 +259,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
       };
     }
     case "start":
-      return { ...save, profile: action.profile, currentMission: action.missionId };
+      return withRouteChoice(save, { ...action.profile }, action.missionId);
     case "set-support": {
       if (!save.profile) return save;
       const fixedSupport = action.support === "adaptive" ? undefined : action.support;
@@ -410,7 +416,7 @@ export function reducer(save: SaveData, action: Action): SaveData {
           : {}),
       };
     case "change-profile":
-      return { ...save, profile: null };
+      return { ...save, profile: null, ...(save.profile?.route ? { routeChoice: save.profile.route } : {}) };
     case "load":
       return action.save;
     case "erase":
@@ -476,10 +482,13 @@ const STORAGE_KEY = "outpost.save";
 // Runs once for a save from an older catalog, then the answer is stored.
 function keepOlderAccess(data: Partial<SaveData>) {
   const stored = Array.isArray(data.keptOpen) ? data.keptOpen : [];
-  const kept = new Set(stored.filter(id => typeof id === "string" && Object.hasOwn(OPENED_BEFORE_CATALOG_2, id)));
+  const kept = new Set(stored.filter(id => typeof id === "string" &&
+    (Object.hasOwn(OPENED_BEFORE_CATALOG_2, id) || Object.hasOwn(RESUMED_BEFORE_CATALOG_2, id))));
   if (!Number.isInteger(data.catalog) || data.catalog! < CATALOG_VERSION) {
-    for (const [id, openers] of Object.entries(OPENED_BEFORE_CATALOG_2)) {
-      if (openers.some(opener => data.completions?.[opener]?.length)) kept.add(id);
+    const finishedAny = (openers: readonly string[]) => openers.some(id => data.completions?.[id]?.length);
+    for (const [id, openers] of Object.entries(OPENED_BEFORE_CATALOG_2)) if (finishedAny(openers)) kept.add(id);
+    for (const [id, openers] of Object.entries(RESUMED_BEFORE_CATALOG_2)) {
+      if (Object.hasOwn(data.drafts ?? {}, id) && finishedAny(openers)) kept.add(id);
     }
     data.catalog = CATALOG_VERSION;
   }
@@ -578,6 +587,7 @@ export function parseSave(raw: string): SaveData | null {
       }
     }
     keepOlderAccess(data);
+    if (data.routeChoice !== "job-ready" && data.routeChoice !== "off") delete data.routeChoice;
     // Keep prior assessment passes intact without awarding new skill evidence.
     for (const [assessment, checkpoints] of [...Object.entries(INSERTED_CHECKPOINTS), ...Object.entries(ADDED_TO_FINISHED_ACTS)]) {
       const pass = data.completions?.[assessment]?.[0];

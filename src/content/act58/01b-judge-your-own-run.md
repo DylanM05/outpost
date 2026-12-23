@@ -17,7 +17,7 @@ Run the job from your plan. Read the whole diff, run the check and try your own 
 
 - `"claim"`: what the agent said it did.
 - `"may_change"`: the list from your plan.
-- `"changed"`: every file the agent changed. `git status --short` lists them, new files included.
+- `"changed"`: every file the agent changed. The Lesson shows how to list them all.
 - `"check_passed"`: `True` or `False`, from running the check yourself.
 - `"by_hand_passed"`: `True` or `False`, from trying your own case.
 - `"found"`: something you noticed in the diff that the agent didn't tell you, or what you looked for and didn't find.
@@ -25,11 +25,20 @@ Run the job from your plan. Read the whole diff, run the check and try your own 
 - `"decision"`: `"accept"`, `"send back"` or `"discard"`.
 - `"next_time"`: one thing you'd do differently, and why.
 
-Then write `outside(run)`. It returns the files in `"changed"` that no entry in `"may_change"` covers, in the same order. An entry covers a file with the same path, and every file in a folder with that name: `"app"` covers `"app/dates.py"` but not `"apple.py"`.
+Then write `outside(run)`. It returns the files in `"changed"` that no entry in `"may_change"` covers, in the same order. An entry covers a file with the same path, and every file in a folder with that name. `"app"` and `"app/"` both cover `"app/dates.py"`, and neither covers `"apple.py"`.
 
 Any of the three decisions is a good result if it fits what you found. Outpost can't see your project, so it only checks that your record agrees with itself. This exercise doesn't count as evidence for any skill.
 
 ## Concept
+
+List the changes with two commands, using the starting hash from your plan:
+
+```bash
+git diff --stat 4f2a91c
+git status --short -uall
+```
+
+The first shows every tracked file that differs from where you started, even if the agent made commits. The second adds new files that Git isn't tracking yet, marked `??`. `git diff` leaves those out, so open each one yourself.
 
 A real run is messier than practice. The agent may ask you something, stop halfway or do more than you wanted. The questions stay the same:
 
@@ -43,7 +52,7 @@ One run doesn't tell you whether agents suit your work. Keep the record, try a f
 
 ## Hints
 
-1. Fill in the facts first: `git status --short`, then the check, then your own case. Leave the decision until last.
+1. Fill in the facts first: the two Git commands from the Lesson, then the check, then your own case. Leave the decision until last.
 2. For each changed file, ask whether any entry covers it. `path == entry` finds the file itself. For a folder, look at how the path starts, slash included.
 3. `path.startswith(entry.rstrip("/") + "/")` is `True` for a file inside the folder. Keep the files for which no entry matches.
 
@@ -118,6 +127,7 @@ check("You have something to try next time", lambda: words("next_time", 5), "One
 expect("a slash after the folder's name", lambda: beyond(["app/dates.py"], ["app/"]), [])
 expect("a file deep inside a folder", lambda: beyond(["app/tools/dates.py"], ["app"]), [])
 expect("several files keep their order", lambda: beyond(["z.py", "app/a.py", "b.py"], ["app"]), ["z.py", "b.py"])
+expect("several allowed paths", lambda: beyond(["tests/test_dates.py", "README.md", "app/a.py"], ["app", "tests"]), ["README.md"], "Look at every entry in may_change before you decide.")
 expect("nothing changed", lambda: beyond([], ["app"]), [])
 expect("a folder with the same name somewhere else", lambda: beyond(["old/app/dates.py"], ["app"]), ["old/app/dates.py"])
 ```

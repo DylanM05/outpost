@@ -75,13 +75,18 @@ rules = [
     "Change \`a.py\` but leave everything else unchanged.",
     "Change nothing except \`a.py\`.",
     "Do not change \`b.py\`, \`c.py\` or \`d.py\`.",
+    "Do not change \`b.py\` and only change \`a.py\`.",
+    "Leave \`b.py\` untouched and only edit \`a.py\`.",
+    "Do not change \`b.py\`, change only \`a.py\`.",
+    "Only edit \`a.py\` (not \`b.py\`).",
     "Only change:\\n- \`a.py\`\\n- \`b.py\`",
 ]
 json.dumps([ns["limits_in"](rule) for rule in rules] + [ns["covers"](["secrets/"], "secrets/uplink.key"), ns["covers"](["secrets"], "secrets-old/x")])
 `));
   expect(result).toEqual([
     [["a.py", "b.py"], []], [["a.py"], ["b.py"]], [["a.py"], ["b.py"]], [[], ["b.py"]], [["a.py"], ["b.py"]], [[], ["b.py"]],
-    [["a.py"], []], [["a.py"], []], [[], ["b.py", "c.py", "d.py"]], [["a.py", "b.py"], []], true, false,
+    [["a.py"], []], [["a.py"], []], [[], ["b.py", "c.py", "d.py"]],
+    [["a.py"], ["b.py"]], [["a.py"], ["b.py"]], [["a.py"], ["b.py"]], [["a.py"], ["b.py"]], [["a.py", "b.py"], []], true, false,
   ]);
 });
 
@@ -93,6 +98,7 @@ test("a run record has to agree with itself, and any fitting decision passes", (
   expect(failed(grade(id, swap(id, ['"send back"', '"accept"'], [', "README.md"]', "]"])))).toEqual([]);
   expect(failed(grade(id, swap(id, ['"send back"', '"accept"'], [', "README.md"]', "]"], ['"check_passed": True', '"check_passed": False'])))).toEqual(["The decision fits what you found"]);
   expect(failed(grade(id, swap(id, ['path.startswith(entry.rstrip("/") + "/")', "path.startswith(entry)"])))).toContain("a folder covers its files");
+  expect(failed(grade(id, swap(id, ['in run["may_change"]:', 'in run["may_change"][:1]:'])))).toContain("several allowed paths");
   expect(failed(grade("plan-your-own-run", byId("plan-your-own-run").starters.standard)).length).toBe(7);
 });
 test("the optional exercise earns no skill evidence and nothing depends on it", () => {

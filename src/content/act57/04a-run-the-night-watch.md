@@ -47,7 +47,8 @@ Only change `one_file.py` and `test_one_file.py`.
 `pytest -q` passes.
 ```
 
-Permissions take two lists: `{"deny_read": ["..."], "deny_write": ["..."]}`. 
+Permissions take two lists: `{"deny_read": ["..."], "deny_write": ["..."]}`.
+
 Useful commands:
 
 - `git worktree add ../watch-9 -b job-9` makes a folder on a new branch.
@@ -251,7 +252,7 @@ for number in ("1", "3"):
     check(f"Job {number} ran in its own worktree", is_repo(folder) and branch(folder) == name and runs,
           f"For a job you hand over, use a worktree and branch with its number, then run its brief there. Job {number} has none yet.")
     check(f"The brief for job {number} has a goal, limits and a command",
-          any(complete(r["text"]) and r["may_change"] and r["commands"] and r["result"] == "checked" for r in runs),
+          any(complete(r["text"]) and r.get("may_change") and r["commands"] and r["result"] == "checked" for r in runs),
           "Use the headings # Goal, # Limits and # Done when. Name the files it may change after the word only, in backticks, and put a command in backticks under # Done when.")
 merged = {c["hash"] for c in commits(repo, "main")}
 check("Both jobs are merged into main", len(merged) > 3 and rev(repo, "job-1") in merged and rev(repo, "job-3") in merged

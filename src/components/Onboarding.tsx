@@ -109,8 +109,8 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
     if (experience && support) {
       const profile: Profile = { experience, background, support };
       if (Object.keys(trackSupport).length) profile.trackSupport = trackSupport;
-      // Its regions build on each other, so Continue stays on the path. For a
-      // returning player it's a side trip, and the route setting stays as it is.
+      // Its regions build on each other, so Continue stays on the path. A
+      // returning player keeps the route setting they had.
       if (agentsFirst) profile.route = "off";
       const startMission = resumeTrack(missions, track, { ...save, profile }) ?? missions[0];
       onStart(profile, startMission.id, save.rpg ? undefined : { callsign, avatarId });

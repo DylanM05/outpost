@@ -39,6 +39,8 @@ const valid: [string, string, string][] = [
   ["write-useful-feedback", "the other rope, in other words", swap("write-useful-feedback",
     ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.', "proving/results.py reads `Rope, 8 mm,450` as plain Rope and mixes up two ropes.\nThe full name should survive: it splits at the last comma."])],
 ];
+valid.push(["write-useful-feedback", "feedback without the word should", swap("write-useful-feedback",
+  ['the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.', 'Rope, 8 mm,450 gives Rope. Return ("Rope, 8 mm", 450).'])]);
 const answers: Record<string, string> = { "the other failing test": "test_board.py::test_rows_keep_their_order" };
 
 const wrong: [string, string, string, string][] = [
@@ -53,7 +55,25 @@ const wrong: [string, string, string, string][] = [
     ['git commit -qam "Measure watches that cross midnight"', `sed -i 's/^    return f"{minutes.*/    return "8h 00m"/' watchdesk/times.py\ngit commit -qam "Measure watches that cross midnight"`]), "Watches of other lengths are right too"],
   ["write-useful-feedback", "keywords without a result", swap("write-useful-feedback",
     ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should pytest"]), "It says what should happen"],
+  ["write-useful-feedback", "the wrong result for that rope", swap("write-useful-feedback",
+    ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should climb python3"]), "It says what should happen"],
+  ["make-the-mistake-fail", "a check that only knows DEBUG in __init__.py", swap("make-the-mistake-fail",
+    ['if grep -n "print(" watchdesk/__init__.py watchdesk/[a-z]*.py; then', 'if grep -n "print(" watchdesk/[a-z]*.py || grep -n "DEBUG" watchdesk/__init__.py; then']), "It looks at the other files too"],
+  ["make-the-mistake-fail", "no agent run at all", "cd watch-desk", "The check passes on the finished project"],
 ];
+
+// A log from before runs recorded what the agent may change.
+const olderLog = `cat > ~/old.py <<'EOF'
+import json, sys
+path = sys.argv[1]
+rows = [json.loads(line) for line in open(path)]
+older = [{k: v for k, v in rows[0].items() if k != "may_change"}]
+open(path, "w").write("".join(json.dumps(row) + "\\n" for row in older + rows))
+EOF
+python3 ~/old.py "$(git -C ~/watch-1 rev-parse --absolute-git-dir)/agent-log.jsonl"
+rm ~/old.py
+`;
+valid.push([night, "runs logged by an earlier version", byId(night).solution + olderLog]);
 
 describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
   let machine: RelayMachine;

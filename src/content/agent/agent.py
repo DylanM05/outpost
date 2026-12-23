@@ -59,7 +59,8 @@ def paths_in(text):
 
 def clauses(rule):
     """Split "Only change `a.py`, not `b.py`" where the second half turns the rule round."""
-    turn = r"[,;]?\s+(?:and\s+|but\s+)?(?=(?:not|don.t|do not|never|leave|without|avoid|keep)\b)|[,;]\s+(?:and\s+|but\s+)?(?=only\b)"
+    turn = (r"[,;]?\s+(?:and\s+|but\s+)?\(?(?=(?:not|don.t|do not|never|leave|without|avoid|keep)\b)"
+            r"|(?:[,;]\s+(?:and\s+|but\s+)?|\s+(?:and|but)\s+)(?=(?:\w+\s+)?only\b)")
     parts, start = [], 0
     for found in re.finditer(turn, rule, re.I):
         if paths_in(rule[start:found.start()]) and paths_in(rule[found.end():]):

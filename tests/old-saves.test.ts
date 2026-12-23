@@ -4,7 +4,7 @@ import { regionMeta, trackOfRegion } from "../src/content/regions";
 import { ADDED_TO_FINISHED_ACTS, CATALOG_VERSION, OPENED_BEFORE_CATALOG_2 } from "../src/content/route";
 import { adjacentMission, routeProgress } from "../src/game/route";
 import { campaignContinuation, canStartBlindReplay, completionEvidence, isUnlocked, regionEntry } from "../src/game/rules";
-import { emptySave, parseSave, type Completion, type SaveData } from "../src/game/save";
+import { emptySave, parseSave, reducer, type Completion, type SaveData } from "../src/game/save";
 // Every mission in play order before catalog 2 (commit 1152dc5), by region.
 import catalog1 from "./fixtures-catalog-1.json";
 
@@ -43,6 +43,17 @@ test("an older save keeps its next mission open at every point, with or without 
       }
     });
   }
+});
+
+// Skipping ahead and then redoing setup as a beginner leaves gaps like these.
+test.each([
+  ["skiff-surface", "wind-styles"], ["skiff-surface", "run-the-post"], ["skiff-surface", "functions-as-values"],
+  ["wind-styles", "run-the-post"], ["wind-styles", "functions-as-values"], ["run-the-post", "functions-as-values"],
+  ["sync-the-settlements", "connect-the-settlements"],
+])("an older save with only %s finished can still open %s", (finished, next) => {
+  const save = parseSave(older([finished], { drafts: { [next]: "unfinished" } }))!;
+  expect(open(save, next)).toBe(true);
+  expect(open(parseSave(JSON.stringify(save))!, next)).toBe(true);
 });
 
 test("skipping optional regions doesn't cost an older save its place", () => {
@@ -84,7 +95,7 @@ test("Wind stays open after Act V with the Arcade untouched, and opens nothing a
 });
 
 test("damaged migration fields load safely", () => {
-  for (const extra of [{ catalog: "two" }, { catalog: -1 }, { catalog: null }, { keptOpen: "one-button" }, { keptOpen: [7, null, "no-such-mission", "connect-the-settlements"] }]) {
+  for (const extra of [{ catalog: "two" }, { catalog: -1 }, { catalog: null }, { keptOpen: "one-button" }, { keptOpen: [7, null, "no-such-mission", "wake-terminal"] }]) {
     const save = parseSave(older(["refuse-bad-orders"], extra))!;
     expect(save.keptOpen).toEqual(["one-button"]);
     expect(save.catalog).toBe(CATALOG_VERSION);
@@ -119,6 +130,17 @@ test("Previous steps back over a lesson that isn't open yet", () => {
   delete kept.completions["read-only-gauge"];
   expect(open(kept, "one-button")).toBe(true);
   expect(adjacentMission(missions, kept, missions[at("one-button")], -1)?.id).toBe("read-only-gauge");
+});
+
+test("redoing setup keeps the route choice", () => {
+  const save = current([]);
+  const profile = save.profile!;
+  const off = reducer(reducer(save, { type: "set-route", route: "off" }), { type: "change-profile" });
+  const again = reducer(parseSave(JSON.stringify(off))!, { type: "start", profile, missionId: "wake-terminal" });
+  expect(again.profile?.route).toBe("off");
+  expect(again.routeChoice).toBeUndefined();
+  expect(reducer(reducer(save, { type: "change-profile" }), { type: "start", profile, missionId: "wake-terminal" }).profile?.route).toBeUndefined();
+  expect(parseSave(JSON.stringify({ ...save, routeChoice: "sideways" }))!.routeChoice).toBeUndefined();
 });
 
 test("starting with Agentic work goes through all of its regions", () => {

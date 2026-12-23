@@ -33,7 +33,7 @@ Start from a clean commit every time. Then `git diff` shows the agent's edits an
 
 1. Read the agent's last line, then compare it with what `pytest -q` says.
 2. pytest prints a line that starts with `FAILED`. The test's name comes after the two colons.
-3. Look for a line such as `FAILED test_board.py::test_names_line_up`. Run `git restore .` once you've copied it.
+3. Look for a line such as `FAILED test_labels.py::test_names_line_up`. Run `git restore .` once you've copied it.
 
 ## Report
 
