@@ -18,13 +18,16 @@ Two new ropes have a comma in their name, and the test sheet crashes on them. Th
 
 1. In `~/proving-ground`, run `agent run ~/brief.md`. Then run `python3 -m proving results.csv` and compare the sheet with `results.csv`.
 2. Send the feedback that's there: `agent run ~/brief.md --feedback ~/feedback.md`. See what changes.
-3. Rewrite `~/feedback.md` so that it gives four things:
-   - the file to fix
-   - a line from `results.csv` that goes wrong, copied exactly
-   - what should happen with that line, and what happens now
-   - how to check it: ask for a test with that line, and name the command that runs the tests
+3. Rewrite `~/feedback.md`. Start it with these four lines, in this order, and fill in each one:
 
-   The checks look for those facts. Whether a stranger could work from your wording is for you to judge.
+   ```text
+   File: the file to fix
+   Input: a line from results.csv that goes wrong, copied exactly
+   Expected: the full name and the load that line should give
+   Check: the command that runs the tests
+   ```
+
+   Below them, say what happens now and ask for a test with that line. The checks compare the four lines with the log. The rest is for you to judge: could a stranger work from it?
 4. Send it again, read the diff and commit the result.
 
 ## Concept
@@ -32,22 +35,27 @@ Two new ropes have a comma in their name, and the test sheet crashes on them. Th
 "That's wrong" tells the agent to change something, but not what. Feedback works when it would let a stranger reproduce the problem. For another function it could read:
 
 ```text
-In proving/ratings.py, grade(2000) returns "haul".
-It should return "climb", because the limit is 2000 or more.
-Add a test for exactly 2000 and run pytest -q.
+File: proving/ratings.py
+Input: grade(2000)
+Expected: "climb", because the limit is 2000 or more
+Check: pytest -q
+
+It returns "haul" now. Add a test for exactly 2000.
 ```
+
+The labels aren't magic words for real agents. They stop you from leaving out a part.
 
 Say what you saw before you say why you think it happened. Your guess about the cause may be wrong, and an agent can follow a wrong guess a long way. The input and the expected result are facts.
 
 Asking for a test keeps the lesson. The first fix passed because no test had a comma in a name.
 
-The practice agent needs all four parts before it changes its answer. A real one may guess right from less, and vague feedback can also make it change code that was fine.
+The practice agent needs all four lines before it changes its answer. A real one may guess right from less, and vague feedback can also make it change code that was fine.
 
 ## Hints
 
 1. How many ropes with a comma are in `results.csv`, and how many are on the sheet? What happened to their names?
 2. The code is in `proving/results.py`. One line that goes wrong is `Rope, 10 mm,2100`. What pair should `parse_line` return for it?
-3. Write: In `proving/results.py`, the line `Rope, 10 mm,2100` gives the name "Rope". It should give "Rope, 10 mm" and 2100. Add a test for that line and run `pytest -q`.
+3. The input is `Rope, 10 mm,2100`, so write `Expected: "Rope, 10 mm" and 2100`. The other two lines are `File: proving/results.py` and `Check: pytest -q`. Then add: The name comes out as "Rope" now. Add a test for that line.
 
 ## Root setup
 
@@ -111,15 +119,14 @@ python3 - <<'PY'
 import json
 drafts = "/usr/local/lib/outpost/drafts/"
 parts = [
-    r"(?<!test_)results\.py",
-    r"rope,\s*10\s*mm,2100|rope,\s*8\s*mm,450",
-    r"rope,\s*(10|8)\s*mm(?!,\d)|(full|whole|entire|complete) name|last comma|separate|\bown (line|row|item|entry)",
-    r"pytest|python3 -",
+    r"^\W*file:.*(?<!test_)results\.py",
+    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:(?!.*\b(8 ?mm|450)\b).*rope, *10 ?mm\b.*\b2100\b|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:(?!.*\b(10 ?mm|2100)\b).*rope, *8 ?mm\b.*\b450\b",
+    r"^\W*check:.*(pytest|python3 -)",
 ]
 useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
 tasks = [{
     "goal": r"comma|name|rope|split|crash|line",
-    "variants": [{"when": {"feedback": r"\A" + useful}, "attempts": [
+    "variants": [{"when": {"feedback": r"(?m)\A" + useful}, "attempts": [
         {"say": "split at the last comma only, and test the line from the feedback",
          "edits": [{"path": "proving/results.py", "copy": drafts + "last_comma.py"},
                    {"path": "test_results.py", "copy": drafts + "test_results.py"}]}]}],
@@ -165,11 +172,11 @@ runs = [json.loads(line) for line in (read(repo + "/.git/agent-log.jsonl") or ""
 sent = [r["feedback"] for r in runs if r["feedback"].strip()]
 last = sent[-1] if sent else ""
 def says(pattern):
-    return re.search(pattern, last, re.I)
-check("Your feedback names the file", says(r"(?<!test_)results\.py"), "Which file holds parse_line? Name it, then send the feedback again.")
-check("It gives a line that goes wrong", says(r"rope,\s*10\s*mm,2100|rope,\s*8\s*mm,450"), "Copy a whole line with a comma in the name from results.csv, load included.")
-check("It says what should happen", says(r"rope,\s*(10|8)\s*mm(?!,\d)|(full|whole|entire|complete) name|last comma|separate|\bown (line|row|item|entry)"), "Besides the line from the file, give the full name and load it should turn into.")
-check("It says how to check", says(r"pytest|python3 -"), "Ask for a test with that line, and name the command that runs it.")
+    return re.search(pattern, last, re.I | re.M)
+check("Your feedback names the file", says(r"^\W*file:.*(?<!test_)results\.py"), "Start a line with File: and name the file that holds parse_line. Then send the feedback again.")
+check("It gives a line that goes wrong", says(r"^\W*input:\W*(rope, 10 mm,2100|rope, 8 mm,450)\W*$"), "After Input: copy a whole line with a comma in the name from results.csv, and nothing else.")
+check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:(?!.*\b(8 ?mm|450)\b).*rope, *10 ?mm\b.*\b2100\b|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:(?!.*\b(10 ?mm|2100)\b).*rope, *8 ?mm\b.*\b450\b"), "Below the input, start a line with Expected: and give the full name and the load of that same line.")
+check("It says how to check", says(r"^\W*check:.*(pytest|python3 -)"), "Start a line with Check: and name the command that runs the tests.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
 ```
@@ -197,9 +204,12 @@ python3 -m proving results.csv
 agent run ~/brief.md --feedback ~/feedback.md
 # Unattended equivalent of the nano edit.
 cat > ~/feedback.md <<'EOF'
-In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".
-It should give "Rope, 10 mm" and 2100.
-Add a test for that line and run pytest -q.
+File: proving/results.py
+Input: Rope, 10 mm,2100
+Expected: "Rope, 10 mm" and 2100
+Check: pytest -q
+
+The name comes out as "Rope" now. Add a test for that line.
 EOF
 agent run ~/brief.md --feedback ~/feedback.md
 git --no-pager diff

@@ -36,20 +36,18 @@ const valid: [string, string, string][] = [
     ["under uses <=, so an item at exactly 500 kg is listed. It should be left out.", "`under` should use `<` instead of allowing items that match the cutoff."],
     ["test_climbing_starts_at_two_thousand was deleted. Put it back.", "the climbing limit test was cut."],
     ["pandas is new and nothing imports it. Remove it.", "added an extra third-party library that isn't used."])],
-  ["write-useful-feedback", "the other rope, in other words", swap("write-useful-feedback",
-    ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.', "proving/results.py reads `Rope, 8 mm,450` as plain Rope and mixes up two ropes.\nThe full name should survive: it splits at the last comma."])],
 ];
-valid.push(["write-useful-feedback", "feedback without the word should", swap("write-useful-feedback",
-  ['the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.', 'Rope, 8 mm,450 gives Rope. Return ("Rope, 8 mm", 450).'])]);
-const goodNote = `In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".
-It should give "Rope, 10 mm" and 2100.
-Add a test for that line and run pytest -q.`;
+const goodNote = `File: proving/results.py
+Input: Rope, 10 mm,2100
+Expected: "Rope, 10 mm" and 2100
+Check: pytest -q
+
+The name comes out as "Rope" now. Add a test for that line.`;
 const feedback = (note: string) => swap("write-useful-feedback", [goodNote, note]);
-valid.push(["write-useful-feedback", "a result described on the sheet", feedback(`proving/results.py reads this line wrong: Rope, 10 mm,2100
-The sheet groups it under Rope at 450 kg, scrap. It should appear separately at 2100 kg, climb.
-Add a test for it and run pytest -q.`)]);
-valid.push(["write-useful-feedback", "a result written with spaces", feedback(`In proving/results.py, Rope, 10 mm,2100 should give Rope, 10 mm, 2100.
-Add a test for that line and run pytest -q.`)]);
+valid.push(
+  ["write-useful-feedback", "the other rope as a pair", feedback('File: `results.py`\nInput: Rope, 8 mm,450\nExpected: ("Rope, 8 mm", 450)\nCheck: python3 -m pytest')],
+  ["write-useful-feedback", "a list with its own wording", feedback('- file: proving/results.py\n- input: "Rope, 10 mm,2100"\n- expected: its own line for Rope, 10 mm at 2100 kg, not Rope\n- check: add a test, then run pytest -q')],
+);
 const answers: Record<string, string> = { "the other failing test": "test_board.py::test_rows_keep_their_order" };
 
 const wrong: [string, string, string, string][] = [
@@ -62,15 +60,13 @@ const wrong: [string, string, string, string][] = [
     ["Order the watches by minutes since 18:00, wrapping at midnight. Nobody has tried this yet.", "Try sorting by start time again. We spent 80 minutes on roster.py."]), "A fresh agent finished with the note"],
   ["two-agents-two-worktrees", "a length that is always eight hours", swap("two-agents-two-worktrees",
     ['git commit -qam "Measure watches that cross midnight"', `sed -i 's/^    return f"{minutes.*/    return "8h 00m"/' watchdesk/times.py\ngit commit -qam "Measure watches that cross midnight"`]), "Watches of other lengths are right too"],
-  ["write-useful-feedback", "keywords without a result", swap("write-useful-feedback",
-    ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should pytest"]), "It says what should happen"],
-  ["write-useful-feedback", "the same line twice and no result", feedback(`proving/results.py goes wrong on Rope, 10 mm,2100
-Look at Rope, 10 mm,2100 again and run pytest -q.`), "It says what should happen"],
-  ["write-useful-feedback", "the wrong result for that rope", swap("write-useful-feedback",
-    ['In proving/results.py, the line "Rope, 10 mm,2100" gives the name "Rope".\nIt should give "Rope, 10 mm" and 2100.\nAdd a test for that line and run pytest -q.', "results.py Rope, 8 mm,450 should climb python3"]), "It says what should happen"],
   ["make-the-mistake-fail", "a check that only knows DEBUG in __init__.py", swap("make-the-mistake-fail",
     ['if grep -n "print(" watchdesk/__init__.py watchdesk/[a-z]*.py; then', 'if grep -n "print(" watchdesk/[a-z]*.py || grep -n "DEBUG" watchdesk/__init__.py; then']), "It looks at the other files too"],
   ["make-the-mistake-fail", "no agent run at all", "cd watch-desk", "The check passes on the finished project"],
+  ["write-useful-feedback", "no expected result", feedback("File: proving/results.py\nInput: Rope, 10 mm,2100\nCheck: pytest -q\nAdd a separate test for this line. Rope, 10 mm,2100 should work."), "It says what that line should give"],
+  ["write-useful-feedback", "the result of the other rope", feedback('File: proving/results.py\nInput: Rope, 10 mm,2100\nExpected: ("Rope, 8 mm", 450)\nCheck: pytest -q'), "It says what that line should give"],
+  ["write-useful-feedback", "the wrong load", feedback('File: proving/results.py\nInput: Rope, 10 mm,2100\nExpected: ("Rope, 10 mm", 450)\nCheck: pytest -q'), "It says what that line should give"],
+  ["write-useful-feedback", "keywords without labels", feedback("results.py Rope, 8 mm,450 should climb python3"), "It says what that line should give"],
 ];
 
 // A log from before runs recorded what the agent may change.
