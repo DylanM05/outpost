@@ -151,7 +151,7 @@ export function Brief({
         )}
       </div>
 
-      <h1 id="mission-title">{mission.title}</h1>
+      <h1 id="mission-title" tabIndex={-1}>{mission.title}</h1>
       <p className="system-state">
         <span className={`dot ${progress.state}`} aria-hidden="true" />
         {progress.state === "online"
@@ -524,7 +524,7 @@ function MaintenanceBrief({
 
   return (
     <section ref={pane} className="brief" data-tour="brief" aria-labelledby="mission-title">
-      <h1 id="mission-title">{mission.title}</h1>
+      <h1 id="mission-title" tabIndex={-1}>{mission.title}</h1>
       <p className="system-state">
         <span className={`dot ${state?.active ? "underway" : "online"}`} aria-hidden="true" />
         Maintenance call at the {mission.system.toLowerCase()}

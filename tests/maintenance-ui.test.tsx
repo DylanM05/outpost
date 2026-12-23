@@ -19,7 +19,7 @@ function ready() {
 test("a maintenance mission renders in the full game with independent instructions and no concept label", () => {
   const save = ready();
   const html = renderToStaticMarkup(<Game save={save} profile={save.profile!} dispatch={() => {}} />);
-  expect(html).toContain('id="mission-title">Split the reserve');
+  expect(html).toContain('id="mission-title" tabindex="-1">Split the reserve');
   expect(html).toContain("Return to campaign");
   expect(html).toContain("Resume call");
   expect(html).toContain("Need a reminder?");
