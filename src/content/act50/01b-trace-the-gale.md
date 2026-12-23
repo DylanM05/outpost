@@ -21,7 +21,7 @@ In `~/weather-post`, follow the report from `weatherpost/cli.py` to the code tha
 
 Start with `cd ~/weather-post` and `less weatherpost/cli.py`. Look for the loop that prints the days. Read the imports at the top to see where each function comes from. A dot in `from .summary import summarize` means Python looks inside this package.
 
-Two things in this code may be new. In `def load(path: str)`, the `: str` is a **type hint**. It tells the reader what to pass, and `->` says what comes back. Python doesn't enforce either. `@dataclass` above a class writes `__init__` for you from the names listed under it, so `Reading("KR", "2026-12-01T08:00", 3.5, 9.0)` fills in the four fields in order.
+You met type hints and dataclasses in Flight records. Here they help you read. In `def load(path: str)`, the `: str` is a **type hint**. It tells the reader what to pass, and `->` says what comes back. Python doesn't enforce either. `@dataclass` above a class writes `__init__` for you from the names listed under it, so `Reading("KR", "2026-12-01T08:00", 3.5, 9.0)` fills in the four fields in order.
 
 Open `weatherpost/summary.py` to see what one day holds. Back in the loop, follow that day into the function that chooses the warnings.
 

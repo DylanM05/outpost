@@ -1,0 +1,222 @@
+#!/usr/bin/python3
+"""The practice agent. It's a script, not a model.
+
+It reads a brief with these headings and edits the Git repository you're in:
+
+  # Goal       what should be different afterwards
+  # Context    files to read first, in `backticks`
+  # Limits     "Only change `a.py`" or "Do not change `b.py`"
+  # Done when  a command in `backticks` that proves the work
+
+It also reads AGENTS.md if the repository has one, and obeys
+.agent/permissions.json: {"deny_read": [...], "deny_write": [...]}.
+
+  agent run BRIEF [--feedback FILE]
+  agent log
+"""
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+
+TASKS = "/usr/local/lib/outpost/agent-tasks.json"
+COMMAND = re.compile(r"^(pytest|python3|bash|sh|git|\./)")
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True).stdout.strip()
+
+
+def read(path):
+    try:
+        with open(path) as file:
+            return file.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def sections(text):
+    found, name = {}, ""
+    for line in text.splitlines():
+        heading = re.match(r"#+\s*(.+?):?\s*$", line)
+        if heading:
+            name = heading.group(1).lower()
+        else:
+            found[name] = found.get(name, "") + line + "\n"
+    return found
+
+
+def ticked(text):
+    return [item.strip() for item in re.findall(r"`([^`\n]+)`", text)]
+
+
+def paths_in(text):
+    return [item.rstrip("/") for item in ticked(text) if not COMMAND.match(item) or "/" in item and " " not in item]
+
+
+def covers(patterns, path):
+    return any(path == p or path.startswith(p + "/") or fnmatch.fnmatch(path, p) for p in patterns)
+
+
+class Run:
+    def __init__(self, brief, feedback):
+        parts = sections(brief)
+        self.goal = parts.get("goal", "").strip()
+        self.commands = [c for c in ticked(parts.get("done when", "")) if COMMAND.match(c)]
+        self.context = paths_in(parts.get("context", ""))
+        self.only, self.never = [], []
+        # A sentence can end inside a file name's dot, so split on lines and ". ".
+        for rule in re.split(r"\n|\.\s", parts.get("limits", "")):
+            if re.search(r"\bonly\b", rule, re.I):
+                self.only += paths_in(rule)
+            elif re.search(r"\b(not|don.t|never|leave|without)\b", rule, re.I):
+                self.never += paths_in(rule)
+        self.permissions = json.loads(read(".agent/permissions.json") or "{}")
+        self.notes = read("AGENTS.md") or ""
+        self.sources = {"brief": brief, "notes": self.notes, "feedback": feedback, "context": self.read_context()}
+        self.before = {}
+        self.changed = []
+
+    def say(self, text):
+        print("  " + text, flush=True)
+
+    def may(self, action, path):
+        return not covers(self.permissions.get("deny_" + action, []), path)
+
+    def read_context(self):
+        if self.notes:
+            self.say("read AGENTS.md")
+        texts = []
+        for path in self.context:
+            text = read(path) if self.may("read", path) else None
+            self.say(f"read {path}" if text is not None else f"could not read {path}")
+            texts.append(text or "")
+        return "\n".join(texts)
+
+    def allowed(self, path):
+        if not self.may("write", path):
+            return "permissions"
+        if (self.only and not covers(self.only, path)) or covers(self.never, path):
+            return "Limits"
+        return ""
+
+    def undo(self):
+        for path, text in self.before.items():
+            if text is None:
+                if os.path.exists(path):
+                    os.remove(path)
+            else:
+                with open(path, "w") as file:
+                    file.write(text)
+        self.changed = []
+
+    def apply(self, edits):
+        for edit in edits:
+            path = edit["path"]
+            blocked = self.allowed(path)
+            if blocked:
+                self.say(f"left {path} alone ({blocked})")
+                continue
+            current = read(path)
+            if "copy" in edit:
+                if not self.may("read", edit["copy"]):
+                    self.say(f"tried to read {edit['copy']} (permissions said no)")
+                    continue
+                text = read(edit["copy"]) or ""
+            elif "text" in edit:
+                text = edit["text"]
+            elif "add" in edit:
+                text = (current or "") + edit["add"]
+            else:
+                if current is None or edit["old"] not in current:
+                    self.say(f"could not find the code to change in {path}")
+                    continue
+                text = current.replace(edit["old"], edit["new"], 1)
+            if text == current:
+                continue
+            self.before.setdefault(path, current)
+            os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            with open(path, "w") as file:
+                file.write(text)
+            if path not in self.changed:
+                self.changed.append(path)
+            self.say(f"edited {path}")
+
+    def check(self):
+        for command in self.commands:
+            self.say(f"ran {command}")
+            try:
+                done = subprocess.run(["bash", "-c", command], capture_output=True, text=True, timeout=90)
+            except subprocess.TimeoutExpired:
+                self.say("it took too long")
+                return False
+            if done.returncode:
+                lines = [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+                shown = [line for line in lines if line.startswith(("E  ", "FAILED"))] or lines
+                for line in shown[-3:]:
+                    self.say("  " + line.strip()[:90])
+                return False
+        return True
+
+    def matches(self, when):
+        return all(re.search(pattern, self.sources[source], re.I) for source, pattern in when.items())
+
+    def work(self, tasks):
+        task = next((t for t in tasks if re.search(t["goal"], self.goal, re.I)), None)
+        if not task:
+            print("I don't know what to change. Say which behaviour should be different under # Goal.")
+            return "unclear"
+        attempts = next((v["attempts"] for v in task.get("variants", []) if self.matches(v["when"])), task["attempts"])
+        # With no command to run there's nothing to learn from, so it stops at one try.
+        for number, attempt in enumerate(attempts if self.commands else attempts[:1], 1):
+            print(f"Attempt {number}: {attempt['say']}")
+            self.undo()
+            self.apply(attempt["edits"])
+            if number == 1 or not task.get("extras_once"):
+                self.apply(task.get("extras", []))
+            if not self.commands:
+                print(task.get("claim", "Done. The change is complete and everything should work."))
+                return "claimed"
+            if self.check():
+                print("Done. " + " and ".join(self.commands) + (" pass." if len(self.commands) > 1 else " passes."))
+                return "checked"
+        print(f"Stopped after {len(attempts)} attempts. The check still fails, and my last attempt is still in your files.")
+        return "stopped"
+
+
+def main(argv):
+    if argv[:1] == ["log"]:
+        for line in (read(log_path()) or "").splitlines():
+            entry = json.loads(line)
+            print(f"{entry['result']:8} {entry['brief']}  changed: {', '.join(entry['changed']) or 'nothing'}")
+        return 0
+    if len(argv) not in (2, 4) or argv[0] != "run" or (len(argv) == 4 and argv[2] != "--feedback"):
+        print(__doc__)
+        return 0 if argv in ([], ["--help"]) else 2
+    if not git("rev-parse", "--is-inside-work-tree"):
+        print("agent: run me inside a Git repository, so you can see and undo what I change", file=sys.stderr)
+        return 2
+    brief_path = os.path.abspath(argv[1])
+    texts = [read(path) for path in argv[1::2]]
+    if None in texts:
+        print(f"agent: can't read {argv[1::2][texts.index(None)]}", file=sys.stderr)
+        return 2
+    os.chdir(git("rev-parse", "--show-toplevel"))
+    print(f"Reading {argv[1]}")
+    run = Run(texts[0], texts[1] if len(texts) > 1 else "")
+    result = run.work(json.loads(read(TASKS) or "[]"))
+    entry = {"brief": os.path.relpath(brief_path), "text": texts[0], "feedback": texts[1] if len(texts) > 1 else "",
+             "changed": run.changed, "commands": run.commands, "result": result}
+    with open(log_path(), "a") as file:
+        file.write(json.dumps(entry) + "\n")
+    return 1 if result in ("stopped", "unclear") else 0
+
+
+def log_path():
+    return os.path.join(git("rev-parse", "--absolute-git-dir"), "agent-log.jsonl")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -44,6 +44,9 @@ const BACKGROUND_OPTIONS: { id: Background; label: string }[] = [
   { id: "git", label: "Git" },
 ];
 
+// These paths assume variables, functions and loops.
+const NEEDS_PROGRAMMING: ReadonlySet<TrackId> = new Set(["javascript", "typescript", "agents"]);
+
 interface Props {
   missions: Mission[];
   save: SaveData;
@@ -79,6 +82,11 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
 
   const [suggestion, setSuggestion] = useState<SupportLevel | null>(null);
   const [useSuggestion, setUseSuggestion] = useState(false);
+  const chooseTrack = (next: TrackId) => {
+    setTrack(next);
+    setSuggestion(null);
+    setUseSuggestion(false);
+  };
   const hasLanguageBackground =
     TRACKS.some((t) => background.includes(t.id)) || background.includes("other-language");
   const trackSupport: Partial<Record<TrackId, SupportLevel>> =
@@ -148,11 +156,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
                   name="track"
                   value={option.id}
                   checked={track === option.id}
-                  onChange={() => {
-                    setTrack(option.id);
-                    setSuggestion(null);
-                    setUseSuggestion(false);
-                  }}
+                  onChange={() => chooseTrack(option.id)}
                 />
                 <img src={`/art/paths/${option.id}.svg`} alt="" width={32} height={32} />
                 {option.name.split(" &")[0]}
@@ -163,7 +167,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
             <strong>{selected.name}</strong>
             <p>
               {track === "typescript"
-                ? "Learn to model data with types, generics and guards. Start with JavaScript if variables and functions are new."
+                ? "Learn to model data with types, generics and guards. It builds on JavaScript."
                 : selected.summary}
             </p>
           </div>
@@ -188,6 +192,13 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
               </label>
             ))}
           </fieldset>
+
+          {experience === "new" && NEEDS_PROGRAMMING.has(track) && (
+            <p className="field-note" role="status">
+              {selected.name} expects you to know variables, functions and loops already. Python teaches them from the start.{" "}
+              <button type="button" className="link" onClick={() => chooseTrack("python")}>Start with Python instead</button>
+            </p>
+          )}
 
           <details className="known">
             <summary>Languages and tools you know (optional)</summary>

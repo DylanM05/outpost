@@ -1,6 +1,7 @@
 // Runs learner JavaScript off the main thread. The runner terminates this
 // worker if a run goes past its time limit, stopping infinite loops safely.
 import { runJsMission } from "./harness";
+import { webCrypto } from "./webcrypto";
 
 export type JsWorkerRequest = { id: number; code: string; checks: string; hidden: string };
 
@@ -14,6 +15,9 @@ const scope = self as unknown as {
   postMessage(message: JsWorkerMessage): void;
   onmessage: ((event: MessageEvent<JsWorkerRequest>) => void) | null;
 };
+
+// Browsers hide Web Crypto on plain HTTP, which is how many home servers run.
+if (!crypto.subtle) Object.defineProperty(crypto, "subtle", { value: webCrypto });
 
 scope.postMessage({ type: "ready" });
 

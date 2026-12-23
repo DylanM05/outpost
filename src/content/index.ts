@@ -1,5 +1,6 @@
 import { groupSystems, parseMission, type Mission, type System } from "./parse";
-import { REGIONS } from "./regions";
+import { REGIONS, trackOfRegion } from "./regions";
+import practiceAgent from "./agent/agent.py?raw";
 
 const files = import.meta.glob<string>("./act*/*.md", { query: "?raw", import: "default", eager: true });
 
@@ -27,6 +28,14 @@ for (const [i, mission] of field.entries()) {
     "if [ ! -d ~/project ]; then", "(", previous.setup, previous.solution, ")", "fi",
     mission.setup,
   ].join("\n");
+}
+
+// The agentic path's terminal missions need the practice agent. Root setup runs
+// on every visit, so it's there for a returning player too. The mission's own
+// root setup then says what the agent will do with a brief.
+const installAgent = `cat > /usr/local/bin/agent <<'OUTPOST_AGENT'\n${practiceAgent}OUTPOST_AGENT\nchmod 755 /usr/local/bin/agent\n`;
+for (const mission of missions) {
+  if (mission.kind === "terminal" && trackOfRegion(mission.region) === "agents") mission.rootSetup = installAgent + mission.rootSetup;
 }
 
 export const missionsById = new Map(missions.map((m) => [m.id, m]));

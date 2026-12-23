@@ -224,7 +224,7 @@ test("maintenance pools contain distinct tasks with valid, consistent prerequisi
 describe.each(TRACKS)("optional $name placement", ({ id }) => {
   test("the runtime agrees with the answer key", async () => {
     for (const { code, answer } of placement[id]) {
-      const result = await run(id, code, "");
+      const result = await run(id === "agents" ? "python" : id, code, "");
       expect(result.error).toBeNull();
       expect(outputLines(result.stdout).at(-1)).toBe(answer);
     }

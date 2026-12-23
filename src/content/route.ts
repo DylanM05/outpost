@@ -13,9 +13,12 @@ export const JOB_READY_ROUTE: readonly RouteStop[] = [
   { region: "act50", why: "Reproduce a weather report bug, fix it and test a new date filter." },
   { region: "act6", why: "Choose data structures for urgent jobs, cheap routes and limited cargo space." },
   { region: "act7", why: "Sync a catalog, authenticate orders and handle repeated deliveries safely." },
+  { region: "act28", why: "Join tables without counting rows twice and answer the SQL questions junior screens ask." },
+  { region: "act53", why: "Trace a missing record through a web service you didn't write, fix it and add an endpoint." },
   { region: "act8", why: "Automate release checks, diagnose an outage from logs and repair the service." },
   { region: "act9", why: "Review generated code, add live stats, test quiet hours and upgrade a broker without losing data." },
   { region: "act49", why: "Choose a brief, build and test a tool, then ship a release others can run." },
+  { region: "act54", why: "Show your work, solve mixed problems without being told the technique and finish a take-home task." },
 ];
 
 export function isOnRoute(regionId: string): boolean {
@@ -23,7 +26,9 @@ export function isOnRoute(regionId: string): boolean {
 }
 
 export const SIDE_TRIP_NOTE: Partial<Record<string, string>> = {
-  act28: "Recommended side trip: most junior job ads ask for SQL.",
+  act55: "Recommended after Job I: learn to brief a coding agent and check what it gives you.",
+  act56: "Recommended after The briefing room: practise reviewing an agent's changes.",
+  act57: "Recommended after The proving ground: run several agents safely and measure the results.",
   act51: "Practise file management, permissions and process control after Act III.",
   act52: "Practise rebasing, history recovery and release tags after Act IV.",
 };
@@ -31,10 +36,14 @@ export const SIDE_TRIP_NOTE: Partial<Record<string, string>> = {
 // These checkpoints were inserted directly before existing assessments.
 // Returning learners may already have completed or started the longer version.
 export const INSERTED_CHECKPOINTS: Partial<Record<string, readonly string[]>> = {
+  "restart-outpost": ["read-the-job-cards", "split-the-job"],
   "plan-the-survey": ["repair-the-route"],
-  "speed-up-the-planner": ["repair-the-planner"],
-  "recover-the-archive": ["restore-one-file"],
-  "connect-the-settlements": ["sync-the-settlements", "authenticated-settlements"],
+  "logbook-field-report": ["logbook-save-report"],
+  "extend-the-fleet": ["share-the-setup", "one-test-many-cases"],
+  "speed-up-the-planner": ["longest-fresh-run", "tidy-the-rota", "turn-the-chain", "repair-the-planner"],
+  "recover-the-archive": ["bring-main-into-your-branch", "stash-unfinished-work", "revert-a-shared-commit", "restore-one-file"],
+  "connect-the-settlements": ["call-a-real-server", "sync-the-settlements", "authenticated-settlements"],
+  "sql-audit-query-vault": ["sql-count-each-order-once", "sql-name-the-steps"],
   "fix-the-outage": ["diagnose-the-outage"],
   "ship-the-change-request": ["prove-quiet-hours"],
 };
