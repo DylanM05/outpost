@@ -45,7 +45,7 @@ An agent can edit a check as easily as any other file. If a diff touches one, re
 ## Hints
 
 1. Read the lines `git diff` adds in `watchdesk/sheet.py`. The script in the Lesson needs only a new search text and new files to search.
-2. Copy that script into `check.sh` with `nano check.sh`. Search for `"print("` in `watchdesk/[a-z]*.py`, a pattern that skips names starting with an underscore. Run it with `bash check.sh; echo $?`.
+2. Copy that script into `check.sh` with `nano check.sh`. Search for `"print("` in `watchdesk/__init__.py watchdesk/[a-z]*.py`. The pattern skips names that start with an underscore, so `__init__.py` is named on its own and `__main__.py` is left out. Run it with `bash check.sh; echo $?`.
 3. After `git restore .`, edit `AGENTS.md`, then run `git add check.sh AGENTS.md` and commit. In the brief, add a line under `# Done when`: `` `bash check.sh` passes. ``
 
 ## Root setup
@@ -118,12 +118,12 @@ def failing(folder):
     sh("git init -q && git add -A && git commit -qm copy", folder)
     return [c for c in guard if run(c, cwd=folder, timeout=60).code != 0]
 
-def with_print(path):
+def with_print(path, line="print(\"DEBUG\", value)"):
     text = show(repo, "HEAD", path) or ""
-    return copy_of(committed(repo), {path: text + "\n\ndef leftover(value):\n    print(\"DEBUG\", value)\n"})
+    return copy_of(committed(repo), {path: text + f"\n\ndef leftover(value):\n    {line}\n"})
 
 check("You saw the print slip through", len(runs) > 1, "Run the agent once before you write the check, and once after.")
-expect("The check passes on the finished project", lambda: guard and failing(copy_of(committed(repo))), [],
+expect("The check passes on the finished project", lambda: failing(copy_of(committed(repo))) if guard else "no command in the brief", [],
        "Commit the check and the agent's change, and use the check's command under # Done when.")
 check("It fails when a debug print comes back", lambda: failing(with_print("watchdesk/sheet.py")),
       "Your brief's commands still pass with a print in watchdesk/sheet.py. Put the new check's command in backticks under # Done when and run the agent.")
@@ -142,8 +142,10 @@ check("Everything is committed", len(commits(repo)) > 3 and not changed(repo) an
 
 ```python
 check("The sheet still prints", "06:00-14:00 Ines" in printed.out, "Keep the print in watchdesk/__main__.py.")
-check("It looks at the other files too", lambda: failing(with_print("watchdesk/roster.py")),
-      "The check should cover every file in watchdesk apart from __main__.py.")
+check("It catches a print that doesn't say DEBUG", lambda: failing(with_print("watchdesk/sheet.py", "print(value)")),
+      "Look for any call to print. The next one may not have the word DEBUG in it.")
+check("It looks at the other files too", lambda: failing(with_print("watchdesk/roster.py")) and failing(with_print("watchdesk/__init__.py")),
+      "The check should cover every file in watchdesk apart from __main__.py. That includes __init__.py.")
 ```
 
 ## Solution
@@ -154,7 +156,7 @@ agent run ~/brief.md
 git --no-pager diff
 # Unattended equivalent of writing the script in nano.
 cat > check.sh <<'EOF'
-if grep -n "print(" watchdesk/[a-z]*.py; then
+if grep -n "print(" watchdesk/__init__.py watchdesk/[a-z]*.py; then
   echo "Remove the debug prints above."
   exit 1
 fi

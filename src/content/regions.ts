@@ -126,6 +126,7 @@ export const REGIONS: readonly Region[] = [
   { id: "act55", track: "agents", act: "Agents I", name: "The briefing room", summary: "Your role, clear briefs, runnable checks and the right context" },
   { id: "act56", track: "agents", act: "Agents II", name: "The proving ground", summary: "Test an agent's claims, review its diffs and give useful feedback" },
   { id: "act57", track: "agents", act: "Agents III", name: "The control room", summary: "Split work, isolate agents, set permissions and measure what helps" },
+  { id: "act58", track: "agents", act: "Field work", name: "Beyond the ridge", sideProject: true, summary: "Optional: try your own coding agent on your own project and judge the result" },
 ];
 
 export function regionMeta(id: string): Region {

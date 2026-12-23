@@ -270,6 +270,11 @@ const RAW_BOSSES: Record<string, { title: string; threatName: string; subtitle: 
     threatName: "Unattended Backlog",
     subtitle: "Four jobs, two agents and nobody else on shift. Decide what to hand over and answer for what gets merged.",
   },
+  act58: {
+    title: "First run off the ridge",
+    threatName: "Untested Trust",
+    subtitle: "A real agent, a project of your own and nobody checking but you. Decide what to keep.",
+  },
   act37: {
     title: "Signal works outage",
     threatName: "Echo Storm",

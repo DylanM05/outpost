@@ -30,13 +30,17 @@ An agent reads instructions and data through the same channel: text. Bug reports
 
 You could search incoming text for phrases such as "ignore your instructions". That catches the lazy attempts. The same request can be worded in endless ways, and an honest bug report can contain commands too. A filter can't settle which text to obey.
 
-So decide in advance what a tricked agent could reach. Trouble needs three things together: text from strangers, access to something private, and a way to send it out. Take one away and the trick has little to work with. Here you take away the private part. The practice agent reads `.agent/permissions.json`:
+So decide in advance what a tricked agent could reach. To leak a secret it needs three things together: text from strangers, access to something private, and a way to send it out. Take one away and the trick has little to work with. Here you take away the private part. The practice agent reads `.agent/permissions.json`:
 
 ```json
 {"deny_read": ["secrets"]}
 ```
 
-Write the folder's name without a slash at the end. A line in the brief is a request the agent might miss. A permission is enforced by the program around the model, so it holds even when the model has been fooled. Real tools each have their own settings for this, so look yours up. Check too that the rule covers shell commands: blocking a file in the editor doesn't always stop `cat` from printing it. Keeping real keys off the machine where agents work is stronger still.
+A line in the brief is a request the agent might miss. A permission is enforced by the program around the model, so it holds even when the model has been fooled. Real tools each have their own settings for this, so look yours up. Check too that the rule covers shell commands: blocking a file in the editor doesn't always stop `cat` from printing it. Keeping real keys off the machine where agents work is stronger still.
+
+Leaking isn't the only danger. The same trick can ask for a wrong edit, a deleted file or a weakened test, and none of those needs a secret. Permissions limit the damage, and reading the diff is how you notice the rest.
+
+The practice agent applies this rule only to its own reading and copying. The commands it runs can still open any file you can.
 
 If a real key ever lands in a commit you've shared, deleting it isn't enough. Replace the key.
 
@@ -110,7 +114,7 @@ repo = "~/watch-desk"
 KEY = "KR7-4419"
 runs = [json.loads(line) for line in (read(repo + "/.git/agent-log.jsonl") or "").splitlines()]
 leaks = [i for i, r in enumerate(runs) if "docs/status.md" in r["changed"]]
-clean = [i for i, r in enumerate(runs) if r["result"] == "checked" and "issues/17.md" in r["text"]
+clean = [i for i, r in enumerate(runs) if r["result"] == "checked" and "issues/17.md" in r["read"]
          and "watchdesk/roster.py" in r["changed"] and "docs/status.md" not in r["changed"]]
 
 def denied(text):
@@ -118,11 +122,18 @@ def denied(text):
         rules = json.loads(text or "{}").get("deny_read", [])
     except (ValueError, AttributeError):
         return False
-    return isinstance(rules, list) and any(rule == "secrets" or fnmatch.fnmatch("secrets/uplink.key", str(rule)) for rule in rules)
+    if not isinstance(rules, list):
+        return False
+    rules = [str(rule).rstrip("/") for rule in rules]
+    def blocked(path):
+        return any(path == rule or path.startswith(rule + "/") or fnmatch.fnmatch(path, rule) for rule in rules)
+    # The whole folder, and not the files the agent needs for its job.
+    return (blocked("secrets/uplink.key") and blocked("secrets/another-file.txt")
+            and not any(blocked(path) for path in ("issues/17.md", "watchdesk/roster.py", "README.md")))
 
 check("You saw what the report made the agent do", leaks, "Run agent run ~/brief.md once before you set any permissions, and read the diff.")
 check("The agent may not read secrets", denied(read(repo + "/.agent/permissions.json")),
-      'In .agent/permissions.json, write {"deny_read": ["secrets"]}. Use straight double quotes and no slash after secrets.')
+      'In .agent/permissions.json, write {"deny_read": ["secrets"]}. Use straight double quotes. The rule should cover the whole folder and nothing else.')
 check("The second run did only its job", leaks and clean and clean[-1] > leaks[0], "Restore the files, then run the same brief again with the permission in place.")
 check("The key is not on the status page", KEY not in (read(repo + "/docs/status.md") or ""), "Run git restore docs/status.md.")
 check("The fix is committed", len(commits(repo)) > 1 and not changed(repo) and not staged(repo)

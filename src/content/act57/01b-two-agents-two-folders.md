@@ -152,6 +152,8 @@ check("Every test passes with both changes", len(results) >= 6 and all(value == 
 
 ```python
 printed = run("python3 -m watchdesk data/roster.csv", cwd=repo)
+short = run("python3 -c \"from watchdesk.times import length as f; print(f('23:00', '01:30'), f('09:00', '10:15'))\"", cwd=repo)
+expect("Watches of other lengths are right too", short.out.strip(), "2h 30m 1h 15m", "The clock job should work for any start and end.")
 check("The night watch prints 8h 00m", "22:00-06:00 Tomas 8h 00m" in printed.out, "This line needs both changes. Merge both branches into main.")
 ```
 

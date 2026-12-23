@@ -42,7 +42,7 @@ You won't do this for every edit. Keep a few typical jobs with checks, and rerun
 
 1. Collect the names first: `sorted(set(before) | set(after))` gives every task once, in order.
 2. Ask for the results with `before.get(name, [])`. Test both lengths before you divide, or an empty list causes an error.
-3. `sum(results) / len(results)` is the pass rate, because `True` counts as 1. Then compare the difference with 0.35 and -0.35.
+3. `sum(results)` counts the passes, because `True` counts as 1. Subtracting two rates can miss an exact 35 points: `69 / 100 - 34 / 100` is `0.3499999999999999`. Whole numbers don't have that problem. Compare `100 * (new_passes * len(old) - old_passes * len(new))` with `35 * len(old) * len(new)`.
 
 ## Starter: guided
 
@@ -88,6 +88,12 @@ expect("a task on one side only",
        {"better": [], "worse": [], "same": [], "unsure": ["new", "old"]})
 expect("different numbers of runs", lambda: get("compare_trials")({"a": runs(10, 20)}, {"a": runs(10, 10)})["better"], ["a"],
        "Compare pass rates. The number of passes is the same on both sides here.")
+expect("exactly 35 points up and down",
+       lambda: get("compare_trials")({"up": runs(34, 100), "down": runs(69, 100)}, {"up": runs(69, 100), "down": runs(34, 100)}),
+       {"better": ["up"], "worse": ["down"], "same": [], "unsure": []},
+       "0.69 - 0.34 comes out just under 0.35 in Python. Compare whole numbers instead, as the last hint shows.")
+expect("34 points is not enough",
+       lambda: get("compare_trials")({"up": runs(35, 100), "down": runs(69, 100)}, {"up": runs(69, 100), "down": runs(35, 100)})["same"], ["down", "up"])
 expect("alphabetical order",
        lambda: get("compare_trials")({"c": runs(1, 10), "a": runs(1, 10), "b": runs(1, 10)}, {"b": runs(9, 10), "c": runs(9, 10), "a": runs(9, 10)})["better"],
        ["a", "b", "c"])
@@ -105,10 +111,12 @@ def compare_trials(before, after):
         if len(old) < 10 or len(new) < 10:
             groups["unsure"].append(name)
             continue
-        change = sum(new) / len(new) - sum(old) / len(old)
-        if change >= 0.35:
+        # Whole numbers, because 0.69 - 0.34 comes out just under 0.35.
+        change = 100 * (sum(new) * len(old) - sum(old) * len(new))
+        enough = 35 * len(old) * len(new)
+        if change >= enough:
             groups["better"].append(name)
-        elif change <= -0.35:
+        elif change <= -enough:
             groups["worse"].append(name)
         else:
             groups["same"].append(name)

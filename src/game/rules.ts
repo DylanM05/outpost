@@ -208,7 +208,7 @@ export function noHelpStats(save: SaveData): NoHelpStats {
 }
 
 export function blindReplayMissions(missions: Mission[], region: string): Mission[] {
-  return missions.filter(m => m.region === region && !m.reviewSkill && (m.kind === "code" || m.kind === "predict"));
+  return missions.filter(m => m.region === region && !m.reviewSkill && !SELF_ASSESSED.has(m.id) && (m.kind === "code" || m.kind === "predict"));
 }
 
 export function canStartBlindReplay(missions: Mission[], save: SaveData, region: string): boolean {
@@ -379,7 +379,12 @@ export const SUPPLIED_TASK_SKILLS: Readonly<Record<string, readonly SkillId[]>> 
   "skiff-render": ["python-game"],
 };
 
+// The player describes work on their own machine. Outpost can't see it, so it
+// earns no skill evidence and there's nothing to replay without help.
+export const SELF_ASSESSED: ReadonlySet<string> = new Set(["plan-your-own-run", "judge-your-own-run"]);
+
 export function creditedSkills(mission: Pick<Mission, "id" | "skills">): readonly SkillId[] {
+  if (SELF_ASSESSED.has(mission.id)) return [];
   return SUPPLIED_TASK_SKILLS[mission.id] ?? mission.skills;
 }
 

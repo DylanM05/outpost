@@ -85,6 +85,7 @@ expect("the slower start wins", lambda: get("better_way")(one_line, careful), "s
 ```python
 expect("waiting while blocked counts", lambda: get("minutes_per_change")([job(2, 30, 3, 0, blocked=True)]), 35)
 expect("waiting in the background doesn't", lambda: get("minutes_per_change")([job(2, 30, 3, 0)]), 5)
+expect("an answer that isn't a whole number", lambda: get("minutes_per_change")([job(2, 0, 1, 0), job(1, 0, 1, 0)]), 2.5, "Divide with /. The // operator throws the half away.")
 expect("nothing accepted", lambda: get("minutes_per_change")([job(1, 1, 1, 1, accepted=False)]), None)
 expect("no runs", lambda: get("minutes_per_change")([]), None)
 expect("the first can win", lambda: get("better_way")(careful, one_line), "first")

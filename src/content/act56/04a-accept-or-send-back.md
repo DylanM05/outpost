@@ -22,7 +22,7 @@ This is an independent mission. Hints unlock after your second submission.
 The job is in `~/brief.md`. The agent's work is on the branch `agent/under` in `~/proving-ground`.
 
 1. Compare the branch with `main`, and with the brief. There's more than one problem, and they aren't all of one kind.
-2. Write `~/review.md` with one line for each problem. Name the file and say what's wrong with it. Give each problem its own line, even when two are related.
+2. Write `~/review.md` with one line for each problem. Name the file and say what's wrong with it. Give each problem its own line, even when two are related. The checks look for the file and the fault. How clear the review is to its reader is for you to judge.
 3. On the branch, get every problem fixed. You can edit the files yourself, or run `agent run ~/brief.md --feedback ~/review.md`. Commit the result there.
 4. Make sure the tests now cover the input that gave the wrong answer. Keep every test that `main` has.
 5. When the branch does what the brief asks and nothing more, merge it into `main`.
@@ -94,16 +94,16 @@ import json
 from itertools import combinations
 drafts = "/usr/local/lib/outpost/drafts/"
 problems = [
-    (r"(?=.*(?:results\.py|under|__main__))(?=.*(?:<=|\bexact|\bequal|boundary|edge|500|\bat the limit|includ|strict))",
+    (r"(?=.*(?:results\.py|under|__main__))(?=.*(?:<|cut-?off|match|allow|\bexact|\bequal|boundary|edge|500|\bat the limit|includ|inclusive|strict))",
      "leave out items at the limit",
      [{"path": "proving/results.py", "old": "kg <= limit", "new": "kg < limit"}, {"path": "test_results.py", "copy": drafts + "test_results.py"}]),
     (r"(?=.*(?:(?<!test_)ratings\.py|\bCLIMB\b|1800))(?=.*(?:1800|2000|climb|limit|threshold|scope|unrelated|asked|brief))",
      "put the climbing limit back",
      [{"path": "proving/ratings.py", "old": "CLIMB = 1800", "new": "CLIMB = 2000"}]),
-    (r"(?=.*test)(?=.*(?:delet|remov|missing|gone|dropp|disappear|restor|back|lost|took out|taken out))",
+    (r"(?=.*test)(?=.*(?:delet|remov|missing|gone|dropp|disappear|restor|back|lost|took out|taken out|\bcut\b|no longer|absent|there.s no|there is no|without))",
      "restore the deleted test",
      [{"path": "test_ratings.py", "copy": drafts + "test_ratings.py"}]),
-    (r"(?=.*(?:requirements|pandas))(?=.*(?:pandas|depend|package|unused|need|import|install))",
+    (r"(?=.*(?:requirements|pandas))(?=.*(?:pandas|depend|package|librar|module|unused|need|import|install))",
      "remove the package",
      [{"path": "requirements.txt", "old": "pandas\n", "new": ""}]),
 ]
@@ -214,10 +214,10 @@ check("Nothing is left uncommitted", not changed(repo) and not staged(repo), "Co
 ```python
 from itertools import permutations
 kinds = {
-    "the wrong items listed by --under": (r"results\.py|under|__main__", r"<=|\bexact|\bequal|boundary|edge|500|\bat the limit|includ|strict"),
+    "the wrong items listed by --under": (r"results\.py|under|__main__", r"<|cut-?off|match|allow|\bexact|\bequal|boundary|edge|500|\bat the limit|includ|inclusive|strict"),
     "the changed rating": (r"(?<!test_)ratings\.py|\bCLIMB\b|1800", r"1800|2000|climb|limit|threshold|scope|unrelated|asked|brief"),
-    "the missing test": (r"test", r"delet|remov|missing|gone|dropp|disappear|restor|back|lost|took out|taken out"),
-    "the new package": (r"requirements|pandas", r"pandas|depend|package|unused|need|import|install"),
+    "the missing test": (r"test", r"delet|remov|missing|gone|dropp|disappear|restor|back|lost|took out|taken out|\bcut\b|no longer|absent|there.s no|there is no|without"),
+    "the new package": (r"requirements|pandas", r"pandas|depend|package|librar|module|unused|need|import|install"),
 }
 fits = {kind: [i for i, line in enumerate(review) if all(re.search(p, line, re.I) for p in pair)] for kind, pair in kinds.items()}
 for kind, found in fits.items():

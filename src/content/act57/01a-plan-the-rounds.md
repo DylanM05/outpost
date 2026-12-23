@@ -90,6 +90,9 @@ expect("a later job can still join an early round",
 expect("the latest of several needed jobs decides",
        lambda: get("plan_rounds")([job("a", ["x.py"]), job("b", ["y.py"], ["a"]), job("c", ["z.py"]), job("d", ["w.py"], ["b", "c"])]),
        [["a", "c"], ["b"], ["d"]])
+expect("the latest needed job can be named last",
+       lambda: get("plan_rounds")([job("a", ["x.py"]), job("b", ["y.py"], ["a"]), job("c", ["z.py"], ["a", "b"])]),
+       [["a"], ["b"], ["c"]], "Look at every name in after, not only the first.")
 expect("a needed job and a shared file together",
        lambda: get("plan_rounds")([job("a", ["x.py"]), job("b", ["y.py"], ["a"]), job("c", ["y.py", "z.py"], ["a"])]),
        [["a"], ["b"], ["c"]])

@@ -315,6 +315,11 @@ def test_low_stock_refuses_a_bad_limit():
     assert respond(desk(8), "GET", "/low-stock?below=soon")[0] == 400
 EOF
 sed -i '/^| `POST .items`/i | `GET /low-stock?below=10` | items with fewer than 10 left, lowest first (5 if you leave `below` out) |' README.md
+pytest -q
+python3 -m supplydesk --port 8080 > server.log 2>&1 &
+curl -s --retry 20 --retry-connrefused --retry-delay 1 'http://127.0.0.1:8080/low-stock?below=10' | python3 -m json.tool
+kill %1
+rm server.log
 git add .
 git commit -m "List the items that are running low"
 printf '%s\n' '## What changed' 'Adds `GET /low-stock`, a paged list of items with a quantity below a limit.' '' > ~/pull-request.md

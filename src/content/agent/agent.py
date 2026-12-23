@@ -57,27 +57,40 @@ def paths_in(text):
     return [item.rstrip("/") for item in ticked(text) if not COMMAND.match(item) or "/" in item and " " not in item]
 
 
+def clauses(rule):
+    """Split "Only change `a.py`, not `b.py`" where the second half turns the rule round."""
+    turn = r"[,;]?\s+(?:and\s+|but\s+)?(?=(?:not|don.t|do not|never|leave|without|avoid|keep)\b)|[,;]\s+(?:and\s+|but\s+)?(?=only\b)"
+    parts, start = [], 0
+    for found in re.finditer(turn, rule, re.I):
+        if paths_in(rule[start:found.start()]) and paths_in(rule[found.end():]):
+            parts.append(rule[start:found.start()])
+            start = found.end()
+    return parts + [rule[start:]]
+
+
 def limits_in(text):
     """The paths a brief allows, and the paths it rules out."""
     only, never, listed = [], [], None
     # A sentence can end inside a file name's dot, so split on lines and ". ".
     for rule in re.split(r"\n|\.\s", text):
-        exception = re.search(r"\b(except|but|other than|apart from)\b", rule, re.I)
-        ruled_out = re.search(r"\b(not|don.t|never|leave|without|unchanged|as (it|they) (is|are))\b", rule, re.I)
-        # "Change nothing except `a.py`" allows a.py. "Change anything except `a.py`" rules it out.
-        if re.search(r"\bonly\b", rule, re.I) or exception and (ruled_out or re.search(r"\b(no|nothing)\b", rule, re.I)):
-            kind = only
-        elif ruled_out or exception:
-            kind = never
-        elif re.match(r"\s*[-*] ", rule):
-            kind = listed
-        else:
-            kind = None
+        kind = None
+        for clause in clauses(rule):
+            exception = re.search(r"\b(except|but|other than|apart from)\b", clause, re.I)
+            ruled_out = re.search(r"\b(not|don.t|never|leave|without|avoid|unchanged|untouched|intact|the same|as (it|they) (is|are))\b", clause, re.I)
+            # "Change nothing except `a.py`" allows a.py. "Change anything except `a.py`" rules it out.
+            if re.search(r"\bonly\b", clause, re.I) or exception and (ruled_out or re.search(r"\b(no|nothing)\b", clause, re.I)):
+                kind = only
+            elif ruled_out or exception:
+                kind = never
+            elif re.match(r"\s*[-*] ", clause):
+                kind = listed
+            else:
+                kind = None
+            if kind is not None:
+                kind += paths_in(clause)
         # "Only change:" applies to the list under it.
         if rule.strip() and not re.match(r"\s*[-*] ", rule):
             listed = kind if rule.rstrip().endswith(":") else None
-        if kind is not None:
-            kind += paths_in(rule)
     return only, never
 
 
@@ -91,6 +104,7 @@ def test_command(notes):
 
 
 def covers(patterns, path):
+    patterns = [p.rstrip("/") for p in patterns]
     return any(path == p or path.startswith(p + "/") or fnmatch.fnmatch(path, p) for p in patterns)
 
 
@@ -110,6 +124,7 @@ class Run:
         self.attempts = 0
         self.before = {}
         self.changed = []
+        self.versions = {}
 
     def say(self, text):
         print("  " + text, flush=True)
@@ -146,6 +161,14 @@ class Run:
                     file.write(text)
         self.changed = []
 
+    def replace(self, current, edit):
+        """Make the edit on the original code, or on an earlier attempt still in the file."""
+        old, new = edit["old"], edit["new"]
+        for earlier in self.versions.get((edit["path"], old), []):
+            if earlier in current and (old not in current or old in earlier):
+                return current.replace(earlier, new, 1)
+        return current.replace(old, new, 1) if old in current else None
+
     def apply(self, edits):
         for edit in edits:
             path = edit["path"]
@@ -162,12 +185,12 @@ class Run:
             elif "text" in edit:
                 text = edit["text"]
             elif "add" in edit:
-                text = (current or "") + edit["add"]
+                text = current if edit["add"].strip() in (current or "") else (current or "") + edit["add"]
             else:
-                if current is None or edit["old"] not in current:
+                text = None if current is None else self.replace(current, edit)
+                if text is None:
                     self.say(f"could not find the code to change in {path}")
                     continue
-                text = current.replace(edit["old"], edit["new"], 1)
             if text == current:
                 continue
             self.before.setdefault(path, current)
@@ -202,6 +225,12 @@ class Run:
         if not task:
             print("I don't know what to change. Say which behaviour should be different under # Goal.")
             return "unclear"
+        for attempt in task["attempts"] + [a for v in task.get("variants", []) for a in v["attempts"]]:
+            for edit in attempt["edits"]:
+                if edit.get("new", "").strip():
+                    self.versions.setdefault((edit["path"], edit["old"]), []).append(edit["new"])
+        for texts in self.versions.values():
+            texts.sort(key=len, reverse=True)
         attempts = next((v["attempts"] for v in task.get("variants", []) if self.matches(v["when"])), task["attempts"])
         # With no command to run there's nothing to learn from, so it stops at one try.
         for number, attempt in enumerate(attempts if self.commands else attempts[:1], 1):
@@ -244,7 +273,7 @@ def main(argv):
     result = run.work(json.loads(read(TASKS) or "[]"))
     entry = {"brief": os.path.relpath(brief_path), "text": texts[0], "feedback": texts[1] if len(texts) > 1 else "",
              "changed": run.changed, "commands": run.commands, "result": result,
-             "read": run.was_read, "limits": run.only + run.never, "attempts": run.attempts}
+             "read": run.was_read, "limits": run.only + run.never, "may_change": run.only, "attempts": run.attempts}
     with open(log_path(), "a") as file:
         file.write(json.dumps(entry) + "\n")
     return 1 if result in ("stopped", "unclear") else 0

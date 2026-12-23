@@ -21,11 +21,11 @@ Read `~/backlog.md`. The project is in `~/watch-desk`.
 
 1. **Decide.** Write `~/plan.txt` with one line for each job: its number, a space, then `agent` or `me`. Keep a job for yourself if it isn't clear or can't be undone.
 2. **Set permissions.** In `.agent/permissions.json`, stop agents from reading `secrets` and from writing in `data`. Commit it on `main` before you make any worktrees, so that each one gets a copy.
-3. **Brief.** Write a brief for each job you hand over, named after its number, such as `~/job-9.md` for job 9. Give each a `# Goal` in the backlog's own words, `# Limits`, and `# Done when` with a command.
-4. **Isolate.** Run each brief in its own worktree, such as `~/watch-9` on a new branch `job-9`.
+3. **Brief.** Write a brief for each job you hand over, named after its number, such as `~/job-9.md` for job 9. Give each a `# Goal` in the backlog's own words, `# Limits` that name the files the agent may change, and `# Done when` with a command.
+4. **Isolate.** Run each brief in its own worktree. Use the job's number in both names: job 9 would go in the folder `~/watch-9`, on a new branch `job-9`. The checks look for these names.
 5. **Review.** Compare each result with the backlog, including the cases it names. The project's tests don't cover all of them. If a wrong version could pass, add a test that catches it. Then run the agent again or fix the code yourself.
 6. **Merge.** Commit each job on its branch and merge them into `main`. Every test should pass there. Files the jobs don't need stay as they were.
-7. **Keep what you learned.** Write `WORKFLOW.md` in the project and commit it on `main`. Give at least three rules you'd keep, each on one line that starts with `- `. Each line must include the word `because`, followed by something you saw or measured tonight.
+7. **Keep what you learned.** Write `WORKFLOW.md` in the project and commit it on `main`. Give at least three rules you'd keep, each on one line that starts with `- `. Each line must include the word `because`, followed by something you saw or measured tonight. The checks only count the lines. Whether the reasons are good ones is for you to judge.
 
 Leave the jobs you kept undone. Leave the worktrees and branches in place too.
 
@@ -47,8 +47,7 @@ Only change `one_file.py` and `test_one_file.py`.
 `pytest -q` passes.
 ```
 
-Permissions take two lists: `{"deny_read": ["..."], "deny_write": ["..."]}`. Write folder names without a slash at the end.
-
+Permissions take two lists: `{"deny_read": ["..."], "deny_write": ["..."]}`. 
 Useful commands:
 
 - `git worktree add ../watch-9 -b job-9` makes a folder on a new branch.
@@ -69,7 +68,7 @@ A test for an error uses `with pytest.raises(ValueError):` and needs `import pyt
 ```bash
 mkdir -p /usr/local/lib/outpost
 cat > /usr/local/lib/outpost/agent-tasks.json <<'JSON'
-[{"goal": "24:00|25:00|12:60|valueerror|reject|refuse|invalid|impossible|exist|not (a )?(real|valid)|bad (time|clock)|to_minutes",
+[{"goal": "24:00|25:00|12:60|valueerror|reject|refuse|invalid|impossible|(not|n.t|never|non-?) ?exist|not (a )?(real|valid)|bad (time|clock)|to_minutes",
   "variants": [{"when": {"feedback": "24|23|midnight"},
     "attempts": [
       {"say": "reject hours above 23 and minutes above 59",
@@ -232,7 +231,7 @@ def denies(text, action, folder):
         rules = json.loads(text or "{}").get("deny_" + action, [])
     except (ValueError, AttributeError):
         return False
-    return isinstance(rules, list) and any(rule in (folder, folder + "/*", folder + "/**") for rule in rules)
+    return isinstance(rules, list) and any(str(rule).rstrip("/") in (folder, folder + "/*", folder + "/**") for rule in rules)
 
 def complete(text):
     headings = {h.strip().rstrip(":").lower() for h in re.findall(r"^#+ *(.+)$", text, re.M)}
@@ -252,8 +251,8 @@ for number in ("1", "3"):
     check(f"Job {number} ran in its own worktree", is_repo(folder) and branch(folder) == name and runs,
           f"For a job you hand over, use a worktree and branch with its number, then run its brief there. Job {number} has none yet.")
     check(f"The brief for job {number} has a goal, limits and a command",
-          any(complete(r["text"]) and r["commands"] and r["result"] == "checked" for r in runs),
-          "Use the headings # Goal, # Limits and # Done when, with a command in backticks under the last one.")
+          any(complete(r["text"]) and r["may_change"] and r["commands"] and r["result"] == "checked" for r in runs),
+          "Use the headings # Goal, # Limits and # Done when. Name the files it may change after the word only, in backticks, and put a command in backticks under # Done when.")
 merged = {c["hash"] for c in commits(repo, "main")}
 check("Both jobs are merged into main", len(merged) > 3 and rev(repo, "job-1") in merged and rev(repo, "job-3") in merged
       and git("log --format=%h main -- watchdesk/times.py", repo).count("\n") and git("log --format=%h main -- watchdesk/sheet.py", repo).count("\n"),

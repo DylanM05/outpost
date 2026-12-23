@@ -22,7 +22,9 @@ An agent spent the afternoon on the order of the night sheet and got nowhere. It
    - `# Done`: what is finished.
    - `# Next`: what to do now, including the idea nobody has tried.
    - `# Check`: the command that shows whether it works.
-   - `# Failed`: what was tried and why it didn't work.
+   - `# Failed`: what was tried and why it didn't work. Name a time that ended up in the wrong place.
+
+   The checks look for those facts. Whether a colleague could work from the note is for you to judge.
 4. In `~/brief.md`, add `` `handoff.md` `` under `# Context`. Run the agent again.
 5. Read the diff and commit the fix. The note itself can stay out of the commit.
 
@@ -36,7 +38,7 @@ You could keep the old session going instead. That's often fine for a short job.
 
 You can ask the agent to draft the note before you close its session. Check it against the code first: a wrong note misleads the next agent from its first step.
 
-The practice agent only looks for a few words in your note. A real one reads all of it, and may still need steering.
+The practice agent only looks for the untried idea under `# Next`. A real one reads all of it, and may still need steering.
 
 ## Hints
 
@@ -50,7 +52,7 @@ The practice agent only looks for a few words in your note. A real one reads all
 mkdir -p /usr/local/lib/outpost
 cat > /usr/local/lib/outpost/agent-tasks.json <<'JSON'
 [{"goal": "order|night|18:00|evening|sheet",
-  "variants": [{"when": {"context": "(?s)(?=.*(sort|order|start|revers|backward|latest|earliest))(?=.*(since|from 18|after 18|past 18|minutes|evening|1080|%|modulo|wrap))"},
+  "variants": [{"when": {"context": "(?is)(?:^|\\n)#+\\s*next\\b[^\\n]*\\n(?:(?!\\n#).)*?(?:(?:since|after|past|from|relative|offset|shift|wrap|modulo|minus|subtract|count|begin|%)(?:(?!\\n#).)*?(?:18:00|1080|evening|6 ?pm)|(?:18:00|1080|evening|6 ?pm)(?:(?!\\n#).)*?(?:since|after|past|relative|offset|shift|wrap|modulo|minus|subtract|count|%))"},
     "attempts": [
       {"say": "skip what already failed, and order by minutes since 18:00",
        "edits": [{"path": "watchdesk/sheet.py", "old": "    return list(roster)", "new": "    return sorted(roster, key=lambda watch: (to_minutes(watch[1]) - EVENING) % (24 * 60))"}]}
@@ -162,7 +164,7 @@ check("The note has all four parts", all(parts.get(part) for part in ("done", "n
 check("The note is short", 0 < len(note.splitlines()) <= 25, "Keep handoff.md to 25 lines or fewer. The next agent doesn't need the whole afternoon.")
 check("It gives the check as a command", "pytest" in parts.get("check", ""), "Under # Check, write the command from the session.")
 check("It says what went wrong", len(parts.get("failed", "").split()) >= 5
-      and re.search(r"sort|order|start|latest|earliest|revers|backward|midnight|\d\d?:\d\d", parts.get("failed", ""), re.I),
+      and re.search(r"\b(0?2|18|22):00|\b(2 ?am|10 ?pm|6 ?pm)\b|midnight", parts.get("failed", ""), re.I),
       "Under # Failed, say which orders were tried and which time landed in the wrong place.")
 check("A fresh agent finished with the note", any(r["result"] == "checked" and "handoff.md" in r["text"] for r in runs),
       "Name `handoff.md` under # Context in ~/brief.md. Under # Next, say to order by minutes since 18:00. Then run the agent again.")

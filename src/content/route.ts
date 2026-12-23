@@ -29,6 +29,7 @@ export const SIDE_TRIP_NOTE: Partial<Record<string, string>> = {
   act55: "Recommended after Job I: learn to brief a coding agent and check what it gives you.",
   act56: "Recommended after The briefing room: practise reviewing an agent's changes.",
   act57: "Recommended after The proving ground: run several agents safely and measure the results.",
+  act58: "Optional after The control room: try your own agent on your own project.",
   act51: "Practise file management, permissions and process control after Act III.",
   act52: "Practise rebasing, history recovery and release tags after Act IV.",
 };

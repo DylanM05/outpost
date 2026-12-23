@@ -79,6 +79,7 @@ Each act is a region of the world, with a guided build in the middle and an inde
 | Agents I | The briefing room *(Agentic work path)* | The agent loop, choosing what to hand over, briefs with runnable checks and limits, context and project notes |
 | Agents II | The proving ground *(Agentic work path)* | Testing claims, reading diffs, weakened tests, useful feedback, starting over |
 | Agents III | The control room *(Agentic work path)* | Splitting work, worktrees, handoffs, permissions, untrusted text, measuring a workflow |
+| Field work | Beyond the ridge *(Agentic work path, optional)* | Planning and judging one run of the learner's own coding agent on their own project. Self-assessed, no skill evidence |
 | SQL I | The query vault *(SQL path)* | Native SQLite `SELECT`/`WHERE`/`ORDER BY`, `CASE`/`COALESCE`, `NULL`-aware `GROUP BY`/`HAVING`, `INNER`/`LEFT`/self/anti-joins, correlated `EXISTS` subqueries, `UNION`/`INTERSECT`/`EXCEPT`, conditional rollups | Join bridge & subquery loom | Build a multi-table supply & fleet readiness audit *(built: 12 missions)* |
 | SQL II | The ledger schema *(SQL path)* | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, running totals & `LAG`, multi-stage & `WITH RECURSIVE` CTEs, DDL constraints & `ON DELETE CASCADE`, views & triggers, `ON CONFLICT` upserts, `EXPLAIN QUERY PLAN` covering indexes, `json_extract`/`json_each` | Window tower & schema forge | Build an end-to-end relational ledger engine with triggers, covering indexes & views *(built: 12 missions)* |
 | SQL III | The transaction hall *(SQL path)* | `BEGIN`/`SAVEPOINT`/`ROLLBACK TO`/`COMMIT`, `RETURNING`, `FTS5` search & trigger sync, moving averages, Gaps & Islands, temporal overlaps, `STRICT` & `GENERATED` columns, table-rebuild migrations, `FILTER` pivots & SQL cohort retention | Time ledger & migration bay | Build a `STRICT` SQLite warehouse with `FTS5`, savepoints & KPI pivots *(built: 12 missions)* |
@@ -107,7 +108,7 @@ Time a playthrough of Jobs I and II before starting Job III, and split any missi
 
 ## Learning loop now implemented
 
-Outpost has **982 campaign missions across 57 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 30. All seven tracks start unlocked. The 370 maintenance calls cover 122 skills, including 11 practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
+Outpost has **984 campaign missions across 58 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 32. All seven tracks start unlocked. The 370 maintenance calls cover 122 skills, including 11 practiced in the terminal. Calls rotate after gaps and add evidence about retention without blocking campaign progress.
 
 Support adapts per skill: onboarding sets the starting level, a clean solve gives the next mission for that skill less scaffolding, and a struggle gives it more. Stuck players are offered a more complete starting point. Optional pre-submit confidence ratings (`Unsure` / `Fairly sure` / `Certain`) on Standard, Challenge, predict, and maintenance submissions feed a private Calibration panel in Skills without ever acting as a grade. Existing saves remain compatible. See [LEARNING.md](LEARNING.md) for the exact rules and their limitations.
 
@@ -118,6 +119,10 @@ Support adapts per skill: onboarding sets the starting level, a clean solve give
 3. **Specialist capstones retype earlier work.** Acts XVIII to XXII and XXIV, and JS II and III, should supply earlier helpers under `## Provided` and show one check per part.
 4. **C never leaves single functions.** A program with a header, a second file and a compiler or sanitizer error to read would close that.
 5. **Agentic work has no maintenance calls.**
+6. **Three finales may run past 30 minutes.** Time Job II's low-stock list, the take-home exercise and the night watch with learners, and split any that do.
+7. **The agentic path needs more judgement calls.** Useful additions: several candidate patches for one issue, a merge conflict between two agents' branches, and a polished change that should still be declined.
+8. **Written answers are graded by facts, not meaning.** The checks in Agents II and III look for a file, an input and a result. Learners judge the wording themselves.
+9. **Agents regions played as a side trip return to the job-ready route.** A second button for the next agents region would save a trip through the Atlas.
 
 ## Next steps
 

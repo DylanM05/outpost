@@ -98,6 +98,8 @@ expect("a command inside another", lambda: ask("ls $(rm -rf notes)"), "deny")
 expect("output into a file", lambda: ask("git log > ~/.bashrc"), "ask")
 expect("two allowed commands", lambda: ask("ls && pytest -q"), "allow")
 expect("deny listed first", lambda: ask("git push", [("deny", "git push"), ("allow", "git")]), "deny")
+expect("deny wins over ask on the same command",
+       lambda: ask("git push --force", [("ask", "git push"), ("deny", "git push --force")]), "deny", "Both rules match this part. Deny wins over ask as well.")
 expect("ask listed before allow", lambda: ask("git commit", [("ask", "git commit"), ("allow", "git")]), "ask")
 expect("rm with sudo in front", lambda: ask("sudo rm -rf notes"), "ask")
 expect("an empty line", lambda: ask("  "), "ask")

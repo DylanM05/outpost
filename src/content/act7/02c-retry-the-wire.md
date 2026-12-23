@@ -94,8 +94,7 @@ def _scripted(responses):
         return next(it)
     return transport, calls
 
-# Answers saved before this mission asked for waits have no sleep argument.
-# They still pass the checks they were written for.
+# An answer without a sleep argument fails its own check and can still run the rest.
 import inspect as _inspect
 _waits = []
 
@@ -121,8 +120,8 @@ expect(
     (201, {"id": 7}),
 )
 expect("made 3 attempts", lambda: len(c1), 3)
-if safe(_takes_sleep).value:
-    expect("waits 1 second, then 2, and not after the last attempt", lambda: list(_waits), [1, 2], "Call sleep between attempts and double the wait each time.")
+check("request_json takes a sleep argument", _takes_sleep, "This mission now asks for waits. Add sleep=time.sleep to the parameters.")
+expect("waits 1 second, then 2, and not after the last attempt", lambda: list(_waits), [1, 2], "Call sleep between attempts and double the wait each time.")
 expect("sent Content-Type: application/json and JSON body", lambda: (c1[0][2].get("Content-Type"), _json.loads(c1[0][3])), ("application/json", {"sku": "FUEL", "qty": 2}))
 expect("did not mutate caller headers", lambda: caller_headers, {"Authorization": "Bearer abc"})
 
@@ -137,13 +136,12 @@ expect("does NOT retry 404", lambda: (_request(t2, "GET", "https://valley.local/
 
 ```python
 t3, c3 = _scripted([{"status": 204, "headers": {}, "body": ""}])
-if safe(_takes_sleep).value:
-    _page = "<h1>Bad Gateway</h1>"
-    t6, _ = _scripted([{"status": 502, "headers": {}, "body": _page}] * 4)
-    expect("a 502 with a web page for a body", lambda: _request(t6, "GET", "https://valley.local/x", max_attempts=4), (502, _page), "The body isn't JSON. Return it as text.")
-    expect("doubles the wait, and stops waiting once it gives up", lambda: list(_waits), [1, 2, 4], "Wait only when another attempt is coming.")
-    t7, _ = _scripted([{"status": 200, "headers": {}, "body": "{}"}])
-    expect("no wait after a success", lambda: (_request(t7, "GET", "https://valley.local/x"), list(_waits)), ((200, {}), []))
+_page = "<h1>Bad Gateway</h1>"
+t6, _ = _scripted([{"status": 502, "headers": {}, "body": _page}] * 4)
+expect("a 502 with a web page for a body", lambda: _request(t6, "GET", "https://valley.local/x", max_attempts=4), (502, _page), "The body isn't JSON. Return it as text.")
+expect("doubles the wait, and stops waiting once it gives up", lambda: list(_waits), [1, 2, 4], "Wait only when another attempt is coming.")
+t7, _ = _scripted([{"status": 200, "headers": {}, "body": "{}"}])
+expect("no wait after a success", lambda: (_request(t7, "GET", "https://valley.local/x"), list(_waits)), ((200, {}), []))
 
 expect("handles 204 No Content with empty body", lambda: _request(t3, "DELETE", "https://valley.local/orders/7"), (204, None))
 expect("DELETE without payload sends body=None", lambda: c3[0][3], None)

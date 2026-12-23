@@ -19,7 +19,7 @@ Write a SQL script that:
 1. Starts an explicit transaction with `BEGIN;`.
 2. Transfers `40` credits from `'SOLAR'` to `'CRYO'` (debit `'SOLAR'`, credit `'CRYO'`), and logs `('xfer-1', 'SOLAR', 'CRYO', 40)` in `transfers`.
 3. Creates a `SAVEPOINT bonus_try;`, inserts a speculative `('bonus-1', 'SOLAR', 'AUX', 15)` row into `transfers`, then undoes that speculative insert with `ROLLBACK TO bonus_try;` and `RELEASE bonus_try;`.
-4. Commits the transaction with `COMMIT;`.
+4. Commits the transaction with `COMMIT;`. If the script runs twice, the second `xfer-1` insert should fail, so that no credits move again.
 5. Updates `'CRYO'`'s `last_sync` to `'2026-11-23'` with a `RETURNING account_id, credits, last_sync` clause so the final result returns `'CRYO'`'s updated row!
 
 ## Concept
@@ -112,20 +112,21 @@ check(
 
 def _failed_transfer():
     # xfer-1 already exists, so running the script again fails partway through.
-    before = query("SELECT account_id, credits FROM accounts ORDER BY account_id")
+    state = lambda: (query("SELECT account_id, credits FROM accounts ORDER BY account_id"), query("SELECT * FROM transfers ORDER BY tx_id"))
+    before = state()
     try:
         run_user_sql()
     except sqlite3.IntegrityError:
-        if not conn.in_transaction:
-            return False
+        pass
+    # INSERT OR ROLLBACK has already undone the work. A plain INSERT leaves that to the caller.
+    if conn.in_transaction:
         conn.rollback()
-        return query("SELECT account_id, credits FROM accounts ORDER BY account_id") == before
-    return True
+    return state() == before
 
 check(
     "a transfer that fails partway can be rolled back completely",
     _failed_transfer,
-    "Put BEGIN before the first balance update and COMMIT after the savepoint is released.",
+    "Put BEGIN before the first balance update, COMMIT after the savepoint is released, and let the insert of a repeated xfer-1 fail.",
 )
 ```
 

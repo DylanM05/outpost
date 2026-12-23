@@ -23,6 +23,8 @@ Two new ropes have a comma in their name, and the test sheet crashes on them. Th
    - a line from `results.csv` that goes wrong, copied exactly
    - what should happen with that line, and what happens now
    - how to check it: ask for a test with that line, and name the command that runs the tests
+
+   The checks look for those facts. Whether a stranger could work from your wording is for you to judge.
 4. Send it again, read the diff and commit the result.
 
 ## Concept
@@ -110,9 +112,9 @@ import json
 drafts = "/usr/local/lib/outpost/drafts/"
 parts = [
     r"(?<!test_)results\.py",
-    r"rope,\s*(10|8)\s*mm",
-    r"should|expect|must|need|ought|want|correct|instead|rather|return|give|keep|=>|->",
-    r"pytest|python3|test_",
+    r"rope,\s*10\s*mm\s*,\s*2100|rope,\s*8\s*mm\s*,\s*450",
+    r"(should|expect|must|need|ought|want|correct|instead|rather)[\s\S]*(rope,\s*(10|8)\s*mm(?!\s*,)|(full|whole|entire|complete) name|last comma|\bclimb\b|\bscrap\b)|(rope,\s*(10|8)\s*mm(?!\s*,)|(full|whole|entire|complete) name|last comma|\bclimb\b|\bscrap\b)[^.\n]*(should|expect|must|need|ought|want|correct|instead|rather)",
+    r"pytest|python3",
 ]
 useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
 tasks = [{
@@ -165,9 +167,9 @@ last = sent[-1] if sent else ""
 def says(pattern):
     return re.search(pattern, last, re.I)
 check("Your feedback names the file", says(r"(?<!test_)results\.py"), "Which file holds parse_line? Name it, then send the feedback again.")
-check("It gives a line that goes wrong", says(r"rope,\s*(10|8)\s*mm"), "Copy a line with a comma in the name from results.csv.")
-check("It says what should happen", says(r"should|expect|must|need|ought|want|correct|instead|rather|return|give|keep|=>|->"), "Say which name and load that line should give.")
-check("It says how to check", says(r"pytest|python3|test_"), "Ask for a test with that line, and name the command that runs it.")
+check("It gives a line that goes wrong", says(r"rope,\s*10\s*mm\s*,\s*2100|rope,\s*8\s*mm\s*,\s*450"), "Copy a whole line with a comma in the name from results.csv, load included.")
+check("It says what should happen", says(r"(should|expect|must|need|ought|want|correct|instead|rather)[\s\S]*(rope,\s*(10|8)\s*mm(?!\s*,)|(full|whole|entire|complete) name|last comma|\bclimb\b|\bscrap\b)|(rope,\s*(10|8)\s*mm(?!\s*,)|(full|whole|entire|complete) name|last comma|\bclimb\b|\bscrap\b)[^.\n]*(should|expect|must|need|ought|want|correct|instead|rather)"), "Say what that line should give, such as the full name and its load.")
+check("It says how to check", says(r"pytest|python3"), "Ask for a test with that line, and name the command that runs it.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
 ```

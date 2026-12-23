@@ -18,7 +18,7 @@ Long station names push the signal board's columns out of line. Ines wrote a bri
 
 1. In `~/signal-board`, run `agent run ~/brief.md`.
 2. Read the change with `git diff`, then run `pytest -q`.
-3. In the report box, type the name of the test that fails.
+3. In the report box, type the name of a test that fails. If there's more than one, any of them will do.
 4. Put the project back with `git restore .`, so nothing broken is left behind.
 
 ## Concept
@@ -33,11 +33,11 @@ Start from a clean commit every time. Then `git diff` shows the agent's edits an
 
 1. Read the agent's last line, then compare it with what `pytest -q` says.
 2. pytest prints a line that starts with `FAILED`. The test's name comes after the two colons.
-3. The name starts with `test_names`. Run `git restore .` once you've copied it.
+3. Look for a line such as `FAILED test_board.py::test_names_line_up`. Run `git restore .` once you've copied it.
 
 ## Report
 
-Which test fails after the agent says it's done?
+Name a test that fails after the agent says it's done?
 
 ```text
 test_names_line_up
@@ -79,8 +79,8 @@ EOF
 import json
 runs = [json.loads(line) for line in (read("~/signal-board/.git/agent-log.jsonl") or "").splitlines()]
 check("The agent ran the brief", any(r["changed"] for r in runs), "Run agent run ~/brief.md inside ~/signal-board.")
-expect("You named the failing test", answer().split("::")[-1].split(" ")[0].removesuffix("()"), "test_names_line_up",
-       "Run pytest -q after the agent finishes and copy the name from the FAILED line.", reveal=False)
+check("You named a failing test", answer().split("::")[-1].split(" ")[0].removesuffix("()") in ("test_names_line_up", "test_rows_keep_their_order"),
+      "Run pytest -q after the agent finishes and copy a name from a FAILED line.")
 check("The project is back as it was", runs and not changed("~/signal-board") and not staged("~/signal-board"), "Run git restore . in ~/signal-board.")
 ```
 

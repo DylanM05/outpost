@@ -52,5 +52,16 @@ It never calls the network. Its answers are the same every time, so checks can g
 | `act55` Agents I | The briefing room | The loop, your role, briefs, checks, limits, context and project notes |
 | `act56` Agents II | The proving ground | Testing claims, reading diffs, weakened tests, invented APIs, feedback and starting over |
 | `act57` Agents III | The control room | Splitting work, worktrees, permissions, untrusted text, measuring and improving the workflow |
+| `act58` Field work | Beyond the ridge | Optional. Planning and judging one run of the learner's own agent on their own project |
+
+Field work was added on 23 December 2026. Outpost makes no AI calls and can't see the learner's project, so it only checks that their
+record is complete and agrees with itself. It earns no skill evidence, and nothing depends on it.
 
 Tools and product features change quickly. Missions teach practices that hold across tools, and name a product only as an example.
+
+## Older saves
+
+Inserting missions between existing ones locked work that returning learners could already open. `CATALOG_VERSION` in
+`src/content/route.ts` marks which arrangement a save has seen. The first time an older save loads, `parseSave` works out which moved
+missions the old order had opened and stores them in `keptOpen`. New saves follow the current order. Raise the version and add a table
+whenever a mission is inserted or moved, and check it with `tests/old-saves.test.ts`.
