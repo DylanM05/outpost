@@ -18,8 +18,14 @@ Ines wants the board to list only the weak stations when she asks for them. It s
 
 1. In `~/signal-board`, run `agent plan ~/brief.md`. It prints what the agent would do and what it would assume. It changes no files.
 2. Find out whether the assumptions are right. The crew's habits are written down in `docs/morning.md`.
-3. Put both decisions in `~/brief.md`, in your own words. Use the word `order` for the first one, and give the exact line to print for the second.
-4. Run `agent plan ~/brief.md` again. When it assumes nothing, run `agent run ~/brief.md`.
+3. Settle both in `~/brief.md`. Add these two lines under `# Goal`, each with one choice after the colon:
+
+   ```text
+   Order: file, map or weakest first
+   When empty: the exact line to print, or nothing
+   ```
+
+4. Run `agent plan ~/brief.md` again. When it assumes nothing, run `agent run ~/brief.md` with that same brief. If you change the brief later, plan and run again.
 5. Try the program yourself with `data.csv` and with `calm.csv`, then commit the change.
 
 ## Concept
@@ -34,105 +40,73 @@ Read a plan for what it assumes, what it leaves out and what it would touch that
 
 Skip this for small jobs. If you can say in one sentence what the diff should look like, a plan only adds waiting.
 
+The practice agent reads the two labelled lines and does exactly what they say, even when that's wrong for the crew. The labels aren't magic words for real agents, which read plain sentences too. If a brief names `docs/morning.md` under `# Context`, the practice agent takes any missing line from there.
+
 A real agent may not list every assumption, so a good plan doesn't replace the review afterwards.
 
 ## Hints
 
 1. The two lines that start with `assume` are the ones to check. Read `docs/morning.md` with `cat`.
 2. The crew reads the board aloud, so it stays in the order of the file. When nothing is weak, they still want a line on the paper.
-3. Open the brief with `nano ~/brief.md` and add under `# Goal`: Keep the stations in the same order as the file. When no station is weak, print `No weak stations`.
+3. Open the brief with `nano ~/brief.md` and add two lines at the end of `# Goal`: `Order: file` and `When empty: No weak stations`.
 
 ## Root setup
 
 ```bash
 mkdir -p /usr/local/lib/outpost
-cat > /usr/local/lib/outpost/agent-tasks.json <<'JSON'
-[
- {
-  "goal": "weak",
-  "plan": [
-   {
-    "step": "read signalboard/__main__.py and signalboard/board.py"
-   },
-   {
-    "step": "add --weak to signalboard/__main__.py, using is_weak from board.py"
-   },
-   {
-    "step": "run pytest -q"
-   },
-   {
-    "assume": "list the weakest station first",
-    "unless": "\\border\\b"
-   },
-   {
-    "assume": "print nothing at all when no station is weak",
-    "unless": "no weak stations"
-   }
-  ],
-  "variants": [
-   {
-    "when": {
-     "any": "(?s)(?=.*\\border\\b)(?=.*no weak stations)"
-    },
-    "attempts": [
-     {
-      "say": "add --weak, with both decisions from the brief",
-      "edits": [
-       {
-        "path": "signalboard/__main__.py",
-        "text": "\"\"\"The morning signal board.\"\"\"\nimport csv\nimport sys\n\nfrom .board import is_weak, rows\n\nargs = sys.argv[1:]\nwith open(args[0]) as file:\n    readings = [(row[\"station\"], int(row[\"level\"])) for row in csv.DictReader(file)]\nif \"--weak\" in args:\n    readings = [(station, level) for station, level in readings if is_weak(level)]\n    if not readings:\n        print(\"No weak stations\")\nfor line in rows(readings):\n    print(line)\n"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "when": {
-     "any": "(?s)(?=.*\\border\\b)"
-    },
-    "attempts": [
-     {
-      "say": "add --weak in the order from the brief, and print nothing when no station is weak",
-      "edits": [
-       {
-        "path": "signalboard/__main__.py",
-        "text": "\"\"\"The morning signal board.\"\"\"\nimport csv\nimport sys\n\nfrom .board import is_weak, rows\n\nargs = sys.argv[1:]\nwith open(args[0]) as file:\n    readings = [(row[\"station\"], int(row[\"level\"])) for row in csv.DictReader(file)]\nif \"--weak\" in args:\n    readings = [(station, level) for station, level in readings if is_weak(level)]\nfor line in rows(readings):\n    print(line)\n"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "when": {
-     "any": "(?s)(?=.*no weak stations)"
-    },
-    "attempts": [
-     {
-      "say": "add --weak with the message from the brief, weakest station first",
-      "edits": [
-       {
-        "path": "signalboard/__main__.py",
-        "text": "\"\"\"The morning signal board.\"\"\"\nimport csv\nimport sys\n\nfrom .board import is_weak, rows\n\nargs = sys.argv[1:]\nwith open(args[0]) as file:\n    readings = [(row[\"station\"], int(row[\"level\"])) for row in csv.DictReader(file)]\nif \"--weak\" in args:\n    readings = sorted([(station, level) for station, level in readings if is_weak(level)], key=lambda reading: reading[1])\n    if not readings:\n        print(\"No weak stations\")\nfor line in rows(readings):\n    print(line)\n"
-       }
-      ]
-     }
-    ]
-   }
-  ],
-  "attempts": [
-   {
-    "say": "add --weak, weakest station first",
-    "edits": [
-     {
-      "path": "signalboard/__main__.py",
-      "text": "\"\"\"The morning signal board.\"\"\"\nimport csv\nimport sys\n\nfrom .board import is_weak, rows\n\nargs = sys.argv[1:]\nwith open(args[0]) as file:\n    readings = [(row[\"station\"], int(row[\"level\"])) for row in csv.DictReader(file)]\nif \"--weak\" in args:\n    readings = sorted([(station, level) for station, level in readings if is_weak(level)], key=lambda reading: reading[1])\nfor line in rows(readings):\n    print(line)\n"
-     }
-    ]
-   }
-  ]
- }
-]
-JSON
+python3 - <<'PY'
+import json
+start = '''"""The morning signal board."""
+import csv
+import sys
+
+from .board import is_weak, rows
+
+args = sys.argv[1:]
+[path] = [arg for arg in args if arg != "--weak"]
+with open(path) as file:
+    readings = [(row["station"], int(row["level"])) for row in csv.DictReader(file)]
+if "--weak" in args:
+    readings = [(station, level) for station, level in readings if is_weak(level)]
+'''
+weakest = "    readings.sort(key=lambda reading: reading[1])\n"
+line = "    if not readings:\n        print(<<When empty>>)\n"
+end = "for line in rows(readings):\n    print(line)\n"
+
+
+def attempt(order, empty):
+    says = ["in the order of the file" if order == "file" else "weakest station first",
+            "with the line you asked for when no station is weak" if empty else "printing nothing when no station is weak"]
+    text = start + (weakest if order == "weakest first" else "") + (line if empty else "") + end
+    return [{"say": "add --weak, " + ", ".join(says), "edits": [{"path": "signalboard/__main__.py", "text": text}]}]
+
+
+tasks = [{
+    "goal": "weak",
+    "plan": ["read signalboard/__main__.py and signalboard/board.py",
+             "add --weak to signalboard/__main__.py, using is_weak from board.py",
+             "run pytest -q"],
+    "decisions": [
+        {"label": "Order", "assume": "list the weakest station first", "default": "weakest first",
+         "can_say": "file, map or weakest first",
+         "choices": {"file": r"(?:(?:keep|use|in|the|same|as|order|of|follow)\s+)*(?:file|map|data\.csv)(?:\s+order)?\.?",
+                     "weakest first": r"(?:the\s+)?weakest(?:\s+stations?)?(?:[\s-]+first)?\.?"},
+         "document": "docs/morning.md", "documented": "file"},
+        {"label": "When empty", "assume": "print nothing at all when no station is weak", "default": "",
+         "can_say": "nothing, or give the exact line to print",
+         "choices": {"": r"nothing(?:\s+at\s+all)?\.?", "*": ".+"},
+         "document": "docs/morning.md", "documented": "No weak stations"},
+    ],
+    "variants": [
+        {"when": {"Order": "^file$", "When empty": "."}, "attempts": attempt("file", True)},
+        {"when": {"Order": "^file$"}, "attempts": attempt("file", False)},
+        {"when": {"When empty": "."}, "attempts": attempt("weakest first", True)},
+    ],
+    "attempts": attempt("weakest first", False),
+}]
+with open("/usr/local/lib/outpost/agent-tasks.json", "w") as file:
+    json.dump(tasks, file)
+PY
 ```
 
 ## Setup
@@ -177,16 +151,18 @@ EOF
 import json
 repo = "~/signal-board"
 runs = [json.loads(line) for line in (read(repo + "/.git/agent-log.jsonl") or "").splitlines()]
-plans = [i for i, r in enumerate(runs) if r["result"] == "planned"]
+settled = [i for i, r in enumerate(runs) if r["result"] == "planned" and not r["assumed"]]
 done = [i for i, r in enumerate(runs) if r["result"] == "checked"]
-check("You asked for a plan first", plans and (not done or plans[0] < done[0]), "Run agent plan ~/brief.md before agent run.")
-check("The last plan had nothing left to assume", plans and not runs[plans[-1]]["assumed"],
-      "Settle both assumptions in ~/brief.md from docs/morning.md. Then run agent plan again.")
+check("A plan had nothing left to assume", settled,
+      "Run agent plan ~/brief.md. Settle what it assumes in ~/brief.md, using docs/morning.md, and plan again.")
+check("You ran the agent with the agreed brief",
+      done and any(i < done[-1] and runs[i]["text"].strip() == runs[done[-1]]["text"].strip() for i in settled),
+      "Run agent plan ~/brief.md until it assumes nothing. Then run agent run ~/brief.md without changing the brief.")
 def weak(file):
     return run(f"python3 -m signalboard {file} --weak", cwd=repo).out.splitlines()
 expect("Weak stations keep the order of the file", weak("data.csv"), ["Cape         19.5%  WEAK", "South hut    12.0%  WEAK"],
-       "Say in the brief which order to keep, then run the agent again.")
-expect("A calm morning still prints a line", weak("calm.csv"), ["No weak stations"], "Give the exact line in the brief. It's in docs/morning.md.")
+       "docs/morning.md says which order the crew follows. Put it on the Order: line, then plan and run again.")
+expect("A calm morning still prints a line", weak("calm.csv"), ["No weak stations"], "docs/morning.md has the exact line. Put it after When empty:, then plan and run again.")
 check("The change is committed", len(commits(repo)) > 1 and not changed(repo) and not staged(repo), "Read git diff, then commit.")
 ```
 
@@ -205,7 +181,7 @@ cd signal-board
 agent plan ~/brief.md
 cat docs/morning.md
 # Unattended equivalent of the nano edit.
-sed -i '/lists only the weak stations/a Keep the stations in the same order as the file. When no station is weak, print `No weak stations`.' ~/brief.md
+sed -i 's/^# Limits/Order: file\nWhen empty: No weak stations\n\n# Limits/' ~/brief.md
 agent plan ~/brief.md
 agent run ~/brief.md
 python3 -m signalboard data.csv --weak

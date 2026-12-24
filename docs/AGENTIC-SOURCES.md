@@ -24,7 +24,7 @@ The lessons teach habits that several independent sources agree on. Product name
 | Lesson | Claim | Source and limits |
 | --- | --- | --- |
 | `choose-who-does-it` | 50% against 67% on a quiz, 52 engineers | [Anthropic, 29 Jan 2026](https://www.anthropic.com/research/AI-assistance-coding-skills). Small, one library, a chat assistant and not an agent. The usage patterns had 2 to 7 people each and show no cause |
-| `write-it-down-once` | Notes cost up to about a fifth more, with no significant gain in jobs solved | [Gloaguen et al., version 3](https://arxiv.org/html/2602.11988v3). Python only, one run for each task. Human-written notes beat generated ones (p = 0.038) |
+| `write-it-down-once` | Notes cost over 20% more on average, with no significant gain in jobs solved | [Gloaguen et al., version 3](https://arxiv.org/html/2602.11988v3). Python only, one run for each task. Human-written notes beat generated ones (p = 0.038) |
 | `gate-the-agent-command` | People caught about 14% of planted commands, a classifier 89% | Anthropic, August 2026, reported in the post above. The vendor ran it, and planted commands don't show how often real ones appear |
 
 ## Where sources disagree

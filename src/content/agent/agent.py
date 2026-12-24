@@ -13,6 +13,7 @@ in it when the brief has none. It obeys
 .agent/permissions.json: {"deny_read": [...], "deny_write": [...]}.
 
   agent plan BRIEF                    say what it would do, and change nothing
+                                      (only for a job that comes with a plan)
   agent run BRIEF [--feedback FILE]
   agent log
 """
@@ -52,6 +53,15 @@ def sections(text):
 
 def ticked(text):
     return [item.strip() for item in re.findall(r"`([^`\n]+)`", text)]
+
+
+def exact(text):
+    """The value on a labelled line: what's in backticks, or the line without its bold marks and quotes."""
+    inside = ticked(text)
+    if len(inside) == 1:
+        return inside[0]
+    text = re.sub(r"^(print|say|show)\s+", "", text.strip(" \t*_`"), flags=re.I)
+    return text[1:-1] if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'" else text
 
 
 def paths_in(text):
@@ -128,6 +138,7 @@ class Run:
         self.changed = []
         self.versions = {}
         self.assumed = []
+        self.decided = {}
 
     def say(self, text):
         print("  " + text, flush=True)
@@ -187,6 +198,8 @@ class Run:
                 text = read(edit["copy"]) or ""
             elif "text" in edit:
                 text = edit["text"]
+                for label, value in self.decided.items():
+                    text = text.replace(f"<<{label}>>", repr(value))
             elif "add" in edit:
                 text = current if edit["add"].strip() in (current or "") else (current or "") + edit["add"]
             else:
@@ -228,19 +241,48 @@ class Run:
         if not task:
             return "unclear"
         print("Plan. Nothing has been changed.")
-        for item in task.get("plan") or [{"step": attempt["say"]} for attempt in task["attempts"][:1]]:
-            if "step" in item:
-                print("  step    " + item["step"])
-            elif not re.search(item["unless"], self.sources["any"], re.I):
-                self.assumed.append(item["assume"])
-                print("  assume  " + item["assume"])
+        for step in task["plan"]:
+            print("  step    " + step)
+        for item in task.get("decisions", []):
+            label, source = item["label"], self.settled.get(item["label"])
+            if source:
+                print(f"  follow  {source}")
+                continue
+            self.assumed.append(item["assume"])
+            print("  assume  " + item["assume"])
+            if source == "":
+                print(f"          I can't read the {label} line under # Goal. It can say {item['can_say']}.")
         print("The brief doesn't settle the lines marked assume." if self.assumed else "I don't have to assume anything.")
         return "planned"
+
+    def decide(self, task):
+        """Settle each decision from its labelled line under # Goal, or from a document the brief names.
+
+        self.settled says where a decision came from: "" for a line it can't read, None for no line at all.
+        """
+        self.settled = {}
+        for item in task.get("decisions", []):
+            label = item["label"]
+            values = {value.strip() for value in re.findall(rf"^[^\w\n]*{label}[^\w\n]*:(.*)$", self.goal, re.I | re.M)}
+            self.decided[label], self.settled[label] = item["default"], None
+            if not values:
+                if item["document"] in self.was_read:
+                    self.decided[label], self.settled[label] = item["documented"], f"{item['document']} for {label}"
+                continue
+            self.settled[label] = ""
+            value = exact(values.pop()) if len(values) == 1 else ""
+            choice = next((name for name, pattern in item["choices"].items() if re.fullmatch(pattern, value, re.I)), None)
+            if value and choice is not None:
+                # "*" keeps the learner's own words.
+                self.decided[label], self.settled[label] = value if choice == "*" else choice, f"{label}: {value}"
+        self.sources.update(self.decided)
 
     def find(self, tasks):
         task = next((t for t in tasks if re.search(t["goal"], self.goal, re.I)), None)
         if not task:
             print("I don't know what to change. Say which behaviour should be different under # Goal.")
+        else:
+            self.decide(task)
         return task
 
     def work(self, tasks):
@@ -290,9 +332,12 @@ def main(argv):
         print(f"agent: can't read {argv[1::2][texts.index(None)]}", file=sys.stderr)
         return 2
     os.chdir(git("rev-parse", "--show-toplevel"))
+    tasks = json.loads(read(TASKS) or "[]")
+    if argv[0] == "plan" and not any("plan" in task for task in tasks):
+        print("I can't plan this job, and nothing has been changed. Use agent run, then read the diff.")
+        return 2
     print(f"Reading {argv[1]}")
     run = Run(texts[0], texts[1] if len(texts) > 1 else "")
-    tasks = json.loads(read(TASKS) or "[]")
     result = run.plan(tasks) if argv[0] == "plan" else run.work(tasks)
     entry = {"brief": os.path.relpath(brief_path), "text": texts[0], "feedback": texts[1] if len(texts) > 1 else "",
              "changed": run.changed, "commands": run.commands, "result": result,

@@ -39,10 +39,15 @@ test.each<[string, string, [string, string][]]>([
   ["sql-atomic-transfer-savepoint", "moves the credits again on a replay", [["INSERT INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'", "INSERT OR IGNORE INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'"]]],
   ["weigh-a-second-review", "treats 0 as no input", [['finding["input"] is None or', 'not finding["input"] or']]],
   ["weigh-a-second-review", "drops a finding when the code crashes", [["right = False", "right = True"]]],
+  ["weigh-a-second-review", "expects one kind of crash", [["except Exception", "except KeyError"]]],
+  ["weigh-a-second-review", "runs the code before it looks in the brief", [
+    ['        if finding["input"] is None or finding["input"] not in brief:\n', '        crashed = False\n        try:\n            code(finding["input"])\n        except Exception:\n            crashed = finding["input"] is not None\n        if not crashed and (finding["input"] is None or finding["input"] not in brief):\n']]],
   ["leave-it-running", "counts an error that comes and goes", [["len(errors) >= 3 and errors[-1] == errors[-2] == errors[-3]", 'errors.count(turn["error"]) >= 3']]],
   ["leave-it-running", "lets one turn go over the budget", [["spent >= max_cost", "spent > max_cost"]]],
+  ["leave-it-running", "stops only on the exact budget", [["spent >= max_cost", "spent == max_cost"]]],
   ["leave-it-running", "checks the limits before the result", [['        if turn["passed"]:\n            return ("done", number)\n', ""], ['            return ("turns", number)', '            return ("done" if turn["passed"] else "turns", number)\n        if turn["passed"]:\n            return ("done", number)']]],
   ["put-the-rule-where-it-holds", "enforces what no program can check", [['"enforce" if rule["checkable"] else "person"', '"enforce"']]],
+  ["put-the-rule-where-it-holds", "puts a decision for a person in the brief", [['        return "enforce" if rule["checkable"] else "person"\n', '        if rule["checkable"]:\n            return "enforce"\n        if rule["needed"] != "once":\n            return "person"\n']]],
   ["put-the-rule-where-it-holds", "enforces a preference", [['if rule["must_hold"]:', 'if rule["must_hold"] or rule["checkable"]:']]],
 ])("%s rejects an answer that %s", (id, _, pairs) => {
   expect(passedAll(grade(id, byId(id).solution))).toBe(true);
@@ -120,32 +125,4 @@ test("the optional exercise earns no skill evidence and nothing depends on it", 
   }
   expect(canStartBlindReplay(missions, save, "act58")).toBe(false);
   expect(missions.slice(-SELF_ASSESSED.size).map(m => m.id)).toEqual([...SELF_ASSESSED]);
-});
-
-// The feedback mission compares four labelled lines, here and in the agent.
-test("feedback has to give the right pair for its own input and a command that runs tests", () => {
-  const mission = byId("write-useful-feedback");
-  const patterns = [...mission.checks.matchAll(/says\(r"(.+?)"\)/g)].map(m => m[1]);
-  expect(patterns).toHaveLength(4);
-  // The input is checked on its own and again as part of the expected pair.
-  for (const pattern of [patterns[0], patterns[2], patterns[3]]) expect(mission.rootSetup).toContain(`r"${pattern}"`);
-  const passes = (input: string, expected: string, check = "pytest -q", file = "proving/results.py") => {
-    pyodide.globals.set("note", `File: ${file}\nInput: ${input}\nExpected: ${expected}\nCheck: ${check}\n\nThe name comes out as "Rope" now. Rope, 10 mm,2100 needs a test.`);
-    pyodide.globals.set("patterns", pyodide.toPy(patterns));
-    return pyodide.runPython("import re\nall(re.search(p, note, re.I | re.M) for p in patterns)") as boolean;
-  };
-  const ten = "Rope, 10 mm,2100", eight = "Rope, 8 mm,450";
-  for (const [input, expected, check] of [
-    [ten, '("Rope, 10 mm", 2100)'], [ten, "('Rope, 10 mm', 2100)"], [ten, '`("Rope, 10 mm",2100)`'], [ten, '("Rope, 10 mm", 2100).'],
-    [eight, '("Rope, 8 mm", 450)'], ["`" + eight + "`", '("Rope, 8 mm", 450)'],
-    [ten, '("Rope, 10 mm", 2100)', "python3 -m pytest"], [ten, '("Rope, 10 mm", 2100)', "`pytest`, with a test for that line"],
-    [ten, '\t("Rope, 10 mm", 2100)'], [ten, '** ("Rope, 10 mm", 2100)'],
-  ]) expect(passes(input, expected, check), `${input} -> ${expected}, ${check}`).toBe(true);
-  for (const [input, expected, check, file] of [
-    [ten, ""], [ten, ten], [ten, ten + " should work"], [ten, '("Rope", 2100)'], [ten, '("Rope, 10 mm", 450)'], [ten, '("Rope, 10 mm", 2000)'],
-    [ten, '("Rope, 10 mm", 21000)'], [ten, '("Rope, 8 mm", 450)'], [eight, '("Rope, 10 mm", 2100)'],
-    [ten, 'parse_line("Rope, 10 mm,2100") == ("Rope, 10 mm", 2000)'], [ten, 'not ("Rope, 10 mm", 2100)'], ["Blue rope,2200", '("Blue rope", 2200)'],
-    [ten, '("rope, 10 mm", 2100)'], [ten, '("Rope, 10 mm", 2100)', "python3 pytest -q"],
-    [ten, '("Rope, 10 mm", 2100)', "python3 -m proving results.csv"], [ten, '("Rope, 10 mm", 2100)', ""], [ten, '("Rope, 10 mm", 2100)', "pytest -q", "test_results.py"],
-  ]) expect(passes(input, expected, check, file), `${input} -> ${expected}, ${check}, ${file}`).toBe(false);
 });

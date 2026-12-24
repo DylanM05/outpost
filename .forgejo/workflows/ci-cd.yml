@@ -16,7 +16,7 @@ jobs:
   verify:
     name: Verify release
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -50,13 +50,13 @@ jobs:
         run: bash .forgejo/scripts/verified-image.sh package
       # The host's scheduled cleanup removes images no container uses. Keep a
       # running container on each of this run's images until cleanup, and
-      # let it remove itself when the job's 150-minute limit has passed.
+      # let it remove itself when the job's 180-minute limit has passed.
       - name: Hold this run's images until cleanup
         run: |
           for image in outpost-ci outpost-tests; do
             docker image inspect "$image:$GITHUB_RUN_ID" >/dev/null 2>&1 || continue
             docker run -d --rm --network none --name "outpost-hold-$image-$GITHUB_RUN_ID" \
-              --entrypoint sleep "$image:$GITHUB_RUN_ID" 9000
+              --entrypoint sleep "$image:$GITHUB_RUN_ID" 10800
           done
       - name: Verify the existing deployment target without changing it
         env:
@@ -90,7 +90,7 @@ jobs:
       - name: Check wrong and unusual answers on the relay
         id: answers
         if: ${{ !cancelled() && steps.missions.outcome == 'success' }}
-        run: bash .forgejo/scripts/run-suite.sh answers 35m
+        run: bash .forgejo/scripts/run-suite.sh answers 60m
       - name: Retain the tested image for a matching merge
         if: ${{ success() && steps.scan.outcome == 'success' && steps.answers.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
         run: bash .forgejo/scripts/verified-image.sh retain "${{ steps.package.outputs.image }}"

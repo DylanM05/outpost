@@ -93,6 +93,7 @@ expect("today's file name", lambda: get("place")(rule("once")), "brief")
 expect("needed once and in the code", lambda: get("place")(rule("once", in_code=True)), "brief", "Naming the file in the brief still saves a search.")
 expect("a checkable preference", lambda: get("place")(rule(checkable=True)), "notes", "It's only a preference, so it can stay a line to read.")
 expect("must hold, even for one job", lambda: get("place")(rule("once", must_hold=True, checkable=True)), "enforce")
+expect("one deploy that needs a decision", lambda: get("place")(rule("once", must_hold=True)), "person", "It's needed once, and it still has to hold.")
 expect("must hold and in the code", lambda: get("place")(rule(must_hold=True, checkable=True, in_code=True)), "enforce", "Being able to read a rule isn't the same as keeping it.")
 expect("sometimes and in the code", lambda: get("place")(rule("sometimes", in_code=True)), "nowhere")
 ```

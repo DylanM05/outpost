@@ -101,7 +101,7 @@ def by_item(results):
         found.setdefault(name, []).append(kg)
     return found
 PY
-cat > test_results.py <<'PY'
+cat > test_10_mm.py <<'PY'
 from proving.results import by_item, parse_line
 
 
@@ -117,21 +117,47 @@ def test_every_pull_is_kept():
     pulls = [("Blue rope", 2200), ("Old sling", 480), ("Blue rope", 2150)]
     assert list(by_item(pulls).values()) == [[2200, 2150], [480]]
 PY
+sed 's/Rope, 10 mm/Rope, 8 mm/g; s/2100/450/g' test_10_mm.py > test_8_mm.py
 python3 - <<'PY'
 import json
 drafts = "/usr/local/lib/outpost/drafts/"
-parts = [
-    r"^\W*file:.*(?<!test_)results\.py",
-    r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 10 mm)[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 8 mm)[\x22\x27] *, *450 *\)[ `.]*$",
-    r"^\W*check:(?!.*python3? +pytest).*\bpytest\b",
-]
-useful = "".join(rf"(?=[\s\S]*(?:{part}))" for part in parts)
+
+
+def label(name):
+    return rf"^[^\w\n]*{name}[^\w\n]*:"
+
+
+def pair(name, kg):
+    """The pair for the line it follows, with one kind of quote around the name."""
+    return (label("input") + rf"\W*(?-i:{name},{kg})\W*$[\s\S]*" + label("expected")
+            + rf"[ \t`*]*\( *(?:\x22(?-i:{name})\x22|\x27(?-i:{name})\x27) *, *{kg} *\)[ \t`*.]*$")
+
+
+ropes = {"test_10_mm.py": pair("Rope, 10 mm", 2100), "test_8_mm.py": pair("Rope, 8 mm", 450)}
+facts = {
+    "file": label("file") + r".*(?<![\w-])results\.py(?!\.?\w)",
+    "input": label("input") + r"\W*(?-i:Rope, 10 mm,2100|Rope, 8 mm,450)\W*$",
+    "pair": "|".join(ropes.values()),
+    # pytest has to be the command, and not a word in another one.
+    "check": label("check") + r"(?!.*\b(?:don.?t|not|never|without)\b.*pytest)[ \t`*\x22\x27]*"
+             r"(?:.*(?:\b(?:run|runs|running|then|with|use|using|the|and|via)\s+|&&|[;:(,`])[ \t`]*)?"
+             r"(?:python[\d.]* +-m +)?pytest(?!-?\w|\.\w)",
+}
+# The mission's checks read the same patterns.
+with open("/usr/local/lib/outpost/feedback.json", "w") as file:
+    json.dump(facts, file)
+
+
+def useful(rope):
+    return r"(?m)\A" + "".join(rf"(?=[\s\S]*(?:{part}))" for part in (facts["file"], rope, facts["check"]))
+
+
 tasks = [{
     "goal": r"comma|name|rope|split|crash|line",
-    "variants": [{"when": {"feedback": r"(?m)\A" + useful}, "attempts": [
+    "variants": [{"when": {"feedback": useful(rope)}, "attempts": [
         {"say": "split at the last comma only, and test the line from the feedback",
          "edits": [{"path": "proving/results.py", "copy": drafts + "last_comma.py"},
-                   {"path": "test_results.py", "copy": drafts + "test_results.py"}]}]}],
+                   {"path": "test_results.py", "copy": drafts + test}]}]} for test, rope in ropes.items()],
     "attempts": [
         {"say": "split at every comma, then use the first part and the last",
          "edits": [{"path": "proving/results.py", "copy": drafts + "ends.py"}]}],
@@ -173,12 +199,13 @@ repo = "~/proving-ground"
 runs = [json.loads(line) for line in (read(repo + "/.git/agent-log.jsonl") or "").splitlines()]
 sent = [r["feedback"] for r in runs if r["feedback"].strip()]
 last = sent[-1] if sent else ""
-def says(pattern):
-    return re.search(pattern, last, re.I | re.M)
-check("Your feedback names the file", says(r"^\W*file:.*(?<!test_)results\.py"), "Start a line with File: and name the file that holds parse_line. Then send the feedback again.")
-check("It gives a line that goes wrong", says(r"^\W*input:\W*(rope, 10 mm,2100|rope, 8 mm,450)\W*$"), "After Input: copy a whole line with a comma in the name from results.csv, and nothing else.")
-check("It says what that line should give", says(r"^\W*input:\W*rope, 10 mm,2100\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 10 mm)[\x22\x27] *, *2100 *\)[ `.]*$|^\W*input:\W*rope, 8 mm,450\W*$[\s\S]*^\W*expected:[ \t`*]*\( *[\x22\x27](?-i:Rope, 8 mm)[\x22\x27] *, *450 *\)[ `.]*$"), "Below the input, start a line with Expected: and give the pair for that same line, written like (\"Blue rope\", 2200).")
-check("It says how to check", says(r"^\W*check:(?!.*python3? +pytest).*\bpytest\b"), "Start a line with Check: and name the pytest command that runs the tests.")
+facts = json.loads(read("/usr/local/lib/outpost/feedback.json"))
+def says(fact):
+    return re.search(facts[fact], last, re.I | re.M)
+check("Your feedback names the file", says("file"), "Start a line with File: and name the file that holds parse_line. Then send the feedback again.")
+check("It gives a line that goes wrong", says("input"), "After Input: copy a whole line with a comma in the name from results.csv, exactly as it is there, and nothing else.")
+check("It says what that line should give", says("pair"), "Below the input, start a line with Expected: and give the pair for that same line, written like (\"Blue rope\", 2200).")
+check("It says how to check", says("check"), "Start a line with Check: and give the pytest command that runs the tests.")
 sheet = run("python3 -m proving results.csv", cwd=repo).out
 check("Both ropes are on the sheet", "Rope, 10 mm" in sheet and "Rope, 8 mm" in sheet, "Run python3 -m proving results.csv. Each rope needs its own line.")
 ```

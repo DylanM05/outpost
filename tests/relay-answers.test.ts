@@ -69,15 +69,9 @@ const wrong: [string, string, string, string][] = [
   ["write-useful-feedback", "keywords without labels", feedback("results.py Rope, 8 mm,450 should climb python3"), "It says what that line should give"],
 ];
 
-const settled = "Keep the stations in the same order as the file. When no station is weak, print \`No weak stations\`.";
-valid.push(
-  ["agree-the-plan", "the decisions in other words", swap("agree-the-plan", [settled, "Leave the order alone. If the list is empty, the sheet says \`No weak stations\`."])],
-  ["agree-the-plan", "the document named as context", swap("agree-the-plan", ["/lists only the weak stations/a " + settled, "$ a # Context\\nRead \`docs/morning.md\`."])],
-);
-wrong.push(
-  ["agree-the-plan", "a run without a plan", swap("agree-the-plan", ["agent plan ~/brief.md\ncat", "cat"], ["agent plan ~/brief.md\nagent run", "agent run"]), "You asked for a plan first"],
-  ["agree-the-plan", "only one decision settled", swap("agree-the-plan", [" When no station is weak, print \`No weak stations\`.", ""]), "The last plan had nothing left to assume"],
-);
+// Wordings of the brief and of the feedback are covered by agent-briefs.test.ts, without the machine.
+valid.push(["agree-the-plan", "a run too early, then the right way round", "cd signal-board\nagent run ~/brief.md\ngit restore .\ncd ~\n" + byId("agree-the-plan").solution]);
+wrong.push(["agree-the-plan", "a brief that was never planned", swap("agree-the-plan", ["agent plan ~/brief.md\nagent run", "agent run"]), "You ran the agent with the agreed brief"]);
 
 // A log from before runs recorded what the agent may change.
 const olderLog = `cat > ~/old.py <<'EOF'
