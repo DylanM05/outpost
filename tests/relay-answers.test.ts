@@ -91,9 +91,8 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
   beforeAll(async () => { machine = await startMachine(); }, 120_000);
   afterAll(() => machine?.destroy());
 
-  async function play(id: string, script: string, answer = "", label = "") {
+  async function play(id: string, script: string, answer = "") {
     const mission = byId(id);
-    if (label) expect(mission.checks + mission.hiddenChecks, "a check with this name").toContain(label);
     await machine.reset();
     if (mission.rootSetup.trim()) await runSetup(machine, mission.rootSetup, true);
     await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
@@ -115,6 +114,6 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
     expect(await play(id, script, answers[label])).toEqual([]);
   }, 600_000);
   test.each(wrong)("%s rejects %s", async (id, _, script, label) => {
-    expect(await play(id, script, "", label)).toContain(label);
+    expect(await play(id, script)).toContain(label);
   }, 600_000);
 });

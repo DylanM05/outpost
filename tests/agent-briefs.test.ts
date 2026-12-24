@@ -163,6 +163,7 @@ describe("agree-the-plan", () => {
     ["bold labels", "**Order:** file order\n**When empty**: \"No weak stations\""],
     ["bold labels, colon inside", "**Order:** file\n**When empty:** \"No weak stations\"."],
     ["curly quotes", "Order: “file”\nWhen empty: “No weak stations”."],
+    ["bold curly quotes", "Order: ‘file’\nWhen empty: **“No weak stations”**"],
     ["bold values", "Order: **file**\nWhen empty: **`No weak stations`**"],
     ["numbers", "1. Order: file\n2. **When empty:** No weak stations"],
     ["the name of the data file", "Order: same as `data.csv`\nWhen empty: No weak stations."],
@@ -216,6 +217,8 @@ describe("agree-the-plan", () => {
     setUp();
     brief(withLines('Order: file\nWhen empty: "none" or "nothing"'));
     expect(plan()).toContain('follow  When empty: "none" or "nothing"\n');
+    brief(withLines("Order: file\nWhen empty: ‘none’ or ‘nothing’"));
+    expect(plan()).toContain("follow  When empty: ‘none’ or ‘nothing’\n");
   });
 
   test("words outside the labelled lines settle nothing", () => {

@@ -67,12 +67,15 @@ def exact(text):
     """A value without the marks around all of it, or a full stop after them."""
     text = re.sub(r"^(print|say|show)\s+", "", text.strip(), flags=re.I)
     text = text[:-1].rstrip() if text.endswith(".") else text
-    text = re.sub(r"^[\u201c\u2018]([^\u201c\u201d]+)[\u201d\u2019]$", r"\1", text)
     while True:
         around = re.fullmatch(r"(\*\*|__|[*_`\"'])(.+)\1", text)
-        if not around or around.group(1) in around.group(2):
+        curly = re.fullmatch(r"\u201c([^\u201c\u201d]+)\u201d|\u2018([^\u2018\u2019]+)\u2019", text)
+        if curly:
+            text = (curly.group(1) or curly.group(2)).strip()
+        elif around and around.group(1) not in around.group(2):
+            text = around.group(2).strip()
+        else:
             return text
-        text = around.group(2).strip()
 
 
 def paths_in(text):
