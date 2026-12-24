@@ -124,7 +124,7 @@ drafts = "/usr/local/lib/outpost/drafts/"
 
 
 def label(name):
-    return rf"^[^\w\n]*{name}[^\w\n]*:"
+    return rf"^(?:[ \t]*\d+[.)])?[^\w\n]*{name}[^\w\n]*:"
 
 
 def pair(name, kg):
@@ -140,7 +140,7 @@ facts = {
     "pair": "|".join(ropes.values()),
     # pytest has to be the command, and not a word in another one.
     "check": label("check") + r"(?!.*\b(?:don.?t|not|never|without)\b.*pytest)[ \t`*\x22\x27]*"
-             r"(?:.*(?:\b(?:run|runs|running|then|with|use|using|the|and|via)\s+|&&|[;:(,`])[ \t`]*)?"
+             r"(?:.*(?:\b(?:run|runs|running|then|with|use|using|the|and|via)\s+|&&|[;:(,`])[ \t`*\x22\x27]*)?"
              r"(?:python[\d.]* +-m +)?pytest(?!-?\w|\.\w)",
 }
 # The mission's checks read the same patterns.

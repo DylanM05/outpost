@@ -102,6 +102,8 @@ expect("an exception is a fault when the brief gives a result", lambda: get("wei
        {"fix": ["two crashes"], "ask": [], "drop": []}, "The brief promises a result here and the code raises an exception.")
 expect("any kind of exception counts", lambda: get("weigh")([note("words crash", "ten")], int, {"ten": 10}),
        {"fix": ["words crash"], "ask": [], "drop": []}, "Code can fail in many ways. Catch Exception.")
+expect("the list goes on after a crash", lambda: get("weigh")([note("two crashes", 2), note("one is wrong", 1)], picky, {2: "two", 1: "one"}),
+       {"fix": ["two crashes"], "ask": [], "drop": ["one is wrong"]}, "One crash settles one finding. Keep going with the rest.")
 expect("a crash the brief says nothing about", lambda: get("weigh")([note("three crashes", 3)], picky, {0: "none"}),
        {"fix": [], "ask": ["three crashes"], "drop": []}, "Look the input up in the brief before you run the code.")
 expect("0 is an input", lambda: get("weigh")([note("zero is wrong", 0)], picky, {0: "none"}), {"fix": [], "ask": [], "drop": ["zero is wrong"]},

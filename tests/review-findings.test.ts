@@ -39,11 +39,13 @@ test.each<[string, string, [string, string][]]>([
   ["sql-atomic-transfer-savepoint", "moves the credits again on a replay", [["INSERT INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'", "INSERT OR IGNORE INTO transfers (tx_id, src, dst, amount) VALUES ('xfer-1'"]]],
   ["weigh-a-second-review", "treats 0 as no input", [['finding["input"] is None or', 'not finding["input"] or']]],
   ["weigh-a-second-review", "drops a finding when the code crashes", [["right = False", "right = True"]]],
+  ["weigh-a-second-review", "stops at the first crash", [["            right = False\n", '            sorted_out["fix"].append(finding["claim"])\n            return sorted_out\n']]],
   ["weigh-a-second-review", "expects one kind of crash", [["except Exception", "except KeyError"]]],
   ["weigh-a-second-review", "runs the code before it looks in the brief", [
     ['        if finding["input"] is None or finding["input"] not in brief:\n', '        crashed = False\n        try:\n            code(finding["input"])\n        except Exception:\n            crashed = finding["input"] is not None\n        if not crashed and (finding["input"] is None or finding["input"] not in brief):\n']]],
   ["leave-it-running", "counts an error that comes and goes", [["len(errors) >= 3 and errors[-1] == errors[-2] == errors[-3]", 'errors.count(turn["error"]) >= 3']]],
   ["leave-it-running", "lets one turn go over the budget", [["spent >= max_cost", "spent > max_cost"]]],
+  ["leave-it-running", "takes every turn to cost the same", [['spent += turn["cost"]', 'spent = number * turn["cost"]']]],
   ["leave-it-running", "stops only on the exact budget", [["spent >= max_cost", "spent == max_cost"]]],
   ["leave-it-running", "checks the limits before the result", [['        if turn["passed"]:\n            return ("done", number)\n', ""], ['            return ("turns", number)', '            return ("done" if turn["passed"] else "turns", number)\n        if turn["passed"]:\n            return ("done", number)']]],
   ["put-the-rule-where-it-holds", "enforces what no program can check", [['"enforce" if rule["checkable"] else "person"', '"enforce"']]],

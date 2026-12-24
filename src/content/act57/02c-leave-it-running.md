@@ -84,7 +84,7 @@ expect("the money runs out", lambda: get("watch")([turn("A", 200), turn("B", 200
 ## Hidden checks
 
 ```python
-expect("one dear turn jumps past the budget", lambda: get("watch")([turn("A", 60), turn("B", 60), turn()], 10, 100), ("budget", 2),
+expect("one dear turn jumps past the budget", lambda: get("watch")([turn("A", 80), turn("B", 30), turn()], 10, 100), ("budget", 2),
        "The total can go past max_cost without ever being equal to it.")
 expect("the turns run out", lambda: get("watch")([turn(str(n)) for n in range(9)], 5, 500), ("turns", 5))
 expect("passing on the last turn counts as done", lambda: get("watch")([turn("A"), turn(cost=490)], 2, 500), ("done", 2), "Test for a pass before the limits.")

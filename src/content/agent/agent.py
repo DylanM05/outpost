@@ -55,13 +55,23 @@ def ticked(text):
     return [item.strip() for item in re.findall(r"`([^`\n]+)`", text)]
 
 
+def labelled(text, label):
+    """The values after a label such as "Order:", which can be bold, a bullet or numbered."""
+    mark = r"(\*\*|__|[*_`])"
+    line = (rf"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?"
+            rf"(?:{mark}{label}\1[ \t]*:|{mark}{label}[ \t]*:\2|{label}[ \t]*:)(.*)$")
+    return {found.group(3).strip() for found in re.finditer(line, text, re.I | re.M)}
+
+
 def exact(text):
-    """The value on a labelled line: what's in backticks, or the line without its bold marks and quotes."""
-    inside = ticked(text)
-    if len(inside) == 1:
-        return inside[0]
-    text = re.sub(r"^(print|say|show)\s+", "", text.strip(" \t*_`"), flags=re.I)
-    return text[1:-1] if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'" else text
+    """A value without the marks around all of it, or a full stop after them."""
+    text = re.sub(r"^(print|say|show)\s+", "", text.strip(), flags=re.I)
+    text = text[:-1].rstrip() if text.endswith(".") else text
+    while True:
+        around = re.fullmatch(r"(\*\*|__|[*_`\"'])(.+)\1", text)
+        if not around or around.group(1) in around.group(2):
+            return text
+        text = around.group(2).strip()
 
 
 def paths_in(text):
@@ -243,6 +253,10 @@ class Run:
         print("Plan. Nothing has been changed.")
         for step in task["plan"]:
             print("  step    " + step)
+        for command in self.commands:
+            print("  step    run " + command)
+        if not self.commands:
+            print("  step    stop after one try. There's no command in `backticks` under # Done when to check it with")
         for item in task.get("decisions", []):
             label, source = item["label"], self.settled.get(item["label"])
             if source:
@@ -263,7 +277,7 @@ class Run:
         self.settled = {}
         for item in task.get("decisions", []):
             label = item["label"]
-            values = {value.strip() for value in re.findall(rf"^[^\w\n]*{label}[^\w\n]*:(.*)$", self.goal, re.I | re.M)}
+            values = labelled(self.goal, label)
             self.decided[label], self.settled[label] = item["default"], None
             if not values:
                 if item["document"] in self.was_read:
@@ -271,6 +285,8 @@ class Run:
                 continue
             self.settled[label] = ""
             value = exact(values.pop()) if len(values) == 1 else ""
+            if "*" not in item["choices"]:
+                value = value.replace("`", "")
             choice = next((name for name, pattern in item["choices"].items() if re.fullmatch(pattern, value, re.I)), None)
             if value and choice is not None:
                 # "*" keeps the learner's own words.
@@ -326,16 +342,16 @@ def main(argv):
     if not git("rev-parse", "--is-inside-work-tree"):
         print("agent: run me inside a Git repository, so you can see and undo what I change", file=sys.stderr)
         return 2
+    tasks = json.loads(read(TASKS) or "[]")
+    if argv[0] == "plan" and not any("plan" in task for task in tasks):
+        print("I can't plan this job, and nothing has been changed. Use agent run, then read the diff.")
+        return 2
     brief_path = os.path.abspath(argv[1])
     texts = [read(path) for path in argv[1::2]]
     if None in texts:
         print(f"agent: can't read {argv[1::2][texts.index(None)]}", file=sys.stderr)
         return 2
     os.chdir(git("rev-parse", "--show-toplevel"))
-    tasks = json.loads(read(TASKS) or "[]")
-    if argv[0] == "plan" and not any("plan" in task for task in tasks):
-        print("I can't plan this job, and nothing has been changed. Use agent run, then read the diff.")
-        return 2
     print(f"Reading {argv[1]}")
     run = Run(texts[0], texts[1] if len(texts) > 1 else "")
     result = run.plan(tasks) if argv[0] == "plan" else run.work(tasks)

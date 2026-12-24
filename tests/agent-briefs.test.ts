@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { missions } from "../src/content";
 import { projectFiles } from "../src/content/fixtures";
 import agentSource from "../src/content/agent/agent.py?raw";
+import { LIBRARY_PY } from "../src/relay/checks";
 
 const byId = (id: string) => missions.find(m => m.id === id)!;
 let pyodide: PyodideInterface;
@@ -36,7 +37,8 @@ for folder in ("/usr/local/lib/outpost/drafts", ROOT + "/.git"):
 
 def start(files, root_setup):
     os.chdir("/")
-    shutil.rmtree(ROOT)
+    shutil.rmtree(ROOT, ignore_errors=True)
+    shutil.rmtree("/usr/local/lib/outpost/drafts", ignore_errors=True)
     for path, text in json.loads(files).items():
         write(f"{ROOT}/{path}", text)
     os.makedirs(ROOT + "/.git")
@@ -83,23 +85,25 @@ def program(command, cwd=None):
     return Ran(out.getvalue())
 
 def grade(source):
-    failed = []
+    # check and expect are the machine's own, so failures say what a learner reads.
+    _RUN["checks"].clear()
     def read(path):
         path = re.sub(r"^~/[\w-]+", ROOT, path)
         return open(path).read() if os.path.exists(path) else None
-    def check(label, passed, hint=""):
-        if not passed:
-            failed.append(label)
     exec(source, {"re": re, "read": read, "check": check, "run": program, "commits": lambda _: [1, 2],
-                  "expect": lambda label, got, want, hint="": check(label, got == want),
+                  "expect": expect,
                   "changed": lambda _: [], "staged": lambda _: []})
-    return json.dumps(failed)
+    return json.dumps([c for c in _RUN["checks"] if not c["passed"]])
 `;
 
 beforeAll(async () => {
   pyodide = await loadPyodide({ packageCacheDir: "public/pyodide" });
   pyodide.globals.set("agent_source", agentSource);
   pyodide.runPython(STAND_INS);
+  // The library as a whole needs the machine's accounts and terminal.
+  const helpers = LIBRARY_PY.match(/^def _value[\s\S]*?(?=^def _emit)/m);
+  expect(helpers).not.toBeNull();
+  pyodide.runPython('_RUN = {"checks": [], "hidden": False}\n' + helpers![0]);
 });
 
 const call = (name: string, ...args: string[]) => pyodide.globals.get(name)(...args) as string;
@@ -107,13 +111,14 @@ function begin(id: string, extra: Record<string, string> = {}) {
   const mission = byId(id);
   call("start", JSON.stringify({ ...projectFiles(mission.project), ...extra }), mission.rootSetup);
 }
-const failures = (id: string) => JSON.parse(call("grade", byId(id).checks)) as string[];
+const report = (id: string) => JSON.parse(call("grade", byId(id).checks)) as { label: string; detail: string }[];
+const failures = (id: string) => report(id).map(c => c.label);
 const heredoc = (id: string, path: string) => byId(id).setup.split(`cat > ${path} <<'EOF'\n`)[1].split("\nEOF\n")[0] + "\n";
 
 describe("agree-the-plan", () => {
   const id = "agree-the-plan";
-  const ORDER = "Weak stations keep the order of the file", EMPTY = "A calm morning still prints a line";
-  const SETTLED = "A plan had nothing left to assume", AGREED = "You ran the agent with the agreed brief";
+  const ORDER = "The weak stations are listed the way the crew needs", EMPTY = "A calm morning prints what the crew needs";
+  const SETTLED = "A plan had nothing left to assume", AGREED = "Your last run used an agreed brief";
   const doc = "# Context\n\nRead `docs/morning.md`.\n";
   const right = "Order: file\nWhen empty: No weak stations";
   const withLines = (lines: string, end = "") => heredoc(id, "~/brief.md").replace("# Limits", () => `${lines}\n\n# Limits`) + "\n" + end;
@@ -139,11 +144,27 @@ describe("agree-the-plan", () => {
     expect((call("program", "python3 -m signalboard data.csv --weak") as unknown as { out: string }).out).toBe(before.out);
   });
 
+  test("the checks don't give the answers away", () => {
+    setUp();
+    const leaks = /Expected \[|No weak stations|order of the file|file order|same order|Order: file/i;
+    const untouched = report(id);
+    expect(untouched.map(c => c.label)).toEqual([SETTLED, AGREED, ORDER, EMPTY]);
+    brief(withLines(""));
+    const said = plan() + run();
+    for (const { label, detail } of [...untouched, ...report(id)]) expect(`${label} ${detail}`).not.toMatch(leaks);
+    expect(said).not.toMatch(leaks);
+    expect(untouched.map(c => c.detail).join(" ")).toContain("docs/morning.md");
+  });
+
   test.each<[string, string, string?]>([
     ["file order", right],
     ["the map", "Order: map\nWhen empty: `No weak stations`"],
     ["a longer way to say it", "Order: same order as the file\nWhen empty: print `No weak stations`"],
     ["bold labels", "**Order:** file order\n**When empty**: \"No weak stations\""],
+    ["bold labels, colon inside", "**Order:** file\n**When empty:** \"No weak stations\"."],
+    ["bold values", "Order: **file**\nWhen empty: **`No weak stations`**"],
+    ["numbers", "1. Order: file\n2. **When empty:** No weak stations"],
+    ["the name of the data file", "Order: same as `data.csv`\nWhen empty: No weak stations."],
     ["a list", "- Order: `file`\n- When empty: `No weak stations`."],
     ["small letters in the labels", "order: file.\nwhen empty: No weak stations"],
     ["an explanation beside it", right + "\n\nIt's never sorted by level, because the crew follows the map. Don't print an empty page."],
@@ -161,6 +182,8 @@ describe("agree-the-plan", () => {
     ["weakest first", "Order: weakest first\nWhen empty: No weak stations", [ORDER]],
     ["nothing", "Order: file\nWhen empty: nothing", [EMPTY]],
     ["another line", "Order: file\nWhen empty: no weak stations", [EMPTY]],
+    ["a full stop in quotes", 'Order: file\nWhen empty: "No weak stations."', [EMPTY]],
+    ["not that line", "Order: file\nWhen empty: don't print `No weak stations`", [EMPTY], doc],
     ["both wrong, with the document", "Order: weakest first\nWhen empty: nothing", [ORDER, EMPTY], doc],
   ])("does what it's told and fails on the result: %s", (_, lines, expected, end) => {
     setUp();
@@ -173,6 +196,9 @@ describe("agree-the-plan", () => {
   test.each<[string, string, string?]>([
     ["alphabetical", "Order: alphabetical\nWhen empty: No weak stations"],
     ["a reversed file, with the document", "Order: file, reversed\nWhen empty: No weak stations", doc],
+    ["a file in backticks, reversed", "Order: `file`, reversed\nWhen empty: No weak stations", doc],
+    ["the other choice in backticks", "Order: weakest first (not `file`)\nWhen empty: No weak stations"],
+    ["two marked words", "Order: `file` or `map`, reversed\nWhen empty: No weak stations"],
     ["not the file", "Order: not the file\nWhen empty: No weak stations"],
     ["two orders", right + "\nOrder: weakest first"],
     ["no value", "Order:\nWhen empty: No weak stations", doc],
@@ -183,6 +209,12 @@ describe("agree-the-plan", () => {
     expect(plan()).toContain("I can't read the Order line under # Goal. It can say file, map or weakest first.");
     run();
     expect(failures(id)).toContain(SETTLED);
+  });
+
+  test("quotes around only part of a line stay", () => {
+    setUp();
+    brief(withLines('Order: file\nWhen empty: "none" or "nothing"'));
+    expect(plan()).toContain('follow  When empty: "none" or "nothing"\n');
   });
 
   test("words outside the labelled lines settle nothing", () => {
@@ -215,6 +247,24 @@ describe("agree-the-plan", () => {
     expect(failures(id)).toEqual([]);
   });
 
+  test("a later run without a plan or a command replaces an earlier good one", () => {
+    setUp();
+    brief(withLines("Order: weakest first\nWhen empty: nothing"));
+    plan();
+    run();
+    const bare = withLines(right).replace("`pytest -q`", "pytest -q");
+    brief(bare);
+    run();
+    expect(report(id)).toEqual([{ label: AGREED, detail: expect.stringContaining("`pytest -q` in backticks under # Done when"), passed: false, hidden: false }]);
+    expect(plan()).toContain("There's no command in `backticks` under # Done when");
+    run();
+    expect(failures(id)).toEqual([AGREED]);
+    brief(withLines(right));
+    expect(plan()).toContain("step    run pytest -q");
+    run();
+    expect(failures(id)).toEqual([]);
+  });
+
   test("a change made by hand isn't an agent run", () => {
     setUp();
     brief(withLines(right));
@@ -233,6 +283,8 @@ describe("agree-the-plan", () => {
 });
 
 test("agent plan turns down a job without a plan and leaves no trace", () => {
+  begin("agree-the-plan");
+  expect(call("agent", "plan", "/home/ranger/missing.md")).toContain("can't read");
   for (const id of ["name-the-document", "limit-what-it-reads"]) {
     // Those setups write their tasks as JSON, which is all this needs.
     const tasks = byId(id).rootSetup.match(/agent-tasks\.json <<'JSON'\n([\s\S]*?)\nJSON/)?.[1];
@@ -241,6 +293,7 @@ test("agent plan turns down a job without a plan and leaves no trace", () => {
     call("write", "/usr/local/lib/outpost/agent-tasks.json", tasks!);
     call("write", "/home/ranger/brief.md", "# Goal\n\nPrint `no reading` for watches with no reading.\n\n# Context\n\nRead `README.md`.\n");
     expect(call("agent", "plan", "/home/ranger/brief.md")).toBe("I can't plan this job, and nothing has been changed. Use agent run, then read the diff.\nexit 2");
+    expect(call("agent", "plan", "/home/ranger/missing.md")).toContain("I can't plan this job");
     expect(pyodide.runPython('os.path.exists(ROOT + "/.git/agent-log.jsonl")')).toBe(false);
   }
 });
@@ -270,6 +323,9 @@ describe("write-useful-feedback", () => {
     ["a bold pair", note(ten, `**${tenPair}**`)],
     ["bold labels, colon inside", note().replace(/^(\w+):/gm, "**$1:**")],
     ["bold labels, colon outside", note().replace(/^(\w+):/gm, "**$1**:")],
+    ["a numbered list", note().split("\n").map((line, i) => i < 4 ? `${i + 1}. ${line}` : line).join("\n")],
+    ["a quoted command", note(ten, tenPair, 'run "pytest -q"')],
+    ["a bold command", note(ten, tenPair, "Run **pytest -q**")],
     ["a list", note("`" + ten + "`", "`('Rope, 10 mm', 2100)`", "add a test, then run `pytest -q`", "`proving/results.py`").replace(/^(\w+):/gm, "- $1:")],
     ["python3 -m pytest", note(ten, tenPair, "python3 -m pytest")],
     ["a sentence after the command", note(ten, tenPair, "`pytest`, with a test for that line")],
@@ -304,6 +360,7 @@ describe("write-useful-feedback", () => {
     ["a line that works", note("Blue rope,2200", '("Blue rope", 2200)'), "It gives a line that goes wrong"],
     ["echo", note(ten, tenPair, "echo pytest"), CHECK],
     ["echo in backticks", note(ten, tenPair, "run `echo pytest -q`"), CHECK],
+    ["echo in quotes", note(ten, tenPair, 'run "echo pytest"'), CHECK],
     ["installing pytest", note(ten, tenPair, "pip install pytest"), CHECK],
     ["python3 without -m", note(ten, tenPair, "python3 pytest -q"), CHECK],
     ["the program", note(ten, tenPair, "python3 -m proving results.csv"), CHECK],

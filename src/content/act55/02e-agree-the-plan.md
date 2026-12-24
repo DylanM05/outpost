@@ -84,8 +84,7 @@ def attempt(order, empty):
 tasks = [{
     "goal": "weak",
     "plan": ["read signalboard/__main__.py and signalboard/board.py",
-             "add --weak to signalboard/__main__.py, using is_weak from board.py",
-             "run pytest -q"],
+             "add --weak to signalboard/__main__.py, using is_weak from board.py"],
     "decisions": [
         {"label": "Order", "assume": "list the weakest station first", "default": "weakest first",
          "can_say": "file, map or weakest first",
@@ -152,17 +151,21 @@ import json
 repo = "~/signal-board"
 runs = [json.loads(line) for line in (read(repo + "/.git/agent-log.jsonl") or "").splitlines()]
 settled = [i for i, r in enumerate(runs) if r["result"] == "planned" and not r["assumed"]]
-done = [i for i, r in enumerate(runs) if r["result"] == "checked"]
+tries = [i for i, r in enumerate(runs) if r["result"] in ("checked", "claimed", "stopped")]
+latest = runs[tries[-1]] if tries else {"result": "none", "text": ""}
 check("A plan had nothing left to assume", settled,
       "Run agent plan ~/brief.md. Settle what it assumes in ~/brief.md, using docs/morning.md, and plan again.")
-check("You ran the agent with the agreed brief",
-      done and any(i < done[-1] and runs[i]["text"].strip() == runs[done[-1]]["text"].strip() for i in settled),
+check("Your last run used an agreed brief",
+      latest["result"] == "checked" and any(i < tries[-1] and runs[i]["text"].strip() == latest["text"].strip() for i in settled),
+      "Your last run had no command to check its work. Put `pytest -q` in backticks under # Done when, then plan and run again."
+      if latest["result"] == "claimed" else
       "Run agent plan ~/brief.md until it assumes nothing. Then run agent run ~/brief.md without changing the brief.")
 def weak(file):
     return run(f"python3 -m signalboard {file} --weak", cwd=repo).out.splitlines()
-expect("Weak stations keep the order of the file", weak("data.csv"), ["Cape         19.5%  WEAK", "South hut    12.0%  WEAK"],
-       "docs/morning.md says which order the crew follows. Put it on the Order: line, then plan and run again.")
-expect("A calm morning still prints a line", weak("calm.csv"), ["No weak stations"], "docs/morning.md has the exact line. Put it after When empty:, then plan and run again.")
+expect("The weak stations are listed the way the crew needs", weak("data.csv"), ["Cape         19.5%  WEAK", "South hut    12.0%  WEAK"],
+       "Compare the list with docs/morning.md. Correct the brief if you need to, then plan and run again.", reveal=False)
+expect("A calm morning prints what the crew needs", weak("calm.csv"), ["No weak stations"],
+       "Try calm.csv and compare the result with docs/morning.md. Correct the brief if you need to, then plan and run again.", reveal=False)
 check("The change is committed", len(commits(repo)) > 1 and not changed(repo) and not staged(repo), "Read git diff, then commit.")
 ```
 
