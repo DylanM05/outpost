@@ -87,11 +87,15 @@ jobs:
         id: missions
         if: ${{ !cancelled() && steps.machine.outcome == 'success' }}
         run: bash .forgejo/scripts/run-suite.sh missions 90m
+      - name: Check wrong and unusual answers on the relay
+        id: answers
+        if: ${{ !cancelled() && steps.missions.outcome == 'success' }}
+        run: bash .forgejo/scripts/run-suite.sh answers 35m
       - name: Retain the tested image for a matching merge
-        if: ${{ success() && steps.scan.outcome == 'success' && steps.missions.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
+        if: ${{ success() && steps.scan.outcome == 'success' && steps.answers.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
         run: bash .forgejo/scripts/verified-image.sh retain "${{ steps.package.outputs.image }}"
       - name: Replace the live service only for current main
-        if: ${{ success() && steps.scan.outcome == 'success' && (steps.package.outputs.reused == 'true' || steps.missions.outcome == 'success') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ success() && steps.scan.outcome == 'success' && (steps.package.outputs.reused == 'true' || steps.answers.outcome == 'success') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           REUSED: ${{ steps.package.outputs.reused }}
         run: bash .forgejo/scripts/deploy.sh "${{ steps.package.outputs.image }}"
