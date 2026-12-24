@@ -67,6 +67,7 @@ def exact(text):
     """A value without the marks around all of it, or a full stop after them."""
     text = re.sub(r"^(print|say|show)\s+", "", text.strip(), flags=re.I)
     text = text[:-1].rstrip() if text.endswith(".") else text
+    text = re.sub(r"^[\u201c\u2018]([^\u201c\u201d]+)[\u201d\u2019]$", r"\1", text)
     while True:
         around = re.fullmatch(r"(\*\*|__|[*_`\"'])(.+)\1", text)
         if not around or around.group(1) in around.group(2):
@@ -256,7 +257,7 @@ class Run:
         for command in self.commands:
             print("  step    run " + command)
         if not self.commands:
-            print("  step    stop after one try. There's no command in `backticks` under # Done when to check it with")
+            print("  step    stop after one try. There's no command under # Done when, such as `pytest -q` in backticks")
         for item in task.get("decisions", []):
             label, source = item["label"], self.settled.get(item["label"])
             if source:

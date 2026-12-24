@@ -71,7 +71,7 @@ const wrong: [string, string, string, string][] = [
 
 // Wordings of the brief and of the feedback are covered by agent-briefs.test.ts, without the machine.
 valid.push(["agree-the-plan", "a run too early, then the right way round", "cd signal-board\nagent run ~/brief.md\ngit restore .\ncd ~\n" + byId("agree-the-plan").solution]);
-wrong.push(["agree-the-plan", "a brief that was never planned", swap("agree-the-plan", ["agent plan ~/brief.md\nagent run", "agent run"]), "You ran the agent with the agreed brief"]);
+wrong.push(["agree-the-plan", "a brief that was never planned", swap("agree-the-plan", ["agent plan ~/brief.md\nagent run", "agent run"]), "Your last run used an agreed brief"]);
 
 // A log from before runs recorded what the agent may change.
 const olderLog = `cat > ~/old.py <<'EOF'
@@ -91,8 +91,9 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
   beforeAll(async () => { machine = await startMachine(); }, 120_000);
   afterAll(() => machine?.destroy());
 
-  async function play(id: string, script: string, answer = "") {
+  async function play(id: string, script: string, answer = "", label = "") {
     const mission = byId(id);
+    if (label) expect(mission.checks + mission.hiddenChecks, "a check with this name").toContain(label);
     await machine.reset();
     if (mission.rootSetup.trim()) await runSetup(machine, mission.rootSetup, true);
     await machine.call(seedCode(mission.project, projectFiles(mission.project), true));
@@ -114,6 +115,6 @@ describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
     expect(await play(id, script, answers[label])).toEqual([]);
   }, 600_000);
   test.each(wrong)("%s rejects %s", async (id, _, script, label) => {
-    expect(await play(id, script)).toContain(label);
+    expect(await play(id, script, "", label)).toContain(label);
   }, 600_000);
 });

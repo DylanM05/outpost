@@ -162,6 +162,7 @@ describe("agree-the-plan", () => {
     ["a longer way to say it", "Order: same order as the file\nWhen empty: print `No weak stations`"],
     ["bold labels", "**Order:** file order\n**When empty**: \"No weak stations\""],
     ["bold labels, colon inside", "**Order:** file\n**When empty:** \"No weak stations\"."],
+    ["curly quotes", "Order: “file”\nWhen empty: “No weak stations”."],
     ["bold values", "Order: **file**\nWhen empty: **`No weak stations`**"],
     ["numbers", "1. Order: file\n2. **When empty:** No weak stations"],
     ["the name of the data file", "Order: same as `data.csv`\nWhen empty: No weak stations."],
@@ -256,7 +257,7 @@ describe("agree-the-plan", () => {
     brief(bare);
     run();
     expect(report(id)).toEqual([{ label: AGREED, detail: expect.stringContaining("`pytest -q` in backticks under # Done when"), passed: false, hidden: false }]);
-    expect(plan()).toContain("There's no command in `backticks` under # Done when");
+    expect(plan()).toContain("There's no command under # Done when, such as `pytest -q` in backticks");
     run();
     expect(failures(id)).toEqual([AGREED]);
     brief(withLines(right));
