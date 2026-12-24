@@ -7,7 +7,7 @@ import { allMissions } from "../src/content";
 import { projectFiles } from "../src/content/fixtures";
 import { checkCode, loadWorkspaceCode, projectStartCode, runSetup, saveWorkspaceCode, seedCode, withProjectStart, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
-import { machineBuilt, startMachine } from "./relay-support";
+import { machineBuilt, shareTests, startMachine } from "./relay-support";
 
 const terminalMissions = allMissions.filter((m) => m.kind === "terminal");
 
@@ -34,6 +34,7 @@ function commandsOf(solution: string): string[] {
 }
 
 describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
+  shareTests();
   let machine: RelayMachine;
   beforeAll(async () => {
     machine = await startMachine();
@@ -100,7 +101,7 @@ describe.skipIf(!machineBuilt)("terminal missions on the relay machine", () => {
     if (mission.id === "keep-the-data") {
       expect(solved).toContainEqual(expect.objectContaining({ label: "search ice", hidden: true }));
     }
-  }, 300_000);
+  }, 600_000);
 
   it("prove it rejects five happy-path tests", async () => {
     const mission = terminalMissions.find(m => m.id === "prove-it-with-tests")!;

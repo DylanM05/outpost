@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
 
 const preview = process.env.OUTPOST_UI_URL;
@@ -5,7 +6,8 @@ const local = "http://127.0.0.1:4398";
 
 export default defineConfig({
   testDir: "./e2e",
-  workers: 1,
+  workers: Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
+  fullyParallel: true,
   forbidOnly: true,
   reporter: "list",
   timeout: 45_000,

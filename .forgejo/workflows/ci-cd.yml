@@ -79,23 +79,15 @@ jobs:
         id: core
         if: ${{ !cancelled() && steps.scan.outcome == 'success' && steps.package.outputs.reused == 'false' }}
         run: bash .forgejo/scripts/run-suite.sh core 15m
-      - name: Test the relay machine
-        id: machine
+      - name: Test the relay and play every terminal mission
+        id: relay
         if: ${{ !cancelled() && steps.core.outcome == 'success' }}
-        run: bash .forgejo/scripts/run-suite.sh machine 5m
-      - name: Play every terminal mission on the relay
-        id: missions
-        if: ${{ !cancelled() && steps.machine.outcome == 'success' }}
-        run: bash .forgejo/scripts/run-suite.sh missions 90m
-      - name: Check wrong and unusual answers on the relay
-        id: answers
-        if: ${{ !cancelled() && steps.missions.outcome == 'success' }}
-        run: bash .forgejo/scripts/run-suite.sh answers 60m
+        run: bash .forgejo/scripts/run-suite.sh relay 90m
       - name: Retain the tested image for a matching merge
-        if: ${{ success() && steps.scan.outcome == 'success' && steps.answers.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
+        if: ${{ success() && steps.scan.outcome == 'success' && steps.relay.outcome == 'success' && github.event_name == 'push' && github.ref != 'refs/heads/main' }}
         run: bash .forgejo/scripts/verified-image.sh retain "${{ steps.package.outputs.image }}"
       - name: Replace the live service only for current main
-        if: ${{ success() && steps.scan.outcome == 'success' && (steps.package.outputs.reused == 'true' || steps.answers.outcome == 'success') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ success() && steps.scan.outcome == 'success' && (steps.package.outputs.reused == 'true' || steps.relay.outcome == 'success') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           REUSED: ${{ steps.package.outputs.reused }}
         run: bash .forgejo/scripts/deploy.sh "${{ steps.package.outputs.image }}"
