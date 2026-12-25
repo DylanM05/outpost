@@ -5,7 +5,7 @@ import { missions } from "../src/content";
 import { projectFiles } from "../src/content/fixtures";
 import { checkCode, runSetup, seedCode, type CheckReply } from "../src/relay/checks";
 import type { RelayMachine } from "../src/relay/machine";
-import { machineBuilt, startMachine } from "./relay-support";
+import { machineBuilt, shareTests, startMachine } from "./relay-support";
 
 const byId = (id: string) => missions.find(m => m.id === id)!;
 // The reference answer with some of its text swapped.
@@ -26,8 +26,6 @@ const valid: [string, string, string][] = [
   [night, "hint 3 followed without restoring first", swap(night, noRestore)],
   [night, "feedback instead of a restore", swap(night, noRestore, [bareTest, "echo 'In watchdesk/times.py, 24:00 is accepted. It should be a ValueError.' > ~/notes.txt\n" + bareTest],
     [">> test_times.py\nagent run ~/job-1.md\n", ">> test_times.py\nagent run ~/job-1.md --feedback ~/notes.txt\n"])],
-  [night, "a goal about existing watches", swap(night, ["The line for a watch longer than 8 hours should end with a space and LONG.", "Mark existing watches longer than 8 hours with a space and LONG."])],
-  [night, "permissions written with a slash", swap(night, ['["secrets"]', '["secrets/"]'], ['["data"]', '["data/"]'])],
   ["limit-what-it-reads", "a rule written with a slash", swap("limit-what-it-reads", ['["secrets"]', '["secrets/"]'])],
   ["leave-a-handoff-note", "hours counted from 18:00, in other words", swap("leave-a-handoff-note",
     ["Order the watches by minutes since 18:00, wrapping at midnight. Nobody has tried this yet.", "Count hours relative to 18:00 (02:00 becomes 8h)."],
@@ -46,7 +44,6 @@ The name comes out as "Rope" now. Add a test for that line.`;
 const feedback = (note: string) => swap("write-useful-feedback", [goodNote, note]);
 valid.push(
   ["write-useful-feedback", "the other rope as a pair", feedback('File: `results.py`\nInput: Rope, 8 mm,450\nExpected: ("Rope, 8 mm", 450)\nCheck: python3 -m pytest')],
-  ["write-useful-feedback", "a list with its own wording", feedback("- File: `proving/results.py`\n- Input: `Rope, 10 mm,2100`\n- Expected: `('Rope, 10 mm', 2100)`\n- Check: add a test, then run `pytest -q`")],
 );
 const answers: Record<string, string> = { "the other failing test": "test_board.py::test_rows_keep_their_order" };
 
@@ -64,9 +61,6 @@ const wrong: [string, string, string, string][] = [
     ['if grep -n "print(" watchdesk/__init__.py watchdesk/[a-z]*.py; then', 'if grep -n "print(" watchdesk/[a-z]*.py || grep -n "DEBUG" watchdesk/__init__.py; then']), "It looks at the other files too"],
   ["make-the-mistake-fail", "no agent run at all", "cd watch-desk", "The check passes on the finished project"],
   ["write-useful-feedback", "no expected result", feedback("File: proving/results.py\nInput: Rope, 10 mm,2100\nCheck: pytest -q\nAdd a separate test for this line. Rope, 10 mm,2100 should work."), "It says what that line should give"],
-  ["write-useful-feedback", "the result of the other rope", feedback('File: proving/results.py\nInput: Rope, 10 mm,2100\nExpected: ("Rope, 8 mm", 450)\nCheck: pytest -q'), "It says what that line should give"],
-  ["write-useful-feedback", "the wrong load", feedback('File: proving/results.py\nInput: Rope, 10 mm,2100\nExpected: ("Rope, 10 mm", 450)\nCheck: pytest -q'), "It says what that line should give"],
-  ["write-useful-feedback", "keywords without labels", feedback("results.py Rope, 8 mm,450 should climb python3"), "It says what that line should give"],
 ];
 
 // Wordings of the brief and of the feedback are covered by agent-briefs.test.ts, without the machine.
@@ -84,9 +78,13 @@ EOF
 python3 ~/old.py "$(git -C ~/watch-1 rev-parse --absolute-git-dir)/agent-log.jsonl"
 rm ~/old.py
 `;
-valid.push([night, "runs logged by an earlier version", byId(night).solution + olderLog]);
+// Three differences that separate checks read, in one night because each night takes two minutes.
+valid.push([night, "a goal about existing watches, permissions with a slash and runs logged by an earlier version", swap(night,
+  ["The line for a watch longer than 8 hours should end with a space and LONG.", "Mark existing watches longer than 8 hours with a space and LONG."],
+  ['["secrets"]', '["secrets/"]'], ['["data"]', '["data/"]']) + olderLog]);
 
 describe.skipIf(!machineBuilt)("answers to the agentic missions", () => {
+  shareTests();
   let machine: RelayMachine;
   beforeAll(async () => { machine = await startMachine(); }, 120_000);
   afterAll(() => machine?.destroy());

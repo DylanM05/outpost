@@ -25,7 +25,22 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-async function run(language: Language, code: string, checks: string, hidden = "", setup = "", subject = ""): Promise<RunResult> {
+// Several tests ask for the same run: a mission's starters are often identical,
+// and two tests look at its solution. Keep the results for one mission at a time.
+const recent = new Map<string, Promise<RunResult>>();
+let recentMission = "";
+
+function run(language: Language, code: string, checks: string, hidden = "", setup = "", subject = ""): Promise<RunResult> {
+  const mission = JSON.stringify([language, checks, setup, subject]);
+  if (mission !== recentMission) recent.clear();
+  recentMission = mission;
+  const key = JSON.stringify([code, hidden]);
+  const result = recent.get(key) ?? runFresh(language, code, checks, hidden, setup, subject);
+  recent.set(key, result);
+  return result;
+}
+
+async function runFresh(language: Language, code: string, checks: string, hidden: string, setup: string, subject: string): Promise<RunResult> {
   if (language === "c") {
     clang ??= loadClang();
     return runCMission(await clang, code, checks, hidden, setup);
