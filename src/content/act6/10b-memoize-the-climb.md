@@ -27,25 +27,20 @@ count_climbs(4)  # 7
 
 ## Concept
 
-**Top-down dynamic programming (memoization)** keeps the natural recursive structure and adds a dictionary (`memo`) that caches every computed result:
+**Top-down dynamic programming (memoization)** keeps the natural recursive structure and adds a dictionary (`memo`) that caches every computed result. Here is `ways` from the last mission with a memo:
 
 ```python
-def count_climbs(n, memo=None):
+def ways(n, memo=None):
     if memo is None:
         memo = {}
-    if n < 0:
-        return 0
-    if n == 0:
+    if n <= 1:
         return 1
-    if n in memo:
-        return memo[n]
-    memo[n] = (
-        count_climbs(n - 1, memo)
-        + count_climbs(n - 2, memo)
-        + count_climbs(n - 3, memo)
-    )
+    if n not in memo:
+        memo[n] = ways(n - 1, memo) + ways(n - 2, memo)
     return memo[n]
 ```
+
+Your climb has a third hop size, so it also needs an answer for negative `n`.
 
 Python creates a default argument once when it defines the function. A default of `memo={}` would share results across independent calls. Use `None` and create a fresh dictionary on the first call, then pass it to each recursive call.
 

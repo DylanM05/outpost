@@ -28,7 +28,7 @@ A `Quadtree(x, y, w, h, capacity=4, max_depth=8)` represents the inclusive box `
     - `ne`: `(x + hw, y, hw, hh)`
     - `sw`: `(x, y + hh, hw, hh)`
     - `se`: `(x + hw, y + hh, hw, hh)`
-  - Insert into the first child whose bounds contain `(px, py)` (note: points sitting on the center seam belong to the first matching child so no point is duplicated!).
+  - Insert into the first child whose bounds contain `(px, py)` (note: points sitting on the center seam belong to the first matching child so no point is duplicated!). Halving floats can round a child’s far edge just short of the parent’s. If no child contains the point, store it in this node.
 - **`query_rect(rx, ry, rw, rh)`:**
   - If the node's box does not overlap `(rx, ry, rw, rh)`, prune immediately and return `[]`.
   - Collect all stored points inside `[rx, rx + rw] x [ry, ry + rh]` plus results from any children, returning **sorted** `entity_id`s.
@@ -153,7 +153,9 @@ class Quadtree:
         for child in self.children:
             if child.insert(entity_id, px, py):
                 return True
-        return False
+        # Rounding can leave the parent's far edge outside every child.
+        self.points.append((entity_id, px, py))
+        return True
 
     def _collect(self, rx, ry, rw, rh, out):
         if not self._overlaps(rx, ry, rw, rh):

@@ -81,6 +81,8 @@
   cursor: pointer;
   transition: transform .16s, background .16s, border-color .16s;
 }
+/* The hidden legend is the first child, so a lone last path has an even place. */
+.paths label:last-child:nth-child(even) { grid-column: 1 / -1; }
 .paths label:hover, .intake .choice:hover { border-color: #7992a9; transform: translateY(-2px); }
 .paths label:has(:checked), .intake .choice:has(:checked), .intake .avatar-option.selected {
   background: #302b25; border-color: var(--signal); box-shadow: inset 0 0 0 1px var(--signal); color: #ffe8bf;

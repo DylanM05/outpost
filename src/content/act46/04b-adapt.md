@@ -19,7 +19,7 @@ Write `lift(convert)`. Return a function that takes an iterable of readings and 
 
 ## Concept
 
-A higher-order function can change the kind of input another function accepts. The lifted call handles traversal. The original conversion only needs to understand one value. Keeping traversal inside the returned function makes the adapter reusable with new batches.
+A higher-order function can change the kind of input another function accepts. The lifted call handles traversal. The original conversion only needs to understand one value. A list comprehension such as `[abs(n) for n in numbers]` builds a new list by calling a function on each item. Keeping traversal inside the returned function makes the adapter reusable with new batches.
 
 ## Hints
 

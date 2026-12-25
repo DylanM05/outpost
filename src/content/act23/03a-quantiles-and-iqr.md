@@ -15,6 +15,8 @@ A single broken sensor reading of `99999` ruins the arithmetic mean and standard
 
 A percentile may fall between two samples. Halfway between 10 and 20 is 15, even though the original data never contained 15.
 
+A value outside the fences is unusual. That alone does not make it wrong. Find out what caused it before you delete it.
+
 ## Objective
 
 Implement `quantile(values, q)` and `iqr_summary(values)`.

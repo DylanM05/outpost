@@ -27,7 +27,7 @@ Algorithm over `data: bytes`:
 3. Fold carries while `total >> 16`: `total = (total & 0xFFFF) + (total >> 16)`.
 4. Take the 16-bit one's complement: `~total & 0xFFFF`.
 
-Beautiful property: if you append the 2-byte big-endian checksum to the packet and recompute `internet_checksum(packet_with_checksum)`, the result is always `0x0000` (all ones before complement -> zero after complement)!
+For even-length data, append the 2-byte big-endian checksum and compute the checksum again. The result is `0x0000`. With odd-length data the appended bytes land in the wrong halves of their words, so pad the data first.
 
 ## Hints
 
@@ -80,6 +80,7 @@ expect("handles odd-length payloads with zero pad", lambda: get("verify_checksum
 ```python
 expect("detects single-bit flip", lambda: get("verify_checksum")(b"hello!", get("internet_checksum")(b"hello ")), False)
 expect("empty bytes checksum is 0xFFFF", lambda: get("internet_checksum")(b""), 0xFFFF)
+expect("odd-length data is padded on the right", lambda: get("internet_checksum")(b"ABC"), 0x7BBD)
 ```
 
 ## Solution
@@ -101,4 +102,4 @@ def verify_checksum(data, checksum):
 
 ## Restored
 
-One's-complement checksums catch corrupted headers and payloads across every packet on the wire.
+The checksum now catches common corruption on the wire. It misses some, such as two swapped words, so links and applications add stronger checks.

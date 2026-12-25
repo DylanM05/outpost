@@ -17,7 +17,7 @@ A boolean `AND` index can't tell `"low battery"` apart from `"battery voltage is
 Write a class `PositionalIndex`:
 
 - Tokenize words with `re.findall(r"[a-z0-9]+", text.lower())` (0-indexed word positions).
-- `index_doc(self, doc_id, text)` — stores `self._postings[term][doc_id] = [positions...]` for every term in `text`.
+- `index_doc(self, doc_id, text)` — stores `self._postings[term][doc_id] = [positions...]` for every term in `text`. Assume each `doc_id` is indexed once. To support updates, you would first remove its old positions, as in the previous mission.
 - `search_phrase(self, phrase)` — tokenizes `phrase` into `[t0, t1, ..., tk]`. Return `[]` if empty. Otherwise return a sorted list of `doc_id`s where there exists a starting position `p` such that `t0` occurs at `p`, `t1` occurs at `p + 1`, ..., and `tk` occurs at `p + k`!
 
 ```python

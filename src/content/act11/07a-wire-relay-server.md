@@ -26,7 +26,7 @@ Implement a class `RawHTTPServer`:
   - Registers `handler(request) -> (status_code, body, headers_dict)` for exact `(method.upper(), path)`.
   - `request` passed to `handler` is `{"method", "path", "query", "headers", "body"}`, where `path` is the portion of `target` before `"?"` and `query` is the query string after `"?"` (or `""`).
 - `handle_stream(self, raw_bytes)` -> `bytes`:
-  - Parses back-to-back complete HTTP/1.1 requests from `raw_bytes` (supporting `Content-Length` and `Transfer-Encoding: chunked`, requiring `Host`, rejecting `CL + TE` together, rejecting bad request lines / header names / conflicting `Content-Length`).
+  - Parses back-to-back complete HTTP/1.1 requests from `raw_bytes` (supporting `Content-Length` and `Transfer-Encoding: chunked`, requiring exactly one `Host` line, rejecting `CL + TE` together, rejecting bad request lines / header names / conflicting `Content-Length`).
   - For each valid parsed request:
     - If `_parse_one` raises `_Incomplete`, stop and return the responses so far.
     - If `(method, path)` matches a registered handler: call it inside `try ... except Exception:` (returning `500 Internal Server Error` with body `b"Internal Server Error"` if the handler raises!).
@@ -78,6 +78,9 @@ def _serialize(status_code, body=b"", headers=None):
         if k.lower() != "content-length":
             clean[k] = v
     clean["Content-Length"] = str(len(raw_body))
+    if status_code == 204:
+        raw_body = b""
+        del clean["Content-Length"]
     lines = [f"HTTP/1.1 {status_code} {reason}"]
     for k in sorted(clean, key=lambda s: s.lower()):
         lines.append(f"{k}: {clean[k]}")
@@ -114,6 +117,8 @@ def _parse_headers(lines):
         key = name.lower()
         val = value.strip(" \t")
         if key in headers:
+            if key == "host":
+                raise ValueError("more than one Host header")
             if key == "content-length":
                 if headers[key] != val:
                     raise ValueError("conflicting Content-Length")
@@ -132,7 +137,7 @@ def _decode_chunked_at(raw, start):
         if crlf == -1:
             raise _Incomplete()
         size_bytes = raw[pos:crlf].split(b";", 1)[0].strip()
-        if not size_bytes or size_bytes.startswith((b"+", b"-")):
+        if not size_bytes or any(c not in b"0123456789abcdefABCDEF" for c in size_bytes):
             raise ValueError("invalid chunk size")
         try:
             size = int(size_bytes, 16)
@@ -259,6 +264,20 @@ def test_bad_request_stops_stream():
     )
 
 expect("malformed CL+TE request emits 400 Connection: close and halts stream", test_bad_request_stops_stream, (True, True, True))
+
+def test_two_hosts(second):
+    srv = Srv()
+    srv.route("GET", "/ok", lambda req: (200, "fine", {}))
+    good = b"GET /ok HTTP/1.1\r\nHost: kr\r\n\r\n"
+    resp = srv.handle_stream(good + b"GET /ok HTTP/1.1\r\nHost: kr\r\n" + second + b"\r\n\r\n" + good)
+    return (
+        resp.count(b"HTTP/1.1 200 OK") == 1,
+        resp.count(b"HTTP/1.1 400 Bad Request") == 1,
+        b"Connection: close\r\n" in resp,
+    )
+
+expect("two different Host lines get a 400 and end the stream", lambda: test_two_hosts(b"Host: other"), (True, True, True), "The supplied _parse_headers rejects a second Host line. An older draft may still join the two values.")
+expect("two matching Host lines get a 400 and end the stream", lambda: test_two_hosts(b"host: kr"), (True, True, True), "The supplied _parse_headers rejects a second Host line. An older draft may still join the two values.")
 
 def test_utf8_content_length():
     srv = Srv()

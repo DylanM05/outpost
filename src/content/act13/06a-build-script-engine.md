@@ -140,6 +140,15 @@ def inf_loop():
     except RuntimeError:
         return True
 check("infinite loop trips max_steps RuntimeError", inf_loop)
+def raises(kind, script):
+    try:
+        get("run_script")(script)
+        return False
+    except kind:
+        return True
+check("reading an undefined variable raises NameError", lambda: raises(NameError, "print(ghost);"))
+check("unclosed block raises SyntaxError", lambda: raises(SyntaxError, "if (1) { print(1);"))
+check("missing semicolon raises SyntaxError", lambda: raises(SyntaxError, "let x = 1"))
 ```
 
 ## Solution

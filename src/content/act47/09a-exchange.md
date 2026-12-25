@@ -73,6 +73,10 @@ expect("Redirect",outcome(&http.Response{StatusCode:302},nil),"http")
 expect("Service unavailable",outcome(&http.Response{StatusCode:503},nil),"http")
 expect("Error takes priority",outcome(&http.Response{StatusCode:200},opFmt.Errorf("failed policy")),"transport")
 expect("No content",outcome(&http.Response{StatusCode:204},nil),"ok")
+
+expect("Plain success",outcome(&http.Response{StatusCode:200},nil),"ok")
+expect("Last success code",outcome(&http.Response{StatusCode:299},nil),"ok")
+expect("First redirect code",outcome(&http.Response{StatusCode:300},nil),"http")
 ```
 
 ## Solution

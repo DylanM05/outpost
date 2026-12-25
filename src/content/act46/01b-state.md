@@ -19,7 +19,7 @@ Write `record(log, turbine, speed)`. The log maps turbine names to lists of inte
 
 ## Concept
 
-A pure transformation produces a result from its arguments without changing data visible to the caller. A shallow dictionary copy shares nested lists. Use a dictionary comprehension to copy each inner list as well. It is safe to modify a new list that belongs only to the new result.
+A pure transformation produces a result from its arguments without changing data visible to the caller. A shallow dictionary copy shares nested lists. Copy each inner list as well. A loop can do it, or a **dictionary comprehension**, which builds a dictionary in one expression: `{name: len(name) for name in names}` maps each name to its length. It is safe to modify a new list that belongs only to the new result.
 
 ## Hints
 

@@ -8,6 +8,12 @@ interface Prompt {
 }
 
 export const placement: Record<TrackId, [Prompt, Prompt, Prompt]> = {
+  // Agentic work builds on Python and tests, so it checks those.
+  agents: [
+    { code: "def limit(level):\n    return min(level, 80)\n\nprint(limit(95))", answer: "80", why: "min returns the smaller value, so 95 is held at 80." },
+    { code: "def longest(names):\n    return max(names, key=len)\n\ntry:\n    print(longest([]))\nexcept ValueError:\n    print('no names')", answer: "no names", why: "max raises ValueError for an empty list. The handler prints the message." },
+    { code: "def dedupe(items):\n    return list(dict.fromkeys(items))\n\nassert dedupe([2, 2]) == [2]\nprint(dedupe([3, 1, 3]) == [1, 3])", answer: "False", why: "The assertion passes. dict.fromkeys keeps the first-seen order, so the result is [3, 1]." },
+  ],
   c: [
     { code: '#include <stdio.h>\nint main(void) {\n    int pairs = 9 / 2;\n    printf("%d\\n", pairs);\n    return 0;\n}', answer: "4", why: "Integer division discards the fractional part of 4.5." },
     { code: '#include <stdio.h>\nint main(void) {\n    int cells[] = {1, 4, 7};\n    int *p = &cells[1];\n    *p += 3;\n    printf("%d\\n", cells[1]);\n    return 0;\n}', answer: "7", why: "p points at the second cell. Adding 3 through the pointer changes 4 to 7." },

@@ -11,7 +11,7 @@ skills: js-web-apis, js-validation-auth, js-reactive-ui
 
 ## Briefing
 
-Tie **JS II (*The module bay*)** together in `class MiniApp`: an Express-style router with Koa-style async middleware, Web Crypto HS256 JWT route guards, schema-validated JSON mutations into an immutable reactive store, and XSS-safe virtual-DOM HTML rendering!
+Tie **JS II (*The module bay*)** together in `class MiniApp`: an Express-style router with Koa-style async middleware, Web Crypto HS256 JWT route guards, JSON requests that update an immutable reactive store, and XSS-safe virtual-DOM HTML rendering!
 
 ## Concept
 
@@ -29,7 +29,7 @@ Implement `class MiniApp`:
 - **`render(vnode)`:** renders `{ tag, props, children }` trees (and strings/numbers/arrays/null/booleans) into XSS-escaped HTML strings with sorted attributes!
 - **`async handle(req)`** where `req` is `{ method, path, headers = {}, body, nowSec = 0 }`:
   - Creates context `ctx = { req, method, pathname, params: {}, query, body: req.body, user: null, res: null, app: this }`.
-  - If `headers.authorization` (case-insensitive) starts with `"Bearer "`, verifies the JWT with `verifyToken(token, nowSec)` and sets `ctx.user` to the payload (or `null` if invalid/expired).
+  - Header names are case-insensitive, so accept `Authorization` and `authorization`. If the value starts with `"Bearer "`, verifies the JWT with `verifyToken(token, nowSec)` and sets `ctx.user` to the payload (or `null` if invalid/expired).
   - Runs all registered middlewares in onion order, ending at route dispatch (which sets `ctx.res = await handler(ctx)`, or `405` if path matched another method, or `404` if unmatched — unless an earlier middleware already short-circuited and set `ctx.res`!).
   - Returns `ctx.res`.
 
@@ -94,6 +94,35 @@ class MiniApp {
 ## Checks
 
 ```javascript
+await expect("Route requests and tell 404 from 405", async () => {
+  const app = new (get("MiniApp"))({ jwtSecret: "k" });
+  app.route("GET", "/bays/:id", async (ctx) => ({ status: 200, body: ctx.params.id }));
+  const found = await app.handle({ method: "GET", path: "/bays/7" });
+  const wrong = await app.handle({ method: "POST", path: "/bays/7" });
+  const missing = await app.handle({ method: "GET", path: "/docks" });
+  return [found, wrong.status, missing.status];
+}, [{ status: 200, body: "7" }, 405, 404]);
+
+expect("Notify subscribers only when a value changes", () => {
+  const app = new (get("MiniApp"))({ jwtSecret: "k", initialState: { count: 0 } });
+  const seen = [];
+  app.subscribe((state) => seen.push(state.count));
+  app.setState({ count: 1 });
+  app.setState({ count: 1 });
+  app.setState((state) => ({ count: state.count + 1 }));
+  return seen;
+}, [1, 2]);
+
+await expect("Sign a token and read it back until it expires", async () => {
+  const app = new (get("MiniApp"))({ jwtSecret: "k" });
+  const token = await app.signToken({ sub: "ada", exp: 10 });
+  return [await app.verifyToken(token, 9), await app.verifyToken(token, 10)];
+}, [{ sub: "ada", exp: 10 }, null]);
+
+expect("Render escaped HTML", () => new (get("MiniApp"))({ jwtSecret: "k" }).render({
+  tag: "p", props: { title: 'a"b' }, children: ["1 < 2", null],
+}), '<p title="a&quot;b">1 &lt; 2</p>');
+
 await expect("handles JWT auth middleware, parameterized mutations, store updates, and XSS-safe SSR", async () => {
   const App = get("MiniApp");
   const app = new App({ jwtSecret: "top-secret", initialState: { notes: [] } });

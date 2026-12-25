@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Filter `nums = sorted(v for v in values if v is not None)` and compute `med = nums[n // 2]` (odd) or `(nums[n // 2 - 1] + nums[n // 2]) / 2` (even).
+1. Sort the real readings first. An even count has two middle values.
+2. Filter `nums = sorted(v for v in values if v is not None)` and compute `med = nums[n // 2]` (odd) or `(nums[n // 2 - 1] + nums[n // 2]) / 2` (even).
 
 ## Starter
 

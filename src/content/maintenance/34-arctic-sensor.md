@@ -11,7 +11,7 @@ prerequisite: heavier-is-slower
 
 ## Briefing
 
-Standard `Sensor` units report raw Celsius readings. Outdoor `HeatedSensor` units inherit from `Sensor`, store a `heater_offset`, and adjust their reading by subtracting the offset.
+Standard `Sensor` units report raw Celsius readings. Outdoor `HeatedSensor` units inherit from `Sensor`, store an `offset`, and adjust their reading by subtracting the offset.
 
 ## Objective
 

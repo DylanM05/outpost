@@ -15,6 +15,8 @@ Do colder ridge temperatures correlate with higher battery draw? **Pearson's `r`
 
 A constant series has zero spread. There is no defined correlation to estimate in that case, so the exercise specifies a convention for reporting it.
 
+NumPy and pandas return `nan` for a constant series. This exercise uses `0.0`. Correlation also says nothing about cause. Two readings can rise together because a third thing drives both.
+
 ## Objective
 
 Implement `pearson_r(xs, ys)` and `correlation_matrix(columns)`.
@@ -23,7 +25,7 @@ Implement `pearson_r(xs, ys)` and `correlation_matrix(columns)`.
    - Requires equal lengths `n >= 2` (else raise `ValueError`).
    - Compute means `mean_x, mean_y`, centered deviations `dx_i = x_i - mean_x`, `dy_i = y_i - mean_y`.
    - `denom = sqrt(sum(dx_i²) × sum(dy_i²))`.
-   - If `denom == 0` (either series is constant), return `0.0`.
+   - If either series is constant, return `0.0`. Compare its smallest and largest values. Rounding in the mean can leave `denom` slightly above zero.
    - Else return `sum(dx_i × dy_i) / denom`.
 2. **`correlation_matrix(columns)`:**
    - `columns` is a dict `{col_name: list_of_numbers}` (all lists equal length `>= 2`).
@@ -106,7 +108,7 @@ def pearson_r(xs, ys):
         ssx += dx * dx
         ssy += dy * dy
     denom = math.sqrt(ssx * ssy)
-    if denom == 0.0:
+    if min(xs) == max(xs) or min(ys) == max(ys) or denom == 0.0:
         return 0.0
     return max(-1.0, min(1.0, num / denom))
 

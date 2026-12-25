@@ -50,6 +50,20 @@ This finale unites every piece of a modern storage engine:
 - **WAL + CRC32 framing** (`Journal desk`) -> durability & torn-tail crash safety
 - **Memtable + SSTables + Bloom filters + k-way compaction** (`Memtable rack`) -> fast sequential writes, skipped disk reads, clean tombstone reclamation
 
+`recover` is a **class method**. You call it on the class, and Python passes the class as the first argument, `cls`. Use it to build and return a new instance:
+
+```python
+class Tank:
+    def __init__(self, liters):
+        self.liters = liters
+
+    @classmethod
+    def from_text(cls, text):
+        return cls(int(text))
+
+Tank.from_text("40").liters  # 40
+```
+
 ## Hints
 
 1. Use `json.dumps({"op": "PUT", "key": key, "value": value}).encode("utf-8")` wrapped in `len4 + crc4 + payload` for WAL frames.

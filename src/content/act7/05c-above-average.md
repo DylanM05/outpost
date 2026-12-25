@@ -29,19 +29,19 @@ depots_without_shipments(conn)  # ["South Pass"]
 A **subquery** is a `SELECT` wrapped in parentheses inside another query:
 
 ```sql
-SELECT sku
-FROM supplies
-WHERE quantity > (SELECT AVG(quantity) FROM supplies)
-ORDER BY sku ASC
+-- The drones with the longest range
+SELECT name
+FROM drones
+WHERE range_km = (SELECT MAX(range_km) FROM drones)
 ```
 
 And to check membership against another table:
 
 ```sql
+-- The pilots who have never flown
 SELECT name
-FROM depots
-WHERE id NOT IN (SELECT depot_id FROM shipments WHERE depot_id IS NOT NULL)
-ORDER BY name ASC
+FROM pilots
+WHERE id NOT IN (SELECT pilot_id FROM flights WHERE pilot_id IS NOT NULL)
 ```
 
 With `x NOT IN (1, NULL)`, a match on 1 gives `FALSE` and every other value gives `UNKNOWN`. Neither passes a `WHERE` filter. Exclude nulls from the subquery or use `NOT EXISTS`.

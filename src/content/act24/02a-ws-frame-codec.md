@@ -9,11 +9,15 @@ skills: websockets
 
 ## Briefing
 
-Once upgraded, WebSockets talk in lightweight binary frames: a 2-byte header carrying `FIN`, `opcode` (`1` = text, `2` = binary, `8` = close, `9` = ping, `10` = pong), a `MASK` bit, variable-length payload size (`<126`, `126` + 2-byte uint16, or `127` + 8-byte uint64), an optional 4-byte XOR mask key (mandatory for client-to-server frames!), and the payload.
+Once upgraded, WebSockets talk in lightweight binary frames: a 2-byte header carrying `FIN`, `opcode` (`0` = continuation of a split message, `1` = text, `2` = binary, `8` = close, `9` = ping, `10` = pong), a `MASK` bit, variable-length payload size (`<126`, `126` + 2-byte uint16, or `127` + 8-byte uint64), an optional 4-byte XOR mask key (mandatory for client-to-server frames!), and the payload.
 
 ## Concept
 
 Frame length counts bytes. A character outside ASCII may need several bytes. Try testing a payload just below a length boundary and one exactly on it.
+
+`struct.pack("!H", 300)` writes 300 as two bytes, largest byte first. `"!Q"` writes eight bytes. `struct.unpack` returns a tuple, so take its first item.
+
+This decoder accepts frames with or without a mask because it can serve either side. A real server must close the connection when a client sends an unmasked frame.
 
 ## Objective
 
@@ -99,6 +103,25 @@ def _extended_64_and_truncated():
         trunc_err = True
     return (frame[1], len(dec["payload"]), dec["consumed"], trunc_err)
 expect("handles 64-bit extended length (127) and rejects truncated frames", _extended_64_and_truncated, (127, 70000, 70010, True))
+def _length_forms():
+    sizes = [(get("encode_ws_frame")(2, b"x" * n)[1], len(get("encode_ws_frame")(2, b"x" * n)) - n) for n in (125, 126, 65535, 65536)]
+    return sizes, [len(get("decode_ws_frame")(get("encode_ws_frame")(2, b"x" * n))["payload"]) for n in (125, 126, 65535, 65536)]
+expect("uses the shortest length form at each boundary", _length_forms, ([(125, 2), (126, 4), (126, 4), (127, 10)], [125, 126, 65535, 65536]))
+def _cut_short(data):
+    try:
+        get("decode_ws_frame")(data)
+    except ValueError:
+        return True
+    return False
+for data in [b"", b"\x81", b"\x81\x7e\x01", b"\x81\x7f\x00\x00", b"\x81\x82\x01\x02"]:
+    check(f"a frame cut off after {len(data)} bytes raises ValueError", lambda: _cut_short(data))
+def _bad_mask():
+    try:
+        get("encode_ws_frame")(1, b"hi", mask_key=b"abc")
+    except ValueError:
+        return True
+    return False
+check("a mask key must be four bytes", _bad_mask)
 ```
 
 ## Solution

@@ -33,6 +33,8 @@ class Crate:
 
 Without one, objects are only equal to themselves: two separately made drones are never `==`, even with the same name. Defining `__eq__` lets your class decide what "the same" means for it. Here, two records with the same name are the same drone.
 
+This short version expects `other` to be a crate too. `crate == None` would stop with an `AttributeError`, because `None` has no label. Test for `None` with `is None`, which never calls `__eq__`. Library code often checks the type first and returns `NotImplemented` for anything else.
+
 Anything built on `==` follows: `in`, a list's `count()` and `remove()`, and `!=`, which Python works out as the opposite of `__eq__`.
 
 One side effect: a class that defines `__eq__` can no longer be put in a set or used as a dictionary key, unless it also defines another special method, `__hash__`. Keep drones in lists.

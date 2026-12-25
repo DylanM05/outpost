@@ -16,6 +16,15 @@ async function submitPython(page: Page, source: string) {
   await page.getByRole("button", { name: /^Submit/ }).click();
 }
 
+async function chooseAgenticWork(page: Page) {
+  await page.locator('input[name="track"][value="agents"]').check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  // The next step scrolls to the top and focuses its heading a frame later.
+  // On a phone, a click before then can miss.
+  await expect(page.getByRole("heading", { name: "How much have you coded?" })).toBeFocused();
+  await page.locator('input[name="experience"][value="small-programs"]').check();
+}
+
 test("skipping the guide leaves the station header and mission in view", async ({ page }) => {
   await startGame(page);
   await expect(page.getByRole("banner")).toBeInViewport({ ratio: 0.99 });
@@ -107,4 +116,27 @@ test("a returning beginner unlocks the Survey office and can restore that progre
   await expect(title).toBeVisible();
   await page.reload();
   await expect(title).toBeVisible();
+});
+
+test("starting with Agentic work keeps Continue on that path", async ({ page }) => {
+  await page.goto("/");
+  await chooseAgenticWork(page);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Continue will take you through Agentic work")).toBeVisible();
+  await page.locator("form.intake button[type=submit]").click();
+  await expect.poll(() => page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("outpost.save") ?? "{}");
+    return [save.currentMission, save.profile?.route];
+  })).toEqual(["follow-one-run", "off"]);
+
+  // Someone who then turns the route on keeps it when they redo setup.
+  await page.evaluate(() => {
+    const { profile: _, ...save } = JSON.parse(localStorage.getItem("outpost.save")!);
+    localStorage.setItem("outpost.save", JSON.stringify({ ...save, profile: null, routeChoice: "job-ready" }));
+  });
+  await page.reload();
+  await chooseAgenticWork(page);
+  // Their engineer exists already, so experience is the last step.
+  await page.locator("form.intake button[type=submit]").click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("outpost.save")!).profile?.route)).toBe("job-ready");
 });

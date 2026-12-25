@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `max(min_rep, min(max_rep, math.ceil(current * (util / target_util))))`.
+1. Work out the ideal count, round it up, and only then apply the limits.
+2. Use `max(min_rep, min(max_rep, math.ceil(current * (util / target_util))))`.
 
 ## Starter
 

@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change the signature to `function getProp<T, K extends keyof T>(obj: T, key: K): T[K]`.
+1. A plain `string` could be any key. Which type describes only the keys of `T`?
+2. Change the signature to `function getProp<T, K extends keyof T>(obj: T, key: K): T[K]`.
 
 ## Starter
 

@@ -26,7 +26,7 @@ For a named brief, Submit also runs the original acceptance tests from *Build th
 
 ## Concept
 
-A tag names one commit forever. A lightweight tag is just a name. An annotated tag (`git tag -a v1.0 -m "First release"`) also records who tagged it, when and why, which is what teams use for releases. Check it with `git show v1.0`.
+A tag stays on one commit while your branch moves on. Once other people use a release, leave its tag alone and make a new one for the next version. A lightweight tag is just a name. An annotated tag (`git tag -a v1.0 -m "First release"`) also records who tagged it, when and why, which is what teams use for releases. Check it with `git show v1.0`.
 
 Submit grades a fresh copy of the commit `v1.0` points at. Run `git status` before you tag: anything it lists isn't in the release.
 
@@ -139,9 +139,15 @@ git tag -a v1.0 -m "First release"
 
 ## Restored
 
-Your project ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it. This is the last stop on the job-ready route.
+Your project ships as `v1.0`. You chose a project, planned it, built it, proved it with tests and released it.
 
-Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag. Check the Station Atlas for any main road stops you skipped. For more practice with databases, try SQL I.
+Your project is saved in this browser. Choose **Download files** above the terminal to keep a copy, with its Git history and the `v1.0` tag.
+
+To show it to someone, put it online. Unzip the download, create an empty repository on a code hosting site and open a terminal in the project folder. Run `git remote add origin` followed by the repository’s address, then `git push -u origin main` and `git push origin v1.0`. A branch push leaves the tag behind, so the tag needs its own.
+
+The last stop on the job-ready route is The hiring desk. You’ll practise presenting a project and explaining one of its decisions, then try some interview exercises. The same README sections will suit the tool you just shipped.
+
+Check the Station Atlas for any main road stops you skipped.
 
 ## Explain
 

@@ -1,7 +1,7 @@
 ---
 id: this-and-classes
 language: javascript
-title: Build ES6 classes with private fields, getters, and bound callbacks
+title: Build classes with private fields, getters, and bound callbacks
 system: Closure deck
 symbol: instrument
 scene: tests
@@ -10,9 +10,20 @@ skills: js-closures-classes
 
 ## Briefing
 
-One of JavaScript's sharpest edges is dynamic `this` binding: if you pass `station.record` directly as a callback (`events.forEach(station.record)`), `this` becomes `undefined` in strict mode! Modern ES6 classes combine **private `#fields`**, **getters**, and **arrow methods** (or `.bind(this)`) to keep methods safe when detached.
+One of JavaScript's sharpest edges is dynamic `this` binding: if you pass `station.record` directly as a callback (`events.forEach(station.record)`), `this` becomes `undefined` in strict mode! JavaScript classes combine **private `#fields`**, **getters**, and **arrow methods** (or `.bind(this)`) to keep methods safe when detached.
 
 ## Concept
+
+`new Tank(5)` creates an object and runs the class's `constructor`. Inside the class, `this` is that object. A field that starts with `#` is private to the class, and a `get` method is read like a property, without parentheses:
+
+```javascript
+class Tank {
+  #liters = 0;
+  constructor(liters) { this.#liters = liters; }
+  get level() { return this.#liters; }
+}
+new Tank(5).level; // 5
+```
 
 A detached method loses the receiver supplied by a call like `bank.charge(5)`. An arrow field captures the instance during construction. Binding the method in the constructor also preserves the receiver.
 
@@ -32,7 +43,9 @@ Implement `class BatteryBank`:
 
 ## Hints
 
-1. Defining `charge = (amount) => { ... }` as an arrow class field automatically binds `this` to the instance even when passed as `[10, 20].forEach(bank.charge)`!
+1. What is `this` when `bank.charge` is stored in a variable and called without `bank.` in front?
+2. An arrow function keeps the `this` of the place where it was written. A class field is written in the instance.
+3. Bound the new charge with `Math.min` when charging and `Math.max` when draining.
 
 ## Starter: guided
 
@@ -167,4 +180,4 @@ class BatteryBank {
 
 ## Restored
 
-The closure deck now builds encapsulated ES6 classes whose methods stay safely bound even when passed as callbacks.
+The closure deck now builds encapsulated classes whose methods stay safely bound even when passed as callbacks.

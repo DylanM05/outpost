@@ -2,7 +2,7 @@
 id: sql-upsert-on-conflict
 kind: code
 language: sql
-title: Ingest telemetry idempotently with INSERT ... ON CONFLICT DO UPDATE
+title: Insert or update telemetry with INSERT ... ON CONFLICT DO UPDATE
 system: Mutation gate
 symbol: equipment
 scene: tests
@@ -29,10 +29,11 @@ Write an upsert script that:
 - In SQLite, `INSERT INTO target (cols...) SELECT ..., 1 FROM source WHERE true ON CONFLICT(key_col) DO UPDATE SET ... WHERE ...` performs an atomic **upsert** (note that `WHERE true` on the `SELECT` disambiguates the parser before `ON CONFLICT`).
 - Inside `DO UPDATE`, the special table qualifier `excluded.<col>` refers to the row that was proposed for insertion, while `telemetry.<col>` refers to the existing row already in the table.
 - Adding `WHERE excluded.ts >= telemetry.ts` to `DO UPDATE` turns a conflicting row with an older timestamp into a safe no-op!
+- This script is not idempotent. Loading the same batch twice adds to `sample_count` twice, because an equal timestamp is accepted. To make retries safe, record which batches or messages you have already processed.
 
 ## Hints
 
-1. Use `INSERT INTO telemetry (sensor_id, reading, ts, sample_count) SELECT sensor_id, reading, ts, 1 FROM incoming_telemetry WHERE true ON CONFLICT(sensor_id) DO UPDATE SET ...`.
+1. Write the plain `INSERT ... SELECT` first. What should `sample_count` be for a sensor nobody has seen before?
 2. In `DO UPDATE SET`, update `reading = excluded.reading, ts = excluded.ts, sample_count = telemetry.sample_count + 1 WHERE excluded.ts >= telemetry.ts`.
 3. Finish with `SELECT sensor_id, reading, ts, sample_count FROM telemetry ORDER BY sensor_id ASC;`.
 
@@ -132,6 +133,13 @@ expect(
         ["SN-03", 310, 180, 1],
     ],
 )
+
+def _test_sorted_report():
+    conn.execute("DELETE FROM incoming_telemetry")
+    conn.execute("INSERT INTO incoming_telemetry (batch_seq, sensor_id, reading, ts) VALUES (6, 'SN-00', 50, 10)")
+    return [row[0] for row in run_user_sql()]
+
+expect("sorts a newly inserted sensor into place", _test_sorted_report, ["SN-00", "SN-01", "SN-02", "SN-03"])
 ```
 
 ## Solution

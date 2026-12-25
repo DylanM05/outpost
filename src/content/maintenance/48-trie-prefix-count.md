@@ -15,7 +15,7 @@ Radio dispatch wants to know how many registered callsigns share a given prefix 
 
 ## Objective
 
-Write `count_with_prefix(words, prefix)`. Build a prefix trie from `words` (deduplicating repeated words), walk down `prefix`, and return the count of distinct words in `words` that start with `prefix`.
+Write `count_with_prefix(words, prefix)`. Build a prefix trie from `words` (deduplicating repeated words), walk down `prefix`, and return the count of distinct words in `words` that start with `prefix`. Don't use `startswith()`.
 
 ```python
 count_with_prefix(["kestrel", "kelvin", "kite", "beacon"], "ke")  # 2
@@ -49,6 +49,7 @@ expect('count_with_prefix(words, "z")', lambda: get("count_with_prefix")(words, 
 ```python
 expect("empty prefix counts all distinct words", lambda: get("count_with_prefix")(words, ""), 4)
 expect("empty word list returns 0", lambda: get("count_with_prefix")([], "k"), 0)
+check("walks the trie instead of using startswith()", lambda: not uses("startswith"), "Follow the prefix one letter at a time through the trie.")
 ```
 
 ## Solution

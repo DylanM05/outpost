@@ -15,6 +15,8 @@ When data is heavily skewed (like API latencies or revenue per user), normal-dis
 
 A resample has the same length as the original data. Sampling with replacement means one observation can appear twice and another can be absent. A shuffle alone cannot produce that variation.
 
+Resampling cannot invent values you never observed. Intervals from a small sample are often too narrow, and extreme statistics such as the maximum or a high percentile suffer most.
+
 ## Objective
 
 Implement `bootstrap_ci(values, stat_fn, n_resamples=500, ci=0.95, seed=42)`.

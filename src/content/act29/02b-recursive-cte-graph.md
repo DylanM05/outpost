@@ -25,10 +25,11 @@ Write a `WITH RECURSIVE` query against `relay_tree` that starts at `node_id = 'C
 - A recursive CTE has two parts joined by `UNION ALL`:
   1. **Anchor member:** selects the starting root row(s) (`WHERE node_id = 'CORE'`, with `0 AS depth` and `node_id AS path`).
   2. **Recursive member:** joins the table (`relay_tree child`) to the CTE itself (`ON child.parent_id = tree.node_id`), incrementing `tree.depth + 1` and concatenating `tree.path || '->' || child.node_id`.
+- The query stops when a step finds no new rows. A tree always ends. If the links could form a loop, `UNION ALL` would keep going, so you'd add a limit such as `WHERE tree.depth < 100`.
 
 ## Hints
 
-1. Start with `WITH RECURSIVE tree AS (SELECT node_id, 0 AS depth, node_id AS path FROM relay_tree WHERE node_id = 'CORE' UNION ALL ...)`.
+1. Write the anchor first: the one row with depth 0. What is its path?
 2. In the recursive step, join `relay_tree c JOIN tree t ON c.parent_id = t.node_id` and select `c.node_id, t.depth + 1, t.path || '->' || c.node_id`.
 3. Select `node_id, depth, path FROM tree ORDER BY depth ASC, node_id ASC;`.
 
@@ -129,6 +130,12 @@ expect(
         ["R7", 4, "CORE->R1->R4->R6->R7"],
     ],
 )
+
+def _test_sibling_order():
+    conn.execute("INSERT INTO relay_tree (node_id, parent_id) VALUES ('R0', 'R2')")
+    return [row[0] for row in run_user_sql() if row[1] == 2]
+
+expect("sorts nodes at the same depth by node_id", _test_sibling_order, ["R0", "R3", "R4", "R5"])
 ```
 
 ## Solution

@@ -25,7 +25,7 @@ Each node in a trie is a dictionary mapping each next character to its child dic
 {"C": {"A": {"T": {"*": True}, "R": {"*": True}}}}
 ```
 
-Checking whether a word exists walks one dictionary lookup per letter: `O(L)` time where `L` is the length of the word, no matter how many thousands of callsigns are stored! And noticing `"*"` tells `"KET"` apart from `"KESTREL"`, even though `"KET"` is a prefix of `"KESTREL"`.
+Checking whether a word exists walks one dictionary lookup per letter: `O(L)` time where `L` is the length of the word, no matter how many thousands of callsigns are stored! The `"*"` marker also tells a whole word from a prefix: the path `C`, `A` exists here, but `"CA"` was never added, so its node has no `"*"`.
 
 ## Hints
 

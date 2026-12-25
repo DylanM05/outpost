@@ -25,7 +25,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `struct.pack("!H", code)` and `struct.unpack("!H", payload[:2])[0]` for the 16-bit big-endian status code.
+1. The first two bytes are always the code and the rest is text. The `struct` module handles two-byte integers.
+2. Use `struct.pack("!H", code)` and `struct.unpack("!H", payload[:2])[0]` for the 16-bit big-endian status code.
 
 ## Starter
 

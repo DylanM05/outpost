@@ -33,7 +33,7 @@ r.dispatch({"method": "GET", "path": "/supplies/FUEL-1"})
 
 Separating **routing** (matching URLs, methods, and serializing responses) from **handlers** (business logic) keeps an API easy to grow and test.
 
-One subtle case to handle cleanly: the root path `"/"`! `"".split("/")` gives `[""]`, and `"/".strip("/")` is `""`, so make sure `"/"` matches `"/"` and does **not** accidentally match `"/health"` (both have `len(strip("/").split("/")) == 1` if you aren't careful!). Split cleanly:
+One subtle case to handle cleanly: the root path `"/"`! `"".split("/")` gives `[""]`, and `"/".strip("/")` is `""`. A plain split therefore gives `"/"` one empty segment, and a pattern such as `"/{sku}"` would match it with an empty `sku`. Split cleanly:
 
 ```python
 def _segments(path):
@@ -42,6 +42,16 @@ def _segments(path):
 ```
 
 With `_segments`, `"/"` is `[]` (length 0), while `"/health"` is `["health"]` (length 1).
+
+**In a real project** the framework brings the router, and you register a handler with a decorator. In FastAPI it looks like this:
+
+```python
+@app.get("/supplies/{sku}")
+def show_supply(sku: str):
+    return {"sku": sku}
+```
+
+Flask writes the same path as `/supplies/<sku>`. Both do what your `Router` does: match the path, pass in the parameters, and answer `404` or `405` when nothing fits.
 
 ## Hints
 

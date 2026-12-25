@@ -16,7 +16,7 @@ Workers claim pending tasks from `job_queue` by updating `status` from `'pending
 
 ## Objective
 
-Use one `UPDATE` with `RETURNING` to claim pending critical jobs. Return the `job_id` and new `status` of each job you changed.
+Use one `UPDATE` with `RETURNING` to claim the jobs in the `'critical'` queue whose status is `'pending'`, setting their status to `'running'`. Return the `job_id` and new `status` of each job you changed.
 
 ## Concept
 

@@ -10,7 +10,7 @@ skills: protobuf-grpc, reading-code
 
 ## Briefing
 
-JSON serializes the integer `150` as three ASCII characters `"150"` (or fixed 64-bit binary wastes 8 bytes). **Protocol Buffers** uses **Base-128 varints**: 7 payload bits per byte (least-significant group first), with the top bit (`0x80`) set to `1` if more bytes follow!
+JSON writes the integer `150` as three ASCII characters. A fixed 64-bit integer takes eight bytes for any value. **Protocol Buffers** uses **Base-128 varints**: 7 payload bits per byte (least-significant group first), with the top bit (`0x80`) set to `1` if more bytes follow!
 
 ## Objective
 
@@ -18,15 +18,16 @@ Trace the Base-128 varint encoder below and predict **every line it prints**.
 
 ## Concept
 
-For `n = 150` (`0b10010110`):
-- First 7 bits: `150 & 0x7f = 0b0010110 = 22`; `150 >> 7 = 1` (nonzero -> set continuation bit `0x80`: `22 | 0x80 = 150 = 0x96`).
-- Remaining bits: `1` (final byte -> continuation bit `0`: `0x01`).
-- Result: `96 01` (2 bytes!).
-- Meanwhile `n = 1` takes just `01` (1 byte), and `n = 127` takes `7f` (1 byte), whereas `n = 128` spills to `80 01` (2 bytes)!
+Take `n = 150`, or `0b10010110`.
+- The low seven bits are `0b0010110`, which is 22. Shifting right by seven leaves 1, so more bytes follow. Set the top bit: `22 | 0x80` is 150, or `0x96`.
+- The remaining value is 1. Nothing follows it, so the last byte is `0x01`.
+- The result is `96 01`.
 
 ## Hints
 
-1. Check `encode_varint(1)` (`01`), `encode_varint(127)` (`7f`), `encode_varint(128)` (`80 01`), and `encode_varint(300)` (`300 = 0b10_0101100` -> low 7 bits `0b0101100 = 44`, `44 | 128 = 172 = 0xac`; high bits `2 = 0x02` -> `ac 02`).
+1. Seven bits hold values up to 127. Which of the four inputs fit in one byte?
+2. For a larger value, find the low seven bits first. Then add 128 to that byte because another one follows.
+3. The low seven bits of 300 are `300 - 256`. The `:02x` format prints each byte as two hexadecimal digits.
 
 ## Program
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-suite=${1:?Expected core, machine or missions}
+suite=${1:?Expected core or relay}
 echo "Starting $suite tests with $(node --version)"
 test -s public/vm/manifest.json
 test -s public/vm/fs.json
@@ -32,13 +32,15 @@ for attempt in range(100):
 print("Desktop display ready")
 PY
     "$OUTPOST_DATA_PYTHON" -c 'import pygame, pandas, pyarrow, polars'
-    args=(--maxWorkers=2 --exclude tests/relay-machine.test.ts --exclude tests/relay-content.test.ts)
+    # Tests that boot the relay machine are slow and have their own suites.
+    # Name them relay-*.test.ts to keep them out of this one.
+    args=(--maxWorkers=2 --exclude 'tests/relay-*.test.ts')
     ;;
-  machine|missions)
-    file=tests/relay-machine.test.ts
-    if [[ $suite == missions ]]; then file=tests/relay-content.test.ts; fi
+  relay)
+    # Several machines at once. The reporter checks that every test passed.
     # A failed emulator can cause every later test to time out in turn.
-    args=(--bail=1 --no-file-parallelism "$file" --reporter=./.forgejo/scripts/relay-progress.mjs)
+    exec npx vitest run --config vitest.relay.config.ts --bail=1 \
+      --reporter=default --reporter=./.forgejo/scripts/relay-progress.mjs
     ;;
   *) echo "Unknown suite: $suite" >&2; exit 2 ;;
 esac

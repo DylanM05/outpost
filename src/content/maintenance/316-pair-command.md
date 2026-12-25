@@ -26,7 +26,7 @@ The tag and value must come from the same key in the mapped type.
 ## Hints
 
 1. Index the mapped object by keyof M to obtain a union.
-2. Run the visible examples again after your change.
+2. `{ [K in keyof M]: { kind: K; value: M[K] } }[keyof M]` builds one object type per key, then joins them into a union.
 
 ## Starter
 

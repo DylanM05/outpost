@@ -25,9 +25,9 @@ python3 -m weatherpost report data/ridge.csv --since 2026-12-03
 ```
 
 1. Show only 3 and 4 December for that example. Without the option, keep all four days. Keep the daily figures and warnings.
-2. Put `since(readings, day)` in `weatherpost/readings.py`. Return a list of readings from that date onward, including the day itself, in their original order. Use it before summarizing the days.
+2. Put `since(readings, day)` in `weatherpost/readings.py`. `day` is a `YYYY-MM-DD` string. Return a list of readings from that date onward, including the day itself, in their original order. Use it before summarizing the days.
 3. Reject a bad date like `12/03` with exit code 2 and an error about the date.
-4. Add a test with a name starting with `test_since_` in a `test_*.py` file beside the existing tests. All tests must pass.
+4. Add a test with a name starting with `test_since_` in a `test_*.py` file beside the existing tests. It must fail if `since` keeps every reading or drops the starting day. Write it as a plain function with no parameters. The checker calls it directly, so pytest fixtures won't work here. All tests must pass.
 5. Show how to use `--since` in `README.md`.
 
 ## Concept
@@ -109,6 +109,18 @@ check("A test of the new filter passes", any(name.startswith("test_since_") and 
       "Write a test_since_ function in a test_*.py file directly in ~/weather-post.")
 check("The README mentions --since", "--since" in (read(PROJECT + "/README.md") or ""),
       "Add an example to the usage instructions.")
+def caught(body):
+    # Swap in a broken filter and see whether a passing test_since_ test notices.
+    source = read(PROJECT + "/weatherpost/readings.py") or ""
+    broken = source + "\n\ndef since(readings, day):\n    return " + body + "\n"
+    found = tests_in(copy_of(PROJECT, {"weatherpost/readings.py": broken}))
+    return any(name.startswith("test_since_") and value == "passed" and found.get(name, "").startswith("failed")
+               for name, value in results.items())
+
+check("Your tests notice a filter that keeps every reading", lambda: caught("list(readings)"),
+      "Include a reading from before the starting day, and check that since leaves it out.")
+check("Your tests notice a filter that drops the starting day", lambda: caught("[r for r in readings if r.time[:10] > day]"),
+      "Include a reading on the starting day itself, and check that since keeps it.")
 expect("Every test passes", [name for name, outcome in results.items() if outcome != "passed"], [],
        "Run pytest to see what failed.")
 ```

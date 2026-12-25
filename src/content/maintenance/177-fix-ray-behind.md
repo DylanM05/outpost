@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `t >= -1e-12` alongside `-1e-12 <= u <= 1.0 + 1e-12` instead of ignoring the sign of `t`!
+1. The starter works out `t` and never uses it. What does a negative `t` mean?
+2. Check `t >= -1e-12` alongside `-1e-12 <= u <= 1.0 + 1e-12` instead of ignoring the sign of `t`!
 
 ## Starter
 

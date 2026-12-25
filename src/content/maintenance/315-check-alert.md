@@ -26,7 +26,7 @@ A predicate must check the length as well as the field types.
 ## Hints
 
 1. Test extra fields and invalid payloads.
-2. Run the visible examples again after your change.
+2. A valid alert has exactly two entries. `x.length < 2` lets longer arrays through.
 
 ## Starter
 

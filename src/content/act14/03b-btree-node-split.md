@@ -18,7 +18,7 @@ Databases like SQLite and PostgreSQL use **B-Trees**: fat multi-way nodes holdin
 
 Write a class `BTree`:
 
-- `__init__(self, t=2)` — minimum degree `t >= 2` (so every node holds at most `2 * t - 1` keys, e.g. for `t = 2`, a 2-3-4 tree with `max_keys = 3`). Root starts as an empty leaf node `{"keys": [], "children": [], "leaf": True}`.
+- `__init__(self, t=2)` — minimum degree `t >= 2` (so every node holds at most `2 * t - 1` keys, e.g. for `t = 2`, a 2-3-4 tree with `max_keys = 3`). Store the root in `self.root`, starting as an empty leaf node `{"keys": [], "children": [], "leaf": True}`. Every node uses this dict shape, and the checks walk the tree from `self.root`.
 - `search(self, key)` — returns `True` if `key` is in the tree, else `False`.
 - `insert(self, key)` — inserts `key` (no-op if already present), splitting full children proactively on the way down (CLRS standard B-Tree split!) so the tree stays **strictly balanced** even when inserting `1, 2, 3, ..., 200` in sorted order!
 - `height(self)` — returns the height of the tree (`1` for just the root).
@@ -195,4 +195,4 @@ class BTree:
 
 ## Restored
 
-Even 200 strictly ascending inserts stay balanced at height 3–4 — the exact self-balancing property behind SQLite and PostgreSQL indexes.
+Even 200 strictly ascending inserts stay balanced at height 5 or less — the exact self-balancing property behind SQLite and PostgreSQL indexes.

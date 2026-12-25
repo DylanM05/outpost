@@ -31,6 +31,7 @@ python-cli
 
 1. The script name is an extra item in sys.argv.
 2. Check both a missing argument and an extra argument.
+3. When `len(sys.argv) != 2`, print the usage line with `file=sys.stderr`, then call `sys.exit(2)`.
 
 ## Starter: guided
 

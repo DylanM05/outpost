@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. `return (initial) => fns.reduce((val, fn) => fn(val), initial);`.
+1. Each function's result becomes the next one's input. Which array method carries a value along like that?
+2. `return (initial) => fns.reduce((val, fn) => fn(val), initial);`.
 
 ## Starter
 

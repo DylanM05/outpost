@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Filter `for k in keys: if not k.startswith(prefix): continue`, then inspect `rest = k[len(prefix):]`.
+1. Look only at the part of the key after `prefix`. Does it still contain the delimiter?
+2. Filter `for k in keys: if not k.startswith(prefix): continue`, then inspect `rest = k[len(prefix):]`.
 
 ## Starter
 

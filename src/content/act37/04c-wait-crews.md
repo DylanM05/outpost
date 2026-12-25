@@ -19,7 +19,7 @@ Implement `func process(values []int, work func(int) int) []int`. Start one goro
 
 ## Concept
 
-A `sync.WaitGroup` counts outstanding jobs. Add to the count before starting a worker. Each worker calls `Done` once on exit. After launch, `Wait` blocks until the count is zero. Allocate output once and give each worker its own index. Pass the index as a function parameter to keep it local to that invocation.
+A `sync.WaitGroup` counts outstanding jobs. Add to the count before starting a worker. Each worker calls `Done` once on exit. After launch, `Wait` blocks until the count is zero. Allocate output once and give each worker its own index. Pass the index as a function parameter so each worker keeps its own copy. Since Go 1.22, each pass of the loop has its own `i`. In older Go and in Outpost's runner, all passes share one `i`, so a worker that reads it directly can see a later value.
 
 ## Hints
 

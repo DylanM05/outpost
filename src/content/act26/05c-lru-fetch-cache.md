@@ -96,6 +96,20 @@ await expect("deduplicates concurrent loads, respects TTL, and evicts LRU", asyn
 ## Hidden checks
 
 ```javascript
+await expect("invalidate drops one key, or every key when called without one", async () => {
+  const qc = new (get("QueryCache"))({ getNow: () => 0 });
+  const loads = [];
+  const read = (key) => qc.fetch(key, async () => { loads.push(key); return key; });
+  await read("a");
+  await read("b");
+  qc.invalidate("a");
+  await read("a");
+  await read("b");
+  qc.invalidate();
+  await read("b");
+  return loads;
+}, ["a", "b", "a", "b"]);
+
 await expect("cleans up inFlight on rejection so later retry runs cleanly", async () => {
   const qc = new (get("QueryCache"))({ maxEntries: 5, ttlMs: 100, getNow: () => 0 });
   let attempts = 0;

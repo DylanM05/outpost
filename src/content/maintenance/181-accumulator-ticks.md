@@ -25,8 +25,9 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `total_steps = int((acc + delta) // dt)` (works cleanly for both integer and exact float steps!).
-2. If `total_steps > max_steps`, return `(max_steps, 0)` to break any catch-up spiral.
+1. Add the new time to the accumulator, then ask how many whole steps fit.
+2. `total_steps = int((acc + delta) // dt)`. Whole-number units such as milliseconds keep this exact. With floats, `0.3 // 0.1` is `2.0`.
+3. If `total_steps > max_steps`, return `(max_steps, 0)` to break any catch-up spiral.
 
 ## Starter
 

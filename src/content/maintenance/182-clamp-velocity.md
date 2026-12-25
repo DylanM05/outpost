@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `if speed > max_speed:` (so zero vectors `(0, 0)` never divide by zero even when `max_speed == 0`!).
+1. Dividing a vector by its length keeps the direction. What do you multiply by to get the length you want?
+2. Check `if speed > max_speed:` (so zero vectors `(0, 0)` never divide by zero even when `max_speed == 0`!).
 
 ## Starter
 

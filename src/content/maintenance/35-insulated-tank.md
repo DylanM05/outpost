@@ -11,7 +11,7 @@ prerequisite: heavier-is-slower
 
 ## Briefing
 
-Plain `Tank` objects lose 10% of their stored heat per hour. An `InsulatedTank` inherits from `Tank` and cuts that loss rate in half (5% per hour).
+Plain `Tank` objects lose 10 units of heat per hour. An `InsulatedTank` inherits from `Tank` and cuts that loss rate in half (5 units per hour).
 
 ## Objective
 

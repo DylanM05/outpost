@@ -26,15 +26,16 @@ Order the result by `total_hours DESC, crew_id ASC`.
 
 ## Concept
 
+- `FROM crews c` gives `crews` the short name `c` for this query. `c.crew_id` then means the `crew_id` column of `crews`, which matters when two tables share a column name.
 - `INNER JOIN sectors s ON c.sector_id = s.sector_id` pairs each crew member with their required home sector.
 - `LEFT JOIN assignments a ON c.crew_id = a.crew_id` keeps every row from `crews` even when there are no matching rows in `assignments` (producing `NULL` for `a.*` columns).
 - With a `LEFT JOIN`, `COUNT(a.assign_id)` returns `0` for unmatched rows (whereas `COUNT(*)` would return `1`!), and `COALESCE(SUM(a.hours), 0)` turns a `NULL` sum into `0`.
 
 ## Hints
 
-1. Join `crews c` to `sectors s` on `c.sector_id = s.sector_id`, and `LEFT JOIN assignments a ON c.crew_id = a.crew_id`.
-2. Use `COUNT(a.assign_id) AS shift_count` and `COALESCE(SUM(a.hours), 0) AS total_hours`.
-3. Group by `c.crew_id, c.name, s.zone` and order by `total_hours DESC, c.crew_id ASC`.
+1. Start from the table whose rows must all appear. Which join keeps a crew member with no assignments?
+2. Join `sectors` on `sector_id`, then `LEFT JOIN assignments` on `crew_id`. Count `a.assign_id` rather than `*`.
+3. Use `COALESCE(SUM(a.hours), 0)` for the hours. Group by `c.crew_id, c.name, s.zone` and order by `total_hours DESC, c.crew_id ASC`.
 
 ## Setup
 

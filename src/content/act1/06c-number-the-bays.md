@@ -47,7 +47,9 @@ for i in range(len(crates)):
 1 seed
 ```
 
-Keep the two apart: `i` is the **position**, a number, and `crates[i]` is the **item** at that position. The last position is always `len(crates) - 1`, one less than the length.
+Giving `print` several values prints them on one line, separated by spaces.
+
+Keep the position and the item apart: `i` is the **position**, a number, and `crates[i]` is the **item** at that position. The last position is always `len(crates) - 1`, one less than the length.
 
 ## Hints
 

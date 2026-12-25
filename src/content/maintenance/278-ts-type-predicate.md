@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `Number.isInteger(rec.code)` and `typeof rec.msg === "string" && rec.msg.length > 0`.
+1. Rule out `null` and arrays before reading any property. `typeof null` is `"object"`.
+2. Check `Number.isInteger(rec.code)` and `typeof rec.msg === "string" && rec.msg.length > 0`.
 
 ## Starter
 

@@ -25,6 +25,7 @@ Dictionary `items()` yields key and value together. Unpack the pair inside the l
 
 1. Loop over both character and count.
 2. A digit passes `isalnum()` but has no place on the order.
+3. Inside `for char, count in counts.items():`, append `(char, count)` when `char.isalpha()` is true.
 
 ## Starter: guided
 

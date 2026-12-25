@@ -325,6 +325,19 @@ expect("rejected events do not consume IDs", lambda: _delivery({"event_id": "ret
 expect("both writes committed", lambda: conn.in_transaction, False)
 bridge = get("SettlementBridge")(conn, _valley_server(), "https://valley.local", "valley-key", API_SECRET, HOOK_SECRET)
 expect("receipts survive a restart", lambda: (_delivery({"event_id": "retry", "sku": "ROPE-1", "delta": 2}), conn.execute("SELECT quantity FROM catalog WHERE sku = 'ROPE-1'").fetchone()[0]), ((200, {"status": "duplicate"}), 6))
+def _crash(event, action):
+    # Fail one of the two writes, then drop whatever was not committed.
+    conn.execute(f"CREATE TEMP TRIGGER crash BEFORE {event} BEGIN SELECT RAISE(ABORT, 'crash'); END")
+    safe(action)
+    conn.rollback()
+    conn.execute("DROP TRIGGER IF EXISTS crash")
+
+def _crash_delivery(event):
+    before = conn.execute("SELECT quantity FROM catalog WHERE sku = 'ROPE-1'").fetchone()[0]
+    _crash(event, lambda: _delivery({"event_id": event, "sku": "ROPE-1", "delta": 7}))
+    recorded = conn.execute("SELECT COUNT(*) FROM webhook_events WHERE event_id = ?", (event,)).fetchone()[0]
+    return conn.execute("SELECT quantity FROM catalog WHERE sku = 'ROPE-1'").fetchone()[0] - before - 7 * recorded
+expect("a crash between the writes keeps the receipt and the stock in step", lambda: (_crash_delivery("UPDATE ON catalog"), _crash_delivery("INSERT ON webhook_events")), (0, 0), "Commit once, after both writes.")
 ```
 
 ## Solution

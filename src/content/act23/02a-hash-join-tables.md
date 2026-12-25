@@ -15,6 +15,8 @@ Joining two tables by scanning the right table for every left row takes `O(N × 
 
 A join key can occur twice on each side. Matching every pair then yields four rows. A dictionary that keeps only one row per key would silently lose matches.
 
+Watch for missing keys. This function matches a `None` key with another `None`, as pandas does with null keys. A SQL join never matches `NULL` with `NULL`.
+
 ## Objective
 
 Implement `hash_join(left_rows, right_rows, on, how="inner", right_suffix="_r")`.

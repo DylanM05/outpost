@@ -15,7 +15,7 @@ Without rate limiting, a single misbehaving client (or password brute-forcer) ca
 
 Write a `RateLimiter(limit, window_seconds)` class with `allow(self, client_id, now)`:
 
-- Allows at most `limit` requests per `client_id` within any sliding window of `window_seconds` (timestamps strictly older than or equal to `now - window_seconds` have expired: keep timestamps `t` with `t > now - window_seconds`).
+- Allows at most `limit` requests per `client_id` within any sliding window of `window_seconds` (timestamps at or before `now - window_seconds` have expired: keep timestamps `t` with `t > now - window_seconds`).
 - If the client currently has fewer than `limit` active timestamps:
   - Record `now` in that client's window and return `(True, 0)`.
 - If the client is already at `limit`:
@@ -34,9 +34,9 @@ rl.allow("ip-1", now=160)  # (True, 0)    -> 100 expired (100 <= 160 - 60)
 
 A sliding-window log per `client_id` uses a `deque`:
 
-1. Evict expired timestamps from the front: `while q and q[0] <= now - self.window: q.popleft()`.
+1. Evict expired timestamps from the front: `while q and q[0] <= now - self.window_seconds: q.popleft()`.
 2. If `len(q) < self.limit`: `q.append(now)` and allow `(True, 0)`.
-3. Otherwise deny with `retry_after = max(1, math.ceil((q[0] + self.window) - now))`.
+3. Otherwise deny with `retry_after = max(1, math.ceil((q[0] + self.window_seconds) - now))`.
 
 Because clients are tracked independently in `self._windows[client_id]`, one abusive IP gets throttled with `429 Too Many Requests` without affecting other stations on the ridge.
 

@@ -156,6 +156,10 @@ g.update(0.05,0)
 check("Last frame", lambda: g.score == 5 and g.over and not g.objects and abs(g.scroll-1.3)<0.001)
 g.update(0.05,-1)
 check("Frozen", lambda: g.player.x == 160 and abs(g.scroll-1.3)<0.001 and g.score == 5)
+late = get("Game")()
+late.count, late.elapsed = 5, 0.74
+late.update(0.02, 0)
+check("Later arrival", lambda: late.count == 6 and len(late.objects) == 1 and late.objects[0].speed == 80, "Use the current count for the new object, then add one to it.")
 ```
 
 ## Solution

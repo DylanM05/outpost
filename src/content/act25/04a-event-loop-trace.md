@@ -22,6 +22,8 @@ Trace the event-loop scheduling below and predict **every line it prints**.
 
 ## Concept
 
+A **promise** stands for a result that may arrive later. `Promise.resolve()` is one that has already succeeded. `.then(callback)` queues the callback to run once the promise succeeds and returns another promise for the callback's own result.
+
 A zero-delay timer schedules a later task. Microtasks queued during the current task run before that timer. A chained callback becomes eligible only after the previous promise settles.
 
 ## Hints

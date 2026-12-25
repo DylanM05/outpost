@@ -27,7 +27,9 @@ Every call gets its own copy of its parameters, so `level` can be 3 in one call 
 
 So lines before the recursive call run on the way down, and lines after it run on the way back up, in reverse order, as each waiting call finishes. Python keeps track of the waiting calls on the **call stack**.
 
-Return values work the same way. `rope(3)` can't finish its `return` until `rope(2)` has answered, which waits for `rope(1)`, which waits for `rope(0)`. The answers then come back up one call at a time.
+`return` on its own ends the call without handing back a value. `descend` uses it to stop at the cave floor.
+
+Return values work the same way as those waiting lines. `rope(3)` can't finish its `return` until `rope(2)` has answered, which waits for `rope(1)`, which waits for `rope(0)`. The answers then come back up one call at a time.
 
 ## Hints
 

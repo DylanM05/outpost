@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Recursively return `1 + max(selection_depth(v) if isinstance(v, dict) else 0 for v in tree.values())` when `tree` is non-empty.
+1. A field with a child selection is one level deeper than its child. Which field decides the depth?
+2. Recursively return `1 + max(selection_depth(v) if isinstance(v, dict) else 0 for v in tree.values())` when `tree` is non-empty.
 
 ## Starter
 

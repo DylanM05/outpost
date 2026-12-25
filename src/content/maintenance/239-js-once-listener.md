@@ -16,7 +16,7 @@ An event bus exposes `on(event, fn)` and `off(event, fn)`, and callers need a `s
 
 ## Objective
 
-Implement `subscribeOnce(bus, event, fn)` so that `fn` runs at most once when `event` is emitted, automatically unsubscribes itself before calling `fn`, and returns a function that cancels the listener if called before `event` fires.
+Implement `subscribeOnce(bus, event, fn)`, where `bus` has `on(event, fn)` and `off(event, fn)`, so that `fn` runs at most once when `event` is emitted, automatically unsubscribes itself before calling `fn`, and returns a function that cancels the listener if called before `event` fires.
 
 ## Concept
 

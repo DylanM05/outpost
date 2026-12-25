@@ -24,7 +24,8 @@ Replacing with a plain string changes only the first match.
 
 ## Hints
 
-1. Use a pattern with the `g` flag in `replace`.
+1. The starter replaces only one match. Which flag makes a pattern apply to the whole line?
+2. Use a pattern with the `g` flag in `replace`.
 
 ## Starter
 

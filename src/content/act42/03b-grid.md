@@ -19,7 +19,7 @@ Write `blank(rows, cols)`. Return a dictionary with every zero-based `(row, colu
 
 ## Concept
 
-In an adjacency map the value for a cell contains its connected neighbors. A dictionary comprehension evaluates its value expression once for each key. Writing `set()` there creates separate mutable containers. Reusing a single set would make opening one passage affect every room.
+In an adjacency map the value for a cell contains its connected neighbors. A dictionary comprehension works like a list comprehension with a key and a value: `{n: [] for n in names}`. It evaluates its value expression once for each key. Writing `set()` there creates separate mutable containers. Reusing a single set would make opening one passage affect every room.
 
 ## Hints
 

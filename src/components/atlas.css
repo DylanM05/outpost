@@ -88,7 +88,7 @@ dialog.atlas-dialog {
 }
 .atlas-dialog .atlas-nav-bar .atlas-tracks {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 1.25fr .82fr .82fr;
+  grid-template-columns: 1.4fr 1fr 1fr 1.35fr .7fr .6fr 1.1fr;
   flex: 1;
   gap: 0;
 }
@@ -392,7 +392,7 @@ dialog.atlas-dialog {
   .atlas-dialog .atlas-track-short { display: inline; }
   .atlas-dialog .atlas-track-name, .atlas-dialog .atlas-track-count { display: none; }
   .atlas-dialog .atlas-track-tab { min-height: 44px; }
-  .atlas-dialog .atlas-nav-bar .atlas-tracks { grid-template-columns: 1.3fr repeat(5, minmax(0, 1fr)); }
+  .atlas-dialog .atlas-nav-bar .atlas-tracks { grid-template-columns: 1.3fr repeat(5, minmax(0, 1fr)) 1.3fr; }
   .atlas-dialog .atlas-chart .frontier-map { --readout: 0px; }
   .atlas-dialog .frontier-readout { display: none; }
 }

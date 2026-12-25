@@ -16,7 +16,7 @@ The valley crew wants one number for the weekly report: how often the relays dro
 
 ## Objective
 
-Count the lines containing `DROP` across every log in `~/logs/daily`, and save only that number in `~/reports/drops.txt`. Ignore the old logs in `~/logs/archive`.
+Count the lines containing `DROP` across every log in `~/logs/daily`, and save only that number in `~/reports/drops.txt`. Do the counting by piping `grep` into `wc`. Ignore the old logs in `~/logs/archive`.
 
 ## Concept
 

@@ -23,7 +23,7 @@ Write two functions:
    - Returns `json.dumps({"payload": payload, "checksum": checksum}, sort_keys=True)`.
 2. `restore_snapshot(snapshot_text, target_conn)`:
    - Parses `snapshot_text` as JSON (raising `ValueError("corrupt snapshot")` on invalid JSON or missing keys).
-   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if the payload and checksum disagree. This detects accidental corruption. Anyone able to replace both can recompute the checksum, so use a trusted signature or keyed MAC for authenticity.
+   - Recomputes the SHA-256 checksum over `data["payload"]` and verifies it with `hmac.compare_digest` — raising `ValueError("checksum mismatch")` if the payload and checksum disagree. This detects accidental corruption. Anyone able to replace both can recompute the checksum, so use a trusted signature or keyed MAC for authenticity. Do this before you run any SQL, so a bad snapshot leaves `target_conn` untouched.
    - Executes each table's `sql` on `target_conn` and inserts all its `rows` with parameterized `?` placeholders, commits, and returns the total number of rows restored.
 
 ```python
@@ -115,6 +115,16 @@ def _bad_json_fails():
         return True
 
 check("corrupt JSON raises ValueError", _bad_json_fails)
+
+def _untouched_after_mismatch():
+    target = _sq.connect(":memory:")
+    try:
+        get("restore_snapshot")(snap.replace("Valley", "Corrupt"), target)
+    except ValueError:
+        return target.execute("SELECT name FROM sqlite_master").fetchall()
+    return "no ValueError"
+
+expect("a checksum mismatch leaves the target database empty", _untouched_after_mismatch, [], "Verify the checksum before you create any tables.")
 
 empty_src = _sq.connect(":memory:")
 empty_src.execute("CREATE TABLE logs (id INTEGER PRIMARY KEY, msg TEXT)")

@@ -38,6 +38,8 @@ After passing, download the project from your Dossier. In its folder, run `pytho
 
 Keep reading and error handling at the command boundary. Word counting and letter counting use different rules, so give each the original document. Build rows from the letter histogram only after the full file has been read. The same functions can analyze a one-line note or a long field journal.
 
+The starter ends with `sys.exit(main())`, so whatever `main` returns becomes the exit status. `return 2` inside `main` ends the program with status 2. Returning `0`, or nothing at all, means success. Replace `pass`, which does nothing, with your code.
+
 ## Setup
 
 ```text

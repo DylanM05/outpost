@@ -17,7 +17,7 @@ The duty log points to `classify`. The crew's rule is simple. At 62 km/h or more
 
 Work in `~/weather-post`.
 
-1. Create `test_alerts.py` in this folder, alongside `test_summary.py`. Write a `test_` function that fails on the original project and passes after your fix.
+1. Create `test_alerts.py` in this folder, alongside `test_summary.py`. Write a `test_` function that fails on the original project and passes after your fix. Write it as a plain function with no parameters. The checker calls it directly, so pytest fixtures won't work here.
 2. Repair the gale decision in `classify`. The ridge report should show `GALE` only on 2 December. Keep the frost rule and keep all wind readings, summaries and printed speeds in m/s.
 3. Run `pytest`. Every test must pass, including the original ones.
 

@@ -25,6 +25,8 @@ Write a multi-statement DML script that:
 
 Each statement sees changes made by earlier statements. Incrementing retries can move a job across its limit. Copy exhausted jobs before deleting them, and use the same filter for both operations so only archived jobs disappear.
 
+In a real service, wrap the three writes in one transaction. Otherwise a crash between them can leave a job half moved. The next region covers transactions in detail.
+
 ## Hints
 
 1. Run the `UPDATE` first so `retries` reflects the current failed attempt.

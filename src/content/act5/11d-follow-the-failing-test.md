@@ -26,6 +26,8 @@ When a test fails, read its failure from the top:
 
 Fix the code so the test passes for the right reason. Changing a test to match broken code makes the failure go away, and leaves the bug where it was. Only change a test when the test itself is wrong.
 
+While you work on one failure, you can run just that test: `pytest test_fleet.py::test_dispatch_sends_the_longest_range`. `pytest -x` stops at the first failure.
+
 Run every test after the fix, not just the one that failed, to check the fix didn't break something else.
 
 ## Hints

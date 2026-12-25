@@ -10,7 +10,7 @@ skills: orchestration
 
 ## Briefing
 
-When revision `3` ships a bad image (`relay:v3-broken`), `kubectl rollout undo` doesn't delete revision `3` from the audit log — it copies revision `2`'s spec forward as **revision `4`**! That way operators always have a complete timeline of what ran and when.
+When revision `3` ships a bad image (`relay:v3-broken`), `kubectl rollout undo` doesn't delete revision `3` from the audit log — it copies revision `2`'s spec forward as **revision `4`**! This mission keeps every revision, so operators can see what ran and in which order.
 
 ## Objective
 
@@ -27,6 +27,8 @@ Write a class `DeploymentHistory`:
 ## Concept
 
 Append-only revision numbers make rollbacks auditable and reversible — if rolling back from `v3` to `v2` (as revision `4`) somehow makes things worse, you can even roll back from `4` to `3` (as revision `5`) with zero lost history!
+
+Real `kubectl` differs in one detail. After an undo, the old revision `2` is renumbered as `4`, so `2` no longer appears in `kubectl rollout history`. Kubernetes also keeps only the last 10 old revisions by default.
 
 ## Hints
 
@@ -117,6 +119,23 @@ def missing_rev():
     except ValueError:
         return True
 check("rollback to non-existent revision raises ValueError", missing_rev)
+def revision_zero():
+    h = DH()
+    h.apply("a", 1)
+    h.apply("b", 1)
+    try:
+        h.rollback(to_revision=0)
+        return False
+    except ValueError:
+        return True
+check("revision 0 does not exist", revision_zero)
+def returned_copies():
+    h = DH()
+    h.apply("a", 1)
+    h.current()["image"] = "changed"
+    h.history()[0]["image"] = "changed"
+    return h.current()["image"]
+expect("changing a returned revision leaves the history alone", returned_copies, "a")
 ```
 
 ## Solution

@@ -137,6 +137,18 @@ def _prune_all():
     q = p.query_range(200, 300)
     return (q["groups_scanned"], q["rows"])
 expect("prunes all row groups when query range does not overlap", _prune_all, (0, []))
+def _two_sensors():
+    p = get("TelemetryPipeline")(allowed_lateness=0, row_group_size=2)
+    first = p.ingest([{"ts": t, "sensor": s, "value": v} for t, s, v in
+                      [(1, "a", 10.0), (2, "a", 10.0), (3, "b", 90.0), (4, "b", 90.0), (5, "a", 10.0), (2, "a", 10.0)]])
+    second = p.ingest([{"ts": 1, "sensor": "a", "value": 10.0}])
+    return first, second, p.window_summary("a", 10), p.anomalies("a", window=2)
+expect("counts each call separately and keeps sensors apart", _two_sensors, (
+    {"accepted": 5, "dlq": 0, "late_dropped": 1},
+    {"accepted": 0, "dlq": 0, "late_dropped": 1},
+    [{"start": 0, "end": 10, "count": 3, "avg": 10.0}],
+    [],
+))
 ```
 
 ## Solution

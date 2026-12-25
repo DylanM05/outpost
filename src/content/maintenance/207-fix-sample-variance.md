@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Divide by `len(values) - 1` instead of `len(values)`, and raise `ValueError` if `len(values) < 2`.
+1. Compare the divisor in the starter with the one in the objective. What happens with a single value?
+2. Divide by `len(values) - 1` instead of `len(values)`, and raise `ValueError` if `len(values) < 2`.
 
 ## Starter
 

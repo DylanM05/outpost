@@ -39,6 +39,8 @@ Pub/Sub architecture (like RabbitMQ, Kafka, or NATS) solves three scaling headac
 - **Fault isolation:** a crashing consumer drops into the **dead-letter queue** instead of taking down the publisher or sibling consumers.
 - **At-least-once + idempotency:** tracking `(consumer_id, event_id)` ensures re-publishing an event delivers it to any consumer that missed it without double-delivering to consumers that already succeeded.
 
+Wildcard rules differ between brokers. Here `weather.*` also matches `weather.wind.gust`. In RabbitMQ and NATS, `*` stands for exactly one word, so check the documentation of the broker you use.
+
 ## Hints
 
 1. Helper `_matches(pattern, topic)`: if `pattern.endswith(".*")`, return `topic.startswith(pattern[:-1])`; else `return pattern == topic`.

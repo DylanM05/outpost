@@ -104,6 +104,14 @@ def _after_scale_in():
     a.evaluate(10, now=300)
     return a.evaluate(100, now=301)
 expect("scale-in starts a new cooldown", _after_scale_in, (2, "COOLDOWN"))
+def _bad_config(args):
+    try:
+        get("AutoScaler")(*args, 30, 120)
+    except ValueError:
+        return True
+    return False
+for args in [(0, 5, 50), (3, 2, 50), (1, 5, 0)]:
+    check(f"limits {args} raise ValueError", lambda: _bad_config(args))
 ```
 
 ## Solution

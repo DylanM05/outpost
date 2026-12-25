@@ -198,7 +198,7 @@ class FrameStreamDecoder {
     while (this._buf.byteLength >= 2) {
       const view = new DataView(this._buf.buffer, this._buf.byteOffset, this._buf.byteLength);
       if (view.getUint16(0, false) !== MAGIC) {
-        throw new Error("Invalid stream frame magic");
+        throw new Error("Invalid magic");
       }
       if (this._buf.byteLength < 8) break;
       const payloadLen = view.getUint16(6, false);

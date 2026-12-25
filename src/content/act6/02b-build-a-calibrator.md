@@ -39,14 +39,7 @@ def make_scaler(factor):
     return scale
 ```
 
-`compose(first, second)` combines two small, pure functions into one pipeline step:
-
-```python
-def compose(first, second):
-    def combined(x):
-        return second(first(x))
-    return combined
-```
+`make_scaler(3)` returns `scale`, which still remembers that `factor` is `3`. The outer function can also receive functions and remember those. That is how `compose(first, second)` joins two small, pure functions into one pipeline step.
 
 ## Hints
 

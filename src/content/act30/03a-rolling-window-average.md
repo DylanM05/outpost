@@ -27,7 +27,7 @@ Order the final result by `sector ASC, day ASC`.
 ## Concept
 
 - A window frame `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` includes at most 3 rows (the current row plus up to 2 preceding rows inside the same `PARTITION BY` group).
-- Unlike `RANGE`, `ROWS` counts exact physical rows in the partition order — essential for predictable moving averages.
+- Unlike `RANGE`, `ROWS` counts exact physical rows in the partition order — so a missing day isn't noticed. If day 3 has no row, the three rows ending at day 5 cover four days. Here every day has a row.
 - `LAG(col)` with no 3rd argument returns `NULL` on the first row of each partition so callers can distinguish "no prior day" from a `0` change.
 
 ## Hints

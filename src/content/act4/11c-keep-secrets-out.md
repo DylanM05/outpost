@@ -11,7 +11,7 @@ skills: commits, undoing
 
 ## Briefing
 
-Before the archive existed, someone committed the ridge's radio settings to `~/tools`, password file and all. It hasn't been pushed anywhere, but the next push would send the password to the archive. The ridge still needs the file, just not in the repository.
+Before the archive existed, someone committed the ridge's radio settings to `~/tools`, password file and all. It hasn't been pushed anywhere yet. The ridge still needs the file, just not in the repository, where every edit to it would be saved as well.
 
 ## Objective
 
@@ -40,7 +40,9 @@ git rm --cached radio.key
 
 Plain `git rm` would delete your copy as well.
 
-The next commit won't have the file, but every earlier commit still does, and anyone with a copy of the repository can read it with `git show`. Once a secret has been committed and shared, treat it as public, and change it. Here it hasn't left the ridge, so stopping now is enough.
+The next commit won't have the file, but every earlier commit still does, and anyone with a copy of the repository can read it with `git show`. A push sends those earlier commits too, so untracking the file doesn't make this repository safe to push. Change the password first, so the one in the history opens nothing. Treat any secret that has been committed and shared as public, and change it straight away.
+
+The other way is to rewrite the history before anyone has a copy. That's easy to get wrong, and it's no help once the secret has been shared, so changing the secret always comes first.
 
 ## Hints
 
@@ -118,4 +120,4 @@ git commit -m "Stop tracking the radio key"
 
 ## Restored
 
-The radio password stays on the ridge, and `.gitignore` keeps it there. When the ridge's tools go to the archive, the key won't go with them.
+Git has stopped following `radio.key`, and `.gitignore` keeps it from being added again. The old password is still in the history, so the ridge sets a new one on the radio before these tools go anywhere.

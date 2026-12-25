@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change `ROW_NUMBER() OVER (ORDER BY hr ASC)` to `ROW_NUMBER() OVER (PARTITION BY node ORDER BY hr ASC)`.
+1. Row numbers should start again for each node. Which part of the window makes them restart?
+2. Change `ROW_NUMBER() OVER (ORDER BY hr ASC)` to `ROW_NUMBER() OVER (PARTITION BY node ORDER BY hr ASC)`.
 
 ## Setup
 

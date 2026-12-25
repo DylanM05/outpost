@@ -9,7 +9,7 @@ skills: containers, shortest-paths
 
 ## Briefing
 
-Production apps rarely run as one container: Kestrel Ridge runs an `api` container, a `db` container, and a reverse-proxy `nginx` container wired together in a Compose file. Containers are **ephemeral** (a database without a volume loses all data on restart!), two services can't bind the same host port, and `depends_on` can't reference missing services or form a cycle. Write a topology validator that catches all of those before deployment.
+Production apps rarely run as one container: Kestrel Ridge runs an `api` container, a `db` container, and a reverse-proxy `nginx` container wired together in a Compose file. Containers are **ephemeral** (a database without a volume loses its data when the container is replaced, which happens on every new release!), two services can't bind the same host port, and `depends_on` can't reference missing services or form a cycle. Write a topology validator that catches all of those before deployment.
 
 ## Objective
 
@@ -31,7 +31,7 @@ Return a sorted list of error strings (empty `[]` if valid):
 
 ## Concept
 
-Docker Compose connects services on a shared **bridge network** so `api` reaches `db` by service name (`db:5432`), mounts **named volumes** so databases survive container recreation, and starts containers in `depends_on` topological order.
+Docker Compose connects services on a shared **bridge network** so `api` reaches `db` by service name (`db:5432`), mounts **named volumes** so databases survive container recreation, and starts containers in `depends_on` topological order. On its own, `depends_on` only waits for a container to start, not for the database inside it to be ready.
 
 Detecting a cycle in a directed graph uses three-color DFS:
 

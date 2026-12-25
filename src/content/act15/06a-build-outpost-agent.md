@@ -34,7 +34,7 @@ Implement `OutpostAssistant(docs, embed_fn, tool_handlers, role_allowlists, allo
      - If `reply["type"] == "tool_call"`:
        - Compute canonical key; if this exact `(name, args)` was already called `>= max_repeats` times in this `ask()` run, immediately return:
          `{"status": "loop_aborted", "answer": None, "steps": step, "tools_called": tools_called, "citation_audit": None}`
-       - Otherwise record the call, enforce role allowlist + path jail (if `"path"` in `args`), run the handler (or return `{"ok": False, "error": ...}`), append assistant `tool_call` + `tool` result messages, and continue!
+       - Otherwise record the call, enforce role allowlist + path jail (if `"path"` in `args`), and run the handler. The result is `{"ok": True, "result": value}`, or `{"ok": False, "error": message}` with `"permission denied"`, `f"unknown tool: {name}"`, `"path outside sandbox"` or the handler's exception text. Append assistant `tool_call` + `tool` result messages, and continue!
   4. If `max_steps` is exhausted without a `"final"` answer, return:
      `{"status": "max_steps", "answer": None, "steps": max_steps, "tools_called": tools_called, "citation_audit": None}`.
 
@@ -179,6 +179,11 @@ docs = [("a", "battery", {"sector": "power"}), ("b", "radio", {"sector": "comms"
 bot = get("OutpostAssistant")(docs, _embed, {}, {})
 expect("rank by similarity before ID", lambda: bot.retrieve("signal", k=2), [("b", 1.0, "radio"), ("a", 0.0, "battery")])
 expect("filter before selecting top k", lambda: bot.retrieve("signal", k=1, filters={"sector": "power"}), [("a", 0.0, "battery")])
+def _budget_and_denied():
+    helper = get("OutpostAssistant")([], _embed, {}, {}, max_steps=2)
+    turn = iter(range(9))
+    return helper.ask("viewer", "status", lambda msgs: {"type": "tool_call", "name": "reboot", "args": {"n": next(turn)}})
+expect("reports max_steps and records denied calls", _budget_and_denied, {"status": "max_steps", "answer": None, "steps": 2, "tools_called": ["reboot", "reboot"], "citation_audit": None})
 ```
 
 ## Solution

@@ -31,10 +31,12 @@ Write a class `MVCCStore`:
 
 ## Concept
 
-Notice the three ACID guarantees this ~40-line class delivers:
+Notice the three guarantees this ~40-line class delivers:
 1. **Read-your-own-writes** (`tx["writes"]` checked first).
 2. **Repeatable snapshot reads** (`ts <= tx["snapshot_ts"]`, unaffected by concurrent commits).
 3. **Atomic First-Committer-Wins** (all keys checked *before* any version is appended, so a conflicting transaction aborts cleanly as a whole!).
+
+Snapshot isolation still allows **write skew**. Say a rule needs at least one of two pumps running. Two transactions each see both pumps on, and each turns off a different one. They wrote different keys, so both commit and no pump runs. Databases offer a stricter `SERIALIZABLE` level to prevent this.
 
 ## Hints
 
@@ -136,6 +138,17 @@ def _closed(fn):
     return False
 check("committed handle rejects writes", lambda: _closed(lambda: db.put(tx, "a", 2)))
 check("committed handle rejects another commit", lambda: _closed(lambda: db.commit(tx)))
+def _old_snapshot():
+    store = MVCC()
+    first = store.begin()
+    store.put(first, "a", 1)
+    store.commit(first)
+    reader = store.begin()
+    writer = store.begin()
+    store.put(writer, "a", 2)
+    store.commit(writer)
+    return store.get(reader, "a"), store.get(store.begin(), "a")
+expect("a reader keeps its snapshot after a newer commit", _old_snapshot, (1, 2))
 ```
 
 ## Solution

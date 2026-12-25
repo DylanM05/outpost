@@ -72,6 +72,7 @@ def flight_length(grid, stops):
     total = 0
     for i in range(1, len(stops)):
         # Measure the next leg and handle a failed flight.
+        # pass does nothing. Replace it with your code.
         pass
     return total
 ```

@@ -18,7 +18,7 @@ Write `compact_heap(objects, roots)`:
 
 - `objects` is a dict `{old_addr: {"size": int, "refs": list[int]}}` (where `old_addr` is an integer byte address).
 - `roots` is a list of `old_addr` integers pointing to live root objects.
-- Discover all reachable objects from `roots` (BFS/DFS, preserving traversal order or deterministic ascending `old_addr` order — specifically sort reachable `old_addr`s in **ascending `old_addr`** order so the compacted layout is 100% deterministic!).
+- Find every object reachable from `roots`, then process those objects in **ascending `old_addr`** order so the layout is always the same.
 - Assign each reachable object a brand-new contiguous address starting at `0` (`next_free = 0`; each object gets `new_addr = next_free`, then `next_free += obj["size"]`), building `forwarding[old_addr] = new_addr`.
 - Rewrite every surviving object's `"refs"` and `roots` through `forwarding`!
 - Return:

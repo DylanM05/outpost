@@ -124,6 +124,12 @@ def _filled_cannot_cancel():
     ob.submit("b1", "buy", 100, 4)
     return (ob.cancel("s1"), ob.best_bid(), ob.best_ask(), ob.spread())
 expect("fully filled order returns False on cancel and clears book", _filled_cannot_cancel, (False, None, None, None))
+def _partial_stays():
+    ob = get("LiveOrderBook")()
+    ob.submit("s1", "sell", 100, 5)
+    ob.submit("b1", "buy", 100, 2)
+    return ob.best_ask(), ob.cancel("s1"), ob.best_ask()
+expect("a partly filled order stays live until cancelled", _partial_stays, (100, True, None))
 ```
 
 ## Solution

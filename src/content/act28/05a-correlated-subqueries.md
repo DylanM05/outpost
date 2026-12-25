@@ -133,6 +133,12 @@ expect(
         ["S-09", "turbine", 55.0, 50.0],
     ],
 )
+
+def _test_reading_tie():
+    conn.execute("INSERT INTO sensor_readings (sensor_id, sector, reading) VALUES ('S-00', 'furnace', 115.0)")
+    return [row[0] for row in run_user_sql() if row[2] == 115.0]
+
+expect("breaks a reading tie with sensor_id ASC", _test_reading_tie, ["S-00", "S-07"])
 ```
 
 ## Solution

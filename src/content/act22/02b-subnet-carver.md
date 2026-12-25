@@ -15,6 +15,8 @@ Every cloud VPC starts with one supernet like `10.0.0.0/16` and must carve out p
 
 A block must start at an address aligned to its size. A larger block has fewer possible starting points, so assigning small blocks first can fragment the available space.
 
+Cloud providers also keep some addresses for themselves. AWS reserves the first four and the last address in every subnet, so a `/28` has 11 usable addresses rather than 16.
+
 ## Objective
 
 Implement `allocate_subnets(vpc_cidr, requests)` returning `{name: cidr_str}` with strict power-of-two alignment and overflow checking.

@@ -35,7 +35,9 @@ Any unknown route returns `404`.
 Notice how every layer we built snaps together cleanly:
 
 - **HTTP status codes tell the story:** `201 Created` on new resources, `400 Bad Request` on bad input, `401 Unauthorized` on bad/missing auth, `409 Conflict` on duplicate unique keys, `404 Not Found` on unknown paths.
-- **Passing `now_fn`** (defaulting to a clock function) makes token expiration 100% testable without sleeping!
+- **Passing `now_fn`** lets a test choose the time, so you can check token expiry without waiting. The default here is always `1000`. A real server would pass `time.time`.
+
+**In a real project** each of these endpoints would be its own small function under a Flask or FastAPI decorator, such as `@app.post("/listings")`. The framework turns your data into JSON and builds the response. The decisions stay yours: which status to send, who may call it, and what to do about a duplicate. Both frameworks also have a test client that sends requests to the app without opening a network port, much like the checks here call `handle`.
 
 ## Hints
 

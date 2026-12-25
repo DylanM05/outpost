@@ -21,6 +21,8 @@ Write `int handoff(Tape *dst, Tape *src)`. Transfer an occupied source to an emp
 
 A plain struct assignment copies the pointer field. If two structs then claim responsibility for freeing that address, shutdown can release it twice. A move gives the pointer and count to the destination and immediately empties the source. Check every precondition first so failure leaves both decks usable.
 
+Braces fill a struct when you declare it, as in `Tape spare = {0};`. To assign a whole struct later, put its type in parentheses before the braces: `spare = (Tape){NULL, 0};`. Setting the fields one at a time works too.
+
 ## Setup
 
 ```text

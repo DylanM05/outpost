@@ -22,7 +22,7 @@ Implement `class SpaRouter`:
 - `constructor(routes, initialPath = "/")`:
   - `routes` is an array of `{ path, view }` where `path` may contain `:param` segments or `"*"` (fallback wildcard).
   - Maintains `history = [initialPath]` and `cursor = 0`.
-- **`current()`:** resolves `history[cursor]` (splitting optional `?query` string) against `routes` in order, returning `{ path, view, params, query }` (or `{ path, view: null, params: {}, query }` if no route or `"*"` matched).
+- **`current()`:** resolves `history[cursor]` (splitting optional `?query` string) against `routes` in order, returning `{ path, view, params, query }` (or `{ path, view: null, params: {}, query }` if no route or `"*"` matched). `path` is the whole history entry, including any `?query`.
 - **`push(path)`:** truncates any forward history (`history.slice(0, cursor + 1)`), appends `path`, advances `cursor`, and returns `current()`.
 - **`replace(path)`:** replaces `history[cursor] = path` without changing stack length, and returns `current()`.
 - **`back()` / `forward()`:** moves `cursor` by `-1` / `+1` clamped to `[0, history.length - 1]` and returns `current()`.

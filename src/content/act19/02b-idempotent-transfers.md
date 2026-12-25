@@ -104,6 +104,15 @@ def _receipts():
     nums = [svc.transfer(key, "a", "b", 50)["tx_num"] for key in ["A", "A", "B"]]
     return nums, svc.balance("a"), svc.balance("b")
 expect("only distinct transfers consume numbers and money", _receipts, ([1, 1, 2], 200, 100))
+def _bad_transfer(args):
+    svc = get("TransferService")({"a": 100, "b": 0})
+    try:
+        svc.transfer("k", *args)
+    except ValueError:
+        return svc.balance("a") == 100 and svc.balance("b") == 0
+    return False
+for args in [("a", "b", -50), ("a", "b", 0), ("a", "a", 10), ("a", "ghost", 10)]:
+    check(f"transfer{args} raises ValueError and moves nothing", lambda: _bad_transfer(args))
 ```
 
 ## Solution

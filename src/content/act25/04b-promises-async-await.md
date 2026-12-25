@@ -14,6 +14,8 @@ Real JavaScript services live on Promises: wrapping flaky network calls in `asyn
 
 ## Concept
 
+An `async` function always returns a promise. `await` pauses that function until a promise settles, then gives you its value or throws its error.
+
 Awaiting inside a try block lets you catch a rejection and decide whether to retry. Independent tasks can start together. Promise.allSettled reports their outcomes in input order even if they finish out of order.
 
 ## Objective
@@ -30,7 +32,9 @@ Implement two `async` functions:
 
 ## Hints
 
-1. Wrapping `tasks.map((t) => Promise.resolve().then(t))` catches BOTH asynchronous rejections AND synchronous throws inside a task function!
+1. A `catch` block only sees a rejection if the `try` block awaits the promise.
+2. Remember the latest error and throw it after the loop runs out of attempts.
+3. Wrapping `tasks.map((t) => Promise.resolve().then(t))` catches BOTH asynchronous rejections AND synchronous throws inside a task function!
 
 ## Starter: guided
 
@@ -104,6 +108,17 @@ await expect("partitions settled results into ok and errors", async () => {
 ## Hidden checks
 
 ```javascript
+await expect("starts every task before any of them finishes", async () => {
+  const log = [];
+  const task = (n) => async () => { log.push(n); await Promise.resolve(); log.push(-n); };
+  await get("fetchAllSettled")([task(1), task(2)]);
+  return log.slice(0, 2);
+}, [1, 2]);
+
+await expect("records a task that throws before returning a promise", async () =>
+  get("fetchAllSettled")([() => { throw new Error("no radio"); }, async () => 3]),
+  { ok: [3], errors: ["no radio"] });
+
 await expectThrows("rethrows last error when retries exhausted", async () => {
   await get("retryAsync")(async (n) => { throw new Error(`err-${n}`); }, 2);
 }, /err-2/);

@@ -9,11 +9,13 @@ skills: infra-as-code
 
 ## Briefing
 
-Terraform and OpenTofu cannot create an RDS database before its VPC subnet exists — nor delete a VPC while subnets still live inside it! An IaC engine builds a dependency DAG and groups independent resources into parallel **execution waves**.
+Terraform and OpenTofu cannot create an RDS database before its VPC subnet exists — nor delete a VPC while subnets still live inside it! An IaC engine builds a dependency DAG to find a safe order. Here you will group independent resources into parallel **execution waves**.
 
 ## Concept
 
 If a service needs a database and the database needs a network, the network must come first. A dependency cycle leaves no valid first resource in the cycle.
+
+Waves are a simple way to see what can run together. Terraform does not wait for a whole wave. It starts each resource as soon as its own dependencies finish, with up to 10 operations at once by default.
 
 ## Objective
 

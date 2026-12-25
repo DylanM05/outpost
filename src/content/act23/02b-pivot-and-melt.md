@@ -93,6 +93,13 @@ expect("supports mean and count aggregations", lambda: (
     [{"g": "x", "m": 3.5}],
     [{"g": "x", "m": 2}],
 ))
+def _bad_agg():
+    try:
+        get("pivot_table")(_LONG2, "g", "k", "v", agg="median")
+    except ValueError:
+        return True
+    return False
+check("an unsupported agg raises ValueError", _bad_agg)
 ```
 
 ## Solution

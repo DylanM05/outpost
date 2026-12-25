@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `unique = list(dict.fromkeys(keys))` to deduplicate while preserving first-seen order!
+1. Ask for each key once, then use a dictionary to answer every original position.
+2. Use `unique = list(dict.fromkeys(keys))` to deduplicate while preserving first-seen order!
 
 ## Starter
 

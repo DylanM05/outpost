@@ -20,7 +20,7 @@ Write `parse_header_line(line)` accepting `bytes` (or `str`):
 - Split on the **first** `":"` (`name, value = text.split(":", 1)`). Raise `ValueError` if `":"` is missing.
 - Validate `name`:
   - Must be non-empty.
-  - Every character in `name` must be a valid HTTP token character: ASCII letter, digit, or one of `!#$%&'*+-.^_`|~` (so spaces, tabs, colons, or control chars before `:` are all rejected!).
+  - Every character in `name` must be a valid HTTP token character: ASCII letter, digit, or one of ``!#$%&'*+-.^_`|~`` (so spaces, tabs, colons, or control chars before `:` are all rejected!).
 - Normalize `name` to lowercase, and strip leading and trailing spaces/tabs (`" \t"`) from `value`.
 - Return `(name.lower(), value.strip(" \t"))`.
 

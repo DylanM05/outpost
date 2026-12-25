@@ -15,7 +15,7 @@ After a failover drill, `primary_manifest` and `backup_manifest` drifted out of 
 
 ## Objective
 
-Write a query that returns `(part_code, discrepancy)` ordered by `part_code ASC` for all parts that appear in **only one** of `primary_manifest` or `backup_manifest`, excluding any `part_code` present in `quarantined_parts`:
+Write a query using `EXCEPT` and `UNION` (or `UNION ALL`) that returns `(part_code, discrepancy)` ordered by `part_code ASC` for all parts that appear in **only one** of `primary_manifest` or `backup_manifest`, excluding any `part_code` present in `quarantined_parts`:
 - Parts in `primary_manifest` that are **not** in `backup_manifest` and **not** in `quarantined_parts` get `discrepancy = 'PRIMARY_ONLY'`.
 - Parts in `backup_manifest` that are **not** in `primary_manifest` and **not** in `quarantined_parts` get `discrepancy = 'BACKUP_ONLY'`.
 
@@ -141,6 +141,12 @@ expect(
         ["PT-70", "BACKUP_ONLY"],
     ],
 )
+
+def _test_mixed_order():
+    conn.execute("INSERT INTO backup_manifest (part_code) VALUES ('PT-05')")
+    return run_user_sql()[0]
+
+expect("sorts parts from both manifests together", _test_mixed_order, ["PT-05", "BACKUP_ONLY"])
 ```
 
 ## Solution

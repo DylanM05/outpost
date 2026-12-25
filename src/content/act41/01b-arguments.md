@@ -21,6 +21,8 @@ For example, `python3 main.py "log 7.txt"` prints `log 7.txt`. Outpost runs your
 
 ## Concept
 
+On the relay, `argparse` handled options for `logscan`. This tool takes a single path, so `sys.argv` is enough.
+
 Python stores command-line arguments in a list of strings. Position zero holds the script name. After the shell processes quoting, a path with spaces can be a single list entry. Check the list length before indexing. A normal return from the program gives status zero. Each print ends with a newline.
 
 ## Setup
@@ -33,6 +35,7 @@ python-cli
 
 1. Import sys and inspect the length of sys.argv.
 2. Which index follows the script name?
+3. If `len(sys.argv) > 1`, print `sys.argv[1]`. Otherwise print `no volume`.
 
 ## Starter: guided
 

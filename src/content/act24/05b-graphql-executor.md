@@ -9,11 +9,13 @@ skills: graphql-batching
 
 ## Briefing
 
-Unlike REST where a single failure kills the entire HTTP response, GraphQL executes field-by-field: it projects ONLY the requested fields, enforces a **maximum query depth** to block recursive DoS attacks, and captures individual field resolver failures into `"errors"` while still returning the rest of `"data"`!
+GraphQL executes field by field, so one failed field need not lose the rest of the response. Your executor projects ONLY the requested fields, enforces a **maximum query depth** against deeply nested queries, and captures individual field resolver failures into `"errors"` while still returning the rest of `"data"`!
 
 ## Concept
 
 The same field name can occur under different parent objects. Resolve it against the current object and keep sibling branches independent.
+
+A real server checks the query against its schema first. An unknown field rejects the whole query and the response has no `"data"` entry. Its errors are objects with a `message` and often a `path`. This exercise uses plain strings and handles unknown fields as it goes.
 
 ## Objective
 

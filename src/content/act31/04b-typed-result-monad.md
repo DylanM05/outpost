@@ -31,8 +31,9 @@ Define and implement:
 
 ## Hints
 
-1. `ok`: `return { ok: true, value };` and `err`: `return { ok: false, error };`.
-2. In `mapResult`, `if (!res.ok) return res; return ok(fn(res.value));`.
+1. Check `res.ok` before you read `value` or `error`. Each branch has only one of them.
+2. In `mapResult`, deal with the failure first. That result can go back as it is, because it holds no `T`.
+3. On success, call `fn` with the value and wrap the answer with `ok`.
 
 ## Starter: guided
 

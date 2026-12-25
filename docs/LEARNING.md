@@ -14,7 +14,7 @@ The intervals and thresholds below are product hypotheses to test with learners.
 
 ## Implemented: maintenance calls
 
-Outpost has **919 campaign missions across 52 regions** in six independent tracks. Python & Systems has 663 missions, Go has 77, C has 53, SQL & Databases has 46, JavaScript has 44 and TypeScript has 36. There are 337 maintenance tasks for 111 skills. The 322 browser tasks cover 73 Python, 12 JavaScript, 12 SQL and 9 TypeScript skills. Fifteen terminal tasks revisit pipelines, permissions, Git history, branches and testing. Each terminal pool has three variants. Returning to an unfinished call restores its files. A new round starts with a fresh workspace, even when a variant repeats. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
+Outpost has **988 campaign missions across 58 regions** in seven independent tracks. Python & Systems has 694 missions, Go has 77, C has 53, SQL & Databases has 48, JavaScript has 44, TypeScript has 36 and Agentic work has 36. The last two agentic missions are an optional exercise with the learner's own agent. Learners judge it themselves, and it earns no skill evidence. There are 370 maintenance tasks for 122 skills. The 337 browser tasks cover 78 Python, 12 JavaScript, 12 SQL and 9 TypeScript skills. The 33 terminal tasks cover 11 skills: pipelines, permissions, reading files, running programs, modules, testing, commits, branches, remotes, Git history and undoing changes. Each terminal pool has three variants. Returning to an unfinished call restores its files. A new round starts with a fresh workspace, even when a variant repeats. A prerequisite mission unlocks each pool so calls do not require concepts the player has not encountered.
 
 The first call becomes due one day after the prerequisite's first completion. Old saves use their original completion timestamps. Passing the capstone can unlock calls through restored prerequisites, but those automatic restorations do not themselves count as skill evidence.
 
@@ -63,9 +63,9 @@ After finishing a region's code and prediction missions, choose **Blind replay t
 
 ## Practice on the job-ready route
 
-The job-ready route has 307 missions across 12 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. Eight practice checkpoints also ask learners to explain a choice before they reach the next assessment. A wrong choice or an explanation marked Partly or I missed it appears under **Explanations to revisit** in Skills. A correct retry clears the reminder unless the learner still marks their explanation incomplete. Skipping or missing a question has no effect on progress, evidence or support.
+The job-ready route has 354 missions across 15 stops. Each stop ends with an independent mission and an optional **Explain it** question. The questions ask learners to reason about a decision in their work, such as which test catches a boundary error or what happens if a delivery is retried. Several practice checkpoints also ask learners to explain a choice before they reach the next assessment. A wrong choice or an explanation marked Partly or I missed it appears under **Explanations to revisit** in Skills. A correct retry clears the reminder unless the learner still marks their explanation incomplete. Skipping or missing a question has no effect on progress, evidence or support.
 
-Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push and a merge conflict. Learners recover a single file and tag the repair before the shared history assessment. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 20 optional Git missions.
+Terminal missions have no adaptive starters, so the main road introduces commands where learners use them. Act III includes creating a report directory and installing a Python command. Act IV includes a refused push, a review comment, a conflict with an updated `main`, stash and revert. Learners recover a single file and tag the repair before the shared history assessment. Tools I opens after Act III with 11 optional shell missions. Tools II opens after Act IV with 18 optional Git missions.
 
 In Act II learners combine individual flight legs before planning a whole survey. Act VI changes an unlimited supply problem into one with finite stock before asking learners to optimize for cargo value.
 
@@ -73,7 +73,15 @@ Act VII builds one settlement bridge in three steps. Each step supplies a workin
 
 A save with an earlier assessment pass keeps its progress through the new practice missions. These restorations grant no independent skill evidence. An existing draft of an assessment stays accessible while the new practice remains available.
 
-The last two stops have different goals. In Act IX the learner changes a running service while preserving earlier behaviour. In The open field the learner chooses the project, works from a plan and releases a tagged commit. For the named briefs, Check first exercises a command and later checks the data across separate invocations. Submit varies the inputs. An original project keeps its own interface, so the learner checks its saved data manually.
+Act IX and The open field have different goals. In Act IX the learner changes a running service while preserving earlier behaviour. In The open field the learner chooses the project, works from a plan and releases a tagged commit. For the named briefs, Check first exercises a command and later checks the data across separate invocations. Submit varies the inputs. An original project keeps its own interface, so the learner checks its saved data manually.
+
+SQL I sits in the SQL path and is also a stop on the road, after Act VII. Someone who chooses SQL first finishes SQL I before Continue takes them to the road. The hiring desk closes the road. Its screens never name the technique, and its take-home exercise leaves one question open for the learner to decide and write down.
+
+## The agentic path
+
+The path teaches the person's side of working with a coding agent. Its terminal missions use a scripted practice agent (`src/content/agent/agent.py`), and the first of them says so. The script reacts to the parts of a brief in ways that match common agent behaviour: without a check it stops at its first idea, without limits it changes other files, and it follows project notes even when they're wrong. Checks grade the learner's brief, review and final repository.
+
+It can't show how much a real model varies from run to run, how it reads loose wording, or when it ignores a limit. The lessons say this, and the last mission suggests small jobs for practising with a real agent. The path has no maintenance calls yet.
 
 ## Keeping terminal work
 

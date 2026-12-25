@@ -19,7 +19,16 @@ Write `inline_html(text)`. Escape ampersands and angle brackets as text. Render 
 
 ## Concept
 
-Python’s `re.sub` accepts a function that receives each match. A pattern with two alternatives separated by `|` can recognize a complete code span or a complete bold span. The capture for the unused alternative is `None`. Matching both forms in one pass keeps later replacements from changing the content inside code. Escape the text before generating any tags.
+A **regular expression** is a pattern that describes text. These pieces are enough here:
+
+- `[^_]+` matches one or more characters that are not an underscore.
+- Parentheses capture the part you want to keep.
+- `*` has a special meaning, so write `\*` for a real star.
+- `A|B` matches either pattern.
+
+Together, `r"_([^_]+)_"` finds text between two underscores and captures the words inside. The `r` keeps Python from changing the backslashes.
+
+`re.sub(pattern, replacement, text)` replaces every match. Python’s `re.sub` also accepts a function that receives each match, and `match.groups()` returns its captures in order. A pattern with two alternatives separated by `|` can recognize a complete code span or a complete bold span. The capture for the unused alternative is `None`. Matching both forms in one pass keeps later replacements from changing the content inside code. Escape the text before generating any tags.
 
 ## Hints
 

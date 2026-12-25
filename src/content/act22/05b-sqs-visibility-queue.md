@@ -28,10 +28,9 @@ Implement `CloudQueue(visibility_timeout, max_receives)` with `send`, `receive`,
 
 ## Hints
 
-1. Notice what happens when `max_receives = 2`:
-   - 1st `receive()` -> `receives = 1` (leased). Worker crashes, lease expires.
-   - 2nd `receive()` -> `receives = 2` (leased). Worker crashes again, lease expires.
-   - 3rd `receive()` -> sees `receives == 2 >= max_receives` -> moves message to `self.dlq` and continues to the next message!
+1. Trace one message with `max_receives = 2` when every worker crashes. What is `receives` after each delivery?
+2. The third `receive()` finds `receives == 2`. Move the message to `self.dlq` instead of delivering it, then keep scanning.
+3. Removing an item shifts the rest of the list left. Only advance your index when the message stays in the queue.
 
 ## Starter: guided
 

@@ -81,8 +81,9 @@ check("Exact fit", take(&a, 5) == bytes + 4 && a.used == 9, "Use the final five 
 
 ```c
 unsigned char bytes[8];
-Arena a = {bytes, 8, 4}, empty = {0};
+Arena a = {bytes, 8, 4}, empty = {0}, unset = {NULL, 8, 0};
 check("No room", !take(&a, 5) && !take(&a, (size_t)-1) && a.used == 4, "Reject oversized requests before adding.");
+check("Null base", !take(&unset, 1) && unset.used == 0, "Reject an arena without storage and leave its cursor alone.");
 check("Missing storage", !take(NULL, 1) && !take(&empty, 1) && !take(&a, 0) && a.used == 4 && !op_calls, "Use only the supplied memory.");
 ```
 

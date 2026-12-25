@@ -114,7 +114,7 @@ Run `cd ~/project` and `cat brief.txt`. Write `core.py` for **your choice only**
 
 - **fieldlog**. `add_entry(path, text, tags)` appends and returns a dictionary like `{"text": "New ice", "tags": ["red"]}`. Reject blank or whitespace-only text with `ValueError`. `search(path, word)` returns entries whose text contains the word, ignoring case, in insertion order. An empty word matches all. A missing file gives `[]`.
 - **stockroom**. `load(path)` reads an existing file containing a JSON object like `{"oats": 2}` into a dictionary. `adjust(stock, item, change)` returns the updated dictionary. Use its return value. The input may or may not change. Start unknown items at zero, keep items that reach zero and raise `ValueError` below zero.
-- **tides**. `read_levels(path)` reads nonblank lines like `W,2.5` without a header or blank lines into a list of `(name, float)` pairs. Raise `ValueError` for bad numbers. `alerts(levels, limit)` returns names strictly above the limit, in file order. An empty list gives `[]`.
+- **tides**. `read_levels(path)` reads a file with one reading like `W,2.5` on each line into a list of `(name, float)` pairs. The file has no header and no blank lines. Raise `ValueError` for bad numbers. `alerts(levels, limit)` returns names strictly above the limit, in file order. An empty list gives `[]`.
 - **own**. Write one useful function for your idea. Make `python3 core.py --help` exit successfully. You choose the inputs and outputs.
 
 ## Concept

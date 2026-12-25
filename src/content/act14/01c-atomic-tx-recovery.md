@@ -35,7 +35,7 @@ Rules:
 
 ## Concept
 
-Buffering per-transaction write sets and applying them atomically at the exact `COMMIT` record guarantees both **atomicity** (no partial writes) and **commit-order serializability** (a transaction's writes become visible together at its commit point).
+Buffering per-transaction write sets and applying them atomically at the exact `COMMIT` record guarantees both **atomicity** (no partial writes) and **commit-order recovery** (a transaction's writes appear together at its commit point). It rebuilds the state the database had already committed. It doesn't check whether those transactions were safe to run side by side.
 
 ## Hints
 

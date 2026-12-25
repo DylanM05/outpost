@@ -88,6 +88,13 @@ expect("detects symlink cycle via hop limit", _loop, True)
 
 ```python
 expect("parent above root stays at root", lambda: get("resolve_symlinks")("/../../etc/hosts", {}), "/etc/hosts")
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+check("a relative starting path raises ValueError", lambda: _raises(ValueError, lambda: get("resolve_symlinks")("srv/app", {})))
 ```
 
 ## Solution

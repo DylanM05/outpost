@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Add `STRICT` to `CREATE TABLE valves_new (...) STRICT;`, remove `WHERE label IS NOT NULL`, and use `COALESCE(label, 'default')`.
+1. There are three separate faults. Count the rows before and after the migration to find the first one.
+2. Add `STRICT` to `CREATE TABLE valves_new (...) STRICT;`, remove `WHERE label IS NOT NULL`, and use `COALESCE(label, 'default')`.
 
 ## Setup
 

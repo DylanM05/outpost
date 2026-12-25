@@ -33,7 +33,7 @@ git init -q
 
 ## Briefing
 
-The open field has room for one new tool. Choose a job for it before you write code. Over six short visits you’ll write a plan, build a Python command and test it. Each visit starts from a copy of your last successful submission on this browser. You can stop between visits.
+The open field has room for one new tool. Choose a job for it before you write code. Over the next seven visits you’ll write a plan, build a Python command, test it, review a change and ship a release. Each visit starts from a copy of your last successful submission on this browser. You can stop between visits.
 
 If you jump ahead without a local checkpoint, you get the fieldlog example. Start over reloads the previous checkpoint. Changing an earlier answer leaves later work intact until you start that later step over.
 
@@ -44,6 +44,8 @@ Write one name in `~/project/brief.txt` and run `git init` in that folder. Choos
 ## Concept
 
 A brief names the problem. Git will keep a history of your work.
+
+Commits here are signed `Ranger`. If you plan to show this project to an employer, sign them yourself before the first commit. Inside `~/project`, run `git config set user.name "Your Name"` and `git config set user.email "you@example.com"` with your own details. Without `--global`, the settings apply to this project only. Anyone who sees the history can read that address, so use one you’re happy to share.
 
 ## Hints
 

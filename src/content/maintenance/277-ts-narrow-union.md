@@ -16,7 +16,7 @@ Format a `TagValue = string | number | boolean` into `"str:<trimmed>"`, `"num:<f
 
 ## Objective
 
-Define `type TagValue = string | number | boolean` and implement `encodeTag(val: TagValue): string` using `typeof` narrowing.
+Define `type TagValue = string | number | boolean` and implement `encodeTag(val: TagValue): string` using `typeof` narrowing. Return `"str:"` plus the trimmed text for a string, `"num:"` plus the number with one decimal place, or `"bool:on"` / `"bool:off"`.
 
 ## Concept
 
@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Branch on `typeof val === "string"`, `typeof val === "number"`, and handle the remaining `boolean`.
+1. After you have handled strings and numbers, only one type is left.
+2. Branch on `typeof val === "string"`, `typeof val === "number"`, and handle the remaining `boolean`.
 
 ## Starter
 

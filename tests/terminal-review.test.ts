@@ -13,7 +13,8 @@ const start = Date.parse("2026-01-01T00:00:00Z");
 const at = (days: number) => new Date(start + days * DAY).toISOString();
 
 test("terminal reviews rotate independently of campaign progress and return to the main road", () => {
-  const skills = ["streams", "permissions", "git-history", "branches", "testing"] as const;
+  const skills = ["streams", "permissions", "git-history", "branches", "testing",
+    "modules", "reading-files", "programs", "remotes", "commits", "undoing"] as const;
   expect(terminal).toHaveLength(skills.length * 3);
   const road = missions.filter(m => isOnRoute(m.region));
   const next = road.findIndex(m => m.region === "act50");

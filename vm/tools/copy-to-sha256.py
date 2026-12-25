@@ -10,6 +10,7 @@ import tarfile
 import sys
 import io
 import importlib
+from concurrent.futures import ThreadPoolExecutor
 
 # keep in sync with HASH_LENGTH in fs2json.py
 HASH_LENGTH = 10
@@ -114,6 +115,14 @@ def handle_dir(logger, from_path: str, to_path: str, use_compression: bool, zstd
                     shutil.copyfile(absname, to_abs)
 
 def handle_tar(logger, tar, to_path: str, use_compression: bool, zstd_module):
+    # Level 19 takes minutes on one core. zstd releases Python's lock while it
+    # compresses, so threads can share the files out. Only this thread reads the tar.
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        for job in list(copy_members(logger, tar, to_path, use_compression, zstd_module, pool)):
+            job.result()
+
+def copy_members(logger, tar, to_path: str, use_compression: bool, zstd_module, pool):
+    seen = set()
     for member in tar.getmembers():
         if member.isfile() or member.islnk():
             f = tar.extractfile(member)
@@ -121,13 +130,14 @@ def handle_tar(logger, tar, to_path: str, use_compression: bool, zstd_module):
             filename = file_hash[0:HASH_LENGTH] + (".bin.zst" if use_compression else ".bin")
             to_abs = os.path.join(to_path, filename)
 
-            if os.path.exists(to_abs):
+            if to_abs in seen or os.path.exists(to_abs):
                 logger.info("Exists, skipped {} ({})".format(to_abs, member.name))
             else:
                 if use_compression:
                     logger.info("Extracted and compressing {} ({})".format(to_abs, member.name))
                     f.seek(0)
-                    zstd_module.compress(f, to_abs)
+                    seen.add(to_abs)
+                    yield pool.submit(zstd_module.compress, io.BytesIO(f.read()), to_abs)
                 else:
                     logger.info("Extracted {} ({})".format(to_abs, member.name))
                     to_file = open(to_abs, "wb")

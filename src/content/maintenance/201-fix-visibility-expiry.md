@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. A message becomes visible once `now >= m["visible_at"]`, NOT when `now < m["visible_at"]`!
+1. Take a message with `visible_at` 100 when `now` is 120. Has its wait ended?
+2. A message becomes visible once `now >= m["visible_at"]`, NOT when `now < m["visible_at"]`!
 
 ## Starter
 

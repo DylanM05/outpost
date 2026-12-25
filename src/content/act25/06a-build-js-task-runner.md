@@ -11,7 +11,7 @@ skills: js-fundamentals, js-closures-classes, js-async
 
 ## Briefing
 
-Tie your entire JavaScript toolkit together in `class AsyncJobRunner`: ES6 private fields, immutable default-config merging, concurrency-limited async worker pools, per-job retry loops, deduplicated result caching, and structured summary reports!
+Tie your entire JavaScript toolkit together in `class AsyncJobRunner`: ES6 private fields, immutable default-config merging, concurrency-limited async worker pools, per-job retry loops, result caching, and structured summary reports!
 
 ## Concept
 
@@ -31,6 +31,7 @@ Implement `class AsyncJobRunner`:
     - Otherwise retry `await job.task(attempt)` up to `maxAttempts` times (incrementing `#stats.runs` once per actual invocation of `job.task`!):
       - On success: if `job.cacheKey != null`, store `value` in `#cache`; return `{ id: job.id, status: "fulfilled", value, cached: false, attempts }`.
       - If all `maxAttempts` fail: increment `#stats.failures`, return `{ id: job.id, status: "rejected", error: lastErr instanceof Error ? lastErr.message : String(lastErr), cached: false, attempts: maxAttempts }`.
+  - The cache holds finished results only. Two jobs that share a `cacheKey` and run at the same moment may both call their task.
 - **`stats()`:** returns a fresh copy `{ ...this.#stats }` (so callers can't mutate internal stats!).
 - **`clearCache()`:** clears `#cache`.
 
@@ -193,6 +194,7 @@ await expect("clearCache forces fresh execution and stats() returns a defensive 
   return { val: res.value, cached: res.cached, realRuns: runner.stats().runs };
 }, { val: 2, cached: false, realRuns: 2 });
 
+expectThrows("rejects invalid maxAttempts", () => new (get("AsyncJobRunner"))({ maxAttempts: 0 }), "RangeError");
 expectThrows("rejects invalid concurrency", () => new (get("AsyncJobRunner"))({ concurrency: 0 }), "RangeError");
 ```
 

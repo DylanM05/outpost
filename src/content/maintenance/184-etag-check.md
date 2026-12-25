@@ -26,7 +26,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Split `if_none_match` on `","`, strip each candidate, and check if `etag` or `"*"` is present.
+1. The header can hold one tag, several tags or `*`. Turn it into a list before you compare.
+2. Split `if_none_match` on `","`, strip each candidate, and check if `etag` or `"*"` is present.
 
 ## Starter
 

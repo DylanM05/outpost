@@ -28,7 +28,9 @@ Implement two functions:
 
 ## Hints
 
-1. `const { password: _p, role: _r, ...safeUpdates } = updates ?? {};` cleanly drops disallowed keys in one line!
+1. Rest destructuring names the keys you want to leave out. Everything else lands in the rest object.
+2. Using `delete` on `updates` would change the caller's object. Build a new object instead.
+3. In the returned object, spread `user` first so the safe updates win, and set `updatedCount` last.
 
 ## Starter: guided
 
@@ -78,6 +80,11 @@ expect("strips protected fields and does not mutate original user", () => {
 ## Hidden checks
 
 ```javascript
+expect("leaves the updates object unchanged", () => {
+  const updates = { name: "Lin", role: "admin", password: "hack" };
+  get("patchUser")({ id: 2 }, updates);
+  return updates;
+}, { name: "Lin", role: "admin", password: "hack" });
 expect("initializes updatedCount to 1 when missing", () => get("patchUser")({ id: 2 }, { name: "Lin" }), { id: 2, name: "Lin", updatedCount: 1 });
 expect("preserves port 0 via nullish coalescing", () => get("readEndpoint")({ network: { port: 0 } }), "http://localhost:0");
 ```

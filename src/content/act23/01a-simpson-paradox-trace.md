@@ -18,14 +18,15 @@ Trace the conversion comparison below and predict **every line it prints**.
 
 ## Concept
 
-When Variant A gets most of its traffic from a lower-converting segment (mobile) and Variant B gets most of its traffic from a higher-converting segment (desktop), pooling totals hides the confounding segment variable:
-- Mobile: A = `40/200 = 20.0%`, B = `15/100 = 15.0%` (A wins!).
-- Desktop: A = `90/100 = 90.0%`, B = `160/200 = 80.0%` (A wins!).
-- Pooled: A = `130/300 = 43.3%`, B = `175/300 = 58.3%` (B appears to win!).
+A pooled rate is a weighted average. Each segment counts in proportion to its traffic. If most of A’s visitors come from the segment that converts poorly, A’s pooled rate sits close to that low rate.
+
+The program rounds each percentage to one decimal place.
 
 ## Hints
 
-1. Check each segment's winner (`A` vs `B`), then sum successes and trials across both segments for the pooled rate!
+1. Work out each segment separately. The mobile rate for A is 40 out of 200.
+2. For the pooled line, add the wins and add the visitors before dividing. Averaging the two percentages gives a different answer.
+3. `round` returns a float here, so a whole percentage still prints with `.0`.
 
 ## Program
 
@@ -60,4 +61,4 @@ pooled: A=43.3% B=58.3% winner=B
 
 ## Restored
 
-You caught Simpson's paradox in action — always stratify experiments by confounding segments before declaring a winner.
+You caught Simpson’s paradox in action. When segments disagree with the total, check how the traffic was split before declaring a winner.

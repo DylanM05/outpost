@@ -25,7 +25,22 @@ beforeAll(async () => {
   pyodide.runPython(HARNESS_PY);
 });
 
-async function run(language: Language, code: string, checks: string, hidden = "", setup = "", subject = ""): Promise<RunResult> {
+// Several tests ask for the same run: a mission's starters are often identical,
+// and two tests look at its solution. Keep the results for one mission at a time.
+const recent = new Map<string, Promise<RunResult>>();
+let recentMission = "";
+
+function run(language: Language, code: string, checks: string, hidden = "", setup = "", subject = ""): Promise<RunResult> {
+  const mission = JSON.stringify([language, checks, setup, subject]);
+  if (mission !== recentMission) recent.clear();
+  recentMission = mission;
+  const key = JSON.stringify([code, hidden]);
+  const result = recent.get(key) ?? runFresh(language, code, checks, hidden, setup, subject);
+  recent.set(key, result);
+  return result;
+}
+
+async function runFresh(language: Language, code: string, checks: string, hidden: string, setup: string, subject: string): Promise<RunResult> {
   if (language === "c") {
     clang ??= loadClang();
     return runCMission(await clang, code, checks, hidden, setup);
@@ -224,7 +239,7 @@ test("maintenance pools contain distinct tasks with valid, consistent prerequisi
 describe.each(TRACKS)("optional $name placement", ({ id }) => {
   test("the runtime agrees with the answer key", async () => {
     for (const { code, answer } of placement[id]) {
-      const result = await run(id, code, "");
+      const result = await run(id === "agents" ? "python" : id, code, "");
       expect(result.error).toBeNull();
       expect(outputLines(result.stdout).at(-1)).toBe(answer);
     }

@@ -1,6 +1,6 @@
 ---
 id: run-ci-pipeline
-title: Run ci pipeline
+title: Run the CI pipeline
 system: Pipeline gate
 symbol: equipment
 scene: tests
@@ -17,7 +17,7 @@ Write `run_pipeline(jobs, runner)`.
 
 - `jobs` is a list of dicts `{"name": str, "needs": [str, ...]}` (may be in any order!).
 - `runner(name)` returns `True` if job `name` passes, `False` if it fails.
-- First validate `jobs`:
+- First validate `jobs`, before any call to `runner`:
   - If any `dep` in `needs` is not the name of a job in `jobs`, raise `ValueError`.
   - If there is a dependency cycle (or duplicate job name), raise `ValueError`.
 - Execute jobs in **topological order** (when multiple jobs are ready at once, pick the alphabetically smallest name first):
@@ -122,6 +122,21 @@ def _raises(fn):
 check("unknown dependency raises ValueError", lambda: _raises(lambda: get("run_pipeline")([{"name": "a", "needs": ["ghost"]}], lambda n: True)))
 check("cycle raises ValueError without running jobs", lambda: _raises(lambda: get("run_pipeline")([{"name": "a", "needs": ["b"]}, {"name": "b", "needs": ["a"]}], lambda n: True)))
 expect("empty pipeline passes", lambda: get("run_pipeline")([], lambda n: True), {"passed": True, "order": [], "results": {}})
+
+def _runs_before_error(jobs):
+    ran = []
+    raised = _raises(lambda: get("run_pipeline")(jobs, lambda n: ran.append(n) or True))
+    return raised, ran
+
+expect("a cycle elsewhere stops the pipeline before any job runs",
+       lambda: _runs_before_error([{"name": "ok", "needs": []}, {"name": "a", "needs": ["b"]}, {"name": "b", "needs": ["a"]}]),
+       (True, []), "Work out the whole order and check for a cycle before the first call to runner.")
+expect("a duplicate job name raises ValueError before any job runs",
+       lambda: _runs_before_error([{"name": "a", "needs": []}, {"name": "a", "needs": []}]),
+       (True, []))
+expect("a job that becomes ready takes its alphabetical place",
+       lambda: get("run_pipeline")([{"name": "c", "needs": []}, {"name": "b", "needs": ["a"]}, {"name": "a", "needs": []}], lambda n: True)["order"],
+       ["a", "b", "c"], "After each job, pick the smallest name among all the ready jobs.")
 
 # Independent branch still runs even if another branch fails
 split = [

@@ -140,6 +140,21 @@ _, fresh := c.Get(3,120)
 _, expired := c.Get(3,140)
 expect("No sliding window",fresh && !expired && c.entries[3].Until == 130,true)
 expect("Lock released",c.mu.TryLock(),true)
+
+{
+    held := &Cache{}
+    held.mu.Lock()
+    done := make(chan bool, 1)
+    go func() { held.Get(1, 0); done <- true }()
+    for i := 0; i < 50; i++ {
+        turn := make(chan bool)
+        go func() { turn <- true }()
+        <-turn
+    }
+    expect("Get waits while the lock is held", len(done), 0)
+    held.mu.Unlock()
+    <-done
+}
 ```
 
 ## Solution

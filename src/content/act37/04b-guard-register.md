@@ -88,6 +88,21 @@ for i := 0; i < 8; i++ {
 }
 expect("Every caller receives a distinct total", len(seen), 8)
 expect("All 16 tickets are present", r.Issue(0), 16)
+
+{
+    held := &Register{}
+    held.mu.Lock()
+    done := make(chan bool, 1)
+    go func() { held.Issue(1); done <- true }()
+    for i := 0; i < 50; i++ {
+        turn := make(chan bool)
+        go func() { turn <- true }()
+        <-turn
+    }
+    expect("Issue waits while another crew holds the lock", len(done), 0)
+    held.mu.Unlock()
+    <-done
+}
 ```
 
 ## Solution

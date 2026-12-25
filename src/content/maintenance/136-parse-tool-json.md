@@ -17,7 +17,7 @@ Models sometimes emit truncated JSON or forget the `"args"` object when requesti
 
 Write `parse_tool_call(raw)` where `raw` is a string.
 
-Return `(name, args)` iff `raw` parses as a JSON `dict` containing:
+Return `(name, args)`, with spaces trimmed from both ends of `name`, iff `raw` parses as a JSON `dict` containing:
 - `"name"`: a non-empty `str` (stripped, non-whitespace)
 - `"args"`: a JSON `dict`
 

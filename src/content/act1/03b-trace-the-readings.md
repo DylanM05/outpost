@@ -28,7 +28,7 @@ b = a
 a = a + 1
 ```
 
-After these lines, `a` is 6 and `b` is still 5. The addition produced a new number and only `a` was reassigned. If two names refer to a list, editing the list itself will be visible through both names.
+After these lines, `a` is 6 and `b` is still 5. The addition produced a new number and only `a` was reassigned. Lists, which come later, can be edited in place. You'll see then how two names can share one list.
 
 A line like `fuel = fuel - 15` works out the right-hand side using the current value, then stores the result back under the same name.
 

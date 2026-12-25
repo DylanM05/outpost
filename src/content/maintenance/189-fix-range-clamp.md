@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. HTTP byte ranges are inclusive on `end`, so Python slicing needs `end + 1`, after clamping `end = min(end, len(payload) - 1)`.
+1. Try `payload[1:3]` on `b"abcdef"`. How many bytes come back, and how many should?
+2. HTTP byte ranges are inclusive on `end`, so Python slicing needs `end + 1`, after clamping `end = min(end, len(payload) - 1)`.
 
 ## Starter
 

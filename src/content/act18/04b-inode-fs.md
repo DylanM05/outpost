@@ -135,6 +135,14 @@ def _two_files():
     fs.create("b", "two")
     return fs.stat("a")["ino"] == fs.stat("alias")["ino"] != fs.stat("b")["ino"], fs.read("alias"), fs.read("b")
 expect("independent files keep distinct inodes", _two_files, (True, "one", "two"))
+def _raises(kind, fn):
+    try:
+        fn()
+    except kind:
+        return True
+    return False
+check("writing a missing name raises FileNotFoundError", lambda: _raises(FileNotFoundError, lambda: get("InodeFS")().write("missing", "x")))
+check("stat on a missing name raises FileNotFoundError", lambda: _raises(FileNotFoundError, lambda: get("InodeFS")().stat("missing")))
 ```
 
 ## Solution

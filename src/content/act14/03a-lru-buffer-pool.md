@@ -10,7 +10,7 @@ skills: storage-engines
 
 ## Briefing
 
-Disk reads are thousands of times slower than RAM. Every relational database (PostgreSQL's `shared_buffers`, SQLite's page cache) keeps hot disk pages in a fixed-size **LRU (Least Recently Used) Buffer Pool**, evicting the page that hasn't been touched for the longest time whenever RAM fills up!
+Disk reads are thousands of times slower than RAM. Relational databases keep hot disk pages in a fixed-size **buffer pool**. An **LRU (Least Recently Used)** pool evicts the page that hasn't been touched for the longest time when it fills up. PostgreSQL uses a cheaper approximation called clock sweep.
 
 ## Objective
 

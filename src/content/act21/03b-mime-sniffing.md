@@ -15,6 +15,8 @@ Trusting a user-supplied filename extension or `Content-Type` header lets an att
 
 File extensions are hints. An image renamed to a text file still begins with the same bytes. Compare byte prefixes directly so binary data never needs to decode as text.
 
+A matching prefix does not make a file safe. An attacker can put valid magic bytes in front of a script. Real services also decode or re-encode images, serve uploads from a separate domain and send `X-Content-Type-Options: nosniff`.
+
 ## Objective
 
 Implement `sniff_mime(data)` and `validate_upload(data, allowed_types)`.

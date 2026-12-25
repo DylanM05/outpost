@@ -19,6 +19,7 @@ Trace the shared `ArrayBuffer` views below and predict **every line the program 
 
 ## Concept
 
+- `0x` marks a hexadecimal number, where the digits run from `0` to `F` (15). Two digits make one byte: `0x2B` is 2 × 16 + 11 = 43. In UTF-8 the letter `A` is byte 65, `B` is 66, and so on through the alphabet.
 - `new ArrayBuffer(n)` allocates `n` zero-initialized bytes. Multiple views (`new DataView(buf)`, `new Uint8Array(buf)`) share the **exact same underlying memory**.
 - `DataView.prototype.setUint16(byteOffset, value, littleEndian)`:
   - When `littleEndian` is `false` (or omitted), the 16-bit integer is written in **big-endian** (network byte order: high byte first, low byte second).

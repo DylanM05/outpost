@@ -19,7 +19,15 @@ Write `stream(values, accept, convert)`. Return a lazy iterator that keeps value
 
 ## Concept
 
-`filter(predicate, iterable)` yields only accepted elements. `map(function, iterable)` transforms one requested element at a time. Both are lazy in Python 3. A generator expression works too. Building a list in the middle would exhaust even the readings that the caller never requests.
+`filter(predicate, iterable)` yields only accepted elements. `map(function, iterable)` transforms one requested element at a time. Both are lazy in Python 3. A function containing `yield` is lazy too. Calling it returns an iterator, and each request runs the body as far as the next `yield`:
+
+```python
+def doubled(values):
+    for value in values:
+        yield value * 2
+```
+
+Building a list in the middle would exhaust even the readings that the caller never requests.
 
 ## Hints
 

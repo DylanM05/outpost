@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Split both strings with `.split("/").filter(Boolean)` and use `decodeURIComponent` on `:param` captures.
+1. Compare the two paths segment by segment, after checking that they have the same number of segments.
+2. Split both strings with `.split("/").filter(Boolean)` and use `decodeURIComponent` on `:param` captures.
 
 ## Starter
 

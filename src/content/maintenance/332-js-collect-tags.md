@@ -24,7 +24,8 @@ Without the `g` flag, a regular expression stops at its first match.
 
 ## Hints
 
-1. `note.matchAll(/#(\w+)/g)` yields every match with its groups.
+1. `match` without a flag stops at the first match. You need every match and its captured name.
+2. `note.matchAll(/#(\w+)/g)` yields every match with its groups.
 
 ## Starter
 

@@ -136,6 +136,26 @@ new_frame = alice.send("from k2")
 
 expect("both old and new keys work across rotation", lambda: (bob.receive(old_frame), bob.receive(new_frame)), (b"from k1", b"from k2"))
 
+# Moving a byte across a field boundary must break the tag.
+def _rejected(frame, aad):
+    try:
+        bob.receive(frame, aad=aad)
+        return False
+    except ValueError:
+        return True
+
+def nonce_boundary():
+    obj = json.loads(alice.send(b"dispatch"))
+    obj["nonce"], obj["ciphertext"] = obj["nonce"] + obj["ciphertext"][:2], obj["ciphertext"][2:]
+    return _rejected(json.dumps(obj), b"")
+check("moving a byte from the ciphertext to the nonce is rejected", nonce_boundary, "Put the length of each field in front of it before you compute the tag.")
+
+def aad_boundary():
+    obj = json.loads(alice.send(b"dispatch", aad=b"KR"))
+    obj["nonce"] = b"R".hex() + obj["nonce"]
+    return _rejected(json.dumps(obj), b"K")
+check("moving a byte from the associated data to the nonce is rejected", aad_boundary, "Put the length of each field in front of it before you compute the tag.")
+
 # Tampered frame must NOT poison the replay cache if an attacker modifies a tag before legit packet arrives
 valid_f = alice.send(b"real order")
 bad_obj = json.loads(valid_f)

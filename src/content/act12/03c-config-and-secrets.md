@@ -106,6 +106,15 @@ def bad_b64_secret():
     except ValueError:
         return True
 check("malformed Base64 secret raises ValueError", bad_b64_secret)
+def missing_key(ref_kind):
+    pod = {"namespace": "prod", "env": [{"name": "K", ref_kind: {"name": "s", "key": "absent"}}]}
+    try:
+        get("build_pod_env")(pod, {("prod", "s"): {"k": "v"}}, {("prod", "s"): {"k": "dg=="}})
+        return False
+    except ValueError:
+        return True
+for kind in ("configMapKeyRef", "secretKeyRef"):
+    check(f"missing key in {kind} raises ValueError", lambda: missing_key(kind))
 ```
 
 ## Solution

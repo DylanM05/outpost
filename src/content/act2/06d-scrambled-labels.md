@@ -30,6 +30,8 @@ Two labels have the same letters exactly when their sorted letters match: `sorte
 2. If the key isn't in the dictionary yet, start a new empty group for it.
 3. Append the label to its key's group.
 
+`key not in groups` is `True` when the key is missing: the opposite of `key in groups`.
+
 There's one catch. `sorted()` returns a list, and **a list can't be a dictionary key**. Keys must be **hashable**. Their hash must stay stable, and equal keys must have equal hashes. Strings and numbers work, as do tuples whose elements are all hashable. Lists, sets, and dictionaries can't, and trying gives `TypeError: unhashable type: 'list'`. `tuple(sorted(label))` turns the sorted letters into a tuple, which works.
 
 Dictionaries remember the order their keys were added, and `groups.values()` gives the values in that order. `list(groups.values())` turns them into a list of groups, first-seen first.

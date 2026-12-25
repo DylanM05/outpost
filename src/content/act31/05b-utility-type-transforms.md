@@ -28,14 +28,15 @@ Define and implement:
    - `type StationPatch = Partial<StationDraft>;`
 3. Functions:
    - `function toSummary(s: Station): StationSummary` — returns `{ id: s.id, sector: s.sector, online: s.online }`.
-   - `function applyPatch(s: Readonly<Station>, patch: StationPatch): Readonly<Station>` — returns a new object `{ ...s, ...patch }` (without mutating `s` and without allowing `id` to be patched!).
+   - `function applyPatch(s: Readonly<Station>, patch: StationPatch): Readonly<Station>` — returns a new object `{ ...s, ...patch }` (without mutating `s`). `StationPatch` has no `id`, so a patch written as `{ id: ... }` fails to compile.
    - `function countBySector(stations: readonly Station[]): Record<string, number>` — returns a plain object mapping each `sector` to its station count.
 
 ## Concept
 
 - `Pick<T, K>` keeps only the selected keys from `T`.
 - `Omit<T, K>` removes specified keys (great for creation payloads where `id` is generated later).
-- `Partial<Omit<Station, "id">>` makes every mutable field optional while still preventing callers from passing `{ id: "hacked" }`!
+- `Partial<Omit<Station, "id">>` makes every mutable field optional and rejects a literal such as `{ id: "hacked" }`.
+- That check covers object literals only. A variable with an extra `id` field still fits `StationPatch`, and the spread would copy the `id`. For data from outside your program, copy the allowed fields by hand.
 
 ## Hints
 

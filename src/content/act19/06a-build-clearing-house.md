@@ -32,16 +32,15 @@ Each user has a cash balance in integer cents (strictly `>= 0`!) and an asset un
     - Before placing a `"buy"` order, verify `available_cash(user) >= price_cents * qty` (and reserve `price_cents * qty` while resting, releasing any price-improvement savings `(order_price - trade_price) * fill_qty` on each fill!).
     - Before placing a `"sell"` order, verify `available_asset(user) >= qty` (and reserve `qty` while resting!).
     - If insufficient available funds/assets, raise `ValueError` without modifying book or balances!
-- `cancel_order(order_id)`: cancels a resting order and releases its remaining reserved cash or asset!
+  - Return the list of trades, each `{"buy_id", "sell_id", "price", "qty"}`, as `submit` did in the order book.
+- `cancel_order(order_id)`: cancels a resting order, releases its remaining reserved cash or asset and returns `True`. Return `False` if the order isn't resting.
 - `cash_balance(user)` / `asset_balance(user)` / `trial_balances()` returning `(sum_all_cash_including_treasury, sum_all_assets_including_inventory)` — ALWAYS `(0, 0)`!
 
 ## Hints
 
-1. Track `reserved_cash[user]` and `reserved_asset[user]` separately from settled `cash[user]` and `asset[user]`:
-   - `available_cash = cash[user] - reserved_cash[user]`
-   - On resting a buy of `(price, qty)`: reserve `price * qty`. On each fill of `fill_qty` at `trade_price`: release `resting_price * fill_qty` from buyer's reserve and transfer `trade_price * fill_qty` cash!
-   - On cancelling a resting buy of `(price, rem_qty)`: release `price * rem_qty`!
-2. For an aggressive (taker) buy, check `available_cash >= price * qty` before matching; each fill transfers `maker_price * fill_qty` directly (leaving any price improvement automatically unspent!), and if `rem_qty > 0` rests on the book, reserve `price * rem_qty`!
+1. Track `reserved_cash[user]` and `reserved_asset[user]` apart from the settled balances. What a user can still spend is `cash[user] - reserved_cash[user]`.
+2. When a resting buy fills or is cancelled, release its own limit price times the quantity. When a resting sell fills or is cancelled, release the quantity.
+3. For an incoming buy, check `available_cash >= price * qty` before matching. Each fill costs `maker_price * fill_qty`. Reserve `price * rem_qty` only for the part that rests.
 
 ## Starter: guided
 
@@ -193,6 +192,33 @@ def _invalid_deposit(amount):
     return False
 for amount in [0, -1, 1.5, True]:
     check(f"invalid deposit {amount} leaves key and balances unchanged", lambda: _invalid_deposit(amount))
+def _incoming_sell():
+    ch = get("ClearingHouse")()
+    ch.deposit_cash("c", "alice", 500)
+    ch.deposit_asset("a", "bob", 3)
+    ch.place_order("b1", "alice", "buy", 100, 5)
+    trades = ch.place_order("s1", "bob", "sell", 90, 2)
+    ch.cancel_order("b1")
+    ch.place_order("b2", "alice", "buy", 300, 1)
+    return trades, ch.cash_balance("alice"), ch.cash_balance("bob"), ch.asset_balance("alice"), ch.trial_balances()
+expect("an incoming sell settles at the bid and releases the reserve", _incoming_sell, (
+    [{"buy_id": "b1", "sell_id": "s1", "price": 100, "qty": 2}], 300, 200, 2, (0, 0),
+))
+def _asset_reserve():
+    ch = get("ClearingHouse")()
+    ch.deposit_asset("a", "bob", 3)
+    try:
+        ch.deposit_asset("a", "bob", 4)
+        return "accepted a reused key"
+    except ValueError:
+        pass
+    ch.place_order("s1", "bob", "sell", 90, 2)
+    try:
+        ch.place_order("s2", "bob", "sell", 90, 2)
+        return "sold the same units twice"
+    except ValueError:
+        return ch.cancel_order("s1"), ch.cancel_order("s1")
+expect("resting sells reserve their units", _asset_reserve, (True, False))
 ```
 
 ## Solution

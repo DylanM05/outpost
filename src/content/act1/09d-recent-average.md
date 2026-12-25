@@ -38,6 +38,8 @@ A slice never goes out of range. Ask for more items than there are, and you just
 
 `sum()` adds up a list of numbers, and `len()` counts them, so `sum(values) / len(values)` is their average.
 
+An average can have a long tail of digits: `100 / 3` prints as `33.333333333333336`. To show fewer, add a **format** after a colon inside the f-string's braces. `:.1f` shows one digit after the point, and `:.2f` shows two. So `f"{100 / 3:.1f}"` gives `33.3`. This changes only the text you print. The number itself doesn't change, so return the plain average and format it when you print it.
+
 ## Hints
 
 1. `readings[-n:]` gives the last `n` readings, or all of them if there are fewer than `n`.
@@ -52,7 +54,8 @@ def recent_average(readings, n):
     return sum(recent) / len(recent)
 
 
-print(recent_average([4, 8, 15, 16, 23, 42], 2))
+average = recent_average([4, 8, 15, 16, 23, 42], 2)
+print(f"Recent average: {average:.1f}")
 ```
 
 ## Starter: standard

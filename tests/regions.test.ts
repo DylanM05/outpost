@@ -25,7 +25,8 @@ test("the survey office opens for beginners once Kestrel Ridge's final mission i
 });
 
 test("inserted test missions never lock a restored mission", () => {
-  const inserted = new Set(["prove-the-interlock", "prove-the-panel-count", "prove-the-snow-line", "prove-the-loading-order", "prove-the-duplicate-check", "prove-quiet-hours"]);
+  const inserted = new Set(["prove-the-interlock", "prove-the-panel-count", "prove-the-snow-line", "prove-the-loading-order", "prove-the-duplicate-check", "prove-quiet-hours",
+    "agree-before-you-code", "test-the-offered-fix"]);
   expect(new Set(missions.filter(m => m.setup.trim() === "python-tests").map(m => m.id))).toEqual(inserted);
   const previous = missions.filter(m => !inserted.has(m.id));
   const oldSave = player("new", previous.map(m => m.id));
@@ -45,10 +46,11 @@ test("inserted test missions preserve access to existing drafts without skipping
     expect(isUnlocked(missions, save, index + 1)).toBe(false);
 
     save.drafts[next.id] = "work in progress";
-    save.lastMissionByTrack = { python: next.id };
+    const track = trackOfRegion(next.region);
+    save.lastMissionByTrack = { [track]: next.id };
     const loaded = parseSave(JSON.stringify(save))!;
     expect(isUnlocked(missions, loaded, index + 1), next.id).toBe(true);
-    expect(resumeTrack(missions, "python", loaded)).toBe(next);
+    expect(resumeTrack(missions, track, loaded)).toBe(next);
     expect(loaded.drafts[next.id]).toBe("work in progress");
     expect(loaded.completions[testMission.id]).toBeUndefined();
   }
@@ -251,7 +253,7 @@ test("the maze, press, dispatch desk and exchange share the deep survey prerequi
   const prior = missions.filter(m => m.region === "act6");
   const before = player("new", prior.slice(0, -1).map(m => m.id));
   const after = player("new", prior.map(m => m.id));
-  for (const id of ["act42", "act43", "act45", "act7"]) {
+  for (const id of ["act46", "act42", "act43", "act45", "act7"]) {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }
@@ -261,7 +263,7 @@ test("the workshop side projects leave the deep survey open after the workshop",
   const workshop = missions.filter(m => m.region === "act5");
   const before = player("new", workshop.slice(0, -1).map(m => m.id));
   const after = player("new", workshop.map(m => m.id));
-  for (const id of ["act44", "act46", "act50", "act6"]) {
+  for (const id of ["act44", "act50", "act6"]) {
     expect(regionEntry(missions, id, before)).toBeNull();
     expect(regionEntry(missions, id, after)?.region).toBe(id);
   }

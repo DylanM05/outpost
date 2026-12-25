@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `fnmatch.fnmatchcase(arn, pattern)` (never `fnmatch.fnmatch`, which can be case-insensitive on some OSes).
+1. Python has a standard module for shell-style patterns with `*` and `?`.
+2. Use `fnmatch.fnmatchcase(arn, pattern)` (never `fnmatch.fnmatch`, which can be case-insensitive on some OSes).
 
 ## Starter
 

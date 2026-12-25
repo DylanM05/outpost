@@ -25,7 +25,7 @@ The hidden test sorts 1,200 readings and allows 30,000 comparisons. Insertion so
 
 Merge sort is recursion and merging together:
 
-- **Base case:** a list of 0 or 1 items is already sorted. Return a copy of it.
+- **Base case:** a list of 0 or 1 items is already sorted. Return a copy of it: `items[:]`, a slice with both ends left out, copies the whole list.
 - **Recursive case:** split the list in half with slices, `items[:mid]` and `items[mid:]`, where `mid = len(items) // 2`. Sort each half by calling `merge_sort` on it, then merge the two sorted halves.
 
 It feels like cheating, since sorting each half is the very problem you started with. But each call works on half as much, and the halves keep halving until they reach the base case. Run it and read the call tree: 8 items split into 4 and 4, then 2s, then 1s.

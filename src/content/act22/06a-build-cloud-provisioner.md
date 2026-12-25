@@ -16,9 +16,11 @@ Unite the entire cloud foundry into `CloudFoundry(iam_policies, immutable_fields
 
 Think through a plan that fails halfway. Which state can a second caller observe, and can it acquire the lock? Exercise the failure path before relying on the successful one.
 
+This exercise checks everything first and then changes everything at once. A real `terraform apply` can fail partway. It keeps the resources it already changed, records them in state and does not roll back. You fix the problem and apply again.
+
 ## Objective
 
-Implement `CloudFoundry(iam_policies, immutable_fields)`.
+Implement `CloudFoundry(iam_policies, immutable_fields=None)`. With no `immutable_fields`, every attribute can be updated in place.
 
 - `iam_policies`: list of IAM policy dicts (`{"statements": [{"effect": "Allow"|"Deny", "actions": [...], "resources": [...]}]}`).
 - `immutable_fields`: dict mapping `resource_type -> set/list of immutable attr names`.
@@ -200,6 +202,18 @@ def _exclusive():
     blocked = cf.acquire_lock("b", now=10, ttl=10)
     return blocked, cf.release_lock(owner)
 expect("a second writer cannot displace the lock owner", _exclusive, (None, True))
+def _replace_and_unknown():
+    pols = [{"statements": [{"effect": "Allow", "actions": ["iac:*"], "resources": ["*"]}]}]
+    cf = get("CloudFoundry")(pols, {"vpc": ["cidr"]})
+    tok = cf.acquire_lock("u", now=0, ttl=10)
+    cf.apply(tok, {"net": {"type": "vpc", "attrs": {"cidr": "10.0.0.0/16"}, "deps": []}}, now=1)
+    actions = cf.plan({"net": {"type": "vpc", "attrs": {"cidr": "10.1.0.0/16"}, "deps": []}})["actions"]
+    try:
+        cf.plan({"db": {"type": "db", "attrs": {}, "deps": ["ghost"]}})
+        return actions, "accepted a missing dependency"
+    except ValueError:
+        return actions, "rejected"
+expect("plans a replacement and rejects missing dependencies", _replace_and_unknown, ({"net": "replace"}, "rejected"))
 ```
 
 ## Solution

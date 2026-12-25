@@ -21,6 +21,8 @@ Return a tag from `func tag(bay string, number int) string`. Keep the bay exactl
 
 The `fmt` package includes `Sprintf`. It formats a string and returns it. A placeholder consumes one value from left to right. `%s` inserts a string, `%d` inserts a decimal integer, and `%02d` pads a number to a minimum width of two. Code lessons supply the caller. You supply the package, imports and requested functions.
 
+The real Go compiler refuses to build a file with an unused import or an unused local variable. Outpost's runner doesn't report either one, so remove them yourself.
+
 ## Hints
 
 1. Count the digits in the number part of `E-004`.

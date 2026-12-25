@@ -16,7 +16,7 @@ When a server restarts, a thousand clients retrying at the exact same `1s, 2s, 4
 For attempt `k` (`0`-based: `0, 1, 2, ...`):
 1. Compute uncapped exponential ceiling `raw = base * (2 ** k)`.
 2. Cap it: `ceiling = min(max_delay, raw)`.
-3. Apply **full jitter** using an injected `rand_fn()` returning a float in `[0.0, 1.0]`:
+3. Apply **full jitter** using an injected `rand_fn()` returning a float from `0.0` up to `1.0`:
    `delay = ceiling * rand_fn()`.
 
 Injecting `rand_fn` keeps production randomized (`random.random`) while making unit tests 100% deterministic!

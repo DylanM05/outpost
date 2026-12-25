@@ -9,11 +9,13 @@ skills: simulation-pathfinding
 
 ## Briefing
 
-Between grid waypoints, drones fly in continuous 2D space using **steering behaviors** (Craig Reynolds's classic model): a **seek** vector pulls toward the target, nearby hazards add linear **repulsion** vectors pushing away, and the summed velocity is clamped to the craft's `max_speed`.
+Between grid waypoints, drones fly in continuous 2D space using **steering behaviors**, simplified here from Craig Reynolds's model: a **seek** vector pulls toward the target, nearby hazards add linear **repulsion** vectors pushing away, and the summed velocity is clamped to the craft's `max_speed`.
 
 ## Concept
 
 Steering toward the target and steering away from an obstacle can reinforce one another. Check the speed of the combined vector. Limiting each component separately can still leave a diagonal motion too fast.
+
+This version sets the velocity directly. Reynolds treats the difference between the desired and current velocity as a steering force, which gives a craft smooth turns.
 
 ## Objective
 

@@ -9,11 +9,15 @@ skills: protobuf-grpc
 
 ## Briefing
 
-Unlike REST's HTTP codes, gRPC standardizes status codes (`OK=0`, `INVALID_ARGUMENT=3`, `DEADLINE_EXCEEDED=4`, `NOT_FOUND=5`, `UNIMPLEMENTED=12`, `INTERNAL=13`) and propagates a **call deadline** across microservices so downstream hops abort immediately once the caller's budget runs out!
+Unlike REST's HTTP codes, gRPC standardizes status codes (`OK=0`, `INVALID_ARGUMENT=3`, `DEADLINE_EXCEEDED=4`, `NOT_FOUND=5`, `UNIMPLEMENTED=12`, `INTERNAL=13`) and sends a **call deadline** with each request, so a server can stop once the caller's time runs out.
 
 ## Concept
 
 A request can run out of time before the handler starts. In that case a late error alone is insufficient, because the handler might already have changed state.
+
+Passing the remaining time to the next service is automatic in some gRPC languages. In others, such as C++, you must turn it on.
+
+Keep the text of an unexpected exception in your own logs. It can reveal queries, paths or secrets to the caller.
 
 ## Objective
 
@@ -29,7 +33,7 @@ Implement `GrpcRouter` with `register` and `call`.
     - Map raised exceptions cleanly:
       - `ValueError` -> `{"code": "INVALID_ARGUMENT", "body": str(err)}`
       - `KeyError` -> `{"code": "NOT_FOUND", "body": str(err)}`
-      - Any other `Exception` -> `{"code": "INTERNAL", "body": str(err)}`
+      - Any other `Exception` -> `{"code": "INTERNAL", "body": "internal error"}`
     - On success -> `{"code": "OK", "body": result}`.
 
 ## Hints
@@ -142,8 +146,8 @@ class GrpcRouter:
             return {"code": "INVALID_ARGUMENT", "body": str(err)}
         except KeyError as err:
             return {"code": "NOT_FOUND", "body": str(err)}
-        except Exception as err:
-            return {"code": "INTERNAL", "body": str(err)}
+        except Exception:
+            return {"code": "INTERNAL", "body": "internal error"}
 ```
 
 ## Restored

@@ -15,6 +15,8 @@ Rather than proxying gigabytes of video through your API server, backend apps is
 
 Both sides must build the same message before checking its signature. A change to the path or expiry changes what the link authorizes. An expired link must fail even if the signature still matches.
 
+This is a small version of the idea. Amazon S3 signs more of the request with a scheme called Signature Version 4. In a real project, let the provider’s library create the URL.
+
 ## Objective
 
 Implement `presign_url(base_url, method, path, expires, secret)` and `verify_presigned_url(url, method, now, secret)` returning `bool`.
@@ -28,7 +30,7 @@ Given a `secret: str`:
 - **`verify_presigned_url(url, method, now, secret)`:**
   - Parse `url` with `urllib.parse.urlsplit(url)` and `urllib.parse.parse_qs(parts.query)`.
   - Extract single `expires` and `sig` parameters; fail (`False`) if missing, malformed, or `now > expires` (strictly valid when `now <= expires`).
-  - Recompute the expected HMAC using `(method.upper(), parts.path, expires)` and compare with `hmac.compare_digest(actual_sig, expected_sig)`!
+  - Recompute the expected HMAC using `(method.upper(), parts.path, expires)` and compare with `hmac.compare_digest`. Encode both signatures to bytes first. Given text, `compare_digest` raises `TypeError` for non-ASCII characters, which a tampered URL can contain.
 
 ## Hints
 
@@ -127,7 +129,7 @@ def verify_presigned_url(url, method, now, secret):
     if now > expires:
         return False
     expected = _sign(method, parts.path, expires, secret)
-    return hmac.compare_digest(qs["sig"][0], expected)
+    return hmac.compare_digest(qs["sig"][0].encode("utf-8"), expected.encode("utf-8"))
 ```
 
 ## Restored

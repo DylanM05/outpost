@@ -27,7 +27,7 @@ Write a class `HeapAllocator`:
 
 ## Concept
 
-Without coalescing, allocating two 32-byte blocks and freeing both leaves two separate 32-byte holes — so a subsequent `malloc(64)` fails with `MemoryError` even though 64 contiguous bytes are free! Coalescing adjacent spans on `free` cures external fragmentation immediately.
+Without coalescing, allocating two 32-byte blocks and freeing both leaves two separate 32-byte holes — so a subsequent `malloc(64)` fails with `MemoryError` even though 64 contiguous bytes are free! Coalescing joins neighboring holes when a block is freed. It can't join holes with a live block between them, so some external fragmentation remains.
 
 ## Hints
 

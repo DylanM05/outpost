@@ -18,7 +18,7 @@ Try the steps in the order given. Discard moves off the map or into a wall. Type
 
 ## Concept
 
-A map like this is stored as a list of strings, one per row. `grid[r][c]` is the square in row `r`, column `c`, and `#` marks a crevasse.
+A map like this is stored as a list of strings, one per row. Strings have positions too, just like lists: `"..#"[2]` is `"#"`. So `grid[r][c]` is the square in row `r`, column `c`, and `#` marks a crevasse.
 
 From any square, a drone can move up, down, left, or right. Each move is a change in row and column, so the four moves fit in a list of pairs, and a `for` loop can unpack each pair into two names:
 

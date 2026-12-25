@@ -9,7 +9,7 @@ skills: auth, http
 
 ## Briefing
 
-Once an operator logs in with their password, they shouldn't send their password on every subsequent API request. Instead, the gatehouse issues a **signed token** (the exact idea behind **JWTs** — JSON Web Tokens): a base64url-encoded JSON payload paired with an **HMAC-SHA256** signature made with the server's secret key. Anyone can read the payload, nobody can forge or alter it without the secret, and every token carries an expiration time (`exp`).
+Once an operator logs in with their password, they shouldn't send their password on every subsequent API request. Instead, the gatehouse issues a **signed token** (the idea behind **JWTs** — JSON Web Tokens): a base64url-encoded JSON payload paired with an **HMAC-SHA256** signature made with the server's secret key. Anyone can read the payload, nobody can forge or alter it without the secret, and every token carries an expiration time (`exp`).
 
 ## Objective
 
@@ -40,6 +40,8 @@ A signed token is **tamper-evident**, not encrypted:
 ```text
 <base64url(json_payload)>.<hmac_sha256(secret, base64url(json_payload))>
 ```
+
+A real JWT has three parts, `header.payload.signature`. The header names the signing algorithm, and the signature is base64url instead of hex. Use a maintained JWT library in production.
 
 - Because the server checks the HMAC signature first with its private `secret`, flipping `"role": "operator"` to `"role": "admin"` invalidates the signature immediately.
 - Because the payload is base64 (encoding, **not** encryption), never put passwords or secrets inside token claims!

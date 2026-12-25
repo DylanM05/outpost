@@ -31,6 +31,7 @@ Build a list of complete lines first. Use an f-string to insert each value, then
 
 1. The two heading lines are always present.
 2. Unpack the letter first and its count second.
+3. Start with `lines = [f"File {path}", f"Words {words}"]`, append one line per pair, then return `"\n".join(lines)`.
 
 ## Starter: guided
 

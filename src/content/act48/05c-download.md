@@ -80,7 +80,7 @@ expect("No content",failed != nil,true)
 ## Hidden checks
 
 ```go
-offline := func(req *http.Request) (*http.Response,error) {return nil,fmt.Errorf("down")}
+offline := func(req *http.Request) (*http.Response,error) {return nil,opFmt.Errorf("down")}
 _, err := download(offline,"https://guide.example",1)
 expect("Handle network failure",err != nil,true)
 reader, writer := io.Pipe()
@@ -97,6 +97,14 @@ go func() {
 ok := func(req *http.Request) (*http.Response,error) {return &http.Response{StatusCode:200,Body:payload},nil}
 data, readErr := download(ok,"https://guide.example",2)
 expect("Read complete payload",readErr == nil && string(data) == "inlet",true)
+
+called := false
+watched := func(req *http.Request) (*http.Response,error) {
+    called = true
+    return &http.Response{StatusCode:200,Body:http.NoBody},nil
+}
+_, construction := download(watched,"https://guide.example/%zz",1)
+expect("Construction error",!called && construction != nil,true)
 ```
 
 ## Solution

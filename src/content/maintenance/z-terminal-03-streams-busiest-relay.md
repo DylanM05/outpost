@@ -16,7 +16,7 @@ The listening post wrote down the callsign of every relay it heard overnight, on
 
 ## Objective
 
-Find which relay appears most often in `~/logs/heard.log`, and report its callsign.
+Find which relay appears most often in `~/logs/heard.log`, and report its callsign. Count the repeats with `uniq -c`.
 
 ## Concept
 

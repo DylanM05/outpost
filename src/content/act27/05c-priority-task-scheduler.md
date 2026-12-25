@@ -11,11 +11,13 @@ skills: js-patterns-perf, js-async
 
 ## Briefing
 
-When background maintenance jobs and high-priority telemetry alerts compete for worker slots, a simple FIFO queue starves urgent tasks. Build a concurrency-bounded `PriorityScheduler` that dispatches highest-priority tasks first (breaking ties FIFO), honors `AbortSignal` cancellations while queued, and resolves `onIdle()` when all work drains.
+When background maintenance jobs and high-priority telemetry alerts compete for worker slots, a simple FIFO queue makes urgent tasks wait behind routine ones. Build a concurrency-bounded `PriorityScheduler` that dispatches highest-priority tasks first (breaking ties FIFO), honors `AbortSignal` cancellations while queued, and resolves `onIdle()` when all work drains.
 
 ## Concept
 
 Priority chooses the next waiting task when a slot opens. Already running tasks keep their slots until they settle. Release each slot after either success or failure.
+
+Strict priority has a cost. If urgent work never stops arriving, low-priority tasks never run. Real schedulers often raise a task's priority the longer it waits.
 
 ## Objective
 

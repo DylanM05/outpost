@@ -157,6 +157,13 @@ expect(
         ["ST-4", "Delta Port", 0, 0, 0, 0],
     ],
 )
+
+def _test_most_open_first():
+    conn.execute("""INSERT INTO incidents (inc_id, system_id, severity, resolved, downtime_min) VALUES
+        (7, 'SYS-30', 'warning', 0, 5), (8, 'SYS-30', 'warning', 0, 5)""")
+    return [row[0] for row in run_user_sql()]
+
+expect("lists the station with the most open incidents first", _test_most_open_first, ["ST-3", "ST-1", "ST-2", "ST-4"])
 ```
 
 ## Solution

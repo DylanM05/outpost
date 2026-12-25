@@ -2,7 +2,7 @@
 
 A self-hosted programming game. You bring an outpost called Kestrel Ridge back online by writing real code in the browser.
 
-There are six paths: Python, JavaScript, TypeScript, SQL, Go and C. They all start unlocked and each one keeps its own progress. Player code runs in the browser, never on the server.
+There are seven paths: Python, JavaScript, TypeScript, SQL, Go, C and Agentic work. They all start unlocked and each one keeps its own progress. Player code runs in the browser, never on the server.
 
 ## Quick start
 
@@ -38,7 +38,7 @@ Forgejo checks each branch push, including the terminal missions and downloadabl
 
 ## Whats in it
 
-Six paths of acts, most of them follow Boot.dev's course order.
+Seven paths of acts, most of them follow Boot.dev's course order.
 
 | Path | Covers |
 | --- | --- |
@@ -48,6 +48,7 @@ Six paths of acts, most of them follow Boot.dev's course order.
 | SQL | Queries, joins, window functions, transactions, full-text search |
 | Go | Basics, concurrency, HTTP clients, a CLI field guide |
 | C | Pointers, memory, allocators, garbage collection |
+| Agentic work | Briefing coding agents, giving them context and limits, checking their work, reviewing diffs, running several at once, measuring what helps |
 
 Mission kinds:
 
@@ -61,9 +62,15 @@ Support adapts per skill. Solve it cleanly and the next mission gives you less s
 
 ## Job-ready route
 
-Follow the Main road in the Station Atlas for 307 missions across 12 stops. It covers Python through Act IX, with Lab I after Linux and Job I after object-oriented design. The road ends in The open field, where you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`.
+Follow the Main road in the Station Atlas for 354 missions across 15 stops. It covers Python through Act IX, with Lab I after Linux, Job I after object-oriented design, then SQL I and Job II after web APIs. In The open field you plan, build, test and review a Python tool from a brief or your own idea, then ship it as `v1.0`. The road ends at The hiring desk with your project write-up, mixed interview problems and a take-home exercise.
 
 Linux and Git essentials stay in Acts III and IV. Tools I opens after Linux for more shell practice. Tools II opens after Git for advanced collaboration and recovery. Both are optional. Continue finishes the side trip you're in before it takes you back to the road. To follow path order instead, turn off Follow the route next to Support.
+
+## Agentic work
+
+Three acts about working with coding agents: deciding what to hand over, writing briefs, checking claims, reviewing diffs, giving feedback, running agents side by side and measuring whether a change to your workflow helped. The terminal missions use `agent`, a scripted practice agent that edits a real Git repo. Theres no model behind it, so it works offline and needs no API key.
+
+You need Python functions, the terminal, Git and pytest first. After Job I is a good time to start.
 
 ## Saving progress
 

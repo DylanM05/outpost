@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Loop with `enumerate(boxes)` and check `x <= px <= x + w and y <= py <= y + h`.
+1. You need each box's position as well as its corners. Which built-in gives you both in a loop?
+2. Loop with `enumerate(boxes)` and check `x <= px <= x + w and y <= py <= y + h`.
 
 ## Starter
 

@@ -19,7 +19,7 @@ Implement `func light(load, limit int) string` for nonnegative inputs. Return `"
 
 ## Concept
 
-An `if` tests a Boolean expression. Go requires braces, with the opening brace on the same line. A `return` ends the function immediately, so a later condition sees only inputs that survived earlier tests. For example, after `if n < 0 { return "debt" }` the remaining values include zero.
+An `if` tests a Boolean expression. Go requires braces, with the opening brace on the same line. A `return` ends the function immediately, so a later condition sees only inputs that survived earlier tests. For example, after `if n < 0 { return "debt" }` the remaining values include zero. Make sure every path returns a value. The real Go compiler rejects a function that can reach its end without one, but Outpost's runner lets it through.
 
 ## Hints
 

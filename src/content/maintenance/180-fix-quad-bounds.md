@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Offset `ne` by `x + hw`, `sw` by `y + hh`, and `se` by `(x + hw, y + hh)` instead of `x + w` and `y + h`.
+1. Work out where the eastern half starts for a box at `x = 0` that is 10 wide.
+2. Offset `ne` by `x + hw`, `sw` by `y + hh`, and `se` by `(x + hw, y + hh)` instead of `x + w` and `y + h`.
 
 ## Starter
 

@@ -15,6 +15,8 @@ On a tile map, two walls meeting diagonally at a corner (`#.` over `.#`) form a 
 
 A clear start and end tell you little about the squares between them. Try drawing a horizontal line through one blocked square before trying a diagonal.
 
+Bresenham can visit different squares when it runs from the other end, so A may see B while B cannot see A. A game that needs mutual sight checks both directions or always starts from the same end.
+
 ## Objective
 
 Write `has_line_of_sight(grid, start, end)` returning `True` if there is an unobstructed line of sight between `start = (r0, c0)` and `end = (r1, c1)` on `grid`, else `False`.

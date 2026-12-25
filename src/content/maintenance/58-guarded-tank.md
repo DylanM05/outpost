@@ -18,7 +18,7 @@ Direct edits to a fuel tank's level have let callers set negative fuel or overfi
 Write a class `FuelTank`:
 
 - `__init__(self, capacity)` stores the capacity (raise `ValueError` if `capacity <= 0`) and starts `_level` at `0`.
-- `@property def level(self)` returns the current fuel level.
+- `level` is a read-only property that returns the current fuel level. Put `@property` on the line above `def level(self):`. Callers then read `t.level` without parentheses, and `t.level = 10` raises `AttributeError`.
 - `refill(self, amount)` raises `ValueError` if `amount <= 0` or `self._level + amount > self.capacity`; otherwise adds `amount`.
 - `drain(self, amount)` raises `ValueError` if `amount <= 0` or `amount > self._level`; otherwise subtracts `amount`.
 

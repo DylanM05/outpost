@@ -20,6 +20,7 @@ Modify `authorize_edit(user, record)` so that:
 - If `user` is `None` (unauthenticated), return `401`.
 - If `user["role"] == "admin"` **or** `user["id"] == record["owner_id"]`, return `200`.
 - Otherwise (authenticated, but neither the owner nor an admin), return `403`.
+- `role`, `id` or `owner_id` may be missing. A record without an `owner_id` has no owner, so only an admin can edit it.
 
 ## Concept
 

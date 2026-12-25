@@ -44,6 +44,9 @@ const BACKGROUND_OPTIONS: { id: Background; label: string }[] = [
   { id: "git", label: "Git" },
 ];
 
+// These paths assume variables, functions and loops.
+const NEEDS_PROGRAMMING: ReadonlySet<TrackId> = new Set(["javascript", "typescript", "agents"]);
+
 interface Props {
   missions: Mission[];
   save: SaveData;
@@ -63,6 +66,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
   const [background, setBackground] = useState<Background[]>([]);
   const support = experience ? SUPPORT_FOR_EXPERIENCE[experience] : null;
   const returning = Object.keys(save.completions).length > 0 || Object.keys(save.drafts).length > 0;
+  const agentsFirst = track === "agents" && !returning && save.routeChoice !== "job-ready";
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -79,6 +83,11 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
 
   const [suggestion, setSuggestion] = useState<SupportLevel | null>(null);
   const [useSuggestion, setUseSuggestion] = useState(false);
+  const chooseTrack = (next: TrackId) => {
+    setTrack(next);
+    setSuggestion(null);
+    setUseSuggestion(false);
+  };
   const hasLanguageBackground =
     TRACKS.some((t) => background.includes(t.id)) || background.includes("other-language");
   const trackSupport: Partial<Record<TrackId, SupportLevel>> =
@@ -100,6 +109,9 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
     if (experience && support) {
       const profile: Profile = { experience, background, support };
       if (Object.keys(trackSupport).length) profile.trackSupport = trackSupport;
+      // Its regions build on each other, so Continue stays on the path. A
+      // returning player keeps the route setting they had.
+      if (agentsFirst) profile.route = "off";
       const startMission = resumeTrack(missions, track, { ...save, profile }) ?? missions[0];
       onStart(profile, startMission.id, save.rpg ? undefined : { callsign, avatarId });
     }
@@ -138,9 +150,9 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
           {["Choose your path", "How much have you coded?", "Meet your engineer"][step]}
         </h2>
         <div hidden={step !== 0}>
-          <p className="intro">Pick a language to start. Switch anytime without losing progress.</p>
+          <p className="intro">Pick where to start. Switch anytime without losing progress.</p>
           <fieldset className="paths">
-            <legend className="sr-only">Starting language</legend>
+            <legend className="sr-only">Starting path</legend>
             {TRACKS.map((option) => (
               <label key={option.id}>
                 <input
@@ -148,11 +160,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
                   name="track"
                   value={option.id}
                   checked={track === option.id}
-                  onChange={() => {
-                    setTrack(option.id);
-                    setSuggestion(null);
-                    setUseSuggestion(false);
-                  }}
+                  onChange={() => chooseTrack(option.id)}
                 />
                 <img src={`/art/paths/${option.id}.svg`} alt="" width={32} height={32} />
                 {option.name.split(" &")[0]}
@@ -163,7 +171,7 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
             <strong>{selected.name}</strong>
             <p>
               {track === "typescript"
-                ? "Learn to model data with types, generics and guards. Start with JavaScript if variables and functions are new."
+                ? "Learn to model data with types, generics and guards. It builds on JavaScript."
                 : selected.summary}
             </p>
           </div>
@@ -188,6 +196,13 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
               </label>
             ))}
           </fieldset>
+
+          {experience === "new" && NEEDS_PROGRAMMING.has(track) && (
+            <p className="field-note" role="status">
+              {selected.name} expects you to know variables, functions and loops already. Python teaches them from the start.{" "}
+              <button type="button" className="link" onClick={() => chooseTrack("python")}>Start with Python instead</button>
+            </p>
+          )}
 
           <details className="known">
             <summary>Languages and tools you know (optional)</summary>
@@ -235,7 +250,11 @@ export function Onboarding({ missions, save, onStart, onRestore }: Props) {
         </div>
         <div hidden={step !== 2}>
           <p className="intro">Add a callsign or keep the default.</p>
-          <p className="field-note">Not sure where to go? Follow the job-ready route. Everything else is an optional side trip.</p>
+          <p className="field-note">
+            {agentsFirst
+              ? "Continue will take you through Agentic work. You can switch to the job-ready route at any time."
+              : "Not sure where to go? Follow the job-ready route. Everything else is an optional side trip."}
+          </p>
           {!save.rpg && (
             <fieldset className="engineer-setup">
               <legend className="sr-only">Your engineer</legend>

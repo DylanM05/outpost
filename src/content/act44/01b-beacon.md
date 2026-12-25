@@ -73,6 +73,9 @@ expect("Surrounding water", lambda: tuple(s.get_at((38, 15)))[:3], (12, 36, 53))
 other = pygame.Surface((48, 30))
 get("beacon")(other, 17, 21)
 check("Five-pixel radius", lambda: other.get_at((20, 21))[:3] == (255,185,54) and other.get_at((23,21))[:3] == (0,0,0))
+exact = pygame.Surface((48, 30))
+pygame.draw.circle(exact, (255, 185, 54), (17, 21), 5)
+check("No larger or smaller", lambda: all(other.get_at((x, y)) == exact.get_at((x, y)) for x in range(48) for y in range(30)), "Use a radius of exactly 5.")
 ```
 
 ## Solution

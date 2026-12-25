@@ -26,7 +26,7 @@ A number slot in a template type accepts numeric text.
 ## Hints
 
 1. Use the supplied unit in the printed string.
-2. Run the visible examples again after your change.
+2. The type already promises `${number}${U}`. Build the string from both parameters, `n` and `u`.
 
 ## Starter
 

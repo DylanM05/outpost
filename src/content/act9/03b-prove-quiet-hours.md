@@ -101,7 +101,7 @@ assert should_deliver(2, 22, 6, "emergency") == True
 
 ## Restored
 
-The night crew signs off on the rule. Normal alerts wait for morning, the window lets go on the hour it ends, and a storm warning still wakes someone at two in the morning.
+The night crew signs off on the rule. Normal alerts leave the pager silent overnight, the window lets go on the hour it ends, and a storm warning still wakes someone at two in the morning.
 
 ## Explain
 

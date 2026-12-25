@@ -16,6 +16,8 @@ An HTTP response like `404 Not Found` or `500 Internal Server Error` usually ful
 
 The response status and body arrive separately. Await the JSON parser before extracting an error message. Injecting the request function lets the checks exercise success and failure without contacting a server.
 
+Every response in this exercise has a JSON body. Real servers also send empty replies (`204`) and HTML error pages, and `res.json()` rejects on both. A production client checks for those before parsing, or the HTTP status gets lost behind a `SyntaxError`.
+
 ## Objective
 
 Implement `createApiClient(baseUrl, fetchImpl)`:

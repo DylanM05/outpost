@@ -26,7 +26,7 @@ The lifetime of a set decides how far back duplicate detection reaches.
 ## Hints
 
 1. Move the set outside the batch loop.
-2. Run the visible examples again after your change.
+2. A new `Set` inside the loop forgets the IDs from earlier batches. Create it once, before the loop.
 
 ## Starter
 

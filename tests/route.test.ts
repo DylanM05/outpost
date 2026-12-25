@@ -19,16 +19,20 @@ function player(experience: "new" | "experienced", completed: string[] = []): Sa
 const throughWorkshop = missions.filter((m) => ["act1", "act2", "act3", "act41", "act4", "act5"].includes(m.region)).map((m) => m.id);
 const throughWeatherPost = [...throughWorkshop, ...missions.filter((m) => m.region === "act50").map((m) => m.id)];
 
-test("every route stop is a real region, in play order", () => {
-  const order = JOB_READY_ROUTE.map((s) => REGIONS.findIndex((r) => r.id === s.region));
-  expect(order.every((i) => i >= 0)).toBe(true);
-  expect([...order].sort((a, b) => a - b)).toEqual(order);
+test("every route stop is a real region, in play order within its path", () => {
+  const stops = JOB_READY_ROUTE.map((s) => REGIONS.findIndex((r) => r.id === s.region));
+  expect(stops.every((i) => i >= 0)).toBe(true);
+  // SQL I belongs to another path. Its place on the road is after The exchange.
+  const python = stops.filter((i) => REGIONS[i].track === "python");
+  expect([...python].sort((a, b) => a - b)).toEqual(python);
+  const road = JOB_READY_ROUTE.map((s) => s.region);
+  expect(road.slice(road.indexOf("act7"), road.indexOf("act8") + 1)).toEqual(["act7", "act28", "act53", "act8"]);
 });
-test("the road covers every main Python region from Act I to Act IX and ends at the open field", () => {
+test("the road covers every main Python region from Act I to Act IX and ends at the hiring desk", () => {
   const main = REGIONS.slice(0, REGIONS.findIndex((r) => r.id === "act9") + 1)
     .filter((r) => r.track === "python" && !r.sideProject).map((r) => r.id);
   for (const id of main) expect(isOnRoute(id)).toBe(true);
-  expect(JOB_READY_ROUTE.at(-1)!.region).toBe("act49");
+  expect(JOB_READY_ROUTE.slice(-2).map((s) => s.region)).toEqual(["act49", "act54"]);
   expect(isOnRoute("act41")).toBe(true);
   expect(isOnRoute("act44")).toBe(false);
   expect(isOnRoute("act10")).toBe(false);
@@ -41,6 +45,24 @@ test.each(JOB_READY_ROUTE)("$region closes with an independent mission and an ex
   const last = missions.filter(m => m.region === region).at(-1);
   expect(last?.assessment).toBe(true);
   expect(last?.explain?.question).toBeTruthy();
+});
+
+test("the briefing pager follows the road through SQL I and back", () => {
+  const last = (region: string) => missions.filter(m => m.region === region).at(-1)!;
+  const first = (region: string) => missions.find(m => m.region === region)!;
+  const save = player("new", ["act7", "act28"].map(region => last(region).id));
+  expect(adjacentMission(missions, save, last("act7"), 1)).toBe(first("act28"));
+  expect(adjacentMission(missions, save, first("act28"), -1)).toBe(last("act7"));
+  expect(adjacentMission(missions, save, last("act28"), 1)).toBe(first("act53"));
+});
+test("someone who starts with SQL finishes SQL I before joining the road", () => {
+  const sql = missions.filter(m => m.region === "act28");
+  const save = player("new", [sql[0].id]);
+  expect(campaignContinuation(missions, save, sql[0])).toBe(sql[1]);
+  const done = player("new", sql.map(m => m.id));
+  expect(campaignContinuation(missions, done, sql.at(-1)!)).toBe(missions[0]);
+  // Job II is still locked, so the pager offers the next SQL act.
+  expect(adjacentMission(missions, done, sql.at(-1)!, 1)).toBe(missions.find(m => m.region === "act29"));
 });
 
 test("a new player's next route mission is the first mission of Kestrel Ridge", () => {
@@ -67,12 +89,12 @@ test("after the weather post the road goes to the deep survey", () => {
   expect(p.next?.region).toBe("act6");
   expect(p.stopsDone).toBe(7);
 });
-test("the route finishes only after the release is shipped", () => {
+test("the route finishes only after the take-home exercise", () => {
   const road = missions.filter((m) => isOnRoute(m.region));
-  const beforeShip = road.filter((m) => m.id !== "ship-it").map((m) => m.id);
+  const beforeShip = road.filter((m) => m.id !== "take-home-exercise").map((m) => m.id);
   const almost = routeProgress(missions, player("new", beforeShip));
   expect(almost.finished).toBe(false);
-  expect(almost.next?.id).toBe("ship-it");
+  expect(almost.next?.id).toBe("take-home-exercise");
   expect(missions.filter((m) => m.region === "act49").map((m) => m.id).slice(-2)).toEqual(["review-a-teammates-change", "ship-it"]);
   expect(routeProgress(missions, player("new", road.map((m) => m.id))).finished).toBe(true);
 });
@@ -123,7 +145,8 @@ test("set-route off persists", () => {
 
 test("a finished route falls back to other tracks after Python", () => {
   const python = missions.filter(m => REGIONS.some(r => r.track === "python" && r.id === m.region));
-  const save = player("new", python.map(m => m.id));
+  const sql = missions.filter(m => m.region === "act28");
+  const save = player("new", [...python, ...sql].map(m => m.id));
   expect(routeProgress(missions, save)).toMatchObject({ current: null, next: null, finished: true });
   expect(campaignContinuation(missions, save, python.at(-1)!)).toBe(missions[python.length]);
 });
@@ -145,7 +168,9 @@ test("skipping ahead keeps earlier route gaps visible and leaves track order ava
   const survey = missions.filter(m => m.region === "act6");
   const save = player("experienced", [survey[0].id]);
   expect(routeProgress(missions, save).missionsDone).toBe(1);
-  expect(campaignContinuation(missions, save, survey[0])).toBe(missions[0]);
+  expect(routeProgress(missions, save).next).toBe(missions[0]);
+  // Continue goes forward first. Earlier gaps come up again at the end of the road.
+  expect(campaignContinuation(missions, save, survey[0])).toBe(survey[1]);
   expect(campaignContinuation(missions, reducer(save, { type: "set-route", route: "off" }), survey[0])).toBe(survey[1]);
 });
 

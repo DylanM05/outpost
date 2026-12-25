@@ -72,6 +72,7 @@ Breaker a = {2, 9};
 expect_int("Missing line", add_load(NULL, 1), 0);
 expect_int("Invalid request", add_load(&a, -1), 0);
 check("Keep both fields", a.amps == 2 && a.limit == 9, "Rejected loads must leave the record intact.");
+check("Enormous request", add_load(&a, 2147483647) == 0 && a.amps == 2, "Compare the request to the remaining capacity. Adding first can overflow.");
 check("Accept zero", add_load(&a, 0) == 1 && a.amps == 2 && a.limit == 9, "Zero fits.");
 ```
 

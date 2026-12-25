@@ -19,7 +19,7 @@ Implement `func net(gross, tare int) (int, error)`. Reject negative inputs and a
 
 ## Concept
 
-Go functions often return an ordinary value followed by an `error`. `errors.New("bad reading")` creates an error. A caller can use `kg, err := net(18, 5)` and test `err != nil` before trusting the weight. Reporting failure separately leaves the full number range available for valid results.
+The operator `||` means “or”: `a < 0 || b < 0` is true if either comparison is. Go functions often return an ordinary value followed by an `error`. `errors.New("bad reading")` creates an error. A caller can use `kg, err := net(18, 5)` and test `err != nil` before trusting the weight. Reporting failure separately leaves the full number range available for valid results.
 
 ## Hints
 
@@ -70,6 +70,11 @@ m, bad := net(-2, -3)
 expect("Both negatives return zero and an error", m == 0 && bad != nil, true)
 k, e := net(4, 9)
 expect("An invalid result carries no weight", k == 0 && e != nil, true)
+
+z, zeroErr := net(0, 0)
+expect("An empty platform reads zero", z == 0 && zeroErr == nil, true)
+g, noTare := net(6, 0)
+expect("Cargo without a container", g == 6 && noTare == nil, true)
 ```
 
 ## Solution

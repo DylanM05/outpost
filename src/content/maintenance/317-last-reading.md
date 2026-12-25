@@ -26,7 +26,7 @@ Map updates preserve insertion order.
 ## Hints
 
 1. Try replacing an earlier value with zero.
-2. Run the visible examples again after your change.
+2. `Map.set` on an existing key replaces its value and keeps its position, so the `has` check is not needed.
 
 ## Starter
 

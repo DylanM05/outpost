@@ -111,6 +111,35 @@ class OutpostRuntime {
 ## Checks
 
 ```javascript
+expect("Guard config writes and record the accepted ones", () => {
+  const rt = new (get("OutpostRuntime"))({ config: { rate: 1 }, validators: { rate: (v) => v > 0 } });
+  rt.config.rate = 2;
+  try { rt.config.rate = 0; } catch {}
+  return [rt.config.rate, rt.getConfigHistory()];
+}, [2, [{ prop: "rate", oldValue: 1, newValue: 2 }]]);
+
+expect("Deliver events and drop one-time listeners", () => {
+  const rt = new (get("OutpostRuntime"))();
+  const seen = [];
+  rt.once("ping", (n) => seen.push(`once:${n}`));
+  const stop = rt.on("ping", (n) => seen.push(`on:${n}`));
+  const results = [rt.emit("ping", 1), rt.emit("ping", 2)];
+  stop();
+  return [seen, [...results, rt.emit("ping", 3)]];
+}, [["once:1", "on:1", "on:2"], [true, true, false]]);
+
+await expect("Boot dependencies before the plugins that need them", async () => {
+  const rt = new (get("OutpostRuntime"))();
+  rt.registerPlugin("map", ["radio"]).registerPlugin("radio");
+  return rt.boot();
+}, ["radio", "map"]);
+
+expect("Rebuild a packet that arrives in two chunks", () => {
+  const rt = new (get("OutpostRuntime"))();
+  const bytes = rt.encodePacket({ type: 3, seq: 5, payload: "ice" });
+  return [rt.ingestChunk(bytes.subarray(0, 9)), rt.ingestChunk(bytes.subarray(9))];
+}, [[], [{ type: 3, flags: 0, seq: 5, payload: "ice" }]]);
+
 await expect("boots plugins topologically, validates config via Proxy, decodes streamed binary packets, and schedules priority jobs", async () => {
   const OutpostRuntime = get("OutpostRuntime");
   const rt = new OutpostRuntime({
@@ -196,13 +225,12 @@ await expect("boot() rejects when plugins contain a circular dependency", async 
   const rt = new OutpostRuntime();
   rt.registerPlugin("a", ["b"]);
   rt.registerPlugin("b", ["a"]);
-  let threw = false;
   try {
     await rt.boot();
-  } catch {
-    threw = true;
+  } catch (error) {
+    return /cycle/i.test(error.message);
   }
-  return threw;
+  return false;
 }, true);
 ```
 

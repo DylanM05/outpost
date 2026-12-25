@@ -27,7 +27,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use `SELECT sku, quantity FROM supplies WHERE category = ? ORDER BY quantity DESC, sku ASC LIMIT ?` with `(category, limit)`.
+1. Filter by category, sort, then cut the list to size. Pass both values as `?` parameters.
+2. Use `SELECT sku, quantity FROM supplies WHERE category = ? ORDER BY quantity DESC, sku ASC LIMIT ?` with `(category, limit)`.
 
 ## Starter
 

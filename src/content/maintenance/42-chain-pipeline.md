@@ -15,7 +15,7 @@ Signal processing applies a variable-length list of small pure functions in sequ
 
 ## Objective
 
-Write `pipeline(steps)`. `steps` is a list of single-argument functions `[f1, f2, ...]`. Return a function `run(x)` that passes `x` through `f1`, then its result through `f2`, and so on, returning the final value (if `steps` is empty, `run(x)` returns `x`).
+Write `pipeline(steps)`. `steps` is a list of single-argument functions `[f1, f2, ...]`. Return a function `run(x)` that passes `x` through `f1`, then its result through `f2`, and so on, returning the final value (if `steps` is empty, `run(x)` returns `x`). Changing the `steps` list afterwards must not change a pipeline that is already built.
 
 ```python
 clean = pipeline([str.strip, str.lower, lambda s: s.replace(" ", "-")])

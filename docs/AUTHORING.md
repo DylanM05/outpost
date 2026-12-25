@@ -335,6 +335,12 @@ check("The test catches the old bug", tests_in(project).get("test_gale") == "pas
       and before.startswith("failed: AssertionError"))
 ```
 
+### The practice agent
+
+Terminal missions in the Agentic work regions get the command `agent`, installed from `src/content/agent/agent.py` before the mission's own `## Root setup`. That setup writes `/usr/local/lib/outpost/agent-tasks.json`: a list of tasks, each with a `goal` pattern matched against the brief, the `attempts` the agent makes in order, optional `variants` chosen by what the learner supplied, and optional `extras` it changes when the brief sets no limits. `agent plan` only works for a task with a `plan`, a list of steps. Such a task can also have `decisions`, which the agent reads from labelled lines under `# Goal` or takes from a document the brief names. See `agree-the-plan`. A brief with no command under `# Done when` gets one attempt and a claim of success.
+
+Each run is logged in the repository's Git folder as `agent-log.jsonl`, so checks can see what the learner asked for. Keep goal patterns forgiving and check the outcome instead of the wording. Use single `#` headings in briefs, because a `## ` line would start a new mission section.
+
 ### Checks run in the machine
 
 Checks are Python, run by the check agent as root, so they can read anything. These helpers come with them (`src/relay/checks.ts`):

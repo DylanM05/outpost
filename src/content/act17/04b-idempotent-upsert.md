@@ -78,6 +78,13 @@ def _resurrect():
     ]
     return get("apply_cdc")(evs)
 expect("newer upsert resurrects previously deleted key", _resurrect, {"x": "reborn"})
+def _unknown_op():
+    try:
+        get("apply_cdc")([{"key": "x", "op": "merge", "ts": 1, "seq": 1, "value": 1}])
+        return False
+    except ValueError:
+        return True
+check("an unknown op raises ValueError", _unknown_op)
 ```
 
 ## Solution

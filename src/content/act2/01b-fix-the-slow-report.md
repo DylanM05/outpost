@@ -47,7 +47,7 @@ Remembering a result instead of working it out again is one of the most common w
 def running_totals(readings):
     totals = []
     total = 0
-    for i, reading in enumerate(readings):
+    for i in range(len(readings)):
         # The answer is right, but this line reads the same snowfalls again.
         # What can you add to the previous total instead?
         total = sum(readings[:i + 1])

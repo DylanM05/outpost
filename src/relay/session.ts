@@ -31,7 +31,9 @@ export const NOT_INSTALLED =
 // The largest zip Download files hands over.
 export const EXPORT_LIMIT = 5_000_000;
 
-const PROJECT_CHECK_TIMEOUT_MS = 120_000;
+// Checks can start several fresh Python processes, each taking seconds under
+// emulation and longer on a busy computer.
+const CHECK_TIMEOUT_MS = 120_000;
 
 function readExample(start: string | null): boolean {
   try {
@@ -213,15 +215,12 @@ class RelaySession {
         const machine = await this.start();
         const hidden = mode === "submit" ? mission.hiddenChecks : "";
         const visible = withProjectStart(mission.checks, this.projectStart);
-        // Project checks start several fresh Python processes, each taking
-        // seconds under emulation, so they get longer than the usual limit.
-        const limit = mission.projectCheckpoint || mission.project ? PROJECT_CHECK_TIMEOUT_MS : undefined;
         const generation = this.generation;
         // The checkpoint is the project as it was when grading began, so
         // edits made while the checks run never carry forward unchecked.
         const checkpoint = mission.projectCheckpoint && mode === "submit"
           ? await machine.call<string | null>(saveWorkspaceCode(HOME_LIMIT)) : null;
-        const reply = await machine.call<CheckReply>(checkCode(visible, hidden, answer, mission.scene), false, limit);
+        const reply = await machine.call<CheckReply>(checkCode(visible, hidden, answer, mission.scene), false, CHECK_TIMEOUT_MS);
         const result = toRunResult(reply);
         await this.save(mission.id, generation);
         if (mission.projectCheckpoint && mode === "submit" && passedAll(result) && generation === this.generation) {

@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Replace `hashlib.sha256` with `hashlib.sha1` and strip whitespace from `sec_key`.
+1. Compare the hash in the starter with the one the objective names. Then check for stray spaces around the key.
+2. Replace `hashlib.sha256` with `hashlib.sha1` and strip whitespace from `sec_key`.
 
 ## Starter
 

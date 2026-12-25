@@ -16,7 +16,7 @@ The window tower needs the single highest-output turbine (`rn = 1`) in each `sec
 
 ## Objective
 
-Write a query that returns `sector`, `turbine_id`, and `kw` for the top turbine in each sector, ordered by `sector ASC`.
+Write a query that returns `sector`, `turbine_id`, and `kw` for the turbine with the highest `kw` in each sector. Break ties by the smaller `turbine_id`. Return one row per sector, ordered by `sector ASC`.
 
 ## Concept
 

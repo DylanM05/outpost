@@ -51,6 +51,8 @@ def empty_master():
     except ValueError:
         return True
 check("empty master key raises ValueError", empty_master)
+import hashlib as _hashlib, hmac as _hmac
+expect("derives each subkey with HMAC-SHA256", lambda: get("derive_subkeys")(b"k", ["iv"]), {"iv": _hmac.new(b"k", b"iv", _hashlib.sha256).digest()}, "Use the master key as the HMAC key and the purpose as the message.")
 ```
 
 ## Solution

@@ -93,6 +93,10 @@ def _too_large():
         return True
     return False
 check("body must fit inside the bounds", _too_large)
+expect("vertical bounces lose speed at both walls", lambda: [
+    tuple(round(v, 6) for v in get("step_body")(5, y, 0, vy, 0, 0, 1, (0, 0, 10, 10), restitution=0.5))
+    for y, vy in [(9, 2), (1, -2)]
+], [(5, 9, 0, -1), (5, 1, 0, 1)])
 ```
 
 ## Solution

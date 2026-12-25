@@ -118,6 +118,31 @@ check(
     lambda: sql_uses("BEGIN") and sql_uses("COMMIT") and sql_uses("RENAME"),
     "Wrap the table rebuild inside BEGIN; ... ALTER TABLE ... RENAME TO ...; COMMIT;.",
 )
+
+check(
+    "require non-null sector and temp_c",
+    lambda: {"sector", "temp_c"} <= {row[1] for row in query("PRAGMA table_info(legacy_probes)") if row[3]},
+    "Use NOT NULL on sector and temp_c in the new table.",
+)
+
+def _failed_copy():
+    conn.execute("DROP TABLE legacy_probes")
+    conn.execute("CREATE TABLE legacy_probes (probe_id TEXT PRIMARY KEY, sector TEXT, temp_c TEXT)")
+    conn.execute("INSERT INTO legacy_probes VALUES ('P-4', 'north', '-400')")
+    try:
+        run_user_sql()
+    except sqlite3.IntegrityError:
+        if not conn.in_transaction:
+            return False
+        conn.rollback()
+        return query("SELECT probe_id, temp_c FROM legacy_probes") == [["P-4", "-400"]]
+    return False
+
+check(
+    "a failed copy can be rolled back to the old table",
+    _failed_copy,
+    "Put BEGIN before the copy and COMMIT after the rename.",
+)
 ```
 
 ## Solution

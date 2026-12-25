@@ -256,6 +256,10 @@ def route(seed):
 import random
 r = random.Random(42)
 expect("Follow the supplied seed", lambda: route(42), [("buoy", r.randint(30,290)), ("ice", r.randint(30,290))])
+late = Game()
+late.count, late.elapsed = 5, 0.74
+late.update(0.02, 0)
+check("Later arrival", lambda: late.count == 6 and len(late.objects) == 1 and late.objects[0].speed == 80, "Use the current count for the new object, then add one to it.")
 ```
 
 ## Solution

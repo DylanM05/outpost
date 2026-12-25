@@ -19,7 +19,7 @@ Write `apply_template(template, title, body)`. Replace every original `{{title}}
 
 ## Concept
 
-A pair of successive replace calls can accidentally interpret a marker inserted by the first call. One `re.sub` pass over the original template avoids that. A callback returns the replacement for each original match. Returning body HTML unchanged preserves real tags.
+A pair of successive replace calls can accidentally interpret a marker inserted by the first call. One `re.sub` pass over the original template avoids that. Braces have a special meaning in a pattern, so write `\{` and `\}` for real ones. A callback returns the replacement for each original match, and `match.group()` is the whole matched text. Returning body HTML unchanged preserves real tags.
 
 ## Hints
 

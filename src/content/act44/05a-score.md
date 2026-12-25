@@ -129,6 +129,7 @@ expect("Empty channel", lambda: get("resolve")(p, []), ([], 0, False))
 expect("Only a buoy", lambda: get("resolve")(p, [b]), ([], 5, False))
 after = D("ice", 280, 165, 60)
 expect("Original order", lambda: get("resolve")(p, [far, b, after]), ([far, after], 5, False))
+expect("Rewards after the ice", lambda: get("resolve")(p, [ice, b, far]), ([far], 5, True))
 ```
 
 ## Solution

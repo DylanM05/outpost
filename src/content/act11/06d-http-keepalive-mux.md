@@ -23,7 +23,7 @@ Write `parse_pipeline(stream)` for a byte string. Return `(parsed_requests, rema
   - Chunked bodies via `Transfer-Encoding: chunked` (case-insensitive).
   - **Reject** requests that include **both** `Transfer-Encoding` and `Content-Length` with `ValueError` (**CL.TE request smuggling defense**!).
 - If the trailing bytes at the end of `stream` are simply **incomplete** (e.g., headers haven't reached `\r\n\r\n` yet, or fewer than `Content-Length` bytes have arrived, or the terminating `0\r\n\r\n` chunk hasn't arrived yet), stop cleanly and return `(parsed_requests, remaining_bytes)`!
-- If any framing or syntax rule is **invalid** (bad request line, missing `Host`, invalid header name, conflicting `Content-Length`, invalid hex chunk size, or both `TE` and `CL`), raise `ValueError`.
+- If any framing or syntax rule is **invalid** (bad request line, missing `Host`, more than one `Host` line, invalid header name, conflicting `Content-Length`, invalid hex chunk size, or both `TE` and `CL`), raise `ValueError`.
 
 ## Concept
 
@@ -75,6 +75,8 @@ def _parse_headers(lines):
         key = name.lower()
         val = value.strip(" \t")
         if key in headers:
+            if key == "host":
+                raise ValueError("more than one Host header")
             if key == "content-length":
                 if headers[key] != val:
                     raise ValueError("conflicting Content-Length")
@@ -169,6 +171,14 @@ def _invalid_size():
         return True
     return False
 check("chunk length must contain only hex digits", _invalid_size)
+def _two_hosts(second):
+    try:
+        get("parse_pipeline")(b"GET / HTTP/1.1\r\nHost: kr\r\n" + second + b"\r\n\r\n")
+    except ValueError:
+        return True
+    return False
+check("two Host lines raise ValueError", lambda: _two_hosts(b"Host: other"))
+check("two matching Host lines raise ValueError", lambda: _two_hosts(b"host: kr"))
 ```
 
 ## Solution

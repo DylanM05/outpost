@@ -668,6 +668,30 @@ export const SKILLS = {
     name: "Polars expressions",
     summary: "Build and run column expressions and lazy queries with Polars.",
   },
+  interviewing: {
+    name: "Showing your work",
+    summary: "Present a project, choose a technique without being told which, and explain a decision and its trade-off.",
+  },
+  "agent-briefs": {
+    name: "Briefing agents",
+    summary: "Decide what to hand to a coding agent, then state the goal, the limits and a check that proves it's done.",
+  },
+  "agent-context": {
+    name: "Agent context",
+    summary: "Give an agent the files and project notes it needs, and keep stale or irrelevant material out.",
+  },
+  "agent-verification": {
+    name: "Checking agent work",
+    summary: "Test what an agent claims, reproduce faults first and catch tests that were weakened to pass.",
+  },
+  "agent-review": {
+    name: "Reviewing agent changes",
+    summary: "Read a diff for scope, wrong assumptions and invented APIs, then give feedback or start over.",
+  },
+  "agent-workflow": {
+    name: "Running an agent workflow",
+    summary: "Split and isolate work, limit what agents may do, and improve the process from measured results.",
+  },
 } as const;
 
 export type SkillId = keyof typeof SKILLS;

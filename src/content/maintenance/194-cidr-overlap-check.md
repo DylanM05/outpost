@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Parse with `ipaddress.IPv4Network(c, strict=False)` and use `net_a.overlaps(net_b)` across pairs `(i, j)` with `i < j`.
+1. Compare every pair once. The standard library can parse a CIDR block for you.
+2. Parse with `ipaddress.IPv4Network(c, strict=False)` and use `net_a.overlaps(net_b)` across pairs `(i, j)` with `i < j`.
 
 ## Starter
 

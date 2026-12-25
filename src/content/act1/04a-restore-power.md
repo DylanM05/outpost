@@ -47,7 +47,7 @@ print(rations_each(10, 4))  # 2.5
 ## Hints
 
 1. Start with `def reserve_hours(charge, draw):` and indent the next line.
-2. The body is the same arithmetic as the last mission, using the two parameters.
+2. The body is the same division you used to read the gauges, now with the two parameters.
 3. Use `return charge / draw`, not `print`.
 
 ## Starter: guided

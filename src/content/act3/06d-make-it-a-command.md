@@ -30,7 +30,7 @@ To run a file directly, the system needs two things:
 chmod +x status.py
 ```
 
-`ls -l` shows permissions at the start of each line. An `x` means the file can be run. The security chapter covers the rest.
+`ls -l` shows permissions at the start of each line. An `x` means the file can be run. You'll learn to read the rest when you lock up the radio keys.
 
 **An interpreter.** A Python file is text, not processor instructions. The first line can say which program should run it. This line is called the **shebang**, after its first two characters, `#!` ("hash-bang"):
 
@@ -43,7 +43,7 @@ print("hello")
 
 Then run the file by its path. The shell doesn't look in your current folder for commands, so `status.py` alone fails with "command not found". `./status.py` means "the `status.py` in this folder".
 
-Shell scripts use the same trick. A file that starts with `#!/bin/sh` runs in `sh`, the original Bourne shell that bash grew from.
+Shell scripts use the same trick. A file that starts with `#!/bin/sh` runs in `sh`, a simpler shell found on nearly every Unix machine. Bash understands almost everything `sh` does, and adds more.
 
 ## Hints
 

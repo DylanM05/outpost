@@ -20,13 +20,13 @@ Trace the two overlapping transactions below and predict **every line it prints*
 
 ## Concept
 
-When `T1` starts at `snapshot_ts = 1`, it sees only versions with `commit_ts <= 1` (`"fuel": 100`). While `T1` is still running, `T2` commits a brand-new version `(commit_ts=2, 75)`. Because `2 > 1`, `T1` still reads `100` (repeatable snapshot!), while a fresh `T3` starting at `snapshot_ts = 2` immediately sees `75`!
+A transaction keeps the `snapshot_ts` it started with. A commit adds a version and leaves the old ones in place. To read a key, ignore every version newer than your snapshot and take the newest one left.
 
 ## Hints
 
-1. `read_at("fuel", 1)` looks at versions with `ts <= 1` -> `(1, 100)` -> `100`.
-2. After `T2` appends `(2, 75)`, `T1` STILL queries with `snapshot_ts = 1` -> still `100`!
-3. `T3` starts at `snapshot_ts = 2` -> newest version with `ts <= 2` is `75`.
+1. For each call, list the versions whose `ts` is at most `snapshot_ts`.
+2. `T2` adds a version. Does `t1_snap` change?
+3. `T3` reads at `2`. The comparison is `<=`, so a version committed at exactly `2` counts.
 
 ## Program
 

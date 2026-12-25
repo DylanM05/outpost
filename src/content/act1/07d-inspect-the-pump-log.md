@@ -10,7 +10,7 @@ inspect: stated
 
 ## Briefing
 
-The pump ran three times this morning. The tank gained 120 litres, but the log shows only 50.
+The pump ran three times this morning. The tank gained 120 liters, but the log shows only 50.
 
 ## Objective
 
@@ -76,4 +76,4 @@ print(total_flow([30, 40, 50]))
 
 ## Restored
 
-The tank gauge and the pump log agree on all 120 litres.
+The tank gauge and the pump log agree on all 120 liters.

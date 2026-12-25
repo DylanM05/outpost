@@ -15,7 +15,7 @@ Data cleaning pipelines often build a boolean mask (`[False, False, True, ...]`)
 
 ## Objective
 
-Write `outlier_mask(values)` (non-empty list of numbers; raise `ValueError` if empty) returning a `list[bool]` of the same length where entry `i` is `True` iff `values[i] < Q1 - 1.5 * IQR` or `values[i] > Q3 + 1.5 * IQR`. For each quartile, interpolate between neighboring sorted values at zero-based position `p * (n - 1)`, with `p` equal to `0.25` or `0.75`.
+Write `outlier_mask(values)` (non-empty list of numbers; raise `ValueError` if empty) returning a `list[bool]` of the same length where entry `i` is `True` iff `values[i] < Q1 - 1.5 * IQR` or `values[i] > Q3 + 1.5 * IQR`. `IQR` is `Q3 - Q1`. For each quartile, interpolate between neighboring sorted values at zero-based position `p * (n - 1)`, with `p` equal to `0.25` or `0.75`.
 
 ## Concept
 

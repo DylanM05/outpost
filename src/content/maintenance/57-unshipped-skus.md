@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. `SELECT p.sku FROM supplies p LEFT JOIN shipments s ON s.sku = p.sku WHERE s.sku IS NULL ORDER BY p.sku ASC`.
+1. Which kind of join keeps a supply that has no shipment? Look at what its shipment columns contain.
+2. `SELECT p.sku FROM supplies p LEFT JOIN shipments s ON s.sku = p.sku WHERE s.sku IS NULL ORDER BY p.sku ASC`.
 
 ## Starter
 

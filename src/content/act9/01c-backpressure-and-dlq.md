@@ -1,6 +1,6 @@
 ---
 id: backpressure-and-dlq
-title: Backpressure and dlq
+title: Backpressure and DLQ
 system: Drafting table
 symbol: instrument
 scene: tests

@@ -2,7 +2,7 @@
 id: bisect-a-regression
 kind: terminal
 title: Hunt a regression with bisect
-system: Forensic bench
+system: Records room
 symbol: instrument
 scene: repo
 repo: ~/meter

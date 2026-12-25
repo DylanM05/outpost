@@ -25,7 +25,7 @@ Implement `compute_plan(current_state, desired_config, immutable_fields)` return
   - Only in `desired_config` -> `{"id": rid, "action": "create", "changed": sorted(desired["attrs"].keys())}`
   - Only in `current_state` -> `{"id": rid, "action": "destroy", "changed": []}`
   - In both:
-    - Find `changed = sorted(k for k in (cur_attrs.keys() | des_attrs.keys()) if cur_attrs.get(k) != des_attrs.get(k))`.
+    - Find `changed = sorted(k for k in (cur_attrs.keys() | des_attrs.keys()) if the values differ)`. A key present on only one side counts as changed, even if its value is `None`.
     - If `cur["type"] != des["type"]` or any key in `changed` is in `immutable_fields.get(des["type"], ())`:
       -> `action = "replace"`!
     - Else if `changed`:

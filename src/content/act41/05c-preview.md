@@ -31,6 +31,7 @@ python-cli
 
 1. Use the lowercased text for counting.
 2. For a tie, an earlier letter wins even if it appeared later in the file.
+3. If `counts` is empty, print `No letters`. Otherwise take item `[0]` of `sorted(counts, key=lambda ch: (-counts[ch], ch))`.
 
 ## Starter: guided
 

@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Check `"no-store"` and `"private"` first, then check `"s-maxage"` before `"max-age"`.
+1. Some directives rule out shared caching completely. Handle those before you look at any lifetime.
+2. Check `"no-store"` and `"private"` first, then check `"s-maxage"` before `"max-age"`.
 
 ## Starter
 

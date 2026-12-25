@@ -14,7 +14,7 @@ The drones need the shortest route between any two squares, and the route planne
 
 ## Objective
 
-Follow the queue from the starting square. When does each neighbour get a distance? Type each line exactly as it prints.
+Follow the queue from the starting square. When does each neighbor get a distance? Type each line exactly as it prints.
 
 ## Concept
 
@@ -22,7 +22,7 @@ The flood fill took squares off the **end** of its list: the most recently found
 
 **Breadth-first search** takes squares off the **front** instead, so squares are explored in the order they were found: first the start, then everything 1 step away, then everything 2 steps away, in rings. A list used this way is called a **queue**: first in, first out, like a line at a counter.
 
-Taking from the front of a Python list is slow, because every other item shifts along. `deque`, from Python's `collections` module, is a list built for this. `popleft()` takes from the front in constant time:
+Taking from the front of a Python list is slow, because every other item shifts along. `deque` is a list built for this. It lives in `collections`, one of the **modules** that come with Python: files of ready-made code. `from collections import deque` brings that one name into your program. Its `popleft()` takes from the front in constant time:
 
 ```python
 from collections import deque

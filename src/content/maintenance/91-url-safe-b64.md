@@ -27,7 +27,7 @@ Try this maintenance call using what you remember. You can use documentation. If
 ## Hints
 
 1. `base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")`.
-2. Before decoding, append `"=" * ((-len(text)) % 4)` and validate that only `[A-Za-z0-9_-=]` appear.
+2. Before decoding, check that `text` contains only `[A-Za-z0-9_-]`, then append `"=" * ((-len(text)) % 4)`.
 
 ## Starter
 

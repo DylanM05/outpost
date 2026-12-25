@@ -23,7 +23,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Sort each group's rows with `key=lambda r: (-r[score_col], r[id_col])` and slice `[:k]`.
+1. Group the rows first, then sort each group. One sort key can handle both the score and the tie.
+2. Sort each group's rows with `key=lambda r: (-r[score_col], r[id_col])` and slice `[:k]`.
 
 ## Starter
 

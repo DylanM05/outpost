@@ -160,6 +160,10 @@ def _refill_and_lpm():
     ok2 = p.handle("9.9.9.9", "1.2.3.4", now=2.0)
     return (ok1["backend"], lim["status"], ok2["backend"])
 expect("refills bucket over time and matches /32 before /0", _refill_and_lpm, ("v1", 429, "d1"))
+def _separate_clients():
+    p = get("EdgeProxy")(blocked_cidrs=[], routes=[("0.0.0.0/0", "web")], pools={"web": [("w1", 1)]}, rate_capacity=1, rate_per_sec=1.0)
+    return [p.handle(ip, "10.0.0.1", now=0.0)["status"] for ip in ("1.1.1.1", "1.1.1.1", "2.2.2.2")]
+expect("each client has its own token bucket", _separate_clients, [200, 429, 200])
 ```
 
 ## Solution

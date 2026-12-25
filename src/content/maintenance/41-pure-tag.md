@@ -11,7 +11,7 @@ prerequisite: cache-the-readings
 
 ## Briefing
 
-An operator's tagging script appends `"urgent"` directly onto shared ticket dicts, contaminating the archive copy. Make the tagging function pure.
+The tagging script writes `"heavy"` straight onto the shared crate records, so the archive copy changes too. Make the tagging function pure.
 
 ## Objective
 
@@ -28,7 +28,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Use a list comprehension with dictionary unpacking: `[{**c, "heavy": c["weight"] > limit} for c in crates]`.
+1. The starter changes each crate it is given. Build a new dictionary for each crate instead.
+2. Use a list comprehension with dictionary unpacking: `[{**c, "heavy": c["weight"] > limit} for c in crates]`.
 
 ## Starter
 

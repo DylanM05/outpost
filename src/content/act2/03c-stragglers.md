@@ -21,7 +21,7 @@ insert_samples(rack)
 print(rack)  # [6, 12, 30, 41, 55]
 ```
 
-The hidden tests use 497 sorted samples followed by 3 stragglers, and allow 10,000 reads. A full bubble sort on 500 items makes nearly 125,000 comparisons, each reading at least two items.
+The hidden tests use 497 sorted samples followed by 3 stragglers, and allow 10,000 reads. The bubble sort you just wrote makes about 250,000 comparisons on that rack, and each one reads two samples.
 
 ## Concept
 
@@ -35,7 +35,7 @@ For each position `i` from 1 to the end:
 
 Step 2 is a `while` loop with a moving position, like the one that walked the pipeline. Check `j >= 0` first, so the loop never reads before the start of the list.
 
-On a shuffled list, insertion sort is still quadratic. But an item that's already in place costs **one** comparison: the item before it isn't bigger, so the `while` loop stops straight away. A nearly sorted list costs little more than one read per item, plus the distance each straggler travels, and a straggler travels the whole way in one go, not one step per pass.
+On a shuffled list, insertion sort is still quadratic. But an item that's already in place costs **one** comparison: the item before it isn't bigger, so the `while` loop stops straight away. A nearly sorted list costs about two reads per item, plus the distance each straggler travels, and a straggler travels the whole way in one go, not one step per pass.
 
 That makes insertion sort the usual choice for small or nearly sorted lists. Python's own `sorted()` uses it for short runs inside bigger sorts.
 

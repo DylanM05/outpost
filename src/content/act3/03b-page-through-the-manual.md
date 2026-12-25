@@ -33,7 +33,9 @@ Open `~/manuals/relay-manual.txt` in `less`, search it for the reset procedure, 
 less manuals/relay-manual.txt
 ```
 
-While `less` is open, your keys go to `less`, not the shell. Press `q` to get the prompt back. You'll see `less` again: it's the program that shows manual pages.
+While `less` is open, your keys go to `less`, not the shell. Press `q` to get the prompt back. Searches are case-sensitive, so `/reset` won't find `RESET`. The manual's section headings are in capitals.
+
+You'll see `less` again: it's the program that shows manual pages.
 
 ## Hints
 
@@ -84,7 +86,7 @@ expect(
     "You reported the standby code",
     answer(),
     "4-1-9",
-    "Search for the reset procedure with /reset, and read the code from it.",
+    "Search for the reset procedure with /RESET, in capitals, and read the code from it.",
     accept=lambda given: given.replace(" ", "") in ("4-1-9", "419"),
     reveal=False,
 )
@@ -93,7 +95,7 @@ expect(
 ## Solution
 
 ```bash
-# In the terminal, less waits for keys: /reset, Enter, q. When its output goes
+# In the terminal, less waits for keys: /RESET, Enter, q. When its output goes
 # to another program instead of the screen, less just prints the file, which
 # lets the tests run this unattended.
 less manuals/relay-manual.txt | grep -A 1 "hold the relay"

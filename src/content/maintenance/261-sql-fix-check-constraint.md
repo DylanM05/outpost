@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Change the `CHECK` constraint to `CHECK (throttle_pct >= 0 AND throttle_pct <= 100)` (or `CHECK (throttle_pct BETWEEN 0 AND 100)`).
+1. Try 0 and 100 against the current check. Which comparisons allow the limits themselves?
+2. Change the `CHECK` constraint to `CHECK (throttle_pct >= 0 AND throttle_pct <= 100)` (or `CHECK (throttle_pct BETWEEN 0 AND 100)`).
 
 ## Setup
 

@@ -122,6 +122,30 @@ def _moved():
     g.remove("a")
     return before, g.query_radius(6, 1, 10)
 expect("moving and removing leaves no stale bucket entry", _moved, (["a"], []))
+class _CountedReads(dict):
+    reads = 0
+    def __getitem__(self, key):
+        self.reads += 1
+        return dict.__getitem__(self, key)
+    def get(self, key, default=None):
+        self.reads += 1
+        return dict.get(self, key, default)
+    def __iter__(self):
+        self.reads += len(self)
+        return dict.__iter__(self)
+    def items(self):
+        self.reads += len(self)
+        return dict.items(self)
+    def values(self):
+        self.reads += len(self)
+        return dict.values(self)
+def _few_reads():
+    g = get("SpatialHashGrid")(10)
+    for i in range(400):
+        g.insert(i, i * 10 + 5, 5)
+    g.positions = _CountedReads(getattr(g, "positions", {}))
+    return g.query_radius(1005, 5, 10), g.positions.reads <= 40
+expect("a small search skips positions in distant cells", _few_reads, ([99, 100, 101], True))
 ```
 
 ## Solution
@@ -185,4 +209,4 @@ class SpatialHashGrid:
 
 ## Restored
 
-The spatial vault now narrows proximity searches to just the surrounding grid buckets in `O(1)` average time.
+The spatial vault now narrows proximity searches to the grid buckets around the search circle.

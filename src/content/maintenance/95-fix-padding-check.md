@@ -15,7 +15,7 @@ prerequisite: cbc-chain
 
 ## Objective
 
-Modify `unpad_block(padded, block_size=16)` to strictly validate PKCS#7 padding and raise `ValueError` on any invalid length, zero/oversized pad byte, or mismatched trailing padding bytes.
+Modify `unpad_block(padded, block_size=16)` to strictly validate PKCS#7 padding and raise `ValueError` on any invalid length, zero/oversized pad byte, or mismatched trailing padding bytes. In PKCS#7 the last byte gives the number of padding bytes, from 1 to `block_size`, and every padding byte has that same value. The padded length is a positive multiple of `block_size`, so empty input is invalid. Return the data without its padding.
 
 ## Concept
 
@@ -60,6 +60,7 @@ def rejects(bad, bs=8):
 check("rejects pad > block_size", lambda: rejects(b"1234567\x09", 8))
 check("rejects unaligned length", lambda: rejects(b"abc\x01", 8))
 expect("full block of padding unpads to b''", lambda: get("unpad_block")(b"\x04\x04\x04\x04", 4), b"")
+check("rejects empty input", lambda: rejects(b"", 8), "Check for empty input before reading the last byte.")
 ```
 
 ## Solution

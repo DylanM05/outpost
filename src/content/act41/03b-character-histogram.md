@@ -25,6 +25,7 @@ A histogram associates each different value with its frequency. If the next char
 
 1. Create the dictionary inside the function.
 2. Read the previous value with a default of zero.
+3. Loop with `for ch in text.lower():` and set `counts[ch] = counts.get(ch, 0) + 1`.
 
 ## Starter: guided
 

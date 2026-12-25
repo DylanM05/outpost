@@ -104,6 +104,19 @@ def _renewal_window():
     lm.renew("a", token, 8)
     return lm.is_valid("a", token, 11), lm.acquire("b", 17), lm.acquire("b", 18)
 expect("renewal extends exclusive access to the new deadline", _renewal_window, (True, None, 2))
+def _holder_acquires_again():
+    lm = LM(ttl=10)
+    first = lm.acquire("a", 0)
+    again = lm.acquire("a", 6)
+    return first, again, lm.is_valid("a", first, 15), lm.is_valid("a", first, 16)
+expect("the holder keeps its token when it acquires again, until the new deadline", _holder_acquires_again, (1, 1, True, False))
+def _bad_ttl():
+    try:
+        LM(ttl=0)
+        return False
+    except ValueError:
+        return True
+check("ttl must be positive", _bad_ttl)
 ```
 
 ## Solution

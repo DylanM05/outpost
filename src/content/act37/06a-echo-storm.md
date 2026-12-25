@@ -105,6 +105,21 @@ for i := 0; i < 8; i++ {
 }
 expect("Only one operator gets Lake", won, 1)
 expect("Other names are still available", d.Claim("lake"), true)
+
+{
+    held := &Desk{}
+    held.mu.Lock()
+    done := make(chan bool, 1)
+    go func() { held.Claim("West"); done <- true }()
+    for i := 0; i < 50; i++ {
+        turn := make(chan bool)
+        go func() { turn <- true }()
+        <-turn
+    }
+    expect("Claim waits while another operator holds the lock", len(done), 0)
+    held.mu.Unlock()
+    <-done
+}
 ```
 
 ## Solution

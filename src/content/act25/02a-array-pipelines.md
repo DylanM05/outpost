@@ -14,6 +14,15 @@ The array rack needs totals for active sensors and a list of their IDs ranked by
 
 ## Concept
 
+Three array methods each take a function and leave the original array alone. `filter` keeps the items that pass a test, `map` turns every item into a new one, and `reduce` carries one running result through the whole array:
+
+```javascript
+const loads = [4, 7, 2];
+loads.filter((n) => n > 3);              // [4, 7]
+loads.map((n) => n * 10);                // [40, 70, 20]
+loads.reduce((sum, n) => sum + n, 0);    // 13, starting from 0
+```
+
 Sorting changes an array in place. Filtering first gives you a fresh array that you can sort safely. The objects inside are still shared with the input. A numeric comparator avoids the default string ordering, which puts 10 before 2.
 
 ## Objective
@@ -93,6 +102,10 @@ expect("filters, sums, groups, and sorts numerically without mutating input", ()
 ## Hidden checks
 
 ```javascript
+expect("ignores watts that arrive as text", () => get("summarizeReadings")([
+  { id: "a", site: "x", watts: "50", active: true },
+  { id: "b", site: "x", watts: 5, active: true },
+]), { totalWatts: 5, topIds: ["b"], bySite: { x: 5 } });
 expect("handles empty input cleanly", () => get("summarizeReadings")([]), {
   totalWatts: 0,
   topIds: [],

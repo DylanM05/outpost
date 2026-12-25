@@ -18,7 +18,7 @@ The greenhouse thermostat must stay strictly inside its safe `[low, high]` band.
 Write a class `Thermostat`:
 
 - `__init__(self, low, high, target)` raises `ValueError` if `low >= high` or if `target` is outside `[low, high]`.
-- `@property def target(self)` returns the current target temperature.
+- `target` is a read-only property that returns the current target temperature. Put `@property` on the line above `def target(self):`. Callers then read `t.target` without parentheses.
 - `set_target(self, temp)` raises `ValueError` if `temp < low` or `temp > high`; otherwise updates the target.
 
 ## Concept
@@ -27,7 +27,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Validate `low < high` first, store `self._low` and `self._high`, and call `self.set_target(target)` right from `__init__` so the range check lives in one place.
+1. The constructor and `set_target` need the same range check. Write it once.
+2. Validate `low < high` first, store `self._low` and `self._high`, and call `self.set_target(target)` right from `__init__` so the range check lives in one place.
 
 ## Starter
 

@@ -8,7 +8,8 @@ import { emptySave, reducer } from "../src/game/save";
 
 const catalog = { missions, reviews: reviewMissions };
 
-test.each(REGIONS)("project routes respect the locks and track of $name", (region) => {
+// Field work is self-assessed, so it has no project.
+test.each(REGIONS.filter(region => region.id !== "act58"))("project routes respect the locks and track of $name", (region) => {
   const save = emptySave();
   const plan = projectPlan({ ...catalog, region: region.id, save });
   if (!plan) throw new Error("Missing project");

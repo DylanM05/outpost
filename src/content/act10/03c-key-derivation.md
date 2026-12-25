@@ -29,6 +29,8 @@ Why not just run `sha256(passphrase)` once?
 1. **No salt** means two stations with the same passphrase get the identical hash (vulnerable to precomputed rainbow tables).
 2. **Too fast** means a single GPU can test billions of SHA-256 guesses per second! Iterating thousands of dependent rounds (as PBKDF2, scrypt, and Argon2 do) forces an attacker to pay the full work factor for every guess.
 
+The small round counts here keep the exercise quick. In real code, call `hashlib.scrypt` or `hashlib.pbkdf2_hmac` instead of writing your own loop, and take the cost from current guidance. For PBKDF2 with SHA-256 that means hundreds of thousands of rounds.
+
 ## Hints
 
 1. Validate `if rounds < 1: raise ValueError("rounds must be at least 1")`.

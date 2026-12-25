@@ -24,7 +24,8 @@ Try this maintenance call using what you remember. You can use documentation. If
 
 ## Hints
 
-1. Convert `add(n) { ... }` into an arrow class field `add = (n) => { this.total += n; };` (or bind `this.add = this.add.bind(this)` in the constructor)!
+1. `forEach` calls the function without the object in front of it. How can a function keep its own `this`?
+2. Convert `add(n) { ... }` into an arrow class field `add = (n) => { this.total += n; };` (or bind `this.add = this.add.bind(this)` in the constructor)!
 
 ## Starter
 

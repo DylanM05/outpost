@@ -16,6 +16,25 @@ Modern JavaScript (both browsers AND Node.js!) includes the standard **Web Crypt
 
 The signature covers the encoded header and payload exactly as received. Decoding and serializing them again can change the bytes. Verify with the configured algorithm and reject a different algorithm in the header.
 
+A signature stops people changing a token. It doesn't hide the contents: anyone can decode the payload, so never put a secret in it.
+
+Browsers only provide `crypto.subtle` on HTTPS pages and on `localhost`. If it's `undefined` here, open the game through one of those.
+
+These helpers convert between bytes and Base64URL. Copy them into your program:
+
+```javascript
+function toBase64Url(bytes) {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromBase64Url(str) {
+  const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
+  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+```
+
 ## Objective
 
 Implement `async function signJwt(payload, secret)` and `async function verifyJwt(token, secret, nowSec)`.
@@ -35,19 +54,9 @@ A compact JWT has three Base64URL segments (`header.payload.signature`):
 
 ## Hints
 
-1. Convert `Uint8Array` <-> Base64URL safely with:
-   ```javascript
-   function toBase64Url(bytes) {
-     let bin = "";
-     for (const b of bytes) bin += String.fromCharCode(b);
-     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-   }
-   function fromBase64Url(str) {
-     const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
-     const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
-     return Uint8Array.from(bin, (c) => c.charCodeAt(0));
-   }
-   ```
+1. Start with `signJwt`. Turn text into bytes with `new TextEncoder().encode(text)`, then use the Base64URL helpers from the lesson.
+2. `crypto.subtle.sign("HMAC", key, bytes)` returns an `ArrayBuffer`. Wrap it in `new Uint8Array(...)` before encoding it.
+3. Broken Base64 or JSON throws. Catch that inside `verifyJwt` and return `null`.
 
 ## Starter: guided
 

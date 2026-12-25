@@ -120,6 +120,15 @@ strip = tracked_grid(["~~.~"])
 expect_grid("count_sheets(one row)", lambda: get("count_sheets")(strip), 2, strip)
 small = tracked_grid(["~~.~", "...~", "~..~"])
 expect_grid("count_sheets(3 by 4 map)", lambda: get("count_sheets")(small), 3, small)
+long_strip = tracked_grid(["~" * 40])
+expect_grid(
+    "count_sheets(one sheet, 40 squares long)",
+    lambda: get("count_sheets")(long_strip),
+    1,
+    long_strip,
+    budget=6 * 40,
+    hint="Share one found set, and flood each sheet only once.",
+)
 ```
 
 ## Hidden checks

@@ -2,7 +2,7 @@
 id: sql-covering-indexes
 kind: code
 language: sql
-title: Create composite and partial covering indexes verified with EXPLAIN QUERY PLAN
+title: Create a covering index and a partial index verified with EXPLAIN QUERY PLAN
 system: Index bench
 symbol: instrument
 scene: tests
@@ -32,7 +32,8 @@ Write two `CREATE INDEX` statements on `grid_events`:
 ## Concept
 
 - Ordering a composite index as `(equality_col, range_or_sort_col, covered_output_col)` — here `(sector, ts, mw)` — lets SQLite seek directly to `sector = 'north'`, scan `ts >= 100` already in `ORDER BY ts ASC` order, and read `mw` straight from the index leaf without touching the table!
-- A **partial index** (`CREATE INDEX ... ON table(cols...) WHERE status = 'fault'`) indexes only the subset of rows matching the `WHERE` clause, keeping the index compact while still covering queries that include `WHERE status = 'fault'`.
+- A **partial index** (`CREATE INDEX ... ON table(cols...) WHERE status = 'fault'`) indexes only the subset of rows matching the `WHERE` clause, which keeps it small. SQLite can use it only when the query's own `WHERE` implies that condition.
+- An index is **covering** when SQLite never has to open the table. The plan says `USING COVERING INDEX` for Query 1. For Query 2 this version says `USING INDEX`: it skips straight to the matching rows, then still reads each one from the table to check `status`.
 
 ## Hints
 
@@ -70,7 +71,7 @@ INSERT INTO grid_events (event_id, sector, status, ts, mw) VALUES
 ## Starter: standard
 
 ```sql
--- Create the two covering indexes on grid_events
+-- Create the composite index and the partial index on grid_events
 ```
 
 ## Starter: challenge
@@ -129,4 +130,4 @@ WHERE status = 'fault';
 
 ## Restored
 
-Index bench covering indexes online — both hot query paths now execute as zero-lookup index-only scans in `EXPLAIN QUERY PLAN`.
+Both queries now search an index instead of scanning the table. The power lookup never opens the table at all.

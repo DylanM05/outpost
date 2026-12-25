@@ -10,9 +10,9 @@ skills: distributed-systems
 
 ## Briefing
 
-If you shard cache keys across `N` servers with `hash(key) % N`, adding or removing **one** server remaps ~90% of all keys — causing a massive cache stampede!
+If you shard cache keys across `N` servers with `hash(key) % N`, adding **one** server to ten remaps about 90% of all keys — causing a massive cache stampede!
 
-**Consistent hashing** places both servers (as multiple **virtual nodes** for even balance) and keys onto the same circular hash ring, routing every key clockwise to the next virtual node. When one server joins or leaves a 4-node cluster, only ~25% (`1/N`) of keys move!
+**Consistent hashing** places both servers (as multiple **virtual nodes** for even balance) and keys onto the same circular hash ring, routing every key clockwise to the next virtual node. When one server leaves a 4-node cluster, only about 25% of keys move. When a fifth joins, about 20% do.
 
 ## Objective
 

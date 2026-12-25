@@ -23,8 +23,7 @@ Write `next_rollout_step(desired, old_ready, new_ready, max_surge=1, max_unavail
 - All arguments are non-negative integers. Currently there are `total = old_ready + new_ready` ready pods.
 - Compute `(create_new, terminate_old)` for one safe rollout step:
   1. First, how many **old** pods can be terminated *right now* while keeping remaining ready pods `>= desired - max_unavailable` (and never terminating more than `old_ready`)?
-     - Wait: if `new_ready >= desired`, we can terminate all remaining `old_ready` pods!
-     - Otherwise, `min_available = max(0, desired - max_unavailable)`, so we can safely terminate `terminate_old = min(old_ready, max(0, (old_ready + new_ready) - min_available))`.
+     - `min_available = max(0, desired - max_unavailable)`, so we can safely terminate `terminate_old = min(old_ready, max(0, (old_ready + new_ready) - min_available))`. Once `new_ready >= desired`, this formula retires every remaining old pod.
   2. Next, after accounting for those `terminate_old` pods leaving (`remaining_total = old_ready - terminate_old + new_ready`), how many **new** pods should we create right now so:
      - `new_ready + create_new <= desired` (never create more new pods than `desired`!), and
      - `remaining_total + create_new <= desired + max_surge` (never exceed max total capacity!)?
@@ -36,7 +35,9 @@ Write `next_rollout_step(desired, old_ready, new_ready, max_surge=1, max_unavail
 Trace what happens with `desired=4, max_surge=1, max_unavailable=0`:
 - Start `(old=4, new=0)` -> `terminate_old = 0`, `create_new = 1` (surge up to 5 total!).
 - Once new pod is Ready `(old=4, new=1)` -> `terminate_old = 1` (drops to 4), `create_new = 1` (surges back to 5!).
-- Eventually `(old=1, new=4)` -> `terminate_old = 1`, `create_new = 0` -> `(old=0, new=4)` complete with **4 healthy pods serving at every single second**!
+- Eventually `(old=1, new=4)` -> `terminate_old = 1`, `create_new = 0` -> `(old=0, new=4)` complete with **at least 4 Ready pods at every step**.
+
+If both knobs are `0`, the rollout can never start: no pod may be added and none may be removed. Kubernetes rejects that setting.
 
 ## Hints
 

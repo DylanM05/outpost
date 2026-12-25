@@ -15,9 +15,11 @@ Total active users can look flat even while new signups churn out immediately. P
 
 If two users join in the same period and one returns three times next period, the return rate is still one half. Count people once per period.
 
+Each row here ends at the last period when someone in the cohort was active. A missing later cell can mean nobody returned, or that the period has not happened yet. Label those cases differently on a real report.
+
 ## Objective
 
-Implement `cohort_retention(events)` returning `{cohort_period: {"size": int, "rates": list[float]}}`.
+Implement `cohort_retention(events)` returning `{cohort_period: {"size": int, "rates": list[float]}}`. `events` is a list of `(user_id, period)` tuples, where `period` is an integer.
 
 1. Find each user's **cohort period**: `cohort[user] = min(period for all events of user)`.
 2. For each cohort `c` (in sorted ascending order):
